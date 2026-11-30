@@ -22,7 +22,8 @@ public:
     std::optional<std::string> Draw(WeaponSystem& live,const std::string& level,bool canEquip,
         const std::function<void()>& preview={},const std::function<void()>& showroomControls={},
         const std::function<void()>& showroomSidebar={},
-        const std::function<void(const WeaponDefinition&)>& muzzleEffects={}) {
+        const std::function<void(const WeaponDefinition&)>& muzzleEffects={},
+        const std::function<void(const WeaponDefinition&)>& assetThumbnail={}) {
         if (!visible || mode!=WeaponEditorMode::Edit) return std::nullopt;
         std::optional<std::string> result;
         ImGuiWindowFlags flags=0;
@@ -138,6 +139,7 @@ public:
             if (const auto* selected=Selected()) {
                 ImGui::TextWrapped("Editing: %s / %s",selected->id.c_str(),selected->displayName.c_str());
                 ImGui::Separator();
+                if (assetThumbnail) assetThumbnail(*selected);
                 DrawFields(model_.entries[static_cast<size_t>(selected_)].value,selected_,muzzleEffects);
             } else {
                 ImGui::TextUnformatted("Select a weapon from the Weapon List to edit.");

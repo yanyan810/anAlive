@@ -32,6 +32,8 @@ F1ポーズ、`,`／`.`の履歴操作、JSON編集も使用できます。JSON 
 
 ## 確認表示
 
+Weapon Editorで **Revolver** を選ぶと3Dモデルを確認できます。**Test Weapon** に切り替えると既存の射撃テスト画面でFPS視点のモデルを表示します。[武器モデルの確認・生成手順](weapon-model-pipeline.md)
+
 **Show Enemy Labels / Markers / Collision / Part Hit Boxes / Stage Colliders / Weapon Pickup Labels**で表示を切り替えます。ラベルはScene画像上のDebug表示で、当たり判定はありません。Markerも射撃対象に追加していません。
 
 Showroom一覧はEnemy ID、Type、Visual Scale、Collision Radius／Heightと、生存状態を表示します。Head Yは実際の頭部パーツ中心をワールド変換した高さ、Head minus eyeはプレイヤー視点との差です。既存のEye heightとJSONのvisualScaleを調整するときの比較に使えます。今回、共通の敵サイズやプレイヤーの目の高さは変更していません。

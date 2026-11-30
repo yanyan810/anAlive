@@ -23,6 +23,32 @@ namespace {
         std::numbers::pi_v<float> / 180.0f;
     constexpr auto kShowroomTestEnemy="normal_test";
     constexpr auto kShowroomTestConfig="resources/Data/showroom_enemy_test.json";
+#if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
+    std::string WeaponAssetFolder(const std::string& id) {
+        if (id.empty() || id.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")!=std::string::npos)
+            return {};
+        return "resources/weapons/"+id+"/";
+    }
+
+    bool WeaponVisualFileExists(const std::string& path) {
+        std::error_code error;
+        return std::filesystem::is_regular_file(path,error);
+    }
+
+    void DrawWeaponAssetThumbnail(const WeaponDefinition& weapon) {
+        const auto folder=WeaponAssetFolder(weapon.id);
+        if (folder.empty() || !WeaponVisualFileExists(folder+weapon.id+".gltf")) return;
+        const auto file=folder+"preview.png";
+        auto* textures=TextureManager::GetInstance();
+        if (!textures->HasTexture(file) && WeaponVisualFileExists(file)) textures->LoadTexture(file);
+        if (!textures->HasTexture(file)) return;
+        const auto& metadata=textures->GetMetaData(file);
+        const auto aspect=static_cast<float>(metadata.width)/static_cast<float>(metadata.height);
+        const float width=std::min(ImGui::GetContentRegionAvail().x,150.f*aspect);
+        if (width>0)
+            ImGui::Image(static_cast<ImTextureID>(textures->GetSrvHandleGPU(file).ptr),{width,width/aspect});
+    }
+#endif
 }
 
 void GameScene::ApplySequenceCamera() {
@@ -397,10 +423,11 @@ void GameScene::OnEnter(GameApp& app) {
         weaponPreview_=std::make_unique<Object3d>();
         weaponPreview_->Initialize(app.ObjCom(),app.Dx());
         weaponPreview_->SetCamera(&camera_);
-        // Replace this model binding when weapon model assets become available.
         weaponPreview_->SetModel("cube/cube.obj");
         weaponPreview_->SetTexture("resources/white1x1.png");
         weaponPreview_->SetEnableLighting(0);
+        weaponPreviewId_.clear();
+        weaponPreviewBounds_.reset();
     }
 #endif
     player_.RefreshVisuals();
@@ -1196,6 +1223,9 @@ void GameScene::DrawRender(GameApp& app) {
     if (gameOver_.EnemiesVisible())
         for(auto& enemy : enemies_) enemy->Draw(!showroom_ || showEnemyMarkers_,gameOver_.Active() ? .16f : 0);
     for(auto& visual : projectileVisuals_) visual->Draw();
+#if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
+    if (showroom_ && weaponEditor_.mode==WeaponEditorMode::Test) DrawWeaponTestModel();
+#endif
     // Draw projectiles once they are in flight.
     bullets_.Draw(BulletManager::VisualStyle::FirstPerson);
     // 半透明の爆発球は不透明な敵・弾の後に描き、Releaseでも範囲を見せる。
@@ -1475,7 +1505,8 @@ void GameScene::DrawImGui(GameApp& app) {
         ImGui::TreePop();
     }
     ImGui::End();
-    if (const auto saved=weaponEditor_.Draw(weapons_,LevelPath(),!captured && stage_.IsPlaying())) {
+    if (const auto saved=weaponEditor_.Draw(weapons_,LevelPath(),!captured && stage_.IsPlaying(),
+                                           {},{},{},{},DrawWeaponAssetThumbnail)) {
         // Historical definitions must not be restored by the timeline after a save.
         debugHistory_.Clear();
         const auto equipId=saved->empty() ? player_.CurrentWeapon().Definition().id : *saved;
@@ -2018,6 +2049,31 @@ void GameScene::DrawShowroomTools(GameApp& app) {
 }
 
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
+bool GameScene::BindWeaponPreview(const std::string& id) {
+    if (weaponPreviewId_==id) return weaponPreviewBounds_.has_value();
+    weaponPreviewId_=id;
+    weaponPreviewBounds_.reset();
+    const auto folder=WeaponAssetFolder(id);
+    const auto file=folder+id+".gltf";
+    if (!folder.empty() && WeaponVisualFileExists(file)) {
+        weaponPreview_->SetModel(file);
+        AABB bounds{};
+        const auto* model=weaponPreview_->GetModel();
+        if (model && model->GetLocalAABB(bounds) && bounds.max.z-bounds.min.z>.01f) {
+            weaponPreviewBounds_=bounds;
+            weaponPreview_->ClearTextureOverride();
+            weaponPreview_->SetEnableLighting(1);
+            weaponPreview_->SetShininess(36);
+            weaponPreview_->SetMaterialColor({1,1,1,1});
+            return true;
+        }
+    }
+    weaponPreview_->SetModel("cube/cube.obj");
+    weaponPreview_->SetTexture("resources/white1x1.png");
+    weaponPreview_->SetEnableLighting(0);
+    return false;
+}
+
 void GameScene::UpdateWeaponPreview() {
     const auto* draft=weaponEditor_.Selected();
     if (!draft || !weaponPreview_) return;
@@ -2026,16 +2082,39 @@ void GameScene::UpdateWeaponPreview() {
     auto scale=draft->pickupScale;
     for (float* value : {&scale.x,&scale.y,&scale.z})
         *value=std::isfinite(*value) ? std::clamp(*value,0.001f,100.0f) : 0.3f;
-    const float extent=std::max({scale.x,scale.y,scale.z,0.1f});
-    const float distance=extent*3.0f/std::min(weaponPreviewAspect_,1.0f)+1.0f;
+    const bool hasModel=BindWeaponPreview(draft->id);
+    const Vector3 rotation=hasModel ? Vector3{.25f,-1.19f,-.08f} : Vector3{.2f,.6f,0};
+    Vector3 translation=center;
+    float distance=std::max({scale.x,scale.y,scale.z,.1f})*3.0f/std::min(weaponPreviewAspect_,1.0f)+1.0f;
+    if (hasModel) {
+        const auto& bounds=*weaponPreviewBounds_;
+        const auto size=bounds.max-bounds.min;
+        scale={1,1,1};
+        const auto transform=Matrix4x4::MakeAffineMatrix(scale,rotation,{});
+        translation=center-StagePoint((bounds.min+bounds.max)*.5f,transform);
+        distance=.42f+std::max({size.x,size.y,size.z})/std::min(weaponPreviewAspect_,1.f);
+    }
     camera_.SetAspect(weaponPreviewAspect_);
     camera_.SetTranslate({center.x,center.y,center.z-distance});
     camera_.SetRotate({0,0,0}); camera_.SetFovY(kNormalFovDegrees*kDegreesToRadians); camera_.Update();
-    weaponPreview_->SetTranslate(center);
-    weaponPreview_->SetRotate({0.2f,0.6f,0});
+    weaponPreview_->SetTranslate(translation);
+    weaponPreview_->SetRotate(rotation);
     weaponPreview_->SetScale(scale);
-    weaponPreview_->SetMaterialColor({draft->pickupColor.x,draft->pickupColor.y,draft->pickupColor.z,1});
+    if (!hasModel) weaponPreview_->SetMaterialColor({draft->pickupColor.x,draft->pickupColor.y,draft->pickupColor.z,1});
     weaponPreview_->Update(0);
+}
+
+void GameScene::DrawWeaponTestModel() {
+    if (!weaponPreview_ || !BindWeaponPreview(player_.CurrentWeapon().Definition().id)) return;
+    const auto& bounds=*weaponPreviewBounds_;
+    const float scale=.39f/(bounds.max.z-bounds.min.z);
+    const auto muzzle=Vector3{0,(bounds.max.y-.04f),bounds.max.z}*scale;
+    const auto offset=kSmokeHipOffset+Vector3{-.073f,.024f,0}*adsBlend_-muzzle;
+    weaponPreview_->SetScale({scale,scale,scale});
+    weaponPreview_->SetRotate(camera_.GetRotate());
+    weaponPreview_->SetTranslate(StagePoint(offset,camera_.GetWorldMatrix()));
+    weaponPreview_->Update(0);
+    weaponPreview_->Draw();
 }
 
 void GameScene::DrawShowroomTestAssetControls() {

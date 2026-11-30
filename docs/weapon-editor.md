@@ -33,7 +33,9 @@ Initial Weaponは設定欄の「Game Start Settings」を開いて選択でき�
 
 Showroomの右ペインにある **Muzzle Flash** タブで、共通のライト設定、選択中の武器の発光・煙量倍率、通常煙と縦型煙の共通設定を調整できます。変更は **Test Weapon** で確認でき、ライトと倍率は **Save Light & Weapon Scales**、煙は各欄の **Save Particles** で保存します。
 
-専用モデル・アニメーション・音・Recoil編集は含みません。
+表示用アセットのある武器を選ぶと、本編の設定欄に確認画像、Showroomの中央に3Dモデルを表示します。[武器モデルの確認・生成手順](weapon-model-pipeline.md)
+
+アニメーション・音・Recoil編集は含みません。
 
 ## 検証
 

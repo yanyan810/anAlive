@@ -237,6 +237,8 @@ private:
 #ifdef USE_IMGUI
     WeaponEditorUI weaponEditor_;
     std::unique_ptr<Object3d> weaponPreview_;
+    std::string weaponPreviewId_;
+    std::optional<AABB> weaponPreviewBounds_;
     std::optional<WeaponRuntime> beforeWeaponTest_;
     float weaponPreviewAspect_=1.0f;
     bool showTestAssetPanel_=false;
@@ -247,7 +249,9 @@ private:
     void DrawShowroomTestAssetControls();
     void OpenShowroomEnemyEditor();
     void DrawWeaponWorkspace(GameApp& app);
+    bool BindWeaponPreview(const std::string& id);
     void UpdateWeaponPreview();
+    void DrawWeaponTestModel();
 #endif
     void EquipWeaponForDebug(const WeaponDefinition& definition);
     bool debugPaused_=false;

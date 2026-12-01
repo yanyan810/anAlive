@@ -65,6 +65,75 @@ Vector3 Vector(const json& value) {
     if (!value.is_array() || value.size()!=3) throw std::runtime_error("Expected 3-component vector");
     return {Number(value[0],-1e6f,1e6f), Number(value[1],-1e6f,1e6f), Number(value[2],-1e6f,1e6f)};
 }
+
+WeaponShotEffects ReadShotEffects(const json& data) {
+    const auto object = [](const json& value) -> const json& {
+        if (!value.is_object()) throw std::runtime_error("Expected a shotEffects settings object");
+        return value;
+    };
+    const auto number = [](const json& value, const char* name, float fallback, float min, float max) {
+        return Number(value.value(name, json(fallback)), min, max);
+    };
+    const auto readVector = [](const json& value, const char* name, const Vector3& fallback) {
+        return value.contains(name) ? Vector(value.at(name)) : fallback;
+    };
+    const auto direction = [&](const json& value, const Vector3& fallback) {
+        const auto result = readVector(value, "direction", fallback);
+        const float length = StageLength(result);
+        if (length < .0001f) throw std::runtime_error("Shot effect direction must be nonzero");
+        return result;
+    };
+
+    WeaponShotEffects effects;
+    object(data);
+    effects.modelRotationDegrees = readVector(data, "modelRotationDegrees", effects.modelRotationDegrees);
+    effects.viewOffset = readVector(data, "viewOffset", effects.viewOffset);
+    effects.modelScale = number(data, "modelScale", effects.modelScale, .001f, 10);
+
+    const auto recoil = object(data.value("recoil", json::object()));
+    auto& r = effects.recoil;
+    r.backwardDistance = number(recoil, "backwardDistance", r.backwardDistance, 0, .2f);
+    r.pitchDegrees = number(recoil, "pitchDegrees", r.pitchDegrees, 0, 45);
+    r.yawDegrees = number(recoil, "yawDegrees", r.yawDegrees, 0, 15);
+    r.kickTime = number(recoil, "kickTime", r.kickTime, 0, .25f);
+    r.returnTime = number(recoil, "returnTime", r.returnTime, .001f, 3);
+    r.cameraMultiplier = number(recoil, "cameraMultiplier", r.cameraMultiplier, 0, 1);
+
+    const auto muzzle = object(data.value("muzzleFlash", json::object()));
+    auto& m = effects.muzzle;
+    m.enabled = muzzle.value("enabled", m.enabled);
+    m.position = readVector(muzzle, "position", m.position);
+    m.direction = direction(muzzle, m.direction);
+    m.sizeMultiplier = number(muzzle, "sizeMultiplier", m.sizeMultiplier, .01f, 5);
+    m.duration = number(muzzle, "duration", m.duration, .001f, .25f);
+    m.lightMultiplier = number(muzzle, "lightMultiplier", m.lightMultiplier, 0, 3);
+
+    const auto casing = object(data.value("casing", json::object()));
+    auto& c = effects.casing;
+    c.enabled = casing.value("enabled", c.enabled);
+    c.shotgunShell = casing.value("shotgunShell", c.shotgunShell);
+    c.position = readVector(casing, "position", c.position);
+    c.direction = direction(casing, c.direction);
+    c.speed = number(casing, "speed", c.speed, 0, 15);
+    c.spinDegreesPerSecond = number(casing, "spinDegreesPerSecond", c.spinDegreesPerSecond, 0, 3600);
+    c.delay = number(casing, "delay", c.delay, 0, 1);
+    c.gravityMultiplier = number(casing, "gravityMultiplier", c.gravityMultiplier, 0, 5);
+    c.lifetime = number(casing, "lifetime", c.lifetime, .01f, 10);
+    c.maxActive = Integer(casing.value("maxActive", json(c.maxActive)), 1, WeaponCasingSettings::kCapacity);
+    return effects;
+}
+
+WeaponTracerSettings ReadTracer(const json& data) {
+    if (!data.is_object()) throw std::runtime_error("Expected a tracer settings object");
+    WeaponTracerSettings tracer;
+    tracer.enabled = data.value("enabled", tracer.enabled);
+    tracer.speed = Number(data.value("speed", json(tracer.speed)), 1.0f, 5000.0f);
+    tracer.width = Number(data.value("width", json(tracer.width)), .001f, .1f);
+    tracer.brightness = Number(data.value("brightness", json(tracer.brightness)), .01f, 5.0f);
+    tracer.trailLength = Number(data.value("trailLength", json(tracer.trailLength)), .02f, 30.0f);
+    tracer.lifetime = Number(data.value("lifetime", json(tracer.lifetime)), .02f, 10.0f);
+    return tracer;
+}
 std::optional<Vector3> DropPosition(const Vector3& player,const Vector3& source,float yaw,
     const WeaponDefinition& weapon,const StageWorld* world) {
     const float radius=std::max(weapon.pickupScale.x,weapon.pickupScale.z);
@@ -285,6 +354,20 @@ bool WeaponSystem::LoadDocuments(const json& source, const json& level,
                         2.0f);
             }
 
+            if (item.contains("shotEffects")) {
+                try {
+                    definition.shotEffects = ReadShotEffects(item.at("shotEffects"));
+                } catch (const std::exception& error) {
+                    throw std::runtime_error(definition.id + ".shotEffects: " + error.what());
+                }
+            }
+            if (item.contains("tracer")) {
+                try {
+                    definition.tracer = ReadTracer(item.at("tracer"));
+                } catch (const std::exception& error) {
+                    throw std::runtime_error(definition.id + ".tracer: " + error.what());
+                }
+            }
             if (item.contains("pickupScale")) definition.pickupScale = Vector(item.at("pickupScale"));
             if (definition.pickupScale.x<=0 || definition.pickupScale.y<=0 || definition.pickupScale.z<=0) throw std::runtime_error("Invalid pickup scale");
             if (item.contains("pickupColor")) definition.pickupColor = Vector(item.at("pickupColor"));

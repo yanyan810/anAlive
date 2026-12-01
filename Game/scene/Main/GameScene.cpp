@@ -23,7 +23,6 @@ namespace {
         std::numbers::pi_v<float> / 180.0f;
     constexpr auto kShowroomTestEnemy="normal_test";
     constexpr auto kShowroomTestConfig="resources/Data/showroom_enemy_test.json";
-#if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
     std::string WeaponAssetFolder(const std::string& id) {
         if (id.empty() || id.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")!=std::string::npos)
             return {};
@@ -35,6 +34,7 @@ namespace {
         return std::filesystem::is_regular_file(path,error);
     }
 
+#if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
     void DrawWeaponAssetThumbnail(const WeaponDefinition& weapon) {
         const auto folder=WeaponAssetFolder(weapon.id);
         if (folder.empty() || !WeaponVisualFileExists(folder+weapon.id+".gltf")) return;
@@ -465,6 +465,10 @@ void GameScene::OnExit(GameApp& app) {
     app.Dx()->WaitForGPU();
     stageShadowMap_.reset();
     stageShadowReady_ = false;
+    ClearWeaponEffects();
+    heldWeaponVisual_.reset();
+    heldWeaponVisualId_.clear();
+    for (auto& visual : casingVisuals_) visual.reset();
     ClearMuzzleSmoke();
     ClearMuzzleLight();
     app.Render()->ResetDeathPostEffect();
@@ -619,6 +623,7 @@ void GameScene::Update(GameApp& app, float dt) {
             } catch (const std::exception& error) { enemyEditor_.ReportError(error.what()); }
         }
         if (weaponEditor_.mode!=WeaponEditorMode::Edit && input.IsKeyTrigger(DIK_ESCAPE)) {
+            ClearWeaponEffects();
             if (weaponEditor_.mode==WeaponEditorMode::TestThrowables) throwables_.Reset();
             weaponEditor_.mode=WeaponEditorMode::Edit;
             showTestAssetPanel_=false;
@@ -799,9 +804,11 @@ bool GameScene::ReturnToTitle(GameApp& app) {
 
 void GameScene::BeginGameOver(GameApp& app) {
     if (gameOver_.Active() || !stage_.IsPlaying() || placementTest_) return;
+    ClearWeaponEffects();
     ClearMuzzleLight();
+    const auto rotation = player_.CurrentWeapon().Definition().shotEffects ? player_.GetTransform().rotate : camera_.GetRotate();
     const GameOverSequence::DeathContext death{player_.GetTransform(),
-        {camera_.GetTranslate(),camera_.GetRotate(),camera_.GetFovY()},player_.LastImpactDirection(),player_.Settings().cameraHeight};
+        {camera_.GetTranslate(),rotation,camera_.GetFovY()},player_.LastImpactDirection(),player_.Settings().cameraHeight};
     startSequence_.Stop(); sequenceOwnsCamera_=false; sequenceDebugCommand_=0;
     player_.SetMovementEnabled(false); player_.CancelWeaponBurst();
     initialCapturePending_=false; suppressFireUntilRelease_=true; adsBlend_=0;
@@ -881,6 +888,7 @@ void GameScene::UpdateClearMenu(GameApp& app) {
 
 void GameScene::OnStageClear(GameApp& app) {
     if (gameOver_.Active() || player_.IsDead()) return;
+    ClearWeaponEffects();
     enemyProjectiles_.Clear(); projectileVisuals_.clear(); bullets_.Clear();
     initialCapturePending_ = false;
     app.GetInput()->SetCameraControlEnabled(false);
@@ -1053,17 +1061,27 @@ void GameScene::UpdateCombat(GameApp& app, float dt, bool wasCaptured) {
     // Shooting remains on its independent mouse path, including this same frame.
     const bool interact=controls && input.IsKeyTrigger(DIK_E);
     const bool pickedUp=HandleInteraction(interact,allowThrowables);
+    SyncWeaponEffects();
     const bool allowFire = controls && !pickedUp && !suppressFireUntilRelease_;
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
     const bool cancelBurst = !debugPaused_;
 #else
     const bool cancelBurst = true;
 #endif
+    const bool hasShotEffects = weapon.Definition().shotEffects.has_value();
+    const auto aimWorld = hasShotEffects ?
+        Matrix4x4::MakeAffineMatrix({1, 1, 1}, player_.GetTransform().rotate, camera_.GetTranslate()) :
+        camera_.GetWorldMatrix();
+    WeaponShotTimes shotTimes;
     const int weaponShots = player_.UpdateShooting(input, pickedUp ? 0.0f : dt,
-        allowFire, controls, cancelBurst && !pickedUp);
+        allowFire, controls, cancelBurst && !pickedUp, hasShotEffects ? &shotTimes : nullptr);
+    std::array<Vector3, std::tuple_size_v<decltype(shotTimes.elapsed)>> muzzlePositions;
+    const auto& tracer = weapon.Definition().tracer;
+    const auto tracerMuzzles = std::span(muzzlePositions).first(tracer && tracer->enabled ? shotTimes.count : 0);
+    if (hasShotEffects) UpdateWeaponEffects(dt, shotTimes, tracerMuzzles);
     UpdateEnemySpawns(dt);
     throwables_.Update(dt,level_.collision,enemies_);
-    if (controls && allowThrowables && input.IsKeyTrigger(DIK_G)) throwables_.Throw(camera_.GetWorldMatrix());
+    if (controls && allowThrowables && input.IsKeyTrigger(DIK_G)) throwables_.Throw(aimWorld);
     playerDamagedFlash_ = std::max(0.0f, playerDamagedFlash_-dt);
     Vector3 projectileDirection{};
     const float projectileDamage=stageLoaded_ ? UpdateStageProjectiles(enemyProjectiles_,dt,player_.GetTransform().translate,level_.collision,&projectileDirection) :
@@ -1113,17 +1131,19 @@ void GameScene::UpdateCombat(GameApp& app, float dt, bool wasCaptured) {
     if (weaponShots > 0) {
         const auto entry = muzzleWeaponScales_.find(weapon.Definition().id);
         const auto scales = entry != muzzleWeaponScales_.end() ? entry->second : MuzzleWeaponScales{};
-        StartMuzzleLight(scales.light);
-        const auto& cameraWorld = camera_.GetWorldMatrix();
-        const auto muzzle = ResolveMuzzleAnchor(kSmokeHipOffset).position;
+        if (!hasShotEffects) StartMuzzleLight(scales.light);
+        const auto muzzle = !hasShotEffects ? ResolveMuzzleAnchor(kSmokeHipOffset).position : Vector3{};
         for (int shot=0; shot<weaponShots; ++shot) {
             ++shotCount_;
             BulletShotPose shotPose;
-            bullets_.Spawn(weapon.Definition(),cameraWorld,adsBlend_,pelletRandom_,level_.collision,enemies_,{}, &shotPose);
+            const auto visualMuzzle = tracerMuzzles.empty() ? std::nullopt :
+                std::optional<Vector3>{tracerMuzzles[shot]};
+            bullets_.Spawn(weapon.Definition(),aimWorld,adsBlend_,pelletRandom_,level_.collision,enemies_,{},
+                &shotPose, visualMuzzle);
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
             if (shot == 0 && showMuzzleDirections_) muzzleShotPoseDebug_ = shotPose;
 #endif
-            EmitMuzzleSmoke(muzzle, shotPose.direction, scales.smoke, scales.verticalSmoke);
+            if (!hasShotEffects) EmitMuzzleSmoke(muzzle, shotPose.direction, scales.smoke, scales.verticalSmoke);
         }
     }
     for(size_t i=0;i<enemies_.size();++i) {
@@ -1176,15 +1196,31 @@ void GameScene::OnBulletImpact(const BulletEnemyImpact& impact) {
     for (size_t i=0;i<enemies_.size();++i)
         if (i!=impact.enemyIndex) enemies_[i]->ApplyExplosionDamage(blast);
 }
+bool GameScene::HasObjectBloomTargets() const {
+    if (!stage_.IsPlaying() || gameOver_.Active() || EscapePlaying() || escapeMode_ == EscapeMode::Results ||
+        sequenceOwnsCamera_) return false;
+#if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
+    if (showroom_ && (showEnemyEditor_ || weaponEditor_.mode == WeaponEditorMode::Edit)) return false;
+#endif
+    return bullets_.HasTracers();
+}
+
+void GameScene::DrawPostEffectTargets(GameApp& app) {
+    if (!app.Scenes().IsTransitioning()) bullets_.DrawTracers(level_.collision);
+}
+
 void GameScene::DrawRender(GameApp& app) {
+    SyncWeaponEffects();
     auto* particles = ParticleManager::GetInstance();
     const auto dt = std::exchange(particleDeltaTime_, 0.0f);
     AdvanceMuzzleSmoke(dt);
     particles->Update(dt, camera_);
     app.Render()->SetDeathPostEffect(gameOver_.PostEffect());
     if (!gameOver_.Active()) app.Render()->ApplyViewPostPreview();
-    if (gameOver_.Active() || EscapePlaying() || escapeMode_ == EscapeMode::Results || app.Scenes().IsTransitioning())
+    if (gameOver_.Active() || EscapePlaying() || escapeMode_ == EscapeMode::Results || app.Scenes().IsTransitioning()) {
+        ClearWeaponEffects();
         ClearMuzzleLight();
+    }
     if (escapeMode_==EscapeMode::Results) return;
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
     if (showroom_ && showEnemyEditor_) {
@@ -1223,9 +1259,12 @@ void GameScene::DrawRender(GameApp& app) {
     if (gameOver_.EnemiesVisible())
         for(auto& enemy : enemies_) enemy->Draw(!showroom_ || showEnemyMarkers_,gameOver_.Active() ? .16f : 0);
     for(auto& visual : projectileVisuals_) visual->Draw();
+    if (!gameOver_.Active() && !player_.IsDead() && stage_.IsPlaying() && !sequenceOwnsCamera_) {
+        if (player_.CurrentWeapon().Definition().shotEffects) DrawWeaponEffects(app);
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
-    if (showroom_ && weaponEditor_.mode==WeaponEditorMode::Test) DrawWeaponTestModel();
+        else if (showroom_ && weaponEditor_.mode==WeaponEditorMode::Test) DrawWeaponTestModel();
 #endif
+    }
     // Draw projectiles once they are in flight.
     bullets_.Draw(BulletManager::VisualStyle::FirstPerson);
     // 半透明の爆発球は不透明な敵・弾の後に描き、Releaseでも範囲を見せる。
@@ -1236,6 +1275,31 @@ void GameScene::DrawRender(GameApp& app) {
         for (size_t i=0;i<throwableDrawList_.size();++i) throwableVisuals_[i]->Draw();
         particles->Draw(app.Dx()->GetCommandList());
     }
+}
+
+void GameScene::DrawHeldWeapon(GameApp& app) {
+    const auto& weapon = player_.CurrentWeapon().Definition();
+    if (weapon.id != heldWeaponVisualId_) {
+        heldWeaponVisualId_ = weapon.id;
+        const auto folder = WeaponAssetFolder(weapon.id);
+        const auto path = folder + weapon.id + ".gltf";
+        if (folder.empty() || !WeaponVisualFileExists(path)) {
+            heldWeaponVisual_.reset();
+        } else {
+            if (!heldWeaponVisual_) {
+                heldWeaponVisual_ = std::make_unique<Object3d>();
+                heldWeaponVisual_->Initialize(app.ObjCom(), app.Dx());
+                heldWeaponVisual_->SetCamera(&camera_);
+                heldWeaponVisual_->SetEnableLighting(1);
+                heldWeaponVisual_->SetShininess(36);
+            }
+            heldWeaponVisual_->SetModel(path);
+        }
+    }
+    if (!heldWeaponVisual_ || !heldWeaponVisual_->GetModel()) return;
+    heldWeaponVisual_->SetWorldMatrixOverride(WeaponViewWorld(*weapon.shotEffects, weaponEffectsTime_, camera_.GetWorldMatrix()));
+    heldWeaponVisual_->Update(0);
+    heldWeaponVisual_->Draw();
 }
 
 void GameScene::SyncThrowableVisuals(GameApp& app) {
@@ -1654,6 +1718,20 @@ void GameScene::DrawOverlay2D(GameApp&) {
         clearOverlay_.Draw(view, projection);
         return;
     }
+    Vector2 crosshair{WinApp::kClientWidth * .5f, WinApp::kClientHeight * .5f};
+    if (player_.CurrentWeapon().Definition().shotEffects) {
+        const auto& aim = player_.GetTransform().rotate;
+        const auto aimRotation = Matrix4x4::RotateXYZ(aim.x, aim.y, aim.z);
+        const auto aimPoint = StagePoint({0, 0, 1}, aimRotation) + camera_.GetTranslate();
+        const auto cameraPoint = StagePoint(aimPoint, camera_.GetViewMatrix());
+        if (cameraPoint.z > .001f) {
+            const auto& perspective = camera_.GetProjectionMatrix();
+            crosshair.x *= 1 + cameraPoint.x * perspective.m[0][0] / cameraPoint.z;
+            crosshair.y *= 1 - cameraPoint.y * perspective.m[1][1] / cameraPoint.z;
+        }
+    }
+    crosshairHorizontal_.SetPosition(crosshair);
+    crosshairVertical_.SetPosition(crosshair);
     crosshairHorizontal_.Update(view, projection);
     crosshairVertical_.Update(view, projection);
     crosshairHorizontal_.Draw();
@@ -1713,6 +1791,7 @@ GameScene::DebugFrame GameScene::CaptureDebug() const {
     state.player=player_.CaptureDebug();
     for (const auto& enemy : enemies_) state.enemies.push_back(enemy->CaptureDebug());
     state.bullets=bullets_.Capture();
+    state.finishedTracers=bullets_.CaptureFinishedTracers();
     state.projectiles=enemyProjectiles_; state.spawns=spawnSystem_; state.weapons=weapons_; state.stage=stage_;
     state.throwables=throwables_.GetState();
     state.shutters=level_.shutters;
@@ -1737,7 +1816,7 @@ void GameScene::RestoreDebug(GameApp& app,const DebugFrame& state) {
         enemies_.push_back(enemy);
     }
     player_.RestoreDebug(state.player); camera_.SetFovY(state.fov); camera_.Update();
-    bullets_.Restore(state.bullets);
+    bullets_.Restore(state.bullets,state.finishedTracers);
     enemyProjectiles_=state.projectiles; spawnSystem_=state.spawns; weapons_=state.weapons; stage_=state.stage;
     throwables_.Restore(state.throwables);
     if (escapeMode_==EscapeMode::Results && stage_.IsPlaying()) {
@@ -1940,6 +2019,7 @@ bool GameScene::ApplyShowroomTestAsset(GameApp& app,const std::filesystem::path&
 
 void GameScene::ResetShowroomEnemies(GameApp& app) {
     (void)app;
+    ClearWeaponEffects();
     ClearMuzzleSmoke();
     ClearMuzzleLight();
     enemyPool_.ReleaseAll();
@@ -2151,6 +2231,7 @@ void GameScene::DrawShowroomTestAssetControls() {
 }
 
 void GameScene::OpenShowroomEnemyEditor() {
+    ClearWeaponEffects();
     if (beforeWeaponTest_) player_.RestoreWeaponForDebug(*beforeWeaponTest_);
     beforeWeaponTest_.reset();
     weaponEditor_.mode=WeaponEditorMode::Edit;

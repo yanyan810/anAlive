@@ -14,7 +14,7 @@ public:
     void SetMovementEnabled(bool enabled) { movementEnabled_ = enabled; }
     bool IsMovementEnabled() const { return movementEnabled_; }
     int UpdateShooting(const Input& input, float dt, bool allowFire, bool allowReload,
-        bool cancelBurst = true);
+        bool cancelBurst = true, WeaponShotTimes* times = nullptr);
     void SetStage(const StageWorld* world,const Vector3& position,const Vector3& rotation) {
         stageWorld_=world; transform_.translate=position; transform_.rotate=rotation;
         motion_={};
@@ -30,13 +30,22 @@ public:
         return true;
     }
     const WeaponRuntime& CurrentWeapon() const { return currentWeapon_; }
-    bool EquipWeapon(const WeaponDefinition& definition) { return currentWeapon_.Equip(definition); }
-    void UnequipWeapon() { currentWeapon_ = WeaponRuntime{}; }
+    uint64_t WeaponEquipRevision() const { return weaponEquipRevision_; }
+    bool EquipWeapon(const WeaponDefinition& definition) {
+        if (!currentWeapon_.Equip(definition)) return false;
+        ++weaponEquipRevision_;
+        return true;
+    }
+    void UnequipWeapon() { RestoreWeaponForDebug(WeaponRuntime{}); }
     void CancelWeaponBurst() { currentWeapon_.CancelBurst(); }
     void SetInfiniteAmmo(bool enabled) { currentWeapon_.SetInfiniteAmmo(enabled); }
-    bool TryPickupWeapon(WeaponSystem& weapons) { return weapons.TryPickup(transform_.translate,currentWeapon_,stageWorld_,transform_.rotate.y); }
+    bool TryPickupWeapon(WeaponSystem& weapons) {
+        if (!weapons.TryPickup(transform_.translate,currentWeapon_,stageWorld_,transform_.rotate.y)) return false;
+        ++weaponEquipRevision_;
+        return true;
+    }
     // Editor/test snapshots are copies of an already valid runtime, including its timers.
-    void RestoreWeaponForDebug(const WeaponRuntime& weapon) { currentWeapon_ = weapon; }
+    void RestoreWeaponForDebug(const WeaponRuntime& weapon) { currentWeapon_ = weapon; ++weaponEquipRevision_; }
     void ApplyDamage(float damage,const Vector3& direction={}) {
         if (hp_>0 && std::isfinite(damage) && damage>0) {
             hp_=std::max(0.0f,hp_-damage); lastImpactDirection_=direction;
@@ -56,18 +65,18 @@ public:
     void RefreshDebug() { RefreshVisuals(); }
     DebugState CaptureDebug() const { return {transform_,settings_,currentWeapon_,hp_,lookSensitivityMultiplier_,motion_,lastImpactDirection_}; }
     void RestoreDebug(const DebugState& state) {
-        transform_=state.transform; settings_=state.settings; currentWeapon_=state.weapon;
+        transform_=state.transform; settings_=state.settings; RestoreWeaponForDebug(state.weapon);
         hp_=state.hp; lookSensitivityMultiplier_=state.sensitivity; SyncVisuals(0);
         motion_=state.motion;
         lastImpactDirection_=state.impactDirection;
     }
 #if defined(_DEBUG) && defined(_M_X64) && defined(USE_IMGUI)
     void RestoreLiveCheckpoint(DebugState&& state) noexcept {
-        transform_=state.transform; settings_=state.settings; currentWeapon_=std::move(state.weapon);
+        transform_=state.transform; settings_=state.settings; currentWeapon_=std::move(state.weapon); ++weaponEquipRevision_;
         hp_=state.hp; lookSensitivityMultiplier_=state.sensitivity; motion_=state.motion;
         lastImpactDirection_=state.impactDirection;
     }
-    void ApplyLiveWeapon(WeaponRuntime&& weapon) noexcept { currentWeapon_ = std::move(weapon); }
+    void ApplyLiveWeapon(WeaponRuntime&& weapon) noexcept { currentWeapon_ = std::move(weapon); ++weaponEquipRevision_; }
     void StepLiveTestWeapon(float dt, bool shot, bool reload) {
         currentWeapon_.Step(dt, shot, shot, reload);
     }
@@ -87,6 +96,7 @@ public:
 private:
     void SyncVisuals(float dt);
     WeaponRuntime currentWeapon_;
+    uint64_t weaponEquipRevision_ = 0;
     const StageWorld* stageWorld_ = nullptr;
     StageWorld::PlayerMotion motion_;
     float hp_ = 100.0f;

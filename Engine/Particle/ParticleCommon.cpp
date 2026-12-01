@@ -73,7 +73,7 @@ void ParticleCommon::CreateRootSignature()
     // (5) Vertex: BillboardMode (RootConstants 32bit)
     params[5].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
     params[5].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
-    params[5].Constants.Num32BitValues = 5;
+    params[5].Constants.Num32BitValues = 13;
     params[5].Constants.ShaderRegister = 1; // b1
     params[5].Constants.RegisterSpace = 0;
 

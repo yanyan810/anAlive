@@ -1,4 +1,5 @@
 #include "BulletManager.h"
+#include "ParticleManager.h"
 
 namespace {
     BulletTrace MakeTrace(const StageWorld& world, const std::vector<Enemy*>& enemies,
@@ -15,19 +16,28 @@ namespace {
 void BulletManager::Initialize(Object3dCommon* common, DirectXCommon* dx, Camera* camera) {
     common_ = common; dx_ = dx; camera_ = camera;
     Clear();
+    finishedTracers_.reserve(kMaxFinishedTracers);
     EnsureVisuals(32); // Prepare common firing loads before the first shot.
 }
 
 void BulletManager::Spawn(const WeaponDefinition& weapon, const Matrix4x4& cameraWorld,
     float adsBlend, std::mt19937& random, const StageWorld& world,
-    const std::vector<Enemy*>& enemies, const BulletTrace& raycastTarget, BulletShotPose* shotPose) {
-    simulation_.SpawnShot(weapon, cameraWorld, adsBlend, random, MakeTrace(world, enemies, raycastTarget), shotPose);
+    const std::vector<Enemy*>& enemies, const BulletTrace& raycastTarget, BulletShotPose* shotPose,
+    std::optional<Vector3> visualMuzzle) {
+    simulation_.SpawnShot(weapon, cameraWorld, adsBlend, random, MakeTrace(world, enemies, raycastTarget),
+        shotPose, visualMuzzle);
 }
 
 void BulletManager::Update(float dt, const StageWorld& world,
     const std::vector<Enemy*>& enemies,
     const std::function<void(const BulletEnemyImpact&)>& onImpact,
     const BulletTrace& raycastTarget, const BulletImpact& onTargetImpact, const BulletImpact& onWallImpact) {
+    if (std::isfinite(dt) && dt > 0) {
+        for (auto& tracer : finishedTracers_) tracer.elapsed += dt;
+        std::erase_if(finishedTracers_, [](const FinishedBulletTracer& tracer) {
+            return !HasBulletTracer(tracer.bullet, tracer.elapsed);
+        });
+    }
     simulation_.Update(dt, MakeTrace(world, enemies, raycastTarget), [&](const Bullet& bullet, const BulletHit& hit) {
         if (hit.targetIndex != std::numeric_limits<size_t>::max()) {
             if (onTargetImpact) onTargetImpact(bullet, hit);
@@ -41,6 +51,10 @@ void BulletManager::Update(float dt, const StageWorld& world,
         auto result = enemy.ApplyBulletDamage(hit.partIndex, bullet.damage, bullet.direction);
         enemy.ShowHitFeedback(hit.partIndex);
         if (onImpact) onImpact({hit.enemyIndex, hit.part, result, enemy.PartName(hit.partIndex)});
+    }, [&](const Bullet& bullet) {
+        if (!HasBulletTracer(bullet)) return;
+        if (finishedTracers_.size() == kMaxFinishedTracers) finishedTracers_.erase(finishedTracers_.begin());
+        finishedTracers_.push_back({bullet});
     });
 }
 
@@ -61,14 +75,14 @@ void BulletManager::EnsureVisuals(size_t count) {
 void BulletManager::Draw(VisualStyle style) {
     const auto& bullets = simulation_.Bullets();
     const bool firstPerson = style == VisualStyle::FirstPerson;
-    EnsureVisuals(bullets.size());
-    for (size_t i=0; i<bullets.size(); ++i) {
-        const auto& bullet = bullets[i];
+    size_t visualIndex = 0;
+    for (const auto& bullet : bullets) {
         if (firstPerson) {
             const auto displacement = bullet.position - bullet.previousPosition;
-            if (StageDot(displacement, displacement) == 0.0f) continue;
+            if (bullet.hideSimpleVisual || StageDot(displacement, displacement) == 0.0f) continue;
         }
-        auto& visual = *visuals_[i];
+        EnsureVisuals(visualIndex + 1);
+        auto& visual = *visuals_[visualIndex++];
         visual.SetTranslate(bullet.position);
         visual.SetRotate({-std::asin(std::clamp(bullet.direction.y,-1.0f,1.0f)),
             std::atan2(bullet.direction.x,bullet.direction.z),0});
@@ -77,4 +91,37 @@ void BulletManager::Draw(VisualStyle style) {
         visual.Update(0);
         visual.Draw();
     }
+}
+
+bool BulletManager::HasTracers() const {
+    return !finishedTracers_.empty() ||
+        std::any_of(simulation_.Bullets().begin(), simulation_.Bullets().end(),
+            [](const Bullet& bullet) { return HasBulletTracer(bullet); });
+}
+
+void BulletManager::DrawTracers(const StageWorld& world) {
+    std::array<Particles, ParticleManager::kMaxStreakInstances> instances;
+    size_t count = 0;
+    const auto append = [&](const Bullet& bullet, float elapsed) {
+        if (instances.size() - count < 2) return;
+        std::array<BulletTracerSegment, 2> segments;
+        const size_t segmentCount = BuildBulletTracerSegments(bullet, elapsed, world, segments);
+        for (size_t i = 0; i < segmentCount; ++i) {
+            const auto& segment = segments[i];
+            const auto axis = segment.head - segment.tail;
+            Particles instance{};
+            instance.translate = segment.tail + axis * .5f;
+            instance.velocity = axis;
+            instance.scale = {segment.width * 4.0f, StageLength(axis), 1};
+            instance.emissionDirection = {segment.tailWeight, segment.headWeight, 0};
+            instance.color = {segment.brightness, 1, 1, segment.opacity};
+            instances[count++] = instance;
+        }
+    };
+    for (auto it = finishedTracers_.rbegin(); it != finishedTracers_.rend() && count + 2 <= instances.size(); ++it)
+        append(it->bullet, it->elapsed);
+    const auto& active = simulation_.Bullets();
+    for (auto it = active.rbegin(); it != active.rend() && count + 2 <= instances.size(); ++it)
+        append(*it, 0);
+    ParticleManager::GetInstance()->DrawWorldStreaks(dx_->GetCommandList(), std::span(instances).first(count));
 }

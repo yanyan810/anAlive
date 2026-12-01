@@ -4,6 +4,7 @@ static const uint kParticleEmissiveBlend = 4u;
 static const uint kParticleFlameGlow = 8u;
 static const uint kParticleSparkStreak = 16u;
 static const uint kParticleSoftDisc = 32u;
+static const uint kParticleWorldStreak = 64u;
 
 struct VertexShaderOutput
 {

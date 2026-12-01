@@ -3,13 +3,37 @@
 #include "StageWorld.h"
 #include "EnemyParts.h"
 #include <functional>
+#include <span>
+
+struct BulletTracer {
+    WeaponTracerSettings settings;
+    Vector3 origin, muzzle;
+    float age = 0;
+};
 
 class Bullet {
 public:
     Vector3 position{}, previousPosition{}, direction{0,0,1};
     float speed = 120, damage = 0, remainingLife = 3, remainingRange = 100;
     bool active = true;
+    bool hideSimpleVisual = false;
+    std::optional<BulletTracer> tracer;
 };
+
+struct FinishedBulletTracer {
+    Bullet bullet;
+    float elapsed = 0;
+};
+
+struct BulletTracerSegment {
+    Vector3 tail, head;
+    float width = 0, brightness = 0, opacity = 0;
+    float tailWeight = 0, headWeight = 0;
+};
+
+bool HasBulletTracer(const Bullet& bullet, float timeAfterStop = 0);
+size_t BuildBulletTracerSegments(const Bullet& bullet, float timeAfterStop, const StageWorld& world,
+    std::span<BulletTracerSegment> output);
 
 struct BulletHit {
     float distance = 0;
@@ -23,6 +47,7 @@ struct BulletHit {
 };
 using BulletTrace = std::function<std::optional<BulletHit>(const Vector3&, const Vector3&, float)>;
 using BulletImpact = std::function<void(const Bullet&, const BulletHit&)>;
+using BulletFinished = std::function<void(const Bullet&)>;
 using BulletEnemyRaycast = std::function<bool(size_t, const Vector3&, const Vector3&, float, EnemyPartHit&)>;
 
 struct BulletShotPose {
@@ -42,8 +67,9 @@ public:
     static constexpr size_t kMaxBullets = 1024;
     bool Spawn(const Bullet& bullet);
     size_t SpawnShot(const WeaponDefinition& weapon, const Matrix4x4& cameraWorld,
-        float adsBlend, std::mt19937& random, const BulletTrace& trace, BulletShotPose* shotPose = nullptr);
-    void Update(float dt, const BulletTrace& trace, const BulletImpact& impact);
+        float adsBlend, std::mt19937& random, const BulletTrace& trace, BulletShotPose* shotPose = nullptr,
+        std::optional<Vector3> visualMuzzle = std::nullopt);
+    void Update(float dt, const BulletTrace& trace, const BulletImpact& impact, const BulletFinished& finished = {});
     void Clear() { bullets_.clear(); }
     const std::vector<Bullet>& Bullets() const { return bullets_; }
 private:

@@ -4,10 +4,17 @@
 VertexShaderOutput main(VertexShaderInput input, uint32_t instanceId : SV_InstanceID) {
     VertexShaderOutput output;
     Particle particle = gParticles[instanceId];
+    if (attachedToMuzzle != 0) {
+        particle.translate += float3(muzzleX, muzzleY, muzzleZ);
+        particle.emissionDirection = float3(muzzleDirectionX, muzzleDirectionY, muzzleDirectionZ);
+        particle.scale.xy *= muzzleSizeMultiplier;
+    }
     float32_t4x4 worldMatrix = MakeParticleBillboard(particle);
 
     output.localEye = 0.0f;
-    if ((drawFlags & kParticleFlameGlow) != 0) {
+    if ((drawFlags & kParticleWorldStreak) != 0) {
+        output.localEye.xy = particle.emissionDirection.xy; // Tail and head weights for a continuous trail.
+    } else if ((drawFlags & kParticleFlameGlow) != 0) {
         float3 eye = (cameraSpace != 0 ? float3(0.0f, 0.0f, 0.0f) : gPerView.cameraPosition.xyz) - particle.translate;
         float3 localEye = float3(dot(eye, worldMatrix[0].xyz), dot(eye, worldMatrix[1].xyz),
             dot(eye, worldMatrix[2].xyz));

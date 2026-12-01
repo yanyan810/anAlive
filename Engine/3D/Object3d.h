@@ -17,6 +17,7 @@
 #include "Animator.h"
 #include "Object3dLight.h"
 #include <functional>
+#include <optional>
 
 //class Object3dCommon;
 
@@ -78,6 +79,7 @@ public:
 	void SetModel(const std::string& filePath);
 
 	void SetBillboard(bool billboard) { isBillboard_ = billboard; }
+	void SetWorldMatrixOverride(const Matrix4x4& world) { worldMatrixOverride_ = world; }
 	bool GetBillboard() const { return isBillboard_; }
 
 public:
@@ -244,6 +246,7 @@ private:
 
 	Model* model_ = nullptr;
 
+	std::optional<Matrix4x4> worldMatrixOverride_;
 	Microsoft::WRL::ComPtr<ID3D12Resource> transformationMatrixResourceModel;/* = dxCommon->CreateBufferResource(sizeof(TransformationMatrix));*/
 	TransformationMatrix* transformationMatrixDataModel = nullptr;
 

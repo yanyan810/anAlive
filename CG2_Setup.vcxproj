@@ -675,6 +675,7 @@
     </ClCompile>
     <ClCompile Include="Game\scene\Main\GameScene.HotelEscape.cpp" />
     <ClCompile Include="Game\scene\Main\GameScene.Muzzle.cpp" />
+    <ClCompile Include="Game\scene\Main\GameScene.WeaponEffects.cpp" />
     <ClCompile Include="Game\scene\Main\GameScene.Lighting.cpp" />
     <ClCompile Include="Game\scene\Flow\TitleScene.cpp" />
     <ClCompile Include="Game\scene\Flow\GameOverScene.cpp" />

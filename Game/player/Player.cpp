@@ -32,11 +32,11 @@ void Player::Update(const Input& input, float dt) {
     if (movementEnabled_ && stageWorld_) transform_.translate=stageWorld_->MovePlayer(previous,transform_.translate,dt,motion_);
     SyncVisuals(dt);
 }
-int Player::UpdateShooting(const Input& input, float dt, bool allowFire, bool allowReload, bool cancelBurst) {
+int Player::UpdateShooting(const Input& input, float dt, bool allowFire, bool allowReload, bool cancelBurst, WeaponShotTimes* times) {
     if (!allowFire && cancelBurst) currentWeapon_.CancelBurst();
     return currentWeapon_.Step(dt,
         allowFire && input.IsLeftMouseTrigger(), allowFire && input.IsLeftMousePressed(),
-        allowReload && input.IsKeyTrigger(DIK_R));
+        allowReload && input.IsKeyTrigger(DIK_R), times);
 }
 void Player::SyncVisuals(float dt) {
     object_.SetTranslate(transform_.translate + Vector3{0.0f, 1.0f, 0.0f});

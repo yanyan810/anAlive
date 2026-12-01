@@ -46,12 +46,18 @@ namespace {
     const std::string kSoftDiscModelName = std::to_string(kSoftDiscPrimitive);
     const std::string kProceduralSmokeModelName = std::to_string(kProceduralSmokePrimitive);
     enum ParticleDrawFlags : uint32_t {
-        UseTexture = 1u, FlameFacets = 2u, EmissiveBlend = 4u, FlameGlow = 8u, SparkStreak = 16u, SoftDisc = 32u
+        UseTexture = 1u, FlameFacets = 2u, EmissiveBlend = 4u, FlameGlow = 8u, SparkStreak = 16u, SoftDisc = 32u,
+        WorldStreak = 64u
     };
     static_assert(sizeof(EmitterData) <= kEmitterStride);
 
     bool IsProceduralSmoke(const ParticleGroup& group) {
         return group.modelType == 1 && group.modelName == kProceduralSmokeModelName;
+    }
+
+    bool IsMuzzleGlow(const ParticleGroup& group) {
+        return group.fromFile == "muzzle_flash.json" &&
+            group.modelType == 1 && group.modelName == kSoftDiscModelName;
     }
 
     Vector3 TransformDirection(const Vector3& v, const Matrix4x4& matrix) {
@@ -332,6 +338,11 @@ void ParticleManager::Finalize() {
         srvManager_->Retire(nullTextureSrvIndex_);
         nullTextureSrvIndex_ = 0;
     }
+    if (worldStreakSrvIndex_ != 0) {
+        srvManager_->Retire(worldStreakSrvIndex_, std::move(worldStreakBuffer_));
+        worldStreakSrvIndex_ = 0;
+        mappedWorldStreaks_ = nullptr;
+    }
     emissionUpload_.Reset();
     mappedEmissionUpload_ = nullptr;
     emissionCapacity_ = 0;
@@ -510,7 +521,7 @@ void ParticleManager::EmitConfigured(const std::string& groupName, const Vector3
 }
 
 void ParticleManager::EmitDirectedFromFile(const std::string& filename, const Vector3& position,
-    const Vector3& direction, const Camera& camera, float countScale) {
+    const Vector3& direction, const Camera& camera, float countScale, bool skipMuzzleGlow) {
     if (!std::isfinite(countScale) || countScale <= 0.0f) return;
     const auto& view = camera.GetViewMatrix();
     const Vector3 cameraPosition = TransformDirection(position - camera.GetTranslate(), view);
@@ -521,6 +532,7 @@ void ParticleManager::EmitDirectedFromFile(const std::string& filename, const Ve
         if (group.fromFile != filename || !group.mappedEmitter || group.mappedEmitter->count == 0) {
             continue;
         }
+        if (skipMuzzleGlow && IsMuzzleGlow(group)) continue;
         EmitterData emission = *group.mappedEmitter;
         emission.emit = 1;
         emission.count = static_cast<uint32_t>(std::min(
@@ -533,6 +545,32 @@ void ParticleManager::EmitDirectedFromFile(const std::string& filename, const Ve
         emission.randomSeed = emissionSeed;
         group.pendingEmissions.push_back(emission);
     }
+}
+
+void ParticleManager::EmitAttachedMuzzleFlash(float sizeMultiplier, float duration) {
+    for (auto& [name, group] : particleGroups_) {
+        if (!IsMuzzleGlow(group) || !group.mappedEmitter) continue;
+        EmitterData emission = *group.mappedEmitter;
+        emission.emit = 1;
+        emission.count = 1;
+        emission.translate = {};
+        emission.radius = 0;
+        emission.velocityBase = {0, 0, 1};
+        emission.lifeTimeMin = emission.lifeTimeMax = duration;
+        emission.timeScale = 1;
+        emission.initialAge = 0;
+        emission.randomSeed = randomEngine_() | 1u;
+        group.pendingEmissions.push_back(emission);
+        if (!muzzleFlashAttachment_) muzzleFlashAttachment_.emplace();
+        muzzleFlashAttachment_->sizeMultiplier = sizeMultiplier;
+    }
+}
+
+void ParticleManager::SetMuzzleFlashAttachment(const Vector3& position, const Vector3& direction, bool visible) {
+    if (!muzzleFlashAttachment_) return;
+    muzzleFlashAttachment_->position = position;
+    muzzleFlashAttachment_->direction = direction;
+    muzzleFlashAttachment_->visible = visible;
 }
 
 void ParticleManager::CreateParticleGroup(
@@ -1177,6 +1215,35 @@ void ParticleManager::Draw(ID3D12GraphicsCommandList* cmd) {
     Draw(cmd, false);
 }
 
+void ParticleManager::DrawWorldStreaks(ID3D12GraphicsCommandList* cmd, std::span<const Particles> streaks) {
+    if (streaks.empty()) return;
+    if (!worldStreakBuffer_) {
+        worldStreakBuffer_ = dxCommon_->CreateBufferResource(kMaxStreakInstances * sizeof(Particles));
+        const D3D12_RANGE noRead{0, 0};
+        if (FAILED(worldStreakBuffer_->Map(0, &noRead, reinterpret_cast<void**>(&mappedWorldStreaks_))))
+            throw std::runtime_error("Could not map world streak instances");
+        worldStreakSrvIndex_ = srvManager_->Allocate();
+        srvManager_->CreateSRVforStructuredBuffer(worldStreakSrvIndex_, worldStreakBuffer_.Get(),
+            static_cast<UINT>(kMaxStreakInstances), sizeof(Particles));
+    }
+    const auto count = std::min(streaks.size(), kMaxStreakInstances);
+    // The frame fence in PostDraw completes the previous draw before this buffer is reused.
+    std::memcpy(mappedWorldStreaks_, streaks.data(), count * sizeof(Particles));
+    particleCommon_->SetBlendMode(ParticleCommon::BlendMode::kBlendModeAdd);
+    particleCommon_->SetDepthTestEnabled(true);
+    particleCommon_->SetGraphicsPipelineState(cmd);
+    cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    cmd->IASetVertexBuffers(0, 1, &vbView_);
+    cmd->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
+    srvManager_->SetGraphicsDescriptorTable(1, worldStreakSrvIndex_);
+    srvManager_->SetGraphicsDescriptorTable(2, nullTextureSrvIndex_);
+    cmd->SetGraphicsRootConstantBufferView(3, dirLightResource_->GetGPUVirtualAddress());
+    cmd->SetGraphicsRootConstantBufferView(4, perViewResource_->GetGPUVirtualAddress());
+    const uint32_t drawSettings[13] = {3, 0, WorldStreak};
+    cmd->SetGraphicsRoot32BitConstants(5, _countof(drawSettings), drawSettings, 0);
+    cmd->DrawInstanced(kVertexCount, static_cast<UINT>(count), 0, 0);
+}
+
 void ParticleManager::Draw(ID3D12GraphicsCommandList* cmd, bool drawPostEffectTargets) {
     const bool hasPostEffectTargets = HasPostEffectTargets();
     drawGroups_.clear();
@@ -1200,8 +1267,9 @@ void ParticleManager::Draw(ID3D12GraphicsCommandList* cmd, bool drawPostEffectTa
     for (const auto* drawGroup : drawGroups_) {
         const auto& group = *drawGroup;
         const bool proceduralSmoke = IsProceduralSmoke(group);
-        const bool muzzleGlow = group.fromFile == "muzzle_flash.json" &&
-            group.modelType == 1 && group.modelName == kSoftDiscModelName;
+        const bool muzzleGlow = IsMuzzleGlow(group);
+        const bool attached = muzzleGlow && muzzleFlashAttachment_.has_value();
+        if (attached && !muzzleFlashAttachment_->visible) continue;
         // --- Graphics 縺ｫ繧医ｋ謠冗判 ---
         // 笘・繝悶Ξ繝ｳ繝牙・譖ｿ・・SO蛻・崛・・
         if (particleCommon_) {
@@ -1228,9 +1296,14 @@ void ParticleManager::Draw(ID3D12GraphicsCommandList* cmd, bool drawPostEffectTa
             else if (group.modelName == kSparkStreakModelName) drawFlags |= SparkStreak;
             else if (group.modelName == kSoftDiscModelName) drawFlags |= SoftDisc;
         }
-        const uint32_t drawSettings[] = {group.billboardMode, group.cameraSpace ? 1u : 0u,
+        const auto attachment = attached ? *muzzleFlashAttachment_ : MuzzleFlashAttachment{};
+        const uint32_t drawSettings[] = {group.billboardMode, group.cameraSpace && !attached ? 1u : 0u,
             proceduralSmoke ? static_cast<uint32_t>(group.smokeShape) : drawFlags,
-            std::bit_cast<uint32_t>(group.smokeSway), std::bit_cast<uint32_t>(group.smokeNoise)};
+            std::bit_cast<uint32_t>(group.smokeSway), std::bit_cast<uint32_t>(group.smokeNoise), attached ? 1u : 0u,
+            std::bit_cast<uint32_t>(attachment.position.x), std::bit_cast<uint32_t>(attachment.position.y),
+            std::bit_cast<uint32_t>(attachment.position.z), std::bit_cast<uint32_t>(attachment.direction.x),
+            std::bit_cast<uint32_t>(attachment.direction.y), std::bit_cast<uint32_t>(attachment.direction.z),
+            std::bit_cast<uint32_t>(attachment.sizeMultiplier)};
         cmd->SetGraphicsRoot32BitConstants(5, _countof(drawSettings), drawSettings, 0);
 
         srvManager_->SetGraphicsDescriptorTable(2, textured ? group.textureSrvIndex : nullTextureSrvIndex_);
@@ -1932,14 +2005,16 @@ void ParticleManager::ClearGPUBuffers_(ParticleGroup& group) {
 }
 
 void ParticleManager::ClearAllParticles() {
+    muzzleFlashAttachment_.reset();
     for (auto& [name, group] : particleGroups_) {
         ClearParticles_(group);
     }
 }
 
-void ParticleManager::ClearParticlesFromFile(const std::string& filename) {
+void ParticleManager::ClearParticlesFromFile(const std::string& filename, bool keepMuzzleGlow) {
+    if (filename == "muzzle_flash.json" && !keepMuzzleGlow) muzzleFlashAttachment_.reset();
     for (auto& [name, group] : particleGroups_) {
-        if (group.fromFile == filename && group.IsActive()) {
+        if (group.fromFile == filename && group.IsActive() && !(keepMuzzleGlow && IsMuzzleGlow(group))) {
             ClearParticles_(group);
         }
     }

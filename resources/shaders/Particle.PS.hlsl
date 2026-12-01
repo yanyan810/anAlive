@@ -55,6 +55,20 @@ PixelSharderOutput main(VertexShaderOutput input, bool frontFace : SV_IsFrontFac
 {
     PixelSharderOutput output;
 
+    if ((input.drawFlags & kParticleWorldStreak) != 0) {
+        float across = abs(input.texcoord.x * 2.0f - 1.0f);
+        float along = lerp(input.localEye.x, input.localEye.y, 1.0f - input.texcoord.y);
+        float core = 1.0f - smoothstep(0.10f, 0.30f, across);
+        float halo = 1.0f - smoothstep(0.0f, 1.0f, across);
+        float coverage = max(core, 0.68f * halo * halo);
+        float energy = saturate(along) * input.color.a;
+        if (coverage * energy <= 0.002f) discard;
+        float3 orange = float3(1.0f, 0.25f, 0.045f);
+        float3 hot = lerp(float3(1.0f, 0.72f, 0.19f), float3(1.0f, 0.98f, 0.78f), along);
+        output.color = float4(lerp(orange, hot, core) * input.color.r, coverage * energy);
+        return output;
+    }
+
     if (!frontFace && (input.drawFlags & (kParticleFlameFacets | kParticleFlameGlow)) != 0) {
         discard;
     }

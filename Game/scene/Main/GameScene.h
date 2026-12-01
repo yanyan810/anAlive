@@ -49,6 +49,8 @@ public:
     }
     void Update(GameApp& app, float dt) override;
     void DrawRender(GameApp& app) override;
+    bool HasObjectBloomTargets() const override;
+    void DrawPostEffectTargets(GameApp& app) override;
     void DrawShadow(GameApp& app) override;
     void Draw(GameApp&) override {}
     void DrawImGui(GameApp& app) override;
@@ -155,16 +157,29 @@ private:
     struct MuzzleAnchor {
         Vector3 position{};
         bool obstructed = false;
+        Vector3 direction{0, 0, 1};
     };
+    void SyncWeaponEffects();
+    void ClearWeaponEffects();
+    void UpdateWeaponEffects(float dt, const WeaponShotTimes& shots, std::span<Vector3> tracerMuzzles = {});
+    void DrawWeaponEffects(GameApp& app);
+    void DrawHeldWeapon(GameApp& app);
+    Matrix4x4 WeaponViewWorld(const WeaponShotEffects& effects, double time, const Matrix4x4& cameraWorld) const;
+    struct WeaponRecoilPose { Vector3 rotation{}; float backward = 0; };
+    WeaponRecoilPose SampleWeaponRecoil(const WeaponRecoilSettings& recoil, double time) const;
+    Vector3 WeaponCameraRotation(const WeaponRecoilSettings& recoil, double time) const;
+    MuzzleAnchor ClipMuzzleAnchor(const Vector3& intended) const;
+    MuzzleAnchor ResolveWeaponMuzzle(const WeaponShotEffects& effects, const Matrix4x4& weaponWorld) const;
 
     void LoadMuzzleLightSettings();
-    void StartMuzzleLight(float weaponScale);
+    void StartMuzzleLight(float weaponScale, std::optional<float> weaponDuration = std::nullopt);
     void ClearMuzzleLight();
     D3D12_GPU_VIRTUAL_ADDRESS PrepareMuzzleLight();
     MuzzleAnchor ResolveMuzzleAnchor(const Vector3& hipOffset) const;
     void ApplyMuzzleSmokeToggles();
 
-    void EmitMuzzleSmoke(const Vector3& position, const Vector3& direction, float smokeScale, float verticalSmokeScale);
+    void EmitMuzzleSmoke(const Vector3& position, const Vector3& direction, float smokeScale, float verticalSmokeScale,
+        bool skipMuzzleGlow = false);
     void AdvanceMuzzleSmoke(float dt);
     void ClearMuzzleSmoke();
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
@@ -212,6 +227,7 @@ private:
         std::vector<Enemy::DebugState> enemies;
         EnemyProjectileSystem projectiles;
         BulletSimulation bullets;
+        std::vector<FinishedBulletTracer> finishedTracers;
         EnemySpawnSystem spawns;
         WeaponSystem weapons;
         ThrowableSystem::State throwables;
@@ -305,6 +321,26 @@ private:
     std::vector<ThrowableSystem::Visual> throwableDrawList_;
     GameHUD gameHUD_;
     std::vector<std::unique_ptr<Object3d>> weaponVisuals_;
+    std::unique_ptr<Object3d> heldWeaponVisual_;
+    std::string heldWeaponVisualId_;
+    uint64_t weaponEffectsEquipRevision_ = 0;
+    double weaponEffectsTime_ = 0;
+    struct WeaponRecoilPulse {
+        double time = 0;
+        float yawSign = 1;
+        float scale = 1;
+    };
+    std::array<WeaponRecoilPulse, 128> weaponRecoilPulses_{};
+    size_t weaponRecoilCount_ = 0, nextWeaponRecoil_ = 0;
+    struct WeaponCasing {
+        enum class State { Inactive, Pending, Flying, Resting };
+        State state = State::Inactive;
+        double ejectAt = 0;
+        Vector3 position{}, velocity{}, rotation{}, spinAxis{};
+        int bounceCount = 0;
+    };
+    std::array<WeaponCasing, WeaponCasingSettings::kCapacity> weaponCasings_{};
+    std::array<std::unique_ptr<Object3d>, WeaponCasingSettings::kCapacity> casingVisuals_{};
     std::mt19937 pelletRandom_{std::random_device{}()};
     inline static std::optional<WeaponRandomSettings> weaponSeedOverride_;
     bool initialCapturePending_ = true;
@@ -425,13 +461,15 @@ private:
         size_t rayCount = 0;
 #endif
     };
-    MuzzleBounceSample FindMuzzleBouncePoints() const;
+    MuzzleBounceSample FindMuzzleBouncePoints(bool weaponAnchored = false) const;
     uint32_t PrepareMuzzleBounceLights(const MuzzleBounceSample& sample, float envelope,
         LocalLighting::Parameters& light) const;
-    LocalLighting::Parameters BuildMuzzleLightParameters(float envelope, const MuzzleBounceSample* sample) const;
+    LocalLighting::Parameters BuildMuzzleLightParameters(float envelope, const MuzzleBounceSample* sample,
+        bool weaponAnchored = false) const;
     struct MuzzleLightPulse {
         std::chrono::steady_clock::time_point started;
         float weaponScale = 1.0f;
+        std::optional<float> weaponDuration;
         bool firstFrame = true;
         MuzzleBounceSample bounce{};
     };

@@ -185,7 +185,9 @@ bool GameScene::BeginHotelEscape(GameApp& app,bool preview) {
     if (!preview && std::none_of(stage_.Goals().begin(),stage_.Goals().end(),
         [&](const auto& goal) { return goal.id==escape.goal && goal.activated; })) return false;
 
-    escapeReturnCamera_={camera_.GetTranslate(),camera_.GetRotate(),camera_.GetFovY()};
+    ClearWeaponEffects();
+    const auto rotation = player_.CurrentWeapon().Definition().shotEffects ? player_.GetTransform().rotate : camera_.GetRotate();
+    escapeReturnCamera_={camera_.GetTranslate(),rotation,camera_.GetFovY()};
     escapeIntroCamera_.Start(*FindEscapeCamera(level_,escape.cameras[0]),escapeReturnCamera_,player_.GetTransform().translate);
 
     escapeLaunchCamera_.reset();

@@ -14,6 +14,41 @@ static void Save(const json& weapons, const json& level) {
     std::ofstream("weapon-test.json") << weapons;
     std::ofstream("weapon-level-test.json") << level;
 }
+static void TestShotEffects(const json& definitions, const json& level) {
+    Save(definitions, level);
+    WeaponSystem system;
+    assert(system.Load("weapon-test.json", "weapon-level-test.json"));
+    for (const auto* id : {"pistol", "smg", "shotgun"})
+        assert(!system.Find(id)->shotEffects);
+    for (const auto* id : {"Revolver", "auto_shotgun", "rifle", "burst_rifle"}) {
+        const auto& effects = system.Find(id)->shotEffects;
+        assert(effects && effects->muzzle.enabled && effects->recoil.backwardDistance > 0);
+        assert(effects->casing.enabled == (std::string_view(id) != "Revolver"));
+    }
+    auto burst = *system.Find("burst_rifle");
+    burst.burstCount = 4;
+    burst.burstInterval = .07f;
+    WeaponRuntime weapon;
+    WeaponShotTimes shots;
+    assert(weapon.Equip(burst));
+    assert(weapon.Step(.02f, true, true, false, &shots) == 1);
+    assert(shots.count == 1 && shots.elapsed[0] == .02f);
+    assert(weapon.Step(.23f, false, false, false, &shots) == 3 && shots.count == 3);
+    for (size_t i = 0; i < shots.count; ++i)
+        assert(std::abs(shots.elapsed[i] - .07f * static_cast<float>(i + 1)) < 1e-5f);
+    assert(weapon.Step(0, true, true, false, &shots) == 0 && shots.count == 0);
+    burst.burstInterval = 0;
+    assert(weapon.Equip(burst));
+    assert(weapon.Step(.02f, true, true, false, &shots) == 4 && shots.count == 4);
+    for (size_t i = 0; i < shots.count; ++i) assert(shots.elapsed[i] == .02f);
+
+    auto invalid = definitions;
+    invalid["weapons"][0]["shotEffects"]["muzzleFlash"]["direction"] = {0, 0, 0};
+    Save(invalid, level);
+    assert(!system.Load("weapon-test.json", "weapon-level-test.json"));
+    assert(system.Error().find("pistol.shotEffects") != std::string::npos && system.Find("rifle")->shotEffects);
+    std::cout << "Shot effects tests passed: legacy settings, four presets, burst timing, rejected shots and invalid direction.\n";
+}
 static void TestReusableDrops(const json& definitions) {
     const json level={{"weaponSpawnPoints",json::array({
         {{"id","source"},{"position",{0,.25f,0}},{"weaponPool",{"smg"}}}})}};
@@ -416,6 +451,7 @@ static void TestSpawnFilters(const json& definitions, const json& level) {
 int main() {
     const auto definitions=Read("../../resources/Data/weapons.json");
     const auto level=Read("../../resources/levels/fps_spawns.json");
+    TestShotEffects(definitions, level);
     WeaponSystem system;
     assert(system.Load("../../resources/Data/weapons.json","../../resources/levels/fps_spawns.json",WeaponRandomSettings{true,12345}));
     assert(system.Points().size()==3 && system.InitialWeapon()==nullptr && definitions.at("initialWeapon")=="");

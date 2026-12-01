@@ -14,6 +14,75 @@ struct Target {
 static StageCollider Wall(float z) {
     StageCollider c; c.local={{-5,-5,z},{5,5,z+.01f}}; return c;
 }
+
+static void TestTracers(const WeaponSystem& weapons) {
+    for (const auto* id : {"Revolver", "auto_shotgun", "rifle", "burst_rifle"})
+        assert(weapons.Find(id)->tracer && weapons.Find(id)->tracer->enabled);
+    assert(!weapons.Find("pistol")->tracer);
+
+    StageWorld world;
+    const BulletTrace trace = [&](const Vector3& from, const Vector3& direction, float distance) {
+        return TraceBulletPath(from, direction, distance, world, 0, {});
+    };
+    Bullet sample;
+    sample.speed = 120;
+    sample.tracer = BulletTracer{WeaponTracerSettings{}, {}, {.65f, 0, 0}};
+    sample.tracer->settings.speed = 20;
+    BulletSimulation flight;
+    std::array<BulletTracerSegment, 2> segments;
+    assert(flight.Spawn(sample) && !HasBulletTracer(flight.Bullets().front()));
+    flight.Update(.04f, trace, {});
+    const auto& flying = flight.Bullets().front();
+    assert(Near(flying.position.z, 4.8f));
+    assert(BuildBulletTracerSegments(flying, 0, world, segments) == 1);
+    assert(Near(segments[0].tail.x, .65f) && Near(segments[0].head.z, .8f));
+    const float launchLength = StageLength(segments[0].head - segments[0].tail);
+    flight.Update(.07f, trace, {});
+    assert(BuildBulletTracerSegments(flight.Bullets().front(), 0, world, segments) == 2);
+    assert(Near(segments[1].head.z, 2.2f) && Near(segments[1].head.x, 0));
+    assert(Near(segments[0].headWeight, segments[1].tailWeight));
+    assert(StageLength(segments[1].head - segments[0].tail) > launchLength);
+    StageCollider bridgeBlocker;
+    bridgeBlocker.local = {{.40f, -.2f, .12f}, {.8f, .2f, .20f}};
+    world.colliders = {bridgeBlocker};
+    assert(BuildBulletTracerSegments(flight.Bullets().front(), 0, world, segments) == 1);
+    assert(Near(segments[0].tail.x, 0) && Near(segments[0].head.z, 2.2f));
+
+    world.colliders = {Wall(.78f)};
+    flight.Clear();
+    assert(flight.Spawn(sample));
+    Bullet stopped;
+    flight.Update(.04f, trace, [&](const Bullet& bullet, const BulletHit& hit) {
+        assert(hit.wall && !bullet.active && Near(hit.position.z, .78f));
+    }, [&](const Bullet& bullet) { stopped = bullet; });
+    assert(flight.Bullets().empty() && BuildBulletTracerSegments(stopped, 0, world, segments) == 1);
+    assert(StageLength(segments[0].head - stopped.position) < .001f);
+    const float firstOpacity = segments[0].opacity;
+    assert(BuildBulletTracerSegments(stopped, .025f, world, segments) == 1 && segments[0].opacity < firstOpacity);
+    assert(!HasBulletTracer(stopped, .2f));
+
+    world.colliders.clear();
+    auto shotgun = *weapons.Find("auto_shotgun");
+    auto disabled = shotgun;
+    disabled.tracer->enabled = false;
+    std::mt19937 first(63), second(63);
+    BulletSimulation baseline;
+    const auto muzzle = Vector3{.13f, -.08f, .64f};
+    assert(flight.SpawnShot(shotgun, Matrix4x4::MakeIdentity4x4(), 0, first, trace, nullptr, muzzle) ==
+        static_cast<size_t>(shotgun.pelletCount));
+    assert(baseline.SpawnShot(disabled, Matrix4x4::MakeIdentity4x4(), 0, second, trace) ==
+        static_cast<size_t>(shotgun.pelletCount));
+    for (size_t i = 0; i < flight.Bullets().size(); ++i) {
+        const auto& active = flight.Bullets()[i];
+        const auto& plain = baseline.Bullets()[i];
+        assert(active.tracer && StageLength(active.tracer->muzzle - muzzle) < .001f);
+        assert(!plain.tracer && plain.hideSimpleVisual && active.speed == plain.speed && active.damage == plain.damage);
+        assert(StageLength(active.direction - plain.direction) < .001f);
+    }
+    assert(StageLength(flight.Bullets()[0].direction - flight.Bullets()[1].direction) > .001f);
+    std::cout << "Tracer tests passed: per-pellet paths, visual speed, muzzle merge, wall fallback, exact contact, fade and opt-out.\n";
+}
+
 int main() {
     StageWorld world;
     std::vector<Target> targets(1);
@@ -190,9 +259,17 @@ int main() {
     std::ofstream("bullet-weapons-test.json")<<legacy;
     assert(weapons.Load("bullet-weapons-test.json","../../resources/levels/fps_spawns.json"));
     assert(weapons.Find("pistol")->bulletSpeed==120 && weapons.Find("pistol")->bulletLifeTime==3);
+    TestTracers(weapons);
     for (auto field:{"bulletSpeed","bulletLifeTime"}) for(auto value:{nlohmann::json(0),nlohmann::json(-1),nlohmann::json("bad")}) {
         auto bad=json; bad["weapons"][0][field]=value; std::ofstream("bullet-weapons-test.json")<<bad;
         assert(!weapons.Load("bullet-weapons-test.json","../../resources/levels/fps_spawns.json"));
+    }
+    for (const auto* field : {"speed", "width", "brightness", "trailLength", "lifetime"}) {
+        auto bad = json;
+        bad["weapons"][0]["tracer"][field] = 0;
+        std::ofstream("bullet-weapons-test.json") << bad;
+        assert(!weapons.Load("bullet-weapons-test.json","../../resources/levels/fps_spawns.json"));
+        assert(weapons.Error().find("pistol.tracer") != std::string::npos);
     }
     std::cout<<"Bullet tests passed: delayed impact, high-speed sweeps, six parts, closest enemy/wall/ties, lifetime/range, rewind, muzzle convergence/obstruction, moving targets, shotgun 8/ammo 1, full-auto, bounded soak, JSON defaults/validation.\n";
 }

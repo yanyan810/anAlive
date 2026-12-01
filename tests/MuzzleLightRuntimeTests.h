@@ -7,6 +7,7 @@
 #include "WinApp.h"
 #include "scene/Main/GameScene.h"
 #include "DirectXTex.h"
+#include "ParticleManager.h"
 #include <fstream>
 
 inline void RunMuzzleLightRuntimeTests(GameApp& app) {
@@ -44,7 +45,7 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
     check(SUCCEEDED(dx->GetDevice()->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &buffer,
         D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&readback))), "Timestamp readback failed");
 
-    const auto render = [&](const auto& draw) {
+    const auto render = [&](const auto& draw, bool updateParticles = false) {
         app.Srv()->PreDraw();
         app.Render()->BeginOffscreen();
         cmd->EndQuery(queries.Get(), D3D12_QUERY_TYPE_TIMESTAMP, 0);
@@ -53,6 +54,7 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
         cmd->ResolveQueryData(queries.Get(), D3D12_QUERY_TYPE_TIMESTAMP, 0, 2, readback.Get(), 0);
         app.Render()->EndOffscreen();
         dx->PreDraw(false);
+        if (updateParticles) ParticleManager::GetInstance()->UpdateCompute(dx->GetComputeCommandList());
         dx->PostDraw();
         check(app.ObjCom()->GetLocalLightAddress() == disabledAddress, "Scene light scope leaked after rendering");
         UINT64* ticks = nullptr;
@@ -345,6 +347,111 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
     game->player_.SetStage(&stage, {-22, 0, -8.8f}, {-0.02f, -2.88f, 0});
     game->player_.RefreshVisuals();
     settings.bounce.occlusionEnabled = true;
+    const auto renderWeapon = [&] { render([&] { game->DrawRender(app); }, true); };
+    using CasingState = GameScene::WeaponCasing::State;
+    const auto countCasings = [&](CasingState state) {
+        return std::count_if(game->weaponCasings_.begin(), game->weaponCasings_.end(),
+            [&](const auto& entry) { return entry.state == state; });
+    };
+    for (const auto* id : {"Revolver", "auto_shotgun", "rifle", "burst_rifle"}) {
+        const auto* weapon = game->weapons_.Find(id);
+        check(weapon && weapon->shotEffects && game->player_.EquipWeapon(*weapon), "Shot effects preset missing");
+        const auto& fx = *weapon->shotEffects;
+        game->player_.RefreshVisuals();
+        game->SyncWeaponEffects();
+        renderWeapon();
+        check(game->heldWeaponVisual_ && game->heldWeaponVisual_->GetModel(), "Held glTF failed to draw");
+        const auto aim = game->player_.GetTransform().rotate;
+        const auto muzzleBefore = game->ResolveWeaponMuzzle(fx,
+            game->WeaponViewWorld(fx, 0, game->camera_.GetWorldMatrix()));
+        WeaponRuntime runtime;
+        WeaponShotTimes events;
+        check(runtime.Equip(*weapon) && runtime.Step(0, true, true, false, &events) == 1, "Initial shot rejected");
+        game->UpdateWeaponEffects(0, events);
+        check(game->muzzleLightPulse_ && game->muzzleLightPulse_->weaponDuration == fx.muzzle.duration,
+            "Per-weapon light pulse failed");
+        check(game->player_.GetTransform().rotate.x == aim.x && game->camera_.GetRotate().x < aim.x,
+            "Camera kick modified stored aim or failed to render");
+        const auto muzzleAfter = game->ResolveWeaponMuzzle(fx,
+            game->WeaponViewWorld(fx, 0, game->camera_.GetWorldMatrix()));
+        check(StageLength(muzzleAfter.position - muzzleBefore.position) > .005f, "Muzzle did not follow recoil");
+        check(countCasings(CasingState::Pending) == (fx.casing.enabled ? 1 : 0), "Unexpected ejection schedule");
+        renderWeapon();
+        capture(std::string("weapon-") + id + "-flash");
+        if (fx.casing.enabled) {
+            const float dt = weapon->fireMode == WeaponFireMode::Burst ?
+                (weapon->burstCount - 1) * weapon->burstInterval + fx.casing.delay + .015f : fx.casing.delay + .015f;
+            check(runtime.Step(dt, false, false, false, &events) ==
+                (weapon->fireMode == WeaponFireMode::Burst ? weapon->burstCount - 1 : 0), "Burst rounds lost");
+            game->UpdateWeaponEffects(dt, events);
+            check(countCasings(CasingState::Flying) ==
+                (weapon->fireMode == WeaponFireMode::Burst ? weapon->burstCount : 1), "Expected one casing per shot");
+            const auto& first = game->weaponCasings_.front();
+            const auto& world = game->camera_.GetWorldMatrix();
+            check(StageDot(first.velocity, {world.m[0][0], world.m[0][1], world.m[0][2]}) > 0,
+                "Casing ejected to the wrong side");
+            renderWeapon();
+            check(game->casingVisuals_.front() && game->casingVisuals_.front()->GetModel(), "Casing model failed to draw");
+            capture(std::string("weapon-") + id + "-casing");
+            for (int frame = 0; frame < 75; ++frame) game->UpdateWeaponEffects(.02f, {});
+            check(game->weaponCasings_.front().bounceCount > 0, "Casing did not bounce on the Showroom floor");
+        }
+        game->UpdateWeaponEffects(3, {});
+        check(game->camera_.GetRotate().x == aim.x && countCasings(CasingState::Inactive) == WeaponCasingSettings::kCapacity,
+            "Recoil or casings did not expire");
+        check(game->player_.EquipWeapon(*weapon), "Reequip rejected");
+        game->SyncWeaponEffects();
+        check(!game->muzzleLightPulse_ && game->weaponRecoilCount_ == 0, "Reequip retained previous shot effects");
+    }
+    const auto captureTracer = [&](const std::string& name, bool showTracer) {
+        auto* renderer = app.Render();
+        app.Srv()->PreDraw();
+        renderer->BeginOffscreen();
+        game->DrawRender(app);
+        if (showTracer) {
+            check(game->HasObjectBloomTargets(), "Tracer did not request the scene Bloom layer");
+            renderer->BeginObjectPostLayer(true, false);
+            game->DrawPostEffectTargets(app);
+            renderer->EndObjectPostLayer();
+        } else renderer->ClearObjectPostLayer();
+        renderer->ClearParticlePostLayer();
+        renderer->EndOffscreen();
+        dx->PreDraw(false);
+        renderer->RenderPostEffectsForSceneTexture();
+        ParticleManager::GetInstance()->UpdateCompute(dx->GetComputeCommandList());
+        dx->PostDraw();
+        DirectX::ScratchImage pixels;
+        constexpr auto state = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+        check(SUCCEEDED(DirectX::CaptureTexture(dx->GetCommandQueue(), renderer->GetSceneTextureResource(),
+            false, pixels, state, state)), "Tracer GPU readback failed");
+        check(SUCCEEDED(DirectX::SaveToWICFile(*pixels.GetImage(0, 0, 0), DirectX::WIC_FLAGS_NONE,
+            DirectX::GetWICCodec(DirectX::WIC_CODEC_PNG), (dir / (name + ".png")).c_str())), "Tracer PNG save failed");
+        return pixels;
+    };
+    const std::vector<Enemy*> noEnemies;
+    for (const auto* id : {"Revolver", "auto_shotgun", "rifle", "burst_rifle"}) {
+        const auto* weapon = game->weapons_.Find(id);
+        check(weapon && weapon->tracer && game->player_.EquipWeapon(*weapon), "Tracer fixture missing");
+        game->player_.RefreshVisuals();
+        game->SyncWeaponEffects();
+        const auto aim = game->camera_.GetWorldMatrix();
+        WeaponRuntime runtime;
+        WeaponShotTimes shots;
+        check(runtime.Equip(*weapon) && runtime.Step(0, true, true, false, &shots) == 1, "Tracer test shot rejected");
+        std::array<Vector3, 1> muzzle;
+        game->UpdateWeaponEffects(0, shots, muzzle);
+        game->ClearMuzzleSmoke();
+        game->ClearMuzzleLight();
+        game->bullets_.Spawn(*weapon, aim, 0, game->pelletRandom_, stage, noEnemies, {}, nullptr, muzzle[0]);
+        check(game->bullets_.Count() == static_cast<size_t>(weapon->pelletCount), "Tracer test changed pellet count");
+        game->bullets_.Update(.018f, stage, noEnemies, {});
+        const auto before = captureTracer(std::string("tracer-") + id + "-off", false);
+        check(compare(before, captureTracer(std::string("tracer-") + id, true)).brighter > 10,
+            "Tracer Bloom did not brighten the framebuffer");
+        game->bullets_.Clear();
+        check(!game->HasObjectBloomTargets(), "Cleared bullets retained the tracer Bloom layer");
+    }
+    app.Render()->ClearObjectPostLayer();
     auto& input = *app.GetInput();
     SetForegroundWindow(app.Win()->GetHwnd());
     input.SetCameraControlEnabled(true);

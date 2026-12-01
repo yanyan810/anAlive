@@ -7,6 +7,8 @@
 
 #include <unordered_map>
 #include <list>
+#include <optional>
+#include <span>
 #include <string>
 #include <vector>
 #include "TextureManager.h"
@@ -192,7 +194,7 @@ public:
     void ClearGroups();
     void RemoveGroup(const std::string& groupName);
     void ClearAllParticles();
-    void ClearParticlesFromFile(const std::string& filename);
+    void ClearParticlesFromFile(const std::string& filename, bool keepMuzzleGlow = false);
     void DrawImGui(); // ★追加
     void DrawImGuiContents(const std::string& settingsFile = {});
 
@@ -221,7 +223,12 @@ public:
         float initialAge = 0.0f);
     void EmitConfigured(const std::string& groupName, const Vector3& pos, float timeScale = 1.0f, float initialAge = 0.0f);
     void EmitDirectedFromFile(const std::string& filename, const Vector3& position,
-        const Vector3& direction, const Camera& camera, float countScale = 1.0f);
+        const Vector3& direction, const Camera& camera, float countScale = 1.0f, bool skipMuzzleGlow = false);
+    void EmitAttachedMuzzleFlash(float sizeMultiplier, float duration);
+    void SetMuzzleFlashAttachment(const Vector3& position, const Vector3& direction, bool visible);
+    static constexpr size_t kMaxStreakInstances = 512;
+    // The world streak batch is recorded once per frame into a depth-tested render layer.
+    void DrawWorldStreaks(ID3D12GraphicsCommandList* cmd, std::span<const Particles> streaks);
 
 private:
     void ClearGPUBuffers_(ParticleGroup& group);
@@ -236,6 +243,15 @@ private:
     void RetireAllGroups_();
     void RetireGroup_(const std::string& groupName);
     void CollectRetiredGroups_();
+    struct MuzzleFlashAttachment {
+        Vector3 position{}, direction{0, 0, 1};
+        bool visible = false;
+        float sizeMultiplier = 1;
+    };
+    std::optional<MuzzleFlashAttachment> muzzleFlashAttachment_;
+    Microsoft::WRL::ComPtr<ID3D12Resource> worldStreakBuffer_;
+    Particles* mappedWorldStreaks_ = nullptr;
+    uint32_t worldStreakSrvIndex_ = 0;
 
 private:
     // === 外部システム ===

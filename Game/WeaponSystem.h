@@ -2,6 +2,7 @@
 #include "Vector3.h"
 #include <nlohmann/json_fwd.hpp>
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <optional>
@@ -59,6 +60,58 @@ inline const char* WeaponSlotName(WeaponSlot slot) {
     return slot == WeaponSlot::Main ? "Main" : "Sub";
 }
 
+struct WeaponRecoilSettings {
+    float backwardDistance = 0;
+    float pitchDegrees = 0;
+    float yawDegrees = 0;
+    float kickTime = .015f;
+    float returnTime = .2f;
+    float cameraMultiplier = 0;
+};
+
+struct WeaponMuzzleSettings {
+    bool enabled = true;
+    Vector3 position{};
+    Vector3 direction{0, 0, 1};
+    float sizeMultiplier = 1;
+    float duration = .04f;
+    float lightMultiplier = 1;
+};
+
+struct WeaponCasingSettings {
+    static constexpr int kCapacity = 64;
+    bool enabled = false;
+    bool shotgunShell = false;
+    Vector3 position{};
+    Vector3 direction{1, .6f, 0};
+    float speed = 2.5f;
+    float spinDegreesPerSecond = 720;
+    float delay = .025f;
+    float gravityMultiplier = 1;
+    float lifetime = 2;
+    int maxActive = 24;
+};
+
+struct WeaponShotEffects {
+    // Muzzle and casing attachments use the imported model's local coordinates.
+    Vector3 modelRotationDegrees{};
+    // First-person model origin in camera space before ADS and recoil.
+    Vector3 viewOffset{.135f, -.102f, .42f};
+    float modelScale = 1;
+    WeaponRecoilSettings recoil;
+    WeaponMuzzleSettings muzzle;
+    WeaponCasingSettings casing;
+};
+
+struct WeaponTracerSettings {
+    bool enabled = true;
+    float speed = 100;
+    float width = .008f;
+    float brightness = 1.5f;
+    float trailLength = 2.5f;
+    float lifetime = 1.5f;
+};
+
 struct WeaponDefinition {
     std::string id;
     std::string displayName;
@@ -104,6 +157,15 @@ struct WeaponDefinition {
 
     Vector3 pickupScale{ .3f, .15f, .15f };
     Vector3 pickupColor{ 1, 1, 1 };
+    std::optional<WeaponShotEffects> shotEffects;
+    std::optional<WeaponTracerSettings> tracer;
+};
+
+// A step can finish an old burst and accept a new trigger in the same frame.
+struct WeaponShotTimes {
+    std::array<float, 128> elapsed{};
+    size_t count = 0;
+    void Add(float time) { elapsed[count++] = time; }
 };
 
 // Each player owns mutable ammo/timers; definitions are copied only on equip.
@@ -157,7 +219,7 @@ public:
     double ReloadRemaining() const { return reloadRemaining_; }
     double Cooldown() const { return cooldown_; }
     // Returns completed burst shots. Caller must produce one set of pellets per shot.
-    int Update(float dt) {
+    int Update(float dt, WeaponShotTimes* times = nullptr) {
         const double elapsed = std::isfinite(dt) ? std::max(0.0,static_cast<double>(dt)) : 0;
         cooldown_ = std::max(0.0,cooldown_-elapsed);
         UpdateReload(elapsed);
@@ -168,6 +230,7 @@ public:
                 if (HasAmmo()) {
                     if (!infiniteAmmo_) magazine_ -= definition_.ammoPerShot;
                     ++shots;
+                    if (times) times->Add(static_cast<float>(std::clamp(elapsed + burstTimer_, 0.0, elapsed)));
                     --burstShotsRemaining_;
                 }
                 if (burstShotsRemaining_ == 0 || !HasAmmo()) {
@@ -180,12 +243,17 @@ public:
         }
         return shots;
     }
-    int Step(float dt, bool trigger, bool held, bool reloadRequested) {
-        int shots = Update(dt);
+    int Step(float dt, bool trigger, bool held, bool reloadRequested, WeaponShotTimes* times = nullptr) {
+        if (times) times->count = 0;
+        int shots = Update(dt, times);
         if (reloadRequested) StartReload();
         if (WeaponWantsFire(definition_.fireMode,trigger,held) && TryFire()) {
             ++shots;
-            shots += Update(0); // permits burstInterval=0 without delaying the extra shots
+            const float frameEnd = std::isfinite(dt) ? std::max(0.0f, dt) : 0.0f;
+            if (times) times->Add(frameEnd);
+            const int extra = Update(0); // permits burstInterval=0 without delaying the extra shots
+            if (times) for (int i = 0; i < extra; ++i) times->Add(frameEnd);
+            shots += extra;
         }
         return shots;
     }

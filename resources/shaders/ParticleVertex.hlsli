@@ -26,6 +26,14 @@ cbuffer BillboardMode : register(b1) {
     uint drawFlags;
     float smokeSway;
     float smokeNoise;
+    uint attachedToMuzzle;
+    float muzzleX;
+    float muzzleY;
+    float muzzleZ;
+    float muzzleDirectionX;
+    float muzzleDirectionY;
+    float muzzleDirectionZ;
+    float muzzleSizeMultiplier;
 };
 
 struct VertexShaderInput

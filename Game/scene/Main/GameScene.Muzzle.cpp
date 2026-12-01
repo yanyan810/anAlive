@@ -188,7 +188,10 @@ namespace {
 
 GameScene::MuzzleAnchor GameScene::ResolveMuzzleAnchor(const Vector3& hipOffset) const {
     const Vector3 adsDelta{-0.073f, 0.024f, 0.0f};
-    const auto intended = StagePoint(hipOffset + adsDelta * adsBlend_, camera_.GetWorldMatrix());
+    return ClipMuzzleAnchor(StagePoint(hipOffset + adsDelta * adsBlend_, camera_.GetWorldMatrix()));
+}
+
+GameScene::MuzzleAnchor GameScene::ClipMuzzleAnchor(const Vector3& intended) const {
     const auto eye = camera_.GetTranslate();
     const auto displacement = intended - eye;
     const float distance = StageLength(displacement);
@@ -201,10 +204,10 @@ GameScene::MuzzleAnchor GameScene::ResolveMuzzleAnchor(const Vector3& hipOffset)
 }
 
 void GameScene::EmitMuzzleSmoke(const Vector3& position, const Vector3& direction,
-    float smokeScale, float verticalSmokeScale) {
+    float smokeScale, float verticalSmokeScale, bool skipMuzzleGlow) {
     if (muzzleLightSettings_.normalSmokeEnabled) {
         ParticleManager::GetInstance()->EmitDirectedFromFile(kMuzzleFlashFile, position,
-            direction + Vector3{0.0f, 0.20f, 0.0f}, camera_, smokeScale);
+            direction + Vector3{0.0f, 0.20f, 0.0f}, camera_, smokeScale, skipMuzzleGlow);
     }
     if (muzzleLightSettings_.verticalSmokeEnabled && verticalSmokeScale > 0.0f) {
         // DrawRender consumes accumulated time from before this shot as well.
@@ -237,7 +240,8 @@ void GameScene::ClearMuzzleSmoke() {
 
 void GameScene::ApplyMuzzleSmokeToggles() {
     auto* particles = ParticleManager::GetInstance();
-    if (!muzzleLightSettings_.normalSmokeEnabled) particles->ClearParticlesFromFile(kMuzzleFlashFile);
+    if (!muzzleLightSettings_.normalSmokeEnabled)
+        particles->ClearParticlesFromFile(kMuzzleFlashFile, player_.CurrentWeapon().Definition().shotEffects.has_value());
     if (!muzzleLightSettings_.verticalSmokeEnabled) {
         pendingVerticalSmoke_.clear();
         particles->ClearParticlesFromFile(kMuzzleVerticalSmokeFile);
@@ -324,13 +328,16 @@ void GameScene::LoadMuzzleLightSettings() {
     }
 }
 
-GameScene::MuzzleBounceSample GameScene::FindMuzzleBouncePoints() const {
+GameScene::MuzzleBounceSample GameScene::FindMuzzleBouncePoints(bool weaponAnchored) const {
     MuzzleBounceSample sample;
     const auto& settings = muzzleLightSettings_.bounce;
     if (!settings.enabled) return sample;
 
     const auto start = std::chrono::steady_clock::now();
-    const auto anchor = ResolveMuzzleAnchor(muzzleLightSettings_.offset);
+    const auto& effects = player_.CurrentWeapon().Definition().shotEffects;
+    const auto anchor = weaponAnchored && effects ?
+        ResolveWeaponMuzzle(*effects, WeaponViewWorld(*effects, weaponEffectsTime_, camera_.GetWorldMatrix())) :
+        ResolveMuzzleAnchor(muzzleLightSettings_.offset);
     sample.origin = anchor.position;
     sample.emissionScale = anchor.obstructed ? 0.45f : 1.0f;
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
@@ -427,9 +434,9 @@ uint32_t GameScene::PrepareMuzzleBounceLights(const MuzzleBounceSample& sample, 
     return active;
 }
 
-void GameScene::StartMuzzleLight(float weaponScale) {
-    muzzleLightPulse_ = MuzzleLightPulse{std::chrono::steady_clock::now(), weaponScale};
-    if (weaponScale > 0.0f) muzzleLightPulse_->bounce = FindMuzzleBouncePoints();
+void GameScene::StartMuzzleLight(float weaponScale, std::optional<float> weaponDuration) {
+    muzzleLightPulse_ = MuzzleLightPulse{std::chrono::steady_clock::now(), weaponScale, weaponDuration};
+    if (weaponScale > 0.0f) muzzleLightPulse_->bounce = FindMuzzleBouncePoints(weaponDuration.has_value());
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
     if (!heldMuzzleLightScale_) muzzleBounceDebug_ = muzzleLightPulse_->bounce;
 #endif
@@ -448,15 +455,18 @@ void GameScene::ClearMuzzleLight() {
 
 D3D12_GPU_VIRTUAL_ADDRESS GameScene::PrepareMuzzleLight() {
     float envelope = 0.0f;
+    bool weaponAnchored = false;
     const MuzzleBounceSample* bounceSample = nullptr;
     if (muzzleLightPulse_) {
         auto& pulse = *muzzleLightPulse_;
+        const float duration = pulse.weaponDuration.value_or(muzzleLightSettings_.duration);
+        weaponAnchored = pulse.weaponDuration.has_value();
         const float age = std::chrono::duration<float>(std::chrono::steady_clock::now() - pulse.started).count();
         if (std::exchange(pulse.firstFrame, false)) {
             // Always draw one peak frame, even if a long simulation step crossed the whole flash.
             envelope = pulse.weaponScale;
-        } else if (age < muzzleLightSettings_.duration) {
-            const float remaining = 1.0f - age / muzzleLightSettings_.duration;
+        } else if (age < duration) {
+            const float remaining = 1.0f - age / duration;
             envelope = pulse.weaponScale * remaining * remaining;
         } else {
             muzzleLightPulse_.reset();
@@ -466,6 +476,7 @@ D3D12_GPU_VIRTUAL_ADDRESS GameScene::PrepareMuzzleLight() {
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
     activeMuzzleBounceLights_ = 0;
     if (heldMuzzleLightScale_) {
+        weaponAnchored = false;
         envelope = *heldMuzzleLightScale_;
         if (!heldMuzzleBounce_) {
             heldMuzzleBounce_ = FindMuzzleBouncePoints();
@@ -476,7 +487,7 @@ D3D12_GPU_VIRTUAL_ADDRESS GameScene::PrepareMuzzleLight() {
 #endif
     if (envelope <= 0.0f) return 0;
 
-    const auto light = BuildMuzzleLightParameters(envelope, bounceSample);
+    const auto light = BuildMuzzleLightParameters(envelope, bounceSample, weaponAnchored);
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
     activeMuzzleBounceLights_ = light.bounceCount;
 #endif
@@ -485,7 +496,8 @@ D3D12_GPU_VIRTUAL_ADDRESS GameScene::PrepareMuzzleLight() {
     return muzzleLightBuffer_.Address();
 }
 
-LocalLighting::Parameters GameScene::BuildMuzzleLightParameters(float envelope, const MuzzleBounceSample* bounceSample) const {
+LocalLighting::Parameters GameScene::BuildMuzzleLightParameters(float envelope, const MuzzleBounceSample* bounceSample,
+    bool weaponAnchored) const {
     const auto& settings = muzzleLightSettings_;
     LocalLighting::Parameters light;
     light.mode = settings.directEnabled ? settings.mode : LocalLighting::Mode::None;
@@ -495,7 +507,11 @@ LocalLighting::Parameters GameScene::BuildMuzzleLightParameters(float envelope, 
     const bool hasMuzzleSource = light.intensity > 0.0f || light.indirectIntensity > 0.0f;
     if (!hasMuzzleSource && light.bounceCount == 0) return light;
 
-    const auto anchor = hasMuzzleSource ? ResolveMuzzleAnchor(settings.offset) : MuzzleAnchor{};
+    const auto& effects = player_.CurrentWeapon().Definition().shotEffects;
+    const auto& cameraWorld = camera_.GetWorldMatrix();
+    const auto anchor = !hasMuzzleSource ? MuzzleAnchor{} : weaponAnchored && effects ?
+        ResolveWeaponMuzzle(*effects, WeaponViewWorld(*effects, weaponEffectsTime_, cameraWorld)) :
+        ResolveMuzzleAnchor(settings.offset);
     light.position = anchor.position;
     light.color = settings.color;
     light.range = settings.range;
@@ -508,7 +524,19 @@ LocalLighting::Parameters GameScene::BuildMuzzleLightParameters(float envelope, 
         light.indirectIntensity *= 0.65f;
     }
 
-    const auto basis = MuzzleLightBasis(camera_.GetWorldMatrix(), light.mode, settings.areaRotationDegrees);
+    auto reference = cameraWorld;
+    if (weaponAnchored && effects) {
+        const auto forward = anchor.direction;
+        const Vector3 cameraUp{reference.m[1][0], reference.m[1][1], reference.m[1][2]};
+        const Vector3 cameraRight{reference.m[0][0], reference.m[0][1], reference.m[0][2]};
+        const auto upHint = std::abs(StageDot(forward, cameraUp)) < .98f ? cameraUp : cameraRight;
+        const auto right = Matrix4x4::Normalize(Matrix4x4::Cross(upHint, forward));
+        const auto up = Matrix4x4::Cross(forward, right);
+        reference.m[0][0] = right.x; reference.m[0][1] = right.y; reference.m[0][2] = right.z;
+        reference.m[1][0] = up.x; reference.m[1][1] = up.y; reference.m[1][2] = up.z;
+        reference.m[2][0] = forward.x; reference.m[2][1] = forward.y; reference.m[2][2] = forward.z;
+    }
+    const auto basis = MuzzleLightBasis(reference, light.mode, settings.areaRotationDegrees);
     light.direction = Forward(basis);
     float areaReach = 0.0f;
     if (light.mode == LocalLighting::Mode::Area && light.intensity > 0.0f) {

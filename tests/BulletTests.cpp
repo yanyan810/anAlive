@@ -39,7 +39,11 @@ static void TestTracers(const WeaponSystem& weapons) {
     assert(segments[0].head.x > 0 && segments[0].head.x < sample.tracer->muzzle.x);
     flight.Update(.07f, trace, {});
     assert(BuildBulletTracerSegments(flight.Bullets().front(), 0, world, segments) == 1);
-    assert(Near(segments[0].tail.x, .65f) && Near(segments[0].head.x, 0) && Near(segments[0].head.z, 2.2f));
+    const auto expectedAt = [&](float at) {
+        return sample.tracer->muzzle +
+            (Vector3{0, 0, 100} - sample.tracer->muzzle) * (at / 100.0f);
+    };
+    assert(StageLength(segments[0].head - expectedAt(2.2f)) < .001f);
     StageCollider bridgeBlocker;
     bridgeBlocker.local = {{.40f, -.2f, .12f}, {.8f, .2f, .20f}};
     world.colliders = {bridgeBlocker};
@@ -50,12 +54,19 @@ static void TestTracers(const WeaponSystem& weapons) {
     flight.Update(.4f, trace, {});
     assert(BuildBulletTracerSegments(flight.Bullets().front(), 0, world, segments) == 1);
     assert(Near(StageLength(segments[0].head - segments[0].tail), sample.tracer->settings.trailLength));
-    assert(Near(segments[0].head.x, 0) && Near(segments[0].head.z, 10.2f));
-    assert(Near(segments[0].tail.x, 0) && Near(segments[0].tail.z, 10.2f - sample.tracer->settings.trailLength));
+    assert(StageLength(segments[0].head - expectedAt(10.2f)) < .001f);
+    const Vector3 sampleDirection =
+        (Vector3{0, 0, 100} - sample.tracer->muzzle) *
+        (1.0f / StageLength(Vector3{0, 0, 100} - sample.tracer->muzzle));
+    assert(StageLength(segments[0].tail -
+        (segments[0].head - sampleDirection * sample.tracer->settings.trailLength)) < .001f);
     world.colliders = {bridgeBlocker};
-    assert(BuildBulletTracerSegments(flight.Bullets().front(), 0, world, segments) == 1 && Near(segments[0].head.z, .12f));
+    // Once the trail has passed a wall, do not snap the streak backwards onto it.
+    assert(BuildBulletTracerSegments(flight.Bullets().front(), 0, world, segments) == 0);
 
     world.colliders = {Wall(.78f)};
+    // Manually spawned test tracers also need a known target for exact impact alignment.
+    sample.tracer->visualTarget = Vector3{0, 0, .78f};
     flight.Clear();
     assert(flight.Spawn(sample));
     Bullet stopped;
@@ -92,10 +103,12 @@ static void TestTracers(const WeaponSystem& weapons) {
     flight.Update(.016f, trace, {});
     assert(BuildBulletTracerSegments(rifleBullet, 0, world, segments) == 1);
     assert(Near(StageLength(segments[0].head - segments[0].tail), rifleStyle.trailLength));
-    assert(Near(StageDot(segments[0].head - launchHead, rifleBullet.direction), rifleStyle.speed * .016f));
+    assert(std::abs(StageLength(segments[0].head - launchHead) - rifleStyle.speed * .016f) < .05f);
     flight.Update(.02f, trace, {});
     assert(BuildBulletTracerSegments(rifleBullet, 0, world, segments) == 1);
-    assert(StageLength(segments[0].head - segments[0].tail - rifleBullet.direction * rifleStyle.trailLength) < .001f);
+    const auto rifleVisualAxis = *rifleBullet.tracer->visualTarget - rifleMuzzle;
+    const auto rifleVisualDirection = rifleVisualAxis * (1.0f / StageLength(rifleVisualAxis));
+    assert(StageLength(segments[0].head - segments[0].tail - rifleVisualDirection * rifleStyle.trailLength) < .001f);
     flight.Clear();
 
     world.colliders = {Wall(6)};
@@ -113,24 +126,28 @@ static void TestTracers(const WeaponSystem& weapons) {
     assert(!HasBulletTracer(stopped, arrival + stoppedTracer.settings.fadeOutTime + .001f));
     world.colliders.clear();
 
-    // Sample both sides of the rounded join and of the transition into it.
-    // The direction should approach the ray without a one-frame kink.
+    // All points on the tracer must stay on the SAME straight line, including
+    // across the old 1.5m merge point. No piecewise curve or steering is allowed.
     Bullet entering;
     entering.position = {0, 0, 8};
     entering.tracer = BulletTracer{WeaponTracerSettings{}, {}, {-.065f, .10f, .12f}};
+    entering.tracer->visualTarget = Vector3{0, 0, 8};
+    const Vector3 enteringRay = *entering.tracer->visualTarget - entering.tracer->muzzle;
+    const Vector3 enteringUnit = enteringRay * (1.0f / StageLength(enteringRay));
     const auto atDistance = [&](float distance) {
         entering.tracer->age = distance / entering.tracer->settings.speed;
         assert(BuildBulletTracerSegments(entering, 0, world, segments) == 1);
         return segments[0].head;
     };
-    assert(StageLength(atDistance(.20f) - Vector3{-.06115f, .09407f, .20f}) < .001f);
-    for (float seam : {1.32f, 1.62f}) {
-        const auto before = atDistance(seam - .005f);
-        const auto center = atDistance(seam);
-        const auto after = atDistance(seam + .005f);
-        assert(StageLength((center - before) - (after - center)) < .00002f);
+    for (float sampleDistance : {.20f, .80f, 1.32f, 1.62f, 2.50f, 4.0f}) {
+        const Vector3 offset = atDistance(sampleDistance) - entering.tracer->muzzle;
+        const float projected = StageDot(offset, enteringUnit);
+        assert(StageLength(offset - enteringUnit * projected) < .0001f);
     }
-    assert(StageLength(atDistance(1.62f) - Vector3{0, 0, 1.62f}) < .001f);
+    const auto before = atDistance(1.495f);
+    const auto center = atDistance(1.500f);
+    const auto after = atDistance(1.505f);
+    assert(StageLength((center - before) - (after - center)) < .00002f);
 
     auto shotgun = *weapons.Find("auto_shotgun");
     auto disabled = shotgun;

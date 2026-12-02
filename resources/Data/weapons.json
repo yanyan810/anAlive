@@ -91,9 +91,13 @@
       "tracer": {
         "enabled": true,
         "speed": 116,
-        "width": 0.007,
-        "brightness": 1.65,
-        "trailLength": 4.2,
+        "width": 0.0055,
+        "glowWidth": 0.032,
+        "brightness": 1.45,
+        "coreColor": [1.0, 0.95, 0.77],
+        "glowColor": [1.0, 0.28, 0.055],
+        "trailLength": 1.35,
+        "fadeOutTime": 0.035,
         "lifetime": 1.45
       },
       "shotEffects": {
@@ -243,9 +247,13 @@
       "tracer": {
         "enabled": true,
         "speed": 96,
-        "width": 0.0045,
-        "brightness": 1.35,
-        "trailLength": 1.65,
+        "width": 0.0035,
+        "glowWidth": 0.022,
+        "brightness": 0.96,
+        "coreColor": [1.0, 0.94, 0.74],
+        "glowColor": [1.0, 0.26, 0.055],
+        "trailLength": 0.82,
+        "fadeOutTime": 0.026,
         "lifetime": 0.85
       },
       "shotEffects": {
@@ -322,9 +330,13 @@
       "tracer": {
         "enabled": true,
         "speed": 110,
-        "width": 0.008,
-        "brightness": 1.7,
-        "trailLength": 3.45,
+        "width": 0.0052,
+        "glowWidth": 0.030,
+        "brightness": 1.38,
+        "coreColor": [1.0, 0.94, 0.76],
+        "glowColor": [1.0, 0.28, 0.055],
+        "trailLength": 1.20,
+        "fadeOutTime": 0.032,
         "lifetime": 1.5
       },
       "shotEffects": {
@@ -572,9 +584,13 @@
       "tracer": {
         "enabled": true,
         "speed": 102,
-        "width": 0.014,
-        "brightness": 2.05,
-        "trailLength": 1.65,
+        "width": 0.0065,
+        "glowWidth": 0.036,
+        "brightness": 1.62,
+        "coreColor": [1.0, 0.93, 0.72],
+        "glowColor": [1.0, 0.25, 0.045],
+        "trailLength": 1.05,
+        "fadeOutTime": 0.040,
         "lifetime": 1.4
       },
       "shotEffects": {

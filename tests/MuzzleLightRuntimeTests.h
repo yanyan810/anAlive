@@ -1,5 +1,6 @@
 #pragma once
 #include "GameApp.h"
+#include "ImGuiManagaer.h"
 #include "Object3dCommon.h"
 #include "RenderManager.h"
 #include "SceneManager.h"
@@ -9,6 +10,7 @@
 #include "DirectXTex.h"
 #include "ParticleManager.h"
 #include <fstream>
+#include <numbers>
 
 inline void RunMuzzleLightRuntimeTests(GameApp& app) {
     using Mode = LocalLighting::Mode;
@@ -75,12 +77,13 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
         return pixels;
     };
     struct PixelDelta { size_t brighter = 0, darker = 0, newlyWhite = 0; };
-    const auto compare = [](const DirectX::ScratchImage& oldImage, const DirectX::ScratchImage& newImage) {
+    const auto compare = [](const DirectX::ScratchImage& oldImage, const DirectX::ScratchImage& newImage,
+        size_t firstX = 0, size_t lastX = std::numeric_limits<size_t>::max()) {
         PixelDelta delta;
         const auto& a = *oldImage.GetImage(0, 0, 0);
         const auto& b = *newImage.GetImage(0, 0, 0);
         for (size_t y = 0; y < a.height; ++y) {
-            for (size_t x = 0; x < a.width; ++x) {
+            for (size_t x = firstX; x < std::min(lastX, a.width); ++x) {
                 const auto* p = a.pixels + y * a.rowPitch + x * 4;
                 const auto* q = b.pixels + y * b.rowPitch + x * 4;
                 const int change = q[0] + q[1] + q[2] - p[0] - p[1] - p[2];
@@ -403,21 +406,39 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
         game->SyncWeaponEffects();
         check(!game->muzzleLightPulse_ && game->weaponRecoilCount_ == 0, "Reequip retained previous shot effects");
     }
-    const auto captureTracer = [&](const std::string& name, bool showTracer) {
+    const auto captureTracer = [&](const std::string& name, bool showTracer,
+        std::span<const Particles> fixture = {}, bool showDebug = false) {
         auto* renderer = app.Render();
         app.Srv()->PreDraw();
         renderer->BeginOffscreen();
         game->DrawRender(app);
-        if (showTracer) {
-            check(game->HasObjectBloomTargets(), "Tracer did not request the scene Bloom layer");
+        if (showTracer || !fixture.empty()) {
             renderer->BeginObjectPostLayer(true, false);
-            game->DrawPostEffectTargets(app);
+            if (showTracer) {
+                check(game->HasObjectBloomTargets(), "Tracer did not request the scene Bloom layer");
+                game->DrawPostEffectTargets(app);
+            } else {
+                ParticleManager::GetInstance()->DrawWorldStreaks(cmd, fixture);
+            }
             renderer->EndObjectPostLayer();
         } else renderer->ClearObjectPostLayer();
         renderer->ClearParticlePostLayer();
         renderer->EndOffscreen();
         dx->PreDraw(false);
         renderer->RenderPostEffectsForSceneTexture();
+        if (showDebug) {
+            check(renderer->BeginSceneTextureOverlay(), "Tracer debug render target unavailable");
+            ImGui_ImplDX12_NewFrame();
+            auto& io = ImGui::GetIO();
+            io.DisplaySize = {static_cast<float>(WinApp::kClientWidth), static_cast<float>(WinApp::kClientHeight)};
+            io.DisplayFramebufferScale = {1, 1};
+            ImGui::NewFrame();
+            game->showBulletTracerDebug_ = true;
+            game->DrawMuzzleLightingDebug(RECT{0, 0, WinApp::kClientWidth, WinApp::kClientHeight});
+            game->showBulletTracerDebug_ = false;
+            app.ImGui()->End(cmd);
+            renderer->EndSceneTextureOverlay();
+        }
         ParticleManager::GetInstance()->UpdateCompute(dx->GetComputeCommandList());
         dx->PostDraw();
         DirectX::ScratchImage pixels;
@@ -429,28 +450,175 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
         return pixels;
     };
     const std::vector<Enemy*> noEnemies;
-    for (const auto* id : {"Revolver", "auto_shotgun", "rifle", "burst_rifle"}) {
+    std::mt19937 tracerRandom(17);
+    for (const auto* id : {"rifle", "burst_rifle", "auto_shotgun", "Revolver"}) {
         const auto* weapon = game->weapons_.Find(id);
         check(weapon && weapon->tracer && game->player_.EquipWeapon(*weapon), "Tracer fixture missing");
         game->player_.RefreshVisuals();
         game->SyncWeaponEffects();
         const auto aim = game->camera_.GetWorldMatrix();
-        WeaponRuntime runtime;
         WeaponShotTimes shots;
-        check(runtime.Equip(*weapon) && runtime.Step(0, true, true, false, &shots) == 1, "Tracer test shot rejected");
+        auto& trigger = *app.GetInput();
+        trigger.leftMouseDown_ = true;
+        trigger.prevLeftMouseDown_ = false;
+        const int ammo = game->player_.CurrentWeapon().Magazine();
+        const int fired = game->player_.UpdateShooting(trigger, 0, true, false, false, &shots);
+        trigger.leftMouseDown_ = false;
+        check(fired == 1 && shots.count == 1 && game->player_.CurrentWeapon().Magazine() == ammo - weapon->ammoPerShot,
+            "Player trigger did not fire one tracer round");
         std::array<Vector3, 1> muzzle;
         game->UpdateWeaponEffects(0, shots, muzzle);
         game->ClearMuzzleSmoke();
         game->ClearMuzzleLight();
-        game->bullets_.Spawn(*weapon, aim, 0, game->pelletRandom_, stage, noEnemies, {}, nullptr, muzzle[0]);
+        game->bullets_.Spawn(*weapon, aim, 0, tracerRandom, stage, noEnemies, {}, nullptr, muzzle[0]);
         check(game->bullets_.Count() == static_cast<size_t>(weapon->pelletCount), "Tracer test changed pellet count");
         game->bullets_.Update(.018f, stage, noEnemies, {});
+        const auto& active = game->bullets_.Capture().Bullets();
+        std::array<BulletTracerSegment, 1> segments;
+        check(active.size() == static_cast<size_t>(weapon->pelletCount), "A tracer fixture hit before its first draw");
+        for (const auto& round : active) {
+            check(BuildBulletTracerSegments(round, 0, stage, segments) == 1 &&
+                StageLength(segments[0].tail - muzzle[0]) < .001f &&
+                StageLength(segments[0].head - segments[0].tail) <= weapon->tracer->trailLength + .001f,
+                "First visible tracer sample was detached or longer than configured");
+        }
         const auto before = captureTracer(std::string("tracer-") + id + "-off", false);
         check(compare(before, captureTracer(std::string("tracer-") + id, true)).brighter > 10,
             "Tracer Bloom did not brighten the framebuffer");
+        if (std::string_view(id) == "rifle") {
+            const auto bullet = active.front();
+            check(StageLength(bullet.tracer->origin - muzzle[0]) > .001f, "Rifle fixture had no model socket offset");
+            const auto& effects = *weapon->shotEffects;
+            const auto modelMuzzle = [&] {
+                return StagePoint(effects.muzzle.position, game->WeaponViewWorld(effects,
+                    game->weaponEffectsTime_, game->camera_.GetWorldMatrix()));
+            };
+            check(StageLength(modelMuzzle() - muzzle[0]) < .001f, "Stored rifle launch did not match the rendered barrel");
+
+            std::ofstream trajectory(dir / "tracer-rifle-direction.csv");
+            const auto offRay = [&](const Vector3& point) {
+                const auto delta = point - bullet.tracer->origin;
+                return StageLength(delta - bullet.direction * StageDot(delta, bullet.direction));
+            };
+            trajectory << "frame,muzzle_x,muzzle_y,origin_x,origin_y,tail_x,tail_y,head_x,head_y,heading_error_deg,head_off_gameplay_ray,tail_off_gameplay_ray\n";
+            const auto recordTrajectory = [&](const char* frame, const BulletTracerSegment& segment) {
+                const auto& vp = game->camera_.GetViewProjectionMatrix();
+                const auto pixel = [&](const Vector3& point) {
+                    const auto clip = StagePoint(point, vp);
+                    const float w = point.x * vp.m[0][3] + point.y * vp.m[1][3] + point.z * vp.m[2][3] + vp.m[3][3];
+                    trajectory << ',' << (.5f + .5f * clip.x / w) * WinApp::kClientWidth
+                        << ',' << (.5f - .5f * clip.y / w) * WinApp::kClientHeight;
+                };
+                trajectory << frame;
+                pixel(muzzle[0]);
+                pixel(bullet.tracer->origin);
+                pixel(segment.tail);
+                pixel(segment.head);
+                const auto axis = segment.head - segment.tail;
+                const float forward = StageDot(axis, bullet.direction);
+                trajectory << ',' << std::atan2(StageLength(axis - bullet.direction * forward), forward) *
+                    (180.0f / std::numbers::pi_v<float>) << ',' << offRay(segment.head) << ',' << offRay(segment.tail) << '\n';
+            };
+            recordTrajectory("launch", segments[0]);
+            captureTracer("tracer-rifle-launch-debug", true, {}, true);
+
+            const auto originalRotation = game->camera_.GetRotate();
+            game->camera_.SetRotate(originalRotation + Vector3{0, .22f, 0});
+            game->camera_.Update();
+            const auto turnedOff = captureTracer("tracer-rifle-turned-off", false);
+            const auto turnedOn = captureTracer("tracer-rifle-turned", true);
+            const auto width = turnedOn.GetMetadata().width;
+            const auto projectX = [&](const Vector3& point) {
+                const auto& vp = game->camera_.GetViewProjectionMatrix();
+                const float w = point.x * vp.m[0][3] + point.y * vp.m[1][3] + point.z * vp.m[2][3] + vp.m[3][3];
+                return (.5f + .5f * StagePoint(point, vp).x / w) * static_cast<float>(width);
+            };
+            const auto [left, right] = std::minmax({projectX(segments[0].tail), projectX(segments[0].head)});
+            constexpr float glowMargin = 42.0f;
+            const auto firstX = static_cast<size_t>(std::max(0.0f, left - glowMargin));
+            const auto lastX = static_cast<size_t>(std::min(static_cast<float>(width), right + glowMargin));
+            check(compare(turnedOff, turnedOn, firstX, lastX).brighter > 10 &&
+                compare(turnedOff, turnedOn, 0, firstX).brighter == 0 &&
+                compare(turnedOff, turnedOn, lastX).brighter == 0, "Rifle tracer escaped its projected path after turning");
+            game->camera_.SetRotate(originalRotation);
+            game->camera_.Update();
+
+            // Later in flight the same shot should occupy only the moving
+            // tail near its head, even while the held model is recovering.
+            game->UpdateWeaponEffects(.034f, {});
+            game->bullets_.Update(.034f, stage, noEnemies, {});
+            check(!active.empty(), "Rifle did not reach the follow-through frame");
+            check(BuildBulletTracerSegments(active.front(), 0, stage, segments) == 1 &&
+                StageLength(active.front().tracer->muzzle - muzzle[0]) < .001f && StageLength(modelMuzzle() - muzzle[0]) > .005f &&
+                std::abs(StageLength(segments[0].head - segments[0].tail) - weapon->tracer->trailLength) < .001f &&
+                offRay(segments[0].head) < .001f && offRay(segments[0].tail) < .001f,
+                "Rifle tracer pulled off the actual flight path after the muzzle join");
+            const auto followOff = captureTracer("tracer-rifle-follow-through-off", false);
+            const auto followOn = captureTracer("tracer-rifle-follow-through", true);
+            const float muzzleX = projectX(muzzle[0]);
+            const float tailX = projectX(segments[0].tail);
+            const float headX = projectX(segments[0].head);
+            const size_t launchProbe = static_cast<size_t>(std::round(std::lerp(muzzleX, tailX, .25f)));
+            const size_t headProbe = static_cast<size_t>(std::round(headX));
+            check(std::abs(muzzleX - tailX) > 55.0f && launchProbe > 6 && launchProbe + 6 < width &&
+                headProbe > 12 && headProbe + 12 < width &&
+                compare(followOff, followOn, launchProbe - 6, launchProbe + 6).brighter == 0 &&
+                compare(followOff, followOn, headProbe - 12, headProbe + 12).brighter > 4,
+                "Rifle pixels did not stay near the moving head, or the beam reached back to the muzzle");
+            captureTracer("tracer-rifle-follow-through-debug", true, {}, true);
+            recordTrajectory("flight", segments[0]);
+
+            StageHit expectedImpact;
+            check(stage.Raycast(bullet.tracer->origin, bullet.direction, weapon->range, expectedImpact), "Rifle missed the test wall");
+            game->bullets_.Update(.06f, stage, noEnemies, {});
+            const auto& stopped = game->bullets_.CaptureFinishedTracers();
+            check(active.empty() && !stopped.empty() && stopped.back().bullet.tracer->hit &&
+                BuildBulletTracerSegments(stopped.back().bullet, 0, stage, segments) == 1 &&
+                StageLength(segments[0].head - segments[0].tail) <= weapon->tracer->trailLength + .001f &&
+                offRay(segments[0].tail) < .001f &&
+                StageLength(segments[0].head - stopped.back().bullet.position) < .001f &&
+                StageLength(segments[0].head - (bullet.tracer->origin + bullet.direction * expectedImpact.distance)) < .001f,
+                "Rifle tracer did not end at its confirmed wall impact");
+            captureTracer("tracer-rifle-impact-debug", true, {}, true);
+            recordTrajectory("impact", segments[0]);
+            std::ofstream(dir / "tracer-rifle-positions.csv") << "muzzle_screen_x,flight_tail_screen_x,flight_head_screen_x,impact_screen_x,impact_distance\n"
+                << muzzleX << ',' << tailX << ',' << headX << ',' << projectX(segments[0].head) << ',' << expectedImpact.distance << '\n';
+        }
         game->bullets_.Clear();
         check(!game->HasObjectBloomTargets(), "Cleared bullets retained the tracer Bloom layer");
     }
+    // Feed the real particle draw with fixed endpoints. This isolates GPU
+    // projection and post effects from muzzle placement and collision on the CPU.
+    const auto cameraWorld = game->camera_.GetWorldMatrix();
+    const auto streak = [&](const Vector3& viewTail, const Vector3& viewHead) {
+        const auto tail = StagePoint(viewTail, cameraWorld);
+        const auto head = StagePoint(viewHead, cameraWorld);
+        Particles instance{};
+        instance.translate = (tail + head) * .5f;
+        instance.velocity = head - tail;
+        instance.scale = {.006f, StageLength(instance.velocity), 1};
+        instance.emissionDirection = {1.25f, .35f, .08f};
+        instance.currentTime = .2f;
+        instance.color = {1.65f, 1.55f, 1.25f, 1};
+        return std::array{instance};
+    };
+    const auto nearOff = captureTracer("tracer-near-off", false);
+    const Vector3 nearTail{-.014f, .012f, .035f};
+    const auto hidden = compare(nearOff, captureTracer("tracer-inside-near-plane", false,
+        streak(nearTail, {.032f, .012f, .075f})));
+    const auto crossing = compare(nearOff, captureTracer("tracer-crossing-near-plane", false,
+        streak(nearTail, {.032f, .012f, .16f})));
+    const float edgeX = .992f * .34f / game->camera_.GetProjectionMatrix().m[0][0];
+    const auto edgeImage = captureTracer("tracer-right-edge", false, streak({edgeX, .055f, .34f}, {edgeX, .135f, .34f}));
+    const auto leftEdge = compare(nearOff, edgeImage, 0, 24);
+    const auto rightEdge = compare(nearOff, edgeImage, edgeImage.GetMetadata().width - 24);
+    report << "tracer,inside-near-plane,,,,," << hidden.brighter << ',' << hidden.darker << ',' << hidden.newlyWhite << '\n';
+    report << "tracer,crossing-near-plane,,,,," << crossing.brighter << ',' << crossing.darker << ',' << crossing.newlyWhite << '\n';
+    report << "tracer,right-edge,,,,," << rightEdge.brighter << ',' << rightEdge.darker << ',' << rightEdge.newlyWhite << '\n';
+    report << "tracer,opposite-edge,,,,," << leftEdge.brighter << ',' << leftEdge.darker << ',' << leftEdge.newlyWhite << '\n';
+    check(hidden.brighter == 0 && hidden.darker == 0, "Tracer between the eye and near plane leaked onto the screen");
+    check(crossing.brighter > 10, "Near clipping removed the visible part of the tracer");
+    check(rightEdge.brighter > 10 && leftEdge.brighter == 0, "Tracer bloom wrapped onto the opposite edge");
     app.Render()->ClearObjectPostLayer();
     auto& input = *app.GetInput();
     SetForegroundWindow(app.Win()->GetHwnd());

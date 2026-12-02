@@ -185,6 +185,7 @@ private:
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
     void DrawMuzzleEffectSettings(const WeaponDefinition& weapon);
     void DrawMuzzleLightingDebug(GameApp& app) const;
+    void DrawMuzzleLightingDebug(const RECT& rect) const;
 #endif
     void UpdatePlayerBullets(float dt);
     void UpdateEnemySpawns(float dt, bool processTriggers = true);
@@ -486,6 +487,7 @@ private:
     uint32_t activeMuzzleBounceLights_ = 0;
     bool showMuzzleAnchor_ = false;
     bool showMuzzleDirections_ = false;
+    bool showBulletTracerDebug_ = false;
     std::optional<BulletShotPose> muzzleShotPoseDebug_;
     bool showBounceRays_ = false;
     bool showBouncePoints_ = false;

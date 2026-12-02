@@ -103,25 +103,25 @@ void BulletManager::DrawTracers(const StageWorld& world) {
     std::array<Particles, ParticleManager::kMaxStreakInstances> instances;
     size_t count = 0;
     const auto append = [&](const Bullet& bullet, float elapsed) {
-        if (instances.size() - count < 2) return;
-        std::array<BulletTracerSegment, 2> segments;
-        const size_t segmentCount = BuildBulletTracerSegments(bullet, elapsed, world, segments);
-        for (size_t i = 0; i < segmentCount; ++i) {
-            const auto& segment = segments[i];
-            const auto axis = segment.head - segment.tail;
-            Particles instance{};
-            instance.translate = segment.tail + axis * .5f;
-            instance.velocity = axis;
-            instance.scale = {segment.width * 4.0f, StageLength(axis), 1};
-            instance.emissionDirection = {segment.tailWeight, segment.headWeight, 0};
-            instance.color = {segment.brightness, 1, 1, segment.opacity};
-            instances[count++] = instance;
-        }
+        BulletTracerSegment segment;
+        if (!BuildBulletTracerSegments(bullet, elapsed, world, std::span{&segment, 1})) return;
+        const auto& style = bullet.tracer->settings;
+        const auto axis = segment.head - segment.tail;
+        Particles instance{};
+        instance.translate = segment.tail + axis * .5f;
+        instance.velocity = axis;
+        instance.scale = {style.glowWidth, StageLength(axis), 1};
+        // World streaks use the shared particle slots for glow RGB and the core/halo width ratio.
+        instance.emissionDirection = style.glowColor * style.brightness;
+        instance.currentTime = style.width / style.glowWidth;
+        const auto core = style.coreColor * style.brightness;
+        instance.color = {core.x, core.y, core.z, segment.opacity};
+        instances[count++] = instance;
     };
-    for (auto it = finishedTracers_.rbegin(); it != finishedTracers_.rend() && count + 2 <= instances.size(); ++it)
+    for (auto it = finishedTracers_.rbegin(); it != finishedTracers_.rend() && count < instances.size(); ++it)
         append(it->bullet, it->elapsed);
     const auto& active = simulation_.Bullets();
-    for (auto it = active.rbegin(); it != active.rend() && count + 2 <= instances.size(); ++it)
+    for (auto it = active.rbegin(); it != active.rend() && count < instances.size(); ++it)
         append(*it, 0);
     ParticleManager::GetInstance()->DrawWorldStreaks(dx_->GetCommandList(), std::span(instances).first(count));
 }

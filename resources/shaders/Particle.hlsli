@@ -15,4 +15,5 @@ struct VertexShaderOutput
     float3 localPosition : TEXCOORD2;
     nointerpolation float3 localEye : TEXCOORD3;
     nointerpolation float age : TEXCOORD4;
+    noperspective float streakAlong : TEXCOORD5;
 };

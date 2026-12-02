@@ -110,6 +110,10 @@ struct WeaponTracerSettings {
     float brightness = 1.5f;
     float trailLength = 2.5f;
     float lifetime = 1.5f;
+    float glowWidth = .032f;
+    float fadeOutTime = .05f;
+    Vector3 coreColor{1.0f, .94f, .76f};
+    Vector3 glowColor{1.0f, .28f, .065f};
 };
 
 struct WeaponDefinition {

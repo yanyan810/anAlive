@@ -1,4 +1,4 @@
-struct Particle {
+﻿struct Particle {
     float32_t3 translate;
     float32_t3 scale;
     float32_t lifeTime;
@@ -54,11 +54,11 @@ float32_t4x4 MakeParticleBillboard(Particle particle) {
         // upベクトルから直交基底を作る
         float3 reference = abs(up.y) < 0.999f ? float3(0.0f, 1.0f, 0.0f) : float3(1.0f, 0.0f, 0.0f);
         if (billboardMode == 3) {
-            // Keep the long axis on the velocity and turn the polygon toward the eye.
-            float3 sightline = cameraSpace != 0 ? particle.translate : particle.translate - gPerView.cameraPosition.xyz;
-            float3 cameraRight = cross(up, sightline);
-            if (dot(cameraRight, cameraRight) > 0.000001f) {
-                reference = cameraRight;
+            // Only the width axis turns toward the eye. The long axis stays on the segment.
+            float3 eye = cameraSpace != 0 ? float3(0.0f, 0.0f, 0.0f) : gPerView.cameraPosition.xyz;
+            float3 side = cross(up, eye - particle.translate);
+            if (dot(side, side) > 0.000001f) {
+                reference = normalize(side);
             }
         }
         float3 forward = normalize(cross(reference, up));

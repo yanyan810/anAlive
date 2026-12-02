@@ -125,6 +125,13 @@ WeaponShotEffects ReadShotEffects(const json& data) {
 
 WeaponTracerSettings ReadTracer(const json& data) {
     if (!data.is_object()) throw std::runtime_error("Expected a tracer settings object");
+    const auto readColor = [&](const char* name, const Vector3& fallback) {
+        if (!data.contains(name)) return fallback;
+        const auto& color = data.at(name);
+        if (!color.is_array() || color.size() != 3)
+            throw std::runtime_error(std::string(name) + " must contain three linear RGB components");
+        return Vector3{Number(color[0], 0, 1), Number(color[1], 0, 1), Number(color[2], 0, 1)};
+    };
     WeaponTracerSettings tracer;
     tracer.enabled = data.value("enabled", tracer.enabled);
     tracer.speed = Number(data.value("speed", json(tracer.speed)), 1.0f, 5000.0f);
@@ -132,6 +139,11 @@ WeaponTracerSettings ReadTracer(const json& data) {
     tracer.brightness = Number(data.value("brightness", json(tracer.brightness)), .01f, 5.0f);
     tracer.trailLength = Number(data.value("trailLength", json(tracer.trailLength)), .02f, 30.0f);
     tracer.lifetime = Number(data.value("lifetime", json(tracer.lifetime)), .02f, 10.0f);
+    tracer.glowWidth = Number(data.value("glowWidth", json(tracer.width * 4)), tracer.width, .5f);
+    const float defaultFade = std::clamp(tracer.trailLength / tracer.speed, .05f, .11f);
+    tracer.fadeOutTime = Number(data.value("fadeOutTime", json(defaultFade)), .001f, 2.0f);
+    tracer.coreColor = readColor("coreColor", tracer.coreColor);
+    tracer.glowColor = readColor("glowColor", tracer.glowColor);
     return tracer;
 }
 std::optional<Vector3> DropPosition(const Vector3& player,const Vector3& source,float yaw,

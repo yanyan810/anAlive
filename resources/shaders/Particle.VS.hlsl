@@ -1,7 +1,8 @@
 #include "Particle.hlsli"
 #include "ParticleVertex.hlsli"
 
-VertexShaderOutput main(VertexShaderInput input, uint32_t instanceId : SV_InstanceID) {
+VertexShaderOutput main(VertexShaderInput input, uint32_t instanceId : SV_InstanceID,
+    out float2 streakDepthClip : SV_ClipDistance0) {
     VertexShaderOutput output;
     Particle particle = gParticles[instanceId];
     if (attachedToMuzzle != 0) {
@@ -12,8 +13,9 @@ VertexShaderOutput main(VertexShaderInput input, uint32_t instanceId : SV_Instan
     float32_t4x4 worldMatrix = MakeParticleBillboard(particle);
 
     output.localEye = 0.0f;
-    if ((drawFlags & kParticleWorldStreak) != 0) {
-        output.localEye.xy = particle.emissionDirection.xy; // Tail and head weights for a continuous trail.
+    bool worldStreak = (drawFlags & kParticleWorldStreak) != 0;
+    if (worldStreak) {
+        output.localEye = particle.emissionDirection; // Glow RGB for world streaks.
     } else if ((drawFlags & kParticleFlameGlow) != 0) {
         float3 eye = (cameraSpace != 0 ? float3(0.0f, 0.0f, 0.0f) : gPerView.cameraPosition.xyz) - particle.translate;
         float3 localEye = float3(dot(eye, worldMatrix[0].xyz), dot(eye, worldMatrix[1].xyz),
@@ -22,7 +24,11 @@ VertexShaderOutput main(VertexShaderInput input, uint32_t instanceId : SV_Instan
     }
 
     output.position = ProjectParticleVertex(input.position, particle, worldMatrix);
+    // The shared particle rasterizer disables depth clipping. Clip world ribbons
+    // in homogeneous space before the perspective divide can stretch them.
+    streakDepthClip = worldStreak ? float2(output.position.z, output.position.w - output.position.z) : float2(1.0f, 1.0f);
     output.texcoord = input.texcoord;
+    output.streakAlong = 1.0f - input.texcoord.y;
     output.color = particle.color;
     output.drawFlags = drawFlags;
     output.localPosition = input.position.xyz;

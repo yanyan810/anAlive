@@ -613,6 +613,7 @@ void GameScene::DrawMuzzleEffectSettings(const WeaponDefinition& weapon) {
     }
     ImGui::SameLine();
     ImGui::Checkbox("Show Muzzle Anchor", &showMuzzleAnchor_);
+    ImGui::Checkbox("Show Bullet Tracer Debug", &showBulletTracerDebug_);
 
     if (ImGui::TreeNode("Light Direction Debug")) {
         if (ImGui::Checkbox("Show Light Directions", &showMuzzleDirections_) && !showMuzzleDirections_)
@@ -738,9 +739,13 @@ void GameScene::DrawMuzzleEffectSettings(const WeaponDefinition& weapon) {
 }
 
 void GameScene::DrawMuzzleLightingDebug(GameApp& app) const {
-    const bool showBounce = muzzleLightSettings_.bounce.enabled && (showBounceRays_ || showBouncePoints_ || showBounceNormals_);
     RECT rect{};
-    if ((!showMuzzleAnchor_ && !showMuzzleDirections_ && !showBounce) || !app.ImGui()->GetSceneImageRect(rect)) return;
+    if (app.ImGui()->GetSceneImageRect(rect)) DrawMuzzleLightingDebug(rect);
+}
+
+void GameScene::DrawMuzzleLightingDebug(const RECT& rect) const {
+    const bool showBounce = muzzleLightSettings_.bounce.enabled && (showBounceRays_ || showBouncePoints_ || showBounceNormals_);
+    if (!showMuzzleAnchor_ && !showMuzzleDirections_ && !showBounce && !showBulletTracerDebug_) return;
     const auto& vp = camera_.GetViewProjectionMatrix();
     const ImVec2 lo{static_cast<float>(rect.left), static_cast<float>(rect.top)};
     const ImVec2 hi{static_cast<float>(rect.right), static_cast<float>(rect.bottom)};
@@ -810,6 +815,51 @@ void GameScene::DrawMuzzleLightingDebug(GameApp& app) const {
         const auto clip = toClip(aim);
         if (visible(clip)) draw->AddCircle(toPixel(clip), 5.0f, aimColor, 12, 1.5f);
         if (hit) drawLine(aim, aim + wall.normal * 0.45f, aimColor);
+    }
+    if (showBulletTracerDebug_) {
+        const Bullet* shot = nullptr;
+        float timeAfterStop = 0.0f;
+        const auto consider = [&](const Bullet& bullet, float elapsed) {
+            if (bullet.tracer && (!shot || bullet.tracer->age + elapsed < shot->tracer->age + timeAfterStop)) {
+                shot = &bullet;
+                timeAfterStop = elapsed;
+            }
+        };
+        const auto& active = bullets_.Capture().Bullets();
+        for (auto i = active.rbegin(); i != active.rend(); ++i) consider(*i, 0.0f);
+        const auto& finished = bullets_.CaptureFinishedTracers();
+        for (auto i = finished.rbegin(); i != finished.rend(); ++i) consider(i->bullet, i->elapsed);
+        if (shot) {
+            constexpr ImU32 muzzleColor = IM_COL32(92, 255, 120, 255);
+            constexpr ImU32 aimColor = IM_COL32(80, 230, 255, 255);
+            constexpr ImU32 bulletColor = IM_COL32(155, 185, 255, 255);
+            constexpr ImU32 tracerColor = IM_COL32(255, 95, 218, 255);
+            constexpr ImU32 impactColor = IM_COL32(255, 170, 65, 255);
+            const auto mark = [&](const Vector3& point, float radius, ImU32 color, ImVec2 offset, const char* label) {
+                const auto clip = toClip(point);
+                if (!visible(clip)) return;
+                const auto pixel = toPixel(clip);
+                draw->AddCircle(pixel, radius, color, 16, 2.0f);
+                draw->AddText({pixel.x + offset.x, pixel.y + offset.y}, color, label);
+            };
+            const auto& tracer = *shot->tracer;
+            drawLine(tracer.aimOrigin, tracer.aimPoint, aimColor);
+            drawLine(tracer.origin, shot->position, bulletColor);
+            std::array<BulletTracerSegment, 1> segments;
+            if (BuildBulletTracerSegments(*shot, timeAfterStop, level_.collision, segments)) {
+                drawLine(segments[0].tail, segments[0].head, tracerColor);
+                mark(segments[0].tail, 4, tracerColor, {-64, 8}, "Tracer start");
+                mark(segments[0].head, 4, tracerColor, {-70, 6}, "Tracer head");
+            }
+            if (const auto& effects = player_.CurrentWeapon().Definition().shotEffects) {
+                const auto world = WeaponViewWorld(*effects, weaponEffectsTime_, camera_.GetWorldMatrix());
+                mark(StagePoint(effects->muzzle.position, world), 4, IM_COL32_WHITE, {10, 8}, "Model socket");
+            }
+            mark(tracer.muzzle, 7, muzzleColor, {10, -22}, "Shot muzzle");
+            mark(tracer.origin, 6, bulletColor, {10, 8}, "Hit-test origin");
+            mark(tracer.aimPoint, 8, aimColor, {-32, -24}, "Aim");
+            if (tracer.hit) mark(shot->position, 6, impactColor, {10, -10}, "Impact");
+        }
     }
     if (showBounce) {
         const auto& sample = muzzleBounceDebug_;

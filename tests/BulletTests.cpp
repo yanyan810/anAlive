@@ -36,17 +36,24 @@ static void TestTracers(const WeaponSystem& weapons) {
     assert(Near(flying.position.z, 4.8f));
     assert(BuildBulletTracerSegments(flying, 0, world, segments) == 1);
     assert(Near(segments[0].tail.x, .65f) && Near(segments[0].head.z, .8f));
-    const float launchLength = StageLength(segments[0].head - segments[0].tail);
+    assert(segments[0].head.x > 0 && segments[0].head.x < sample.tracer->muzzle.x);
     flight.Update(.07f, trace, {});
-    assert(BuildBulletTracerSegments(flight.Bullets().front(), 0, world, segments) == 2);
-    assert(Near(segments[1].head.z, 2.2f) && Near(segments[1].head.x, 0));
-    assert(Near(segments[0].headWeight, segments[1].tailWeight));
-    assert(StageLength(segments[1].head - segments[0].tail) > launchLength);
+    assert(BuildBulletTracerSegments(flight.Bullets().front(), 0, world, segments) == 1);
+    assert(Near(segments[0].tail.x, .65f) && Near(segments[0].head.x, 0) && Near(segments[0].head.z, 2.2f));
     StageCollider bridgeBlocker;
     bridgeBlocker.local = {{.40f, -.2f, .12f}, {.8f, .2f, .20f}};
     world.colliders = {bridgeBlocker};
     assert(BuildBulletTracerSegments(flight.Bullets().front(), 0, world, segments) == 1);
-    assert(Near(segments[0].tail.x, 0) && Near(segments[0].head.z, 2.2f));
+    assert(StageLength(segments[0].tail - sample.tracer->muzzle) < .001f && Near(segments[0].head.z, .12f));
+
+    world.colliders.clear();
+    flight.Update(.4f, trace, {});
+    assert(BuildBulletTracerSegments(flight.Bullets().front(), 0, world, segments) == 1);
+    assert(Near(StageLength(segments[0].head - segments[0].tail), sample.tracer->settings.trailLength));
+    assert(Near(segments[0].head.x, 0) && Near(segments[0].head.z, 10.2f));
+    assert(Near(segments[0].tail.x, 0) && Near(segments[0].tail.z, 10.2f - sample.tracer->settings.trailLength));
+    world.colliders = {bridgeBlocker};
+    assert(BuildBulletTracerSegments(flight.Bullets().front(), 0, world, segments) == 1 && Near(segments[0].head.z, .12f));
 
     world.colliders = {Wall(.78f)};
     flight.Clear();
@@ -59,9 +66,72 @@ static void TestTracers(const WeaponSystem& weapons) {
     assert(StageLength(segments[0].head - stopped.position) < .001f);
     const float firstOpacity = segments[0].opacity;
     assert(BuildBulletTracerSegments(stopped, .025f, world, segments) == 1 && segments[0].opacity < firstOpacity);
-    assert(!HasBulletTracer(stopped, .2f));
+    assert(StageLength(segments[0].tail - sample.tracer->muzzle) < .001f &&
+        StageLength(segments[0].head - stopped.position) < .001f);
+    assert(HasBulletTracer(stopped, .049f) && !HasBulletTracer(stopped, .051f));
 
     world.colliders.clear();
+    // An enemy can be hit before the model's muzzle, even if the stage ray is clear.
+    stopped.tracer->muzzle = {.1f, 0, 1.0f};
+    assert(BuildBulletTracerSegments(stopped, 0, world, segments) == 0);
+
+    // The first visible sample must come from the muzzle even if a slow frame
+    // advances the gameplay bullet well beyond the length of the streak.
+    flight.Clear();
+    std::mt19937 rifleRandom(17);
+    const auto rifleMuzzle = Vector3{.13f, -.08f, .64f};
+    assert(flight.SpawnShot(*weapons.Find("rifle"), Matrix4x4::MakeIdentity4x4(), 0, rifleRandom,
+        trace, nullptr, rifleMuzzle) == 1);
+    flight.Update(.065f, trace, {});
+    const auto& rifleBullet = flight.Bullets().front();
+    assert(BuildBulletTracerSegments(rifleBullet, 0, world, segments) == 1);
+    assert(StageLength(segments[0].tail - rifleMuzzle) < .001f);
+    const auto& rifleStyle = rifleBullet.tracer->settings;
+    assert(StageLength(segments[0].head - rifleMuzzle) <= rifleStyle.trailLength + .001f);
+    const auto launchHead = segments[0].head;
+    flight.Update(.016f, trace, {});
+    assert(BuildBulletTracerSegments(rifleBullet, 0, world, segments) == 1);
+    assert(Near(StageLength(segments[0].head - segments[0].tail), rifleStyle.trailLength));
+    assert(Near(StageDot(segments[0].head - launchHead, rifleBullet.direction), rifleStyle.speed * .016f));
+    flight.Update(.02f, trace, {});
+    assert(BuildBulletTracerSegments(rifleBullet, 0, world, segments) == 1);
+    assert(StageLength(segments[0].head - segments[0].tail - rifleBullet.direction * rifleStyle.trailLength) < .001f);
+    flight.Clear();
+
+    world.colliders = {Wall(6)};
+    assert(flight.SpawnShot(*weapons.Find("rifle"), Matrix4x4::MakeIdentity4x4(), 0, rifleRandom,
+        trace, nullptr, rifleMuzzle) == 1);
+    flight.Update(.065f, trace, [](const Bullet&, const BulletHit& hit) { assert(hit.wall && Near(hit.position.z, 6)); },
+        [&](const Bullet& bullet) { stopped = bullet; });
+    assert(flight.Bullets().empty() && BuildBulletTracerSegments(stopped, 0, world, segments) == 1);
+    assert(StageLength(segments[0].tail - rifleMuzzle) < .001f);
+    const auto& stoppedTracer = *stopped.tracer;
+    const float arrival = StageLength(stopped.position - stoppedTracer.origin) / stoppedTracer.settings.speed +
+        stoppedTracer.launchDelay - stoppedTracer.age;
+    assert(arrival > 0 && BuildBulletTracerSegments(stopped, arrival + .001f, world, segments) == 1);
+    assert(StageLength(segments[0].head - stopped.position) < .001f);
+    assert(!HasBulletTracer(stopped, arrival + stoppedTracer.settings.fadeOutTime + .001f));
+    world.colliders.clear();
+
+    // Sample both sides of the rounded join and of the transition into it.
+    // The direction should approach the ray without a one-frame kink.
+    Bullet entering;
+    entering.position = {0, 0, 8};
+    entering.tracer = BulletTracer{WeaponTracerSettings{}, {}, {-.065f, .10f, .12f}};
+    const auto atDistance = [&](float distance) {
+        entering.tracer->age = distance / entering.tracer->settings.speed;
+        assert(BuildBulletTracerSegments(entering, 0, world, segments) == 1);
+        return segments[0].head;
+    };
+    assert(StageLength(atDistance(.20f) - Vector3{-.06115f, .09407f, .20f}) < .001f);
+    for (float seam : {1.32f, 1.62f}) {
+        const auto before = atDistance(seam - .005f);
+        const auto center = atDistance(seam);
+        const auto after = atDistance(seam + .005f);
+        assert(StageLength((center - before) - (after - center)) < .00002f);
+    }
+    assert(StageLength(atDistance(1.62f) - Vector3{0, 0, 1.62f}) < .001f);
+
     auto shotgun = *weapons.Find("auto_shotgun");
     auto disabled = shotgun;
     disabled.tracer->enabled = false;
@@ -80,7 +150,7 @@ static void TestTracers(const WeaponSystem& weapons) {
         assert(StageLength(active.direction - plain.direction) < .001f);
     }
     assert(StageLength(flight.Bullets()[0].direction - flight.Bullets()[1].direction) > .001f);
-    std::cout << "Tracer tests passed: per-pellet paths, visual speed, muzzle merge, wall fallback, exact contact, fade and opt-out.\n";
+    std::cout << "Tracer tests passed: muzzle launch, smooth join, gameplay-aligned tail, delayed first frame, cover clipping, exact impact and fade.\n";
 }
 
 int main() {
@@ -264,7 +334,7 @@ int main() {
         auto bad=json; bad["weapons"][0][field]=value; std::ofstream("bullet-weapons-test.json")<<bad;
         assert(!weapons.Load("bullet-weapons-test.json","../../resources/levels/fps_spawns.json"));
     }
-    for (const auto* field : {"speed", "width", "brightness", "trailLength", "lifetime"}) {
+    for (const auto* field : {"speed", "width", "brightness", "trailLength", "lifetime", "glowWidth", "fadeOutTime", "coreColor", "glowColor"}) {
         auto bad = json;
         bad["weapons"][0]["tracer"][field] = 0;
         std::ofstream("bullet-weapons-test.json") << bad;

@@ -1,4 +1,4 @@
-#include "Bullet.h"
+﻿#include "Bullet.h"
 
 namespace {
     Vector3 Cross(const Vector3& a, const Vector3& b) {
@@ -17,9 +17,22 @@ namespace {
     float TracerStopFade(const Bullet& bullet, float distance, float timeAfterStop) {
         if (bullet.active) return 0;
         const auto& tracer = *bullet.tracer;
-        const float timeToHead = std::max(0.0f, distance / tracer.settings.speed - tracer.age);
-        const float fadeTime = std::clamp(tracer.settings.trailLength / tracer.settings.speed, .05f, .11f);
-        return std::clamp((timeAfterStop - timeToHead) / fadeTime, 0.0f, 1.0f);
+        const float timeToHead = std::max(0.0f, distance / tracer.settings.speed + tracer.launchDelay - tracer.age);
+        return std::clamp((timeAfterStop - timeToHead) / tracer.settings.fadeOutTime, 0.0f, 1.0f);
+    }
+
+    void AdvanceTracer(BulletTracer& tracer, const Vector3& direction, float dt) {
+        if (tracer.age == 0) {
+            // Reserve the first visible sample at the muzzle even when dt would
+            // otherwise advance the whole short trail past it in one update.
+            const auto offset = tracer.muzzle - tracer.origin;
+            const float along = StageDot(offset, direction);
+            const float sidewaysSquared = std::max(0.0f, StageDot(offset, offset) - along * along);
+            const float length = tracer.settings.trailLength * .9f;
+            const float launchDistance = std::max(0.0f, along + std::sqrt(std::max(0.0f, length * length - sidewaysSquared)));
+            tracer.launchDelay = std::max(0.0f, dt - launchDistance / tracer.settings.speed);
+        }
+        tracer.age += dt;
     }
 }
 
@@ -39,47 +52,66 @@ size_t BuildBulletTracerSegments(const Bullet& bullet, float timeAfterStop, cons
     const auto& settings = tracer.settings;
     const auto travelled = bullet.position - tracer.origin;
     const float distance = StageLength(travelled);
-    const auto ahead = travelled * (1.0f / distance);
     const float age = tracer.age + timeAfterStop;
     const float stopFade = TracerStopFade(bullet, distance, timeAfterStop);
-    const float head = std::min(distance, settings.speed * age);
-    const float tail = std::max(0.0f, head - settings.trailLength * (1 - Ease(stopFade)));
-    if (head - tail <= .001f) return 0;
+    const float head = std::min(distance, settings.speed * (age - tracer.launchDelay));
     const float launch = .72f + .28f * Ease(age / .035f);
     const float opacity = launch * (1 - Ease(stopFade)) * (1 - Ease((age / settings.lifetime - .8f) / .2f));
 
-    // At close impacts the visual muzzle joins the exact contact point. For longer
-    // shots it joins the confirmed flight path within the first 1.8 world units.
-    constexpr float mergeDistance = 1.8f;
-    const float join = bullet.active ? mergeDistance : std::min(mergeDistance, distance);
-    const auto muzzle = tracer.muzzle;
-    const auto onPath = [&](float at) { return at >= distance ? bullet.position : tracer.origin + ahead * at; };
-    const auto joinPoint = join == distance ? bullet.position : tracer.origin + ahead * join;
-    const auto beforeJoin = [&](float at) { return muzzle + (joinPoint - muzzle) * (at / join); };
-    const bool needsBridge = tail < join && StageLength(muzzle - tracer.origin) > .001f;
-    bool useBridge = needsBridge;
-    if (needsBridge) {
-        // Inspect the muzzle correction only. It has no say in collision or damage.
-        const auto bridge = beforeJoin(std::min(head, join)) - muzzle;
-        const float length = StageLength(bridge);
-        StageHit obstruction;
-        if (length > .001f && world.Raycast(muzzle, bridge, length, obstruction) &&
-            obstruction.distance < length - .002f) useBridge = false;
-    }
-    size_t count = 0;
-    const auto append = [&](const Vector3& start, const Vector3& end, float from, float to) {
-        if (count == output.size() || StageLength(end - start) <= .001f) return;
-        output[count++] = {start, end, settings.width, settings.brightness, opacity,
-            (from - tail) / (head - tail), (to - tail) / (head - tail)};
+    const auto& direction = bullet.direction;
+    const auto muzzleOffset = tracer.muzzle - tracer.origin;
+    const float start = StageDot(muzzleOffset, direction);
+    if (head <= start + .001f) return 0;
+    const auto lateral = muzzleOffset - direction * start;
+    constexpr float mergeLength = 1.5f;
+    const bool closeImpact = !bullet.active && distance < start + mergeLength;
+    const float merge = closeImpact ? distance : start + mergeLength;
+    const auto pointAt = [&](float at) {
+        if (at <= start) return tracer.muzzle;
+        if (at >= distance && !bullet.active) return bullet.position;
+        const auto onRay = tracer.origin + direction * at;
+        if (at >= merge) return onRay;
+        const float remaining = (merge - at) / (merge - start);
+        if (closeImpact) return tracer.muzzle + (bullet.position - tracer.muzzle) * (1.0f - remaining);
+
+        // Converge nearly linearly, rounding the last fifth so the tangent
+        // matches the gameplay ray at the join. Both ends use the same path.
+        constexpr float rounded = .2f;
+        const float weight = (remaining >= rounded ? remaining - .5f * rounded :
+            remaining * remaining / (2.0f * rounded)) / (1.0f - .5f * rounded);
+        return onRay + lateral * weight;
     };
-    if (useBridge) {
-        const float bridgeEnd = std::min(head, join);
-        append(beforeJoin(tail), beforeJoin(bridgeEnd), tail, bridgeEnd);
-        if (head > join) append(onPath(join), onPath(head), join, head);
-    } else {
-        append(onPath(tail), onPath(head), tail, head);
+
+    const float tail = std::max(start, head - settings.trailLength);
+    auto tailPoint = pointAt(tail);
+    auto headPoint = pointAt(head);
+    if (StageDot(muzzleOffset, muzzleOffset) > 1e-6f) {
+        const auto clip = [&](const Vector3& from, Vector3& to) {
+            const auto delta = to - from;
+            const float length = StageLength(delta);
+            StageHit obstruction;
+            if (!world.Raycast(from, delta, length, obstruction) || obstruction.distance >= length - .002f)
+                return false;
+            to = from + delta * (obstruction.distance / length);
+            return true;
+        };
+        // Check the connector separately so an obstruction still hides the
+        // shot when the visible tail has already reached the gameplay ray.
+        auto launchEnd = pointAt(std::min(head, merge));
+        if (clip(tracer.muzzle, launchEnd)) {
+            tailPoint = tracer.muzzle;
+            headPoint = launchEnd;
+        } else if (tail < merge && (tail > start || head > merge)) {
+            clip(tailPoint, headPoint);
+        }
     }
-    return count;
+
+    const auto visiblePath = headPoint - tailPoint;
+    const float length = StageLength(visiblePath);
+    if (length <= .001f) return 0;
+    if (length > settings.trailLength) tailPoint = headPoint - visiblePath * (settings.trailLength / length);
+    output[0] = {tailPoint, headPoint, opacity};
+    return 1;
 }
 
 std::optional<BulletHit> TraceBulletPath(const Vector3& origin, const Vector3& direction,
@@ -136,7 +168,7 @@ size_t BulletSimulation::SpawnShot(const WeaponDefinition& weapon, const Matrix4
     const Vector3 forward{cameraWorld.m[2][0], cameraWorld.m[2][1], cameraWorld.m[2][2]};
     const Vector3 right{cameraWorld.m[0][0], cameraWorld.m[0][1], cameraWorld.m[0][2]};
     const Vector3 up{cameraWorld.m[1][0], cameraWorld.m[1][1], cameraWorld.m[1][2]};
-    // Temporary muzzle until a first-person weapon model supplies a socket transform.
+    // Gameplay origin. The first-person model socket is used only by the tracer.
     constexpr float muzzleRight=.20f, muzzleDown=.15f, muzzleForward=.50f;
     Vector3 muzzle = eye+right*muzzleRight-up*muzzleDown+forward*muzzleForward;
     const auto offset = muzzle-eye;
@@ -167,6 +199,10 @@ size_t BulletSimulation::SpawnShot(const WeaponDefinition& weapon, const Matrix4
         bullet.hideSimpleVisual = weapon.tracer.has_value();
         if (weapon.tracer && weapon.tracer->enabled) {
             bullet.tracer = BulletTracer{*weapon.tracer, muzzle, visualMuzzle.value_or(muzzle)};
+#if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
+            bullet.tracer->aimOrigin = eye;
+            bullet.tracer->aimPoint = aim;
+#endif
         }
         spawned += Spawn(bullet) ? 1 : 0;
     }
@@ -184,13 +220,16 @@ void BulletSimulation::Update(float dt, const BulletTrace& trace, const BulletIm
         bullet.position += bullet.direction*distance;
         bullet.remainingLife = std::max(0.0f, bullet.remainingLife-elapsed);
         bullet.remainingRange = std::max(0.0f, bullet.remainingRange-distance);
-        if (bullet.tracer) bullet.tracer->age += dt;
+        if (bullet.tracer) AdvanceTracer(*bullet.tracer, bullet.direction, dt);
         // 移動先の点だけでなく区間全体を調べ、高速な弾が薄い壁や敵をすり抜けるのを防ぐ。
         // Trace even the final partial interval before expiring the bullet.
         const auto hit = trace(bullet.previousPosition, bullet.direction, distance);
         if (hit) {
             bullet.position = hit->position;
             bullet.active = false;
+#if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
+            if (bullet.tracer) bullet.tracer->hit = true;
+#endif
         } else if (bullet.remainingLife <= 0 || bullet.remainingRange <= 0) bullet.active = false;
         if (!bullet.active && finished) finished(bullet);
         if (hit) impact(bullet, *hit);

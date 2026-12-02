@@ -9,6 +9,11 @@ struct BulletTracer {
     WeaponTracerSettings settings;
     Vector3 origin, muzzle;
     float age = 0;
+    float launchDelay = 0;
+#if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
+    Vector3 aimOrigin{}, aimPoint{};
+    bool hit = false;
+#endif
 };
 
 class Bullet {
@@ -27,8 +32,7 @@ struct FinishedBulletTracer {
 
 struct BulletTracerSegment {
     Vector3 tail, head;
-    float width = 0, brightness = 0, opacity = 0;
-    float tailWeight = 0, headWeight = 0;
+    float opacity = 0;
 };
 
 bool HasBulletTracer(const Bullet& bullet, float timeAfterStop = 0);

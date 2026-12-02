@@ -8,6 +8,8 @@
 struct BulletTracer {
     WeaponTracerSettings settings;
     Vector3 origin, muzzle;
+    // Fixed at firing time. Drawing stays on a single straight path even when the bullet moves.
+    std::optional<Vector3> visualTarget;
     float age = 0;
     float launchDelay = 0;
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)

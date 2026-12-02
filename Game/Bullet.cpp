@@ -58,59 +58,37 @@ size_t BuildBulletTracerSegments(const Bullet& bullet, float timeAfterStop, cons
     const float launch = .72f + .28f * Ease(age / .035f);
     const float opacity = launch * (1 - Ease(stopFade)) * (1 - Ease((age / settings.lifetime - .8f) / .2f));
 
-    const auto& direction = bullet.direction;
-    const auto muzzleOffset = tracer.muzzle - tracer.origin;
-    const float start = StageDot(muzzleOffset, direction);
-    if (head <= start + .001f) return 0;
-    const auto lateral = muzzleOffset - direction * start;
-    constexpr float mergeLength = 1.5f;
-    const bool closeImpact = !bullet.active && distance < start + mergeLength;
-    const float merge = closeImpact ? distance : start + mergeLength;
-    const auto pointAt = [&](float at) {
-        if (at <= start) return tracer.muzzle;
-        if (at >= distance && !bullet.active) return bullet.position;
-        const auto onRay = tracer.origin + direction * at;
-        if (at >= merge) return onRay;
-        const float remaining = (merge - at) / (merge - start);
-        if (closeImpact) return tracer.muzzle + (bullet.position - tracer.muzzle) * (1.0f - remaining);
+    // Never steer the visible tracer towards the gameplay ray after launch.
+    // The single fixed target is chosen at firing time (a predicted hit or range end).
+    // That makes every displayed point collinear for the entire life of the shot.
+    const Vector3 target = tracer.visualTarget.value_or(
+        tracer.origin + bullet.direction * 100.0f);
+    const Vector3 muzzleToTarget = target - tracer.muzzle;
+    const float visibleLength = StageLength(muzzleToTarget);
+    const float gameplayLength = StageLength(target - tracer.origin);
+    if (visibleLength <= .001f || gameplayLength <= .001f ||
+        StageDot(muzzleToTarget, bullet.direction) <= .001f) return 0;
 
-        // Converge nearly linearly, rounding the last fifth so the tangent
-        // matches the gameplay ray at the join. Both ends use the same path.
-        constexpr float rounded = .2f;
-        const float weight = (remaining >= rounded ? remaining - .5f * rounded :
-            remaining * remaining / (2.0f * rounded)) / (1.0f - .5f * rounded);
-        return onRay + lateral * weight;
-    };
+    const Vector3 visualDirection = muzzleToTarget * (1.0f / visibleLength);
+    // Map the simulated flight fraction onto the *same* straight visible ray.
+    // At a predicted hit the final head position agrees with the contact point.
+    float visibleHead = std::clamp(head * (visibleLength / gameplayLength), 0.0f, visibleLength);
+    const float visibleTail = std::max(0.0f, visibleHead - settings.trailLength);
 
-    const float tail = std::max(start, head - settings.trailLength);
-    auto tailPoint = pointAt(tail);
-    auto headPoint = pointAt(head);
-    if (StageDot(muzzleOffset, muzzleOffset) > 1e-6f) {
-        const auto clip = [&](const Vector3& from, Vector3& to) {
-            const auto delta = to - from;
-            const float length = StageLength(delta);
-            StageHit obstruction;
-            if (!world.Raycast(from, delta, length, obstruction) || obstruction.distance >= length - .002f)
-                return false;
-            to = from + delta * (obstruction.distance / length);
-            return true;
-        };
-        // Check the connector separately so an obstruction still hides the
-        // shot when the visible tail has already reached the gameplay ray.
-        auto launchEnd = pointAt(std::min(head, merge));
-        if (clip(tracer.muzzle, launchEnd)) {
-            tailPoint = tracer.muzzle;
-            headPoint = launchEnd;
-        } else if (tail < merge && (tail > start || head > merge)) {
-            clip(tailPoint, headPoint);
-        }
+    // Clip the full shot ray, not a bent connector. Never continue drawing
+    // on the far side of an intervening stage wall.
+    StageHit obstruction;
+    if (visibleHead > .001f && world.Raycast(tracer.muzzle, visualDirection, visibleHead, obstruction) &&
+        obstruction.distance < visibleHead - .002f) {
+        visibleHead = std::max(0.0f, obstruction.distance - .0001f);
     }
+    if (visibleHead <= visibleTail + .001f) return 0;
 
-    const auto visiblePath = headPoint - tailPoint;
-    const float length = StageLength(visiblePath);
-    if (length <= .001f) return 0;
-    if (length > settings.trailLength) tailPoint = headPoint - visiblePath * (settings.trailLength / length);
-    output[0] = {tailPoint, headPoint, opacity};
+    output[0] = {
+        tracer.muzzle + visualDirection * visibleTail,
+        tracer.muzzle + visualDirection * visibleHead,
+        opacity
+    };
     return 1;
 }
 
@@ -199,6 +177,11 @@ size_t BulletSimulation::SpawnShot(const WeaponDefinition& weapon, const Matrix4
         bullet.hideSimpleVisual = weapon.tracer.has_value();
         if (weapon.tracer && weapon.tracer->enabled) {
             bullet.tracer = BulletTracer{*weapon.tracer, muzzle, visualMuzzle.value_or(muzzle)};
+            // Predict the end of this pellet's gameplay ray once. This is ONLY
+            // for visuals; the real collision/damage still happens during Update.
+            const auto expectedHit = trace(muzzle, bullet.direction, weapon.range);
+            bullet.tracer->visualTarget = expectedHit ? expectedHit->position :
+                muzzle + bullet.direction * weapon.range;
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
             bullet.tracer->aimOrigin = eye;
             bullet.tracer->aimPoint = aim;

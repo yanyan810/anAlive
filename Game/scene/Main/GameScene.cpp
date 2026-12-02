@@ -545,7 +545,7 @@ void GameScene::Update(GameApp& app, float dt) {
         // Simulation resumes immediately; only input waits for a release frame.
         sequenceControlsBlocked=true;
         if (!input.IsKeyPressed(DIK_SPACE) && !input.IsKeyPressed(DIK_R) && !input.IsKeyPressed(DIK_E) &&
-            !input.IsLeftMousePressed() && !input.IsRightMousePressed()) sequenceInputGuard_=false;
+            !input.IsLeftMousePressed() && !input.IsKeyPressed(DIK_LCONTROL)) sequenceInputGuard_=false;
     }
     if (!stage_.IsPlaying()) {
         UpdateClearMenu(app);
@@ -752,9 +752,10 @@ void GameScene::Update(GameApp& app, float dt) {
                 enemy->IsDead());
         }
 
+        player_.PrepareStance(input,dt);
         UpdateADS(input, dt);
 
-        player_.Update(input, dt);
+        player_.Update(input, dt, true);
         if (HasFatalStageFall()) {
             player_.ApplyDamage(player_.GetHP());
             if (placementTest_) {
@@ -924,7 +925,7 @@ void GameScene::UpdateADS(
 
     const bool wantsADS =
         controls &&
-        input.IsRightMousePressed() &&
+        player_.IsCrouched() &&
         !definition.id.empty();
 
     const float target =
@@ -1461,7 +1462,14 @@ void GameScene::DrawImGui(GameApp& app) {
     ImGui::SliderFloat("Eye height", &settings.cameraHeight, 0.5f, 2.5f);
     ImGui::SliderFloat("Move speed", &settings.moveSpeed, 0.5f, 15.0f);
     ImGui::SliderFloat("Mouse sensitivity", &settings.mouseSensitivity, 0.0005f, 0.01f, "%.4f");
+    ImGui::SliderFloat("Crouch eye ratio", &settings.crouchEyeRatio, .4f, 1.0f);
+    ImGui::SliderFloat("Crouch collider height", &settings.crouchHeight, .65f, 1.8f);
+    ImGui::SliderFloat("Crouch speed multiplier", &settings.crouchSpeedMultiplier, .1f, 1.0f);
+    ImGui::SliderFloat("Crouch transition (sec)", &settings.crouchTransitionTime, .05f, .5f);
+    ImGui::SliderFloat("Jump height", &settings.jumpHeight, .15f, 1.5f);
     player_.ConfigureMovement(settings);
+    ImGui::Text("Crouched: %s | Grounded: %s | Vertical speed: %.2f",player_.IsCrouched()?"yes":"no",player_.IsGrounded()?"yes":"no",player_.VerticalSpeed());
+    ImGui::Text("Eye / collider height: %.2f / %.2f",player_.CurrentEyeHeight(),player_.ColliderHeight());
     for (const auto& enemy : enemies_)
         ImGui::Text("%s | %s | %s", enemy->GetId().c_str(), EnemyTypeName(enemy->Definition().type), enemy->GetSpawnTriggerId().c_str());
     ImGui::Text("Enemy Projectiles: %zu", enemyProjectiles_.Projectiles().size());
@@ -1527,12 +1535,12 @@ void GameScene::DrawImGui(GameApp& app) {
         rpm);
 
     ImGui::Text(
-        "ADS Blend: %.2f | ADS FOV: %.1f",
+        "Crouch ADS Blend: %.2f | Crouch FOV: %.1f",
         adsBlend_,
         definition.adsFovDegrees);
 
     ImGui::Text(
-        "Spread Hip / ADS: %.2f / %.2f",
+        "Spread Stand / Crouch: %.2f / %.2f",
         definition.hipSpreadDegrees,
         definition.adsSpreadDegrees);
     
@@ -1547,7 +1555,7 @@ void GameScene::DrawImGui(GameApp& app) {
         definition.reloadStartTime,definition.reloadPerRoundTime,definition.reloadEndTime,definition.reloadCanInterrupt?"yes":"no");
     ImGui::Text("Ammo per shot: %d | Burst remaining: %d | Next burst shot: %.2f",definition.ammoPerShot,weapon.BurstRemaining(),weapon.BurstTimer());
     ImGui::Text("Burst count / interval: %d / %.2f",definition.burstCount,definition.burstInterval);
-    ImGui::TextUnformatted("LMB: weapon fire mode | RMB: ADS | E: nearest pickup | R: reload");
+    ImGui::TextUnformatted("LMB: weapon fire mode | Ctrl: Crouch | Space: Jump | E: nearest pickup | R: reload");
     if (!weapons_.Error().empty()) ImGui::TextWrapped("Config error: %s",weapons_.Error().c_str());
     auto randomSettings = weaponSeedOverride_.value_or(weapons_.Settings());
     bool seedChanged = ImGui::Checkbox("Use Fixed Seed (next restart)",&randomSettings.useFixedSeed);
@@ -2038,7 +2046,7 @@ void GameScene::ResetShowroomEnemies(GameApp& app) {
 void GameScene::DrawShowroomTools(GameApp& app) {
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
     ImGui::Begin("Showroom");
-    ImGui::TextUnformatted("F1: pause + mouse | ESC: mouse only | E: reusable pickup | R: reload | RMB: ADS");
+    ImGui::TextUnformatted("F1: pause + mouse | ESC: mouse only | E: reusable pickup | R: reload | Ctrl: Crouch | Space: Jump");
     ImGui::TextUnformatted("AI starts frozen. Damage / fragments still work. Fired projectiles continue while AI is frozen.");
     if (!stageLoaded_) ImGui::TextUnformatted("Showroom assets failed to load. Check debugger output and restart.");
     ImGui::BeginDisabled(app.GetInput()->IsCameraControlEnabled());
@@ -2189,7 +2197,7 @@ void GameScene::DrawWeaponTestModel() {
     const auto& bounds=*weaponPreviewBounds_;
     const float scale=.39f/(bounds.max.z-bounds.min.z);
     const auto muzzle=Vector3{0,(bounds.max.y-.04f),bounds.max.z}*scale;
-    const auto offset=kSmokeHipOffset+Vector3{-.073f,.024f,0}*adsBlend_-muzzle;
+    const auto offset=kSmokeHipOffset-muzzle;
     weaponPreview_->SetScale({scale,scale,scale});
     weaponPreview_->SetRotate(camera_.GetRotate());
     weaponPreview_->SetTranslate(StagePoint(offset,camera_.GetWorldMatrix()));
@@ -2265,7 +2273,7 @@ void GameScene::DrawWeaponWorkspace(GameApp& app) {
             ImGui::End();
             return;
         }
-        ImGui::TextWrapped("LMB: Fire | RMB: ADS | R: Reload | E: Equip display weapon | Tab: Enemy Asset | F5: Reset | Esc: %s",
+        ImGui::TextWrapped("LMB: Fire | Ctrl: Crouch | Space: Jump | R: Reload | E: Equip display weapon | Tab: Enemy Asset | F5: Reset | Esc: %s",
             enemyEditorTest_ ? "Enemy Editor" : "Weapon Editor");
         ImGui::Text("Hits: %llu | Last part: %s | Damage: %.1f",static_cast<unsigned long long>(hitCount_),lastHitPartName_.c_str(),lastDamage_);
         DrawEnemyPoolStats();

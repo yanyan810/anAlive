@@ -9,6 +9,11 @@ struct Settings {
     float cameraHeight = 1.6f;
     float mouseSensitivity = 0.0025f; // radians per mouse pixel (not per second)
     float moveSpeed = 5.0f;          // world units per second
+    float crouchEyeRatio = .625f;    // 1.6 -> 1.0 m
+    float crouchHeight = 1.15f;
+    float crouchSpeedMultiplier = .5f;
+    float crouchTransitionTime = .15f;
+    float jumpHeight = .65f;
 };
 inline void Look(
     Transform& transform,

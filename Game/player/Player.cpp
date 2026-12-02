@@ -13,7 +13,18 @@ void Player::Initialize(Object3dCommon* common, DirectXCommon* dx, Camera* camer
     object_.SetScale({0.5f, 1.0f, 0.5f});
     object_.SetIsVisible(false);
 }
-void Player::Update(const Input& input, float dt) {
+void Player::PrepareStance(const Input& input,float dt) {
+    if (!movementEnabled_ || !input.IsCameraControlEnabled() || !input.HasFocus()) return;
+    const bool wantsCrouch=input.IsKeyPressed(DIK_LCONTROL);
+    const bool blocked=motion_.crouchBlend>0 && stageWorld_ &&
+        !stageWorld_->CanStand(transform_.translate,.4f,ColliderHeight(),1.8f);
+    motion_.crouched=wantsCrouch || blocked;
+    const float step=std::max(0.0f,dt)/settings_.crouchTransitionTime;
+    motion_.crouchBlend=motion_.crouched ? std::min(1.0f,motion_.crouchBlend+step) :
+        std::max(0.0f,motion_.crouchBlend-step);
+}
+void Player::Update(const Input& input, float dt, bool stancePrepared) {
+    if (!stancePrepared) PrepareStance(input,dt);
     const auto previous=transform_.translate;
     if (input.IsCameraControlEnabled() && input.HasFocus()) {
         const POINT mouse = input.GetMouseDelta();
@@ -27,9 +38,18 @@ void Player::Update(const Input& input, float dt) {
 
         const float forward = static_cast<float>(input.IsKeyPressed(DIK_W)) - static_cast<float>(input.IsKeyPressed(DIK_S));
         const float right = static_cast<float>(input.IsKeyPressed(DIK_D)) - static_cast<float>(input.IsKeyPressed(DIK_A));
-        if (movementEnabled_) FPSMotion::Move(transform_, right, forward, dt, settings_);
+        if (movementEnabled_) {
+            auto moveSettings=settings_;
+            moveSettings.moveSpeed*=1.0f+(settings_.crouchSpeedMultiplier-1.0f)*motion_.crouchBlend;
+            FPSMotion::Move(transform_,right,forward,dt,moveSettings);
+            if (stageWorld_ && motion_.grounded && input.IsKeyTrigger(DIK_SPACE)) {
+                motion_.verticalSpeed=std::sqrt(2.0f*20.0f*settings_.jumpHeight);
+                motion_.grounded=false;
+                motion_.airborneDrop=0;
+            }
+        }
     }
-    if (movementEnabled_ && stageWorld_) transform_.translate=stageWorld_->MovePlayer(previous,transform_.translate,dt,motion_);
+    if (movementEnabled_ && stageWorld_) transform_.translate=stageWorld_->MovePlayer(previous,transform_.translate,dt,motion_,.4f,ColliderHeight(),true);
     SyncVisuals(dt);
 }
 int Player::UpdateShooting(const Input& input, float dt, bool allowFire, bool allowReload, bool cancelBurst, WeaponShotTimes* times) {
@@ -41,7 +61,7 @@ int Player::UpdateShooting(const Input& input, float dt, bool allowFire, bool al
 void Player::SyncVisuals(float dt) {
     object_.SetTranslate(transform_.translate + Vector3{0.0f, 1.0f, 0.0f});
     object_.SetRotate({0.0f, transform_.rotate.y, 0.0f});
-    camera_->SetTranslate(transform_.translate + Vector3{0.0f, settings_.cameraHeight, 0.0f});
+    camera_->SetTranslate(EyePosition());
     camera_->SetRotate(transform_.rotate);
     camera_->Update();
     object_.Update(dt);

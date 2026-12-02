@@ -8,7 +8,13 @@ class Input;
 class Player {
 public:
     void Initialize(Object3dCommon* common, DirectXCommon* dx, Camera* camera);
-    void Update(const Input& input, float dt);
+    void PrepareStance(const Input& input,float dt);
+    void Update(const Input& input, float dt, bool stancePrepared=false);
+    bool IsCrouched() const { return motion_.crouched; }
+    bool IsGrounded() const { return motion_.grounded; }
+    float VerticalSpeed() const { return motion_.verticalSpeed; }
+    float ColliderHeight() const { return 1.8f+(settings_.crouchHeight-1.8f)*motion_.crouchBlend; }
+    float CurrentEyeHeight() const { return settings_.cameraHeight*(1.0f+(settings_.crouchEyeRatio-1.0f)*motion_.crouchBlend); }
     // Prepare camera/model transforms without consuming input or moving.
     void RefreshVisuals() { SyncVisuals(0); }
     void SetMovementEnabled(bool enabled) { movementEnabled_ = enabled; }
@@ -17,15 +23,20 @@ public:
         bool cancelBurst = true, WeaponShotTimes* times = nullptr);
     void SetStage(const StageWorld* world,const Vector3& position,const Vector3& rotation) {
         stageWorld_=world; transform_.translate=position; transform_.rotate=rotation;
-        motion_={};
+        motion_={}; motion_.legacyFloorY=position.y;
     }
     const Transform& GetTransform() const { return transform_; }
-    Vector3 EyePosition() const { return transform_.translate+Vector3{0,settings_.cameraHeight,0}; }
+    Vector3 EyePosition() const { return transform_.translate+Vector3{0,CurrentEyeHeight(),0}; }
     const FPSMotion::Settings& Settings() const { return settings_; }
     bool ConfigureMovement(const FPSMotion::Settings& settings) {
         if (!std::isfinite(settings.cameraHeight) || settings.cameraHeight <= 0 ||
             !std::isfinite(settings.mouseSensitivity) || settings.mouseSensitivity < 0 ||
-            !std::isfinite(settings.moveSpeed) || settings.moveSpeed < 0) return false;
+            !std::isfinite(settings.moveSpeed) || settings.moveSpeed < 0 ||
+            !std::isfinite(settings.crouchEyeRatio) || settings.crouchEyeRatio<=0 || settings.crouchEyeRatio>1 ||
+            !std::isfinite(settings.crouchHeight) || settings.crouchHeight<.5f || settings.crouchHeight>1.8f ||
+            !std::isfinite(settings.crouchSpeedMultiplier) || settings.crouchSpeedMultiplier<=0 || settings.crouchSpeedMultiplier>1 ||
+            !std::isfinite(settings.crouchTransitionTime) || settings.crouchTransitionTime<=0 ||
+            !std::isfinite(settings.jumpHeight) || settings.jumpHeight<=0 || settings.jumpHeight>3) return false;
         settings_ = settings;
         return true;
     }
@@ -66,9 +77,9 @@ public:
     DebugState CaptureDebug() const { return {transform_,settings_,currentWeapon_,hp_,lookSensitivityMultiplier_,motion_,lastImpactDirection_}; }
     void RestoreDebug(const DebugState& state) {
         transform_=state.transform; settings_=state.settings; RestoreWeaponForDebug(state.weapon);
-        hp_=state.hp; lookSensitivityMultiplier_=state.sensitivity; SyncVisuals(0);
+        hp_=state.hp; lookSensitivityMultiplier_=state.sensitivity;
         motion_=state.motion;
-        lastImpactDirection_=state.impactDirection;
+        lastImpactDirection_=state.impactDirection; SyncVisuals(0);
     }
 #if defined(_DEBUG) && defined(_M_X64) && defined(USE_IMGUI)
     void RestoreLiveCheckpoint(DebugState&& state) noexcept {
@@ -81,7 +92,7 @@ public:
         currentWeapon_.Step(dt, shot, shot, reload);
     }
 #endif
-    void SetPositionForDebug(const Vector3& position) { transform_.translate = position; motion_={}; }
+    void SetPositionForDebug(const Vector3& position) { transform_.translate = position; motion_={}; motion_.legacyFloorY=position.y; }
 #endif
     float GetHP() const { return hp_; }
     bool IsDead() const { return hp_ <= 0; }

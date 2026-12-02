@@ -39,6 +39,9 @@ public:
         bool grounded=false;
         float airborneDrop=0;
         bool fatalFall=false;
+        bool crouched=false;
+        float crouchBlend=0;
+        float legacyFloorY=0;
     };
     std::vector<StageCollider> colliders;
 private:
@@ -143,11 +146,37 @@ public:
         position.y=desired.y;
         return position;
     }
+    // Returns the unobstructed upward travel of the player's top surface.
+    float PlayerHeadClearance(const Vector3& feet,float radius,float height,float rise) const {
+        if (rise<=0) return 0;
+        float clear=rise;
+        constexpr float skin=.005f;
+        const float top=feet.y+height;
+        for (const auto& c:colliders) {
+            if (!c.enabled) continue;
+            const auto bounds=TransformAABB(c.local,c.world);
+            if (bounds.max.y<=top+skin || bounds.min.y>top+clear+skin) continue;
+            const float r=std::max(0.0f,radius-skin);
+            const Vector3 pad{r*std::hypot(c.inverse.m[0][0],c.inverse.m[2][0]),
+                r*std::hypot(c.inverse.m[0][1],c.inverse.m[2][1]),
+                r*std::hypot(c.inverse.m[0][2],c.inverse.m[2][2])};
+            StageHit hit;
+            if (CastBox(c,feet+Vector3{0,height+skin,0},{0,1,0},clear,pad,hit)) {
+                if (hit.normal.y<-.01f || hit.distance<=skin)
+                    clear=std::max(0.0f,hit.distance-skin);
+            }
+        }
+        return clear;
+    }
+    bool CanStand(const Vector3& feet,float radius,float currentHeight,float targetHeight) const {
+        const float rise=targetHeight-currentHeight;
+        return rise<=0 || PlayerHeadClearance(feet,radius,currentHeight,rise)>=rise;
+    }
     // Substeps bound slope height changes and vertical sweeps prevent floor tunnelling.
     // The five sole samples also support the cylinder at floor/ramp seams.
     Vector3 MovePlayer(const Vector3& start,const Vector3& desired,float dt,PlayerMotion& motion,
-        float radius=.4f,float height=1.8f) const {
-        if (!playerGravity) return Move(start,desired,radius,height,true);
+        float radius=.4f,float height=1.8f,bool forcePlayerGravity=false) const {
+        if (!playerGravity && !forcePlayerGravity) return Move(start,desired,radius,height,true);
         if (!std::isfinite(dt) || dt<=0) return start;
         dt=std::min(dt,1.0f);
         const auto delta=Vector3{desired.x-start.x,0,desired.z-start.z};
@@ -159,6 +188,15 @@ public:
             auto next=Move(position,position+delta*(1.0f/static_cast<float>(steps)),radius,height,true);
             motion.verticalSpeed=std::max(-50.0f,motion.verticalSpeed-20.0f*tick);
             const float falling=motion.verticalSpeed*tick;
+            if (falling>0) {
+                // Jump ascent must never run the downward floor snap.
+                const float rise=PlayerHeadClearance(next,radius,height,falling);
+                next.y=position.y+rise;
+                if (rise<falling) motion.verticalSpeed=0;
+                motion.grounded=false;
+                position=next;
+                continue;
+            }
             const float snap=motion.grounded ? .3f : 0;
             const float top=position.y+.25f;
             const float bottom=position.y+falling-snap;
@@ -170,6 +208,11 @@ public:
                 if (CastBox(c,{next.x+offset.x,top,next.z+offset.z},{0,-1,0},top-bottom,{},hit) && hit.normal.y>=.7f)
                     floor=std::max(floor,top-hit.distance);
             }
+            // Legacy flat stages keep their original spawn plane as a fallback.
+            // Do not change the shared playerGravity flag (enemy navigation uses it).
+            if (!playerGravity && forcePlayerGravity && bottom<=motion.legacyFloorY &&
+                top>=motion.legacyFloorY)
+                floor=std::max(floor,motion.legacyFloorY);
             if (std::isfinite(floor)) {
                 next.y=floor; motion.verticalSpeed=0; motion.grounded=true;
             } else {
@@ -177,8 +220,8 @@ public:
             }
             // Reject a step/slope ascent into a low ceiling (no upward teleport).
             if (next.y>position.y) {
-                StageHit hit;
-                if (Raycast(position+Vector3{0,height,0},{0,1,0},next.y-position.y+.002f,hit,radius) && hit.normal.y<-.7f) {
+                const float rise=next.y-position.y;
+                if (PlayerHeadClearance({next.x,position.y,next.z},radius,height,rise)<rise) {
                     next=position; motion.verticalSpeed=0;
                 }
             }

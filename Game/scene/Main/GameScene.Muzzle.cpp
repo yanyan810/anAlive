@@ -187,8 +187,7 @@ namespace {
 }
 
 GameScene::MuzzleAnchor GameScene::ResolveMuzzleAnchor(const Vector3& hipOffset) const {
-    const Vector3 adsDelta{-0.073f, 0.024f, 0.0f};
-    return ClipMuzzleAnchor(StagePoint(hipOffset + adsDelta * adsBlend_, camera_.GetWorldMatrix()));
+    return ClipMuzzleAnchor(StagePoint(hipOffset, camera_.GetWorldMatrix()));
 }
 
 GameScene::MuzzleAnchor GameScene::ClipMuzzleAnchor(const Vector3& intended) const {

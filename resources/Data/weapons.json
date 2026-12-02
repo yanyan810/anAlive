@@ -2,8 +2,8 @@
   "initialWeapon": "",
   "weapons": [
     {
-      "adsFov": 50.0,
-      "adsSensitivityMultiplier": 0.9,
+      "adsFov": 60.0,
+      "adsSensitivityMultiplier": 1.0,
       "adsSpreadDegrees": 0.0,
       "adsTransitionTime": 0.12,
       "ammoPerShot": 1,
@@ -15,6 +15,7 @@
       "fireMode": "SemiAuto",
       "hipSpreadDegrees": 0.0,
       "id": "pistol",
+      "infiniteReserveAmmo": true,
       "magazineSize": 12,
       "maxReserveAmmo": 60,
       "pelletCount": 1,
@@ -35,12 +36,11 @@
       "reserveAmmo": 60,
       "slot": "Sub",
       "type": "Pistol",
-      "weight": 1,
-      "infiniteReserveAmmo": true
+      "weight": 1
     },
     {
-      "adsFov": 45.0,
-      "adsSensitivityMultiplier": 0.8,
+      "adsFov": 60.0,
+      "adsSensitivityMultiplier": 1.0,
       "adsSpreadDegrees": 0.6,
       "adsTransitionTime": 0.15,
       "ammoPerShot": 1,
@@ -75,8 +75,8 @@
       "weight": 1
     },
     {
-      "adsFov": 35.0,
-      "adsSensitivityMultiplier": 0.7,
+      "adsFov": 60.0,
+      "adsSensitivityMultiplier": 1.0,
       "adsSpreadDegrees": 0.25,
       "adsTransitionTime": 0.18,
       "ammoPerShot": 1,
@@ -88,51 +88,6 @@
       "fireMode": "FullAuto",
       "hipSpreadDegrees": 1.5,
       "id": "rifle",
-      "tracer": {
-        "enabled": true,
-        "speed": 116,
-        "width": 0.0055,
-        "glowWidth": 0.032,
-        "brightness": 1.45,
-        "coreColor": [1.0, 0.95, 0.77],
-        "glowColor": [1.0, 0.28, 0.055],
-        "trailLength": 1.35,
-        "fadeOutTime": 0.035,
-        "lifetime": 1.45
-      },
-      "shotEffects": {
-        "modelRotationDegrees": [0, 0, 0],
-        "modelScale": 0.29,
-        "viewOffset": [0.135, -0.101, 0.422],
-        "recoil": {
-          "backwardDistance": 0.026,
-          "pitchDegrees": 3.4,
-          "yawDegrees": 0.65,
-          "kickTime": 0.012,
-          "returnTime": 0.23,
-          "cameraMultiplier": 0.12
-        },
-        "muzzleFlash": {
-          "enabled": true,
-          "position": [0, 0.1, 0.751],
-          "direction": [0, 0, 1],
-          "sizeMultiplier": 0.92,
-          "duration": 0.033,
-          "lightMultiplier": 0.75
-        },
-        "casing": {
-          "enabled": true,
-          "shotgunShell": false,
-          "position": [0.052, 0.132, -0.075],
-          "direction": [1, 0.62, 0.16],
-          "speed": 2.35,
-          "spinDegreesPerSecond": 730,
-          "delay": 0.025,
-          "gravityMultiplier": 1,
-          "lifetime": 2.2,
-          "maxActive": 24
-        }
-      },
       "magazineSize": 30,
       "maxReserveAmmo": 90,
       "pelletCount": 1,
@@ -151,13 +106,90 @@
       "reloadMode": "Magazine",
       "reloadTime": 2.2,
       "reserveAmmo": 90,
+      "shotEffects": {
+        "casing": {
+          "delay": 0.025,
+          "direction": [
+            1,
+            0.62,
+            0.16
+          ],
+          "enabled": true,
+          "gravityMultiplier": 1,
+          "lifetime": 2.2,
+          "maxActive": 24,
+          "position": [
+            0.052,
+            0.132,
+            -0.075
+          ],
+          "shotgunShell": false,
+          "speed": 2.35,
+          "spinDegreesPerSecond": 730
+        },
+        "modelRotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "modelScale": 0.29,
+        "muzzleFlash": {
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "duration": 0.033,
+          "enabled": true,
+          "lightMultiplier": 0.75,
+          "position": [
+            0,
+            0.1,
+            0.751
+          ],
+          "sizeMultiplier": 0.92
+        },
+        "recoil": {
+          "backwardDistance": 0.026,
+          "cameraMultiplier": 0.12,
+          "kickTime": 0.012,
+          "pitchDegrees": 3.4,
+          "returnTime": 0.23,
+          "yawDegrees": 0.65
+        },
+        "viewOffset": [
+          0.135,
+          -0.101,
+          0.422
+        ]
+      },
       "slot": "Main",
+      "tracer": {
+        "brightness": 1.45,
+        "coreColor": [
+          1.0,
+          0.95,
+          0.77
+        ],
+        "enabled": true,
+        "fadeOutTime": 0.035,
+        "glowColor": [
+          1.0,
+          0.28,
+          0.055
+        ],
+        "glowWidth": 0.032,
+        "lifetime": 1.45,
+        "speed": 116,
+        "trailLength": 1.35,
+        "width": 0.0055
+      },
       "type": "AssaultRifle",
       "weight": 1
     },
     {
-      "adsFov": 48.0,
-      "adsSensitivityMultiplier": 0.85,
+      "adsFov": 60.0,
+      "adsSensitivityMultiplier": 1.0,
       "adsSpreadDegrees": 3.0,
       "adsTransitionTime": 0.2,
       "ammoPerShot": 1,
@@ -192,8 +224,8 @@
       "weight": 1
     },
     {
-      "adsFov": 48.0,
-      "adsSensitivityMultiplier": 0.85,
+      "adsFov": 60.0,
+      "adsSensitivityMultiplier": 1.0,
       "adsSpreadDegrees": 3.0,
       "adsTransitionTime": 0.2,
       "ammoPerShot": 1,
@@ -231,8 +263,8 @@
       "weight": 1
     },
     {
-      "adsFov": 48.0,
-      "adsSensitivityMultiplier": 0.85,
+      "adsFov": 60.0,
+      "adsSensitivityMultiplier": 1.0,
       "adsSpreadDegrees": 3.5,
       "adsTransitionTime": 0.2,
       "ammoPerShot": 1,
@@ -244,51 +276,6 @@
       "fireMode": "FullAuto",
       "hipSpreadDegrees": 5,
       "id": "auto_shotgun",
-      "tracer": {
-        "enabled": true,
-        "speed": 96,
-        "width": 0.0035,
-        "glowWidth": 0.022,
-        "brightness": 0.96,
-        "coreColor": [1.0, 0.94, 0.74],
-        "glowColor": [1.0, 0.26, 0.055],
-        "trailLength": 0.82,
-        "fadeOutTime": 0.026,
-        "lifetime": 0.85
-      },
-      "shotEffects": {
-        "modelRotationDegrees": [0, 0, 0],
-        "modelScale": 0.31,
-        "viewOffset": [0.135, -0.138, 0.411],
-        "recoil": {
-          "backwardDistance": 0.073,
-          "pitchDegrees": 9.4,
-          "yawDegrees": 1.3,
-          "kickTime": 0.018,
-          "returnTime": 0.36,
-          "cameraMultiplier": 0.09
-        },
-        "muzzleFlash": {
-          "enabled": true,
-          "position": [0, 0.214, 0.74],
-          "direction": [0, 0, 1],
-          "sizeMultiplier": 1.45,
-          "duration": 0.048,
-          "lightMultiplier": 0.92
-        },
-        "casing": {
-          "enabled": true,
-          "shotgunShell": true,
-          "position": [0.053, 0.216, -0.12],
-          "direction": [1, 0.74, 0.18],
-          "speed": 2.45,
-          "spinDegreesPerSecond": 580,
-          "delay": 0.043,
-          "gravityMultiplier": 1.15,
-          "lifetime": 2.5,
-          "maxActive": 20
-        }
-      },
       "magazineSize": 20,
       "maxReserveAmmo": 80,
       "pelletCount": 6,
@@ -307,13 +294,90 @@
       "reloadMode": "Magazine",
       "reloadTime": 2.4,
       "reserveAmmo": 80,
+      "shotEffects": {
+        "casing": {
+          "delay": 0.043,
+          "direction": [
+            1,
+            0.74,
+            0.18
+          ],
+          "enabled": true,
+          "gravityMultiplier": 1.15,
+          "lifetime": 2.5,
+          "maxActive": 20,
+          "position": [
+            0.053,
+            0.216,
+            -0.12
+          ],
+          "shotgunShell": true,
+          "speed": 2.45,
+          "spinDegreesPerSecond": 580
+        },
+        "modelRotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "modelScale": 0.31,
+        "muzzleFlash": {
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "duration": 0.048,
+          "enabled": true,
+          "lightMultiplier": 0.92,
+          "position": [
+            0,
+            0.214,
+            0.74
+          ],
+          "sizeMultiplier": 1.45
+        },
+        "recoil": {
+          "backwardDistance": 0.073,
+          "cameraMultiplier": 0.09,
+          "kickTime": 0.018,
+          "pitchDegrees": 9.4,
+          "returnTime": 0.36,
+          "yawDegrees": 1.3
+        },
+        "viewOffset": [
+          0.135,
+          -0.138,
+          0.411
+        ]
+      },
       "slot": "Main",
+      "tracer": {
+        "brightness": 0.96,
+        "coreColor": [
+          1.0,
+          0.94,
+          0.74
+        ],
+        "enabled": true,
+        "fadeOutTime": 0.026,
+        "glowColor": [
+          1.0,
+          0.26,
+          0.055
+        ],
+        "glowWidth": 0.022,
+        "lifetime": 0.85,
+        "speed": 96,
+        "trailLength": 0.82,
+        "width": 0.0035
+      },
       "type": "Shotgun",
       "weight": 1
     },
     {
-      "adsFov": 35.0,
-      "adsSensitivityMultiplier": 0.7,
+      "adsFov": 60.0,
+      "adsSensitivityMultiplier": 1.0,
       "adsSpreadDegrees": 0.25,
       "adsTransitionTime": 0.18,
       "ammoPerShot": 1,
@@ -327,51 +391,6 @@
       "fireMode": "Burst",
       "hipSpreadDegrees": 1.5,
       "id": "burst_rifle",
-      "tracer": {
-        "enabled": true,
-        "speed": 110,
-        "width": 0.0052,
-        "glowWidth": 0.030,
-        "brightness": 1.38,
-        "coreColor": [1.0, 0.94, 0.76],
-        "glowColor": [1.0, 0.28, 0.055],
-        "trailLength": 1.20,
-        "fadeOutTime": 0.032,
-        "lifetime": 1.5
-      },
-      "shotEffects": {
-        "modelRotationDegrees": [0, 0, 0],
-        "modelScale": 0.29,
-        "viewOffset": [0.135, -0.089, 0.422],
-        "recoil": {
-          "backwardDistance": 0.03,
-          "pitchDegrees": 4,
-          "yawDegrees": 0.82,
-          "kickTime": 0.011,
-          "returnTime": 0.24,
-          "cameraMultiplier": 0.11
-        },
-        "muzzleFlash": {
-          "enabled": true,
-          "position": [0, 0.057, 0.753],
-          "direction": [0, 0, 1],
-          "sizeMultiplier": 0.96,
-          "duration": 0.032,
-          "lightMultiplier": 0.72
-        },
-        "casing": {
-          "enabled": true,
-          "shotgunShell": false,
-          "position": [0.052, 0.085, -0.095],
-          "direction": [1, 0.56, 0.14],
-          "speed": 2.25,
-          "spinDegreesPerSecond": 780,
-          "delay": 0.022,
-          "gravityMultiplier": 1,
-          "lifetime": 2.2,
-          "maxActive": 24
-        }
-      },
       "magazineSize": 30,
       "maxReserveAmmo": 90,
       "pelletCount": 1,
@@ -390,7 +409,84 @@
       "reloadMode": "Magazine",
       "reloadTime": 2.2,
       "reserveAmmo": 90,
+      "shotEffects": {
+        "casing": {
+          "delay": 0.022,
+          "direction": [
+            1,
+            0.56,
+            0.14
+          ],
+          "enabled": true,
+          "gravityMultiplier": 1,
+          "lifetime": 2.2,
+          "maxActive": 24,
+          "position": [
+            0.052,
+            0.085,
+            -0.095
+          ],
+          "shotgunShell": false,
+          "speed": 2.25,
+          "spinDegreesPerSecond": 780
+        },
+        "modelRotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "modelScale": 0.29,
+        "muzzleFlash": {
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "duration": 0.032,
+          "enabled": true,
+          "lightMultiplier": 0.72,
+          "position": [
+            0,
+            0.057,
+            0.753
+          ],
+          "sizeMultiplier": 0.96
+        },
+        "recoil": {
+          "backwardDistance": 0.03,
+          "cameraMultiplier": 0.11,
+          "kickTime": 0.011,
+          "pitchDegrees": 4,
+          "returnTime": 0.24,
+          "yawDegrees": 0.82
+        },
+        "viewOffset": [
+          0.135,
+          -0.089,
+          0.422
+        ]
+      },
       "slot": "Main",
+      "tracer": {
+        "brightness": 1.38,
+        "coreColor": [
+          1.0,
+          0.94,
+          0.76
+        ],
+        "enabled": true,
+        "fadeOutTime": 0.032,
+        "glowColor": [
+          1.0,
+          0.28,
+          0.055
+        ],
+        "glowWidth": 0.03,
+        "lifetime": 1.5,
+        "speed": 110,
+        "trailLength": 1.2,
+        "width": 0.0052
+      },
       "type": "AssaultRifle",
       "weight": 1
     },
@@ -410,6 +506,7 @@
       "fireMode": "SemiAuto",
       "hipSpreadDegrees": 0.0,
       "id": "Desart_Eagle",
+      "infiniteReserveAmmo": true,
       "magazineSize": 7,
       "maxReserveAmmo": 45,
       "pelletCount": 1,
@@ -434,11 +531,10 @@
       "reserveAmmo": 45,
       "slot": "Sub",
       "type": "Pistol",
-      "weight": 1.0,
-      "infiniteReserveAmmo": true
+      "weight": 1.0
     },
     {
-      "adsFov": 10.0,
+      "adsFov": 60.0,
       "adsSensitivityMultiplier": 1.0,
       "adsSpreadDegrees": 0.0,
       "adsTransitionTime": 0.15000000596046448,
@@ -495,6 +591,7 @@
       "fireMode": "FullAuto",
       "hipSpreadDegrees": 0.0,
       "id": "Grog",
+      "infiniteReserveAmmo": true,
       "magazineSize": 12,
       "maxReserveAmmo": 60,
       "pelletCount": 1,
@@ -519,8 +616,7 @@
       "reserveAmmo": 60,
       "slot": "Sub",
       "type": "Pistol",
-      "weight": 1.0,
-      "infiniteReserveAmmo": true
+      "weight": 1.0
     },
     {
       "adsFov": 60.0,
@@ -538,6 +634,7 @@
       "fireMode": "Burst",
       "hipSpreadDegrees": 8.0,
       "id": "double_shotgun",
+      "infiniteReserveAmmo": true,
       "magazineSize": 2,
       "maxReserveAmmo": 20,
       "pelletCount": 12,
@@ -562,8 +659,7 @@
       "reserveAmmo": 20,
       "slot": "Sub",
       "type": "Shotgun",
-      "weight": 1.0,
-      "infiniteReserveAmmo": true
+      "weight": 1.0
     },
     {
       "adsFov": 60.0,
@@ -581,42 +677,7 @@
       "fireMode": "SemiAuto",
       "hipSpreadDegrees": 0.0,
       "id": "Revolver",
-      "tracer": {
-        "enabled": true,
-        "speed": 102,
-        "width": 0.0065,
-        "glowWidth": 0.036,
-        "brightness": 1.62,
-        "coreColor": [1.0, 0.93, 0.72],
-        "glowColor": [1.0, 0.25, 0.045],
-        "trailLength": 1.05,
-        "fadeOutTime": 0.040,
-        "lifetime": 1.4
-      },
-      "shotEffects": {
-        "modelRotationDegrees": [0, 0, 0],
-        "modelScale": 0.63,
-        "viewOffset": [0.135, -0.127, 0.451],
-        "recoil": {
-          "backwardDistance": 0.044,
-          "pitchDegrees": 8.2,
-          "yawDegrees": 1.05,
-          "kickTime": 0.016,
-          "returnTime": 0.31,
-          "cameraMultiplier": 0.1
-        },
-        "muzzleFlash": {
-          "enabled": true,
-          "position": [0, 0.088, 0.3],
-          "direction": [0, 0, 1],
-          "sizeMultiplier": 1.24,
-          "duration": 0.042,
-          "lightMultiplier": 0.95
-        },
-        "casing": {
-          "enabled": false
-        }
-      },
+      "infiniteReserveAmmo": true,
       "magazineSize": 6,
       "maxReserveAmmo": 60,
       "pelletCount": 1,
@@ -639,10 +700,69 @@
       "reloadStartTime": 0.25,
       "reloadTime": 1.5,
       "reserveAmmo": 60,
+      "shotEffects": {
+        "casing": {
+          "enabled": false
+        },
+        "modelRotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "modelScale": 0.63,
+        "muzzleFlash": {
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "duration": 0.042,
+          "enabled": true,
+          "lightMultiplier": 0.95,
+          "position": [
+            0,
+            0.088,
+            0.3
+          ],
+          "sizeMultiplier": 1.24
+        },
+        "recoil": {
+          "backwardDistance": 0.044,
+          "cameraMultiplier": 0.1,
+          "kickTime": 0.016,
+          "pitchDegrees": 8.2,
+          "returnTime": 0.31,
+          "yawDegrees": 1.05
+        },
+        "viewOffset": [
+          0.135,
+          -0.127,
+          0.451
+        ]
+      },
       "slot": "Sub",
+      "tracer": {
+        "brightness": 1.62,
+        "coreColor": [
+          1.0,
+          0.93,
+          0.72
+        ],
+        "enabled": true,
+        "fadeOutTime": 0.04,
+        "glowColor": [
+          1.0,
+          0.25,
+          0.045
+        ],
+        "glowWidth": 0.036,
+        "lifetime": 1.4,
+        "speed": 102,
+        "trailLength": 1.05,
+        "width": 0.0065
+      },
       "type": "Pistol",
-      "weight": 1.0,
-      "infiniteReserveAmmo": true
+      "weight": 1.0
     },
     {
       "adsFov": 60.0,

@@ -9,7 +9,7 @@
 
 namespace {
     constexpr float kRadiansPerDegree = std::numbers::pi_v<float> / 180.0f;
-    const Vector3 kAdsOffset{-0.073f, 0.024f, 0.0f};
+    // Crouch ADS affects spread, not the weapon view offset.
     const Vector3 kShotgunShellScale{.0105f, .024f, .0105f};
     const Vector3 kRifleCasingScale{.0075f, .0175f, .0075f};
 
@@ -67,7 +67,7 @@ Matrix4x4 GameScene::WeaponViewWorld(const WeaponShotEffects& effects, double ti
     const auto recoil = SampleWeaponRecoil(effects.recoil, time);
     const float s = effects.modelScale;
     const auto model = Matrix4x4::MakeAffineMatrix({s, s, s}, effects.modelRotationDegrees * kRadiansPerDegree, {});
-    const auto restOffset = effects.viewOffset + kAdsOffset * adsBlend_;
+    const auto restOffset = effects.viewOffset;
     const auto local = Matrix4x4::Multiply(model, Matrix4x4::MakeAffineMatrix({1, 1, 1}, recoil.rotation,
         restOffset - Vector3{0, 0, recoil.backward}));
     return Matrix4x4::Multiply(local, cameraWorld);

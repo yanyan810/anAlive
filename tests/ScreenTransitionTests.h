@@ -63,7 +63,7 @@ inline void Draw(GameApp& app, [[maybe_unused]] bool expectDebugInput = true) {
 // Read back actual pickup pixels without the stage, HUD or fade hiding a
 // stale camera transform. No simulation or camera update is performed here.
 inline std::vector<uint8_t> CaptureWeaponPlacement(GameApp& app,
-    const std::vector<std::unique_ptr<Object3d>>& visuals, const wchar_t* path = nullptr) {
+    const auto& visuals, const wchar_t* path = nullptr) {
     auto* dx = app.Dx();
     auto* target = app.Render()->GetOffscreen();
     const auto previousClear = target->GetClearColor();
@@ -71,7 +71,7 @@ inline std::vector<uint8_t> CaptureWeaponPlacement(GameApp& app,
     app.Srv()->PreDraw();
     dx->PreDraw();
     target->Begin();
-    for (const auto& visual : visuals) visual->Draw();
+    for (const auto& visual : visuals) visual.object->Draw();
     target->End();
     dx->SetBackBufferRenderTarget(); dx->PostDraw(); dx->WaitForGPU();
     target->SetClearColor(previousClear);
@@ -300,7 +300,7 @@ inline void RunScreenTransitionTests(GameApp& app) {
             for (size_t i=0; i<pickupPixels.size(); i+=4)
                 if (pickupPixels[i] || pickupPixels[i+1] || pickupPixels[i+2]) ++colored;
             Check(colored>0, "Incoming weapon placement capture is empty");
-            for (auto& visual : incoming->weaponVisuals_) visual->Update(0);
+            for (auto& visual : incoming->weaponVisuals_) visual.object->Update(0);
             const auto refreshed = CaptureWeaponPlacement(app,incoming->weaponVisuals_,L"generated/transition-tests/weapons-refreshed.png");
             Check(pickupPixels==refreshed, "Weapon positions change when refreshed after incoming camera initialization");
             Check(incoming->stage_.Time()==0 && incoming->shotCount_==0 && incoming->enemies_.empty(),

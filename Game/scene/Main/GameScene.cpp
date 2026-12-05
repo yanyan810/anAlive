@@ -8,6 +8,7 @@
 #include "GeometryGenerator.h"
 #include "EnemyModelSource.h"
 #include "ParticleManager.h"
+#include <cmath>
 #include <string>
 #include <numbers>
 #include <utility>
@@ -18,6 +19,14 @@ namespace { constexpr int kCapturedMouseFlags = ImGuiConfigFlags_NoMouse | ImGui
 
 namespace {
     constexpr float kNormalFovDegrees = 60.0f;
+    // Gaps are measured between opposite inner edges in HUD pixels.
+    constexpr float kCrosshairMinGap = 4.0f;
+    constexpr float kCrosshairMaxGap = 96.0f;
+    constexpr float kCrosshairSpreadScale = 1.0f;
+    constexpr float kCrosshairResponseHalfLife = 0.035f; // seconds
+    constexpr float kCrosshairArmLength = 6.0f;
+    constexpr float kCrosshairThickness = 2.0f;
+    constexpr float kUnarmedStandingCrosshairGap = 9.0f;
 
     constexpr float kDegreesToRadians =
         std::numbers::pi_v<float> / 180.0f;
@@ -32,6 +41,39 @@ namespace {
     bool WeaponVisualFileExists(const std::string& path) {
         std::error_code error;
         return std::filesystem::is_regular_file(path,error);
+    }
+
+    std::string WeaponModelPath(const std::string& id) {
+        const auto folder = WeaponAssetFolder(id);
+        if (folder.empty()) return {};
+        const auto path = folder + id + ".gltf";
+        return WeaponVisualFileExists(path) ? path : std::string{};
+    }
+
+    std::optional<AABB> BindPickupModel(Object3d& object, const std::string& id) {
+        if (const auto path = WeaponModelPath(id); !path.empty()) {
+            object.SetModel(path);
+            AABB bounds{};
+            const auto* model = object.GetModel();
+            if (model && model->GetLocalAABB(bounds) && StageLength(bounds.max - bounds.min) > .01f) {
+                object.ClearTextureOverride();
+                object.SetShininess(36);
+                object.SetMaterialColor({1, 1, 1, 1});
+                return bounds;
+            }
+        }
+        object.SetModel("cube/cube.obj");
+        object.SetTexture("resources/white1x1.png");
+        return std::nullopt;
+    }
+
+    Matrix4x4 PickupModelWorld(const WeaponDefinition& definition, const std::optional<AABB>& bounds,
+        const WeaponGroundPose& pose) {
+        if (bounds) return WeaponGroundModelWorld(*bounds, definition.groundModel, pose);
+        WeaponGroundModelSettings cube;
+        cube.rotationDegrees = {};
+        cube.scale = definition.pickupScale;
+        return WeaponGroundModelWorld({{-1, -1, -1}, {1, 1, 1}}, cube, pose);
     }
 
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
@@ -59,7 +101,7 @@ void GameScene::ApplySequenceCamera() {
 void GameScene::RefreshSequenceVisuals() {
     ground_.Update(0); SyncShutterVisuals(); SyncDoorVisuals();
     RefreshEscapeCarVisuals();
-    for (auto& visual:weaponVisuals_) visual->Update(0);
+    for (auto& visual:weaponVisuals_) visual.object->Update(0);
     for (auto* enemy:enemies_) enemy->UpdateVisuals(0);
     for (auto& visual:projectileVisuals_) visual->Update(0);
     if (startPlayerVisual_) startPlayerVisual_->Update(player_.GetTransform(),level_.playerVisual);
@@ -388,17 +430,20 @@ void GameScene::OnEnter(GameApp& app) {
     ground_.SetEnableLighting(1);
     BindRemovableMeshes();
     InitializeHotelEscape(app);
-    for (Sprite* sprite : {&crosshairHorizontal_, &crosshairVertical_}) {
+    for (Sprite* sprite : {&crosshairLeft_, &crosshairRight_, &crosshairUp_, &crosshairDown_}) {
         sprite->Initialize(app.SpriteCom(), app.Dx(), "resources/white1x1.png");
         sprite->SetAnchorPoint({0.5f, 0.5f});
-        sprite->SetPosition({WinApp::kClientWidth * 0.5f, WinApp::kClientHeight * 0.5f});
         sprite->SetColor({1.0f, 1.0f, 1.0f, 1.0f});
     }
     const auto& texture = TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
     const float width = static_cast<float>(texture.width);
     const float height = static_cast<float>(texture.height);
-    crosshairHorizontal_.SetScale({12.0f / width, 2.0f / height, 1.0f});
-    crosshairVertical_.SetScale({2.0f / width, 12.0f / height, 1.0f});
+    const Vector3 horizontalScale{kCrosshairArmLength / width, kCrosshairThickness / height, 1.0f};
+    const Vector3 verticalScale{kCrosshairThickness / width, kCrosshairArmLength / height, 1.0f};
+    crosshairLeft_.SetScale(horizontalScale);
+    crosshairRight_.SetScale(horizontalScale);
+    crosshairUp_.SetScale(verticalScale);
+    crosshairDown_.SetScale(verticalScale);
     if (showroom_) {
         freezeEnemies_=true;
         showroomTestBehavior_=kShowroomTestEnemy;
@@ -423,14 +468,24 @@ void GameScene::OnEnter(GameApp& app) {
         weaponPreview_=std::make_unique<Object3d>();
         weaponPreview_->Initialize(app.ObjCom(),app.Dx());
         weaponPreview_->SetCamera(&camera_);
-        weaponPreview_->SetModel("cube/cube.obj");
-        weaponPreview_->SetTexture("resources/white1x1.png");
-        weaponPreview_->SetEnableLighting(0);
+        weaponPreview_->SetEnableLighting(1);
+        weaponPreviewFloor_=std::make_unique<Object3d>();
+        weaponPreviewFloor_->Initialize(app.ObjCom(),app.Dx());
+        weaponPreviewFloor_->SetCamera(&camera_);
+        weaponPreviewFloor_->SetModel("cube/cube.obj");
+        weaponPreviewFloor_->SetTexture("resources/white1x1.png");
+        weaponPreviewFloor_->SetScale({2.6f, .035f, 3});
+        weaponPreviewFloor_->SetTranslate({.35f, -.035f, .7f});
+        weaponPreviewFloor_->SetMaterialColor({.32f, .35f, .40f, 1});
+        weaponPreviewFloor_->SetEnableLighting(0);
         weaponPreviewId_.clear();
         weaponPreviewBounds_.reset();
+        weaponPreviewDrop_.reset();
     }
 #endif
     player_.RefreshVisuals();
+    crosshairGap_ = CrosshairTargetGap();
+    crosshairShotGap_ = 0.0f;
     if (!level_.cameraWarning.empty()) OutputDebugStringA(("Camera sequence disabled: "+level_.cameraWarning+"\n").c_str());
     if (!level_.cameraOverrideWarning.empty()) OutputDebugStringA(("Camera override ignored: "+level_.cameraOverrideWarning+"\n").c_str());
     if (!level_.playerVisualWarning.empty()) OutputDebugStringA(("Player Visual defaults used: "+level_.playerVisualWarning+"\n").c_str());
@@ -449,7 +504,7 @@ void GameScene::OnEnter(GameApp& app) {
         SyncShutterVisuals(); SyncDoorVisuals();
         // Pickup WVPs were created before the camera moved to the spawn point.
         // Refresh them now; simulation remains frozen throughout FadeIn.
-        for (auto& visual : weaponVisuals_) visual->Update(0);
+        for (auto& visual : weaponVisuals_) visual.object->Update(0);
         suppressFireUntilRelease_ = true;
     } else {
         if (placementTest_) initialCapturePending_=false;
@@ -486,6 +541,7 @@ void GameScene::OnExit(GameApp& app) {
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
     if (showroom_) app.ImGui()->SetWeaponWorkspace(false);
     beforeWeaponTest_.reset(); weaponPreview_.reset();
+    weaponPreviewFloor_.reset();
     enemyEditor_=EnemyEditor{};
 #endif
     showroomSavedAsset_.reset();
@@ -638,7 +694,7 @@ void GameScene::Update(GameApp& app, float dt) {
             initialCapturePending_=false;
             ImGui::GetIO().ConfigFlags=(ImGui::GetIO().ConfigFlags & ~kCapturedMouseFlags) | savedMouseFlags_;
             if (showEnemyEditor_) { enemyEditor_.Update(app); return; }
-            UpdateWeaponPreview();
+            UpdateWeaponPreview(dt);
             ground_.Update(0);
             return;
         }
@@ -701,13 +757,16 @@ void GameScene::Update(GameApp& app, float dt) {
             dt=1.0f/60.0f;
         } else {
             UpdateShutterAudio(false);
-            player_.RefreshDebug(); ground_.Update(0);
+            player_.RefreshDebug();
+            if (stage_.IsPlaying() && !player_.IsDead()) camera_.UpdateWithLocalRoll(player_.HitCameraRoll());
+            ground_.Update(0);
             RefreshEscapeCarVisuals();
             SyncShutterVisuals();
             SyncDoorVisuals();
-            for (auto& visual : weaponVisuals_) visual->Update(0);
+            for (auto& visual : weaponVisuals_) visual.object->Update(0);
             for (auto& enemy : enemies_) enemy->UpdateVisuals(0);
             SyncProjectileVisuals(app);
+            UpdateCrosshairGap(dt);
             return;
         }
     }
@@ -780,7 +839,10 @@ void GameScene::Update(GameApp& app, float dt) {
         }
     }
 
-    if (stage_.IsPlaying()) UpdateCombat(app, dt, wasCaptured);
+    if (stage_.IsPlaying()) {
+        UpdateCombat(app, dt, wasCaptured);
+        UpdateCrosshairGap(dt);
+    }
     else for (auto& enemy : enemies_) enemy->UpdateVisuals(dt);
     RecycleEnemies();
     // Enter once after combat; subsequent frames bypass combat and goal updates.
@@ -850,7 +912,7 @@ void GameScene::UpdateGameOver(GameApp& app,float dt) {
     ground_.Update(0); SyncShutterVisuals(); SyncDoorVisuals();
     RefreshEscapeCarVisuals();
     for (auto* enemy:enemies_) enemy->UpdateVisuals(0);
-    for (auto& visual:weaponVisuals_) visual->Update(0);
+    for (auto& visual:weaponVisuals_) visual.object->Update(0);
     if (!gameOver_.MenuReady()) return;
     gameOverMenuTime_=gameOver_.MenuElapsed();
     if (const auto choice=UpdateGameOverMenuInput(app,gameOverOverlay_)) LeaveGameOver(app,*choice==0);
@@ -1000,17 +1062,34 @@ void GameScene::SyncWeaponVisuals(GameApp& app) {
     while (weaponVisuals_.size()<weapons_.Pickups().size()) {
         auto visual=std::make_unique<Object3d>();
         visual->Initialize(app.ObjCom(),app.Dx()); visual->SetCamera(&camera_);
-        visual->SetModel("cube/cube.obj"); visual->SetTexture("resources/white1x1.png");
-        visual->SetEnableLighting(1); weaponVisuals_.push_back(std::move(visual));
+        visual->SetEnableLighting(1);
+        weaponVisuals_.push_back({std::move(visual), {}, std::nullopt, std::nullopt});
     }
     for (size_t i=0;i<weapons_.Pickups().size();++i) {
         const auto& pickup=weapons_.Pickups()[i];
+        if (!pickup.visible) continue;
         const auto* definition=weapons_.PickupDefinition(pickup);
         if (!definition) continue;
         auto& visual=weaponVisuals_[i];
-        visual->SetScale(definition->pickupScale); visual->SetTranslate(pickup.position); visual->SetRotate(pickup.rotation);
-        visual->SetMaterialColor({definition->pickupColor.x,definition->pickupColor.y,definition->pickupColor.z,1});
-        visual->Update(0);
+        if (visual.weaponId != definition->id) {
+            visual.weaponId = definition->id;
+            visual.bounds = BindPickupModel(*visual.object, definition->id);
+            visual.spawnPose.reset();
+        }
+        if (!visual.bounds) {
+            const auto color = definition->pickupColor;
+            visual.object->SetMaterialColor({color.x, color.y, color.z, 1});
+        }
+        if (pickup.dropMotion) {
+            visual.object->SetWorldMatrixOverride(PickupModelWorld(*definition, visual.bounds, pickup.dropMotion->GroundPose()));
+        } else if (visual.bounds) {
+            if (!visual.spawnPose)
+                visual.spawnPose = PlaceWeaponOnGround(pickup.position, pickup.rotation, level_.collision, level_.playerPosition.y);
+            visual.object->SetWorldMatrixOverride(PickupModelWorld(*definition, visual.bounds, *visual.spawnPose));
+        } else {
+            visual.object->SetWorldMatrixOverride(Matrix4x4::MakeAffineMatrix(definition->pickupScale, pickup.rotation, pickup.position));
+        }
+        visual.object->Update(0);
     }
 }
 
@@ -1050,8 +1129,18 @@ void GameScene::ShareEnemyAlerts() {
     }
 }
 
+float GameScene::ApplyPlayerCombatHit(float damage, const Vector3& direction) {
+    const float accepted=player_.ApplyCombatDamage(damage,direction);
+    if (accepted>0) {
+        lastEnemyDamage_=accepted;
+        playerDamagedFlash_=.35f;
+    }
+    return accepted;
+}
+
 void GameScene::UpdateCombat(GameApp& app, float dt, bool wasCaptured) {
     Input& input = *app.GetInput();
+    weapons_.UpdateDrops(dt, &level_.collision);
     const auto& weapon = player_.CurrentWeapon();
     const bool controls = !IsGameOverDemo() && wasCaptured && input.IsCameraControlEnabled() && input.HasFocus();
     bool allowThrowables=true;
@@ -1075,22 +1164,28 @@ void GameScene::UpdateCombat(GameApp& app, float dt, bool wasCaptured) {
         camera_.GetWorldMatrix();
     WeaponShotTimes shotTimes;
     const int weaponShots = player_.UpdateShooting(input, pickedUp ? 0.0f : dt,
-        allowFire, controls, cancelBurst && !pickedUp, hasShotEffects ? &shotTimes : nullptr);
+        allowFire, controls, cancelBurst && !pickedUp, &shotTimes);
+    UpdateCrosshairKick(dt, shotTimes);
     std::array<Vector3, std::tuple_size_v<decltype(shotTimes.elapsed)>> muzzlePositions;
     const auto& tracer = weapon.Definition().tracer;
-    const auto tracerMuzzles = std::span(muzzlePositions).first(tracer && tracer->enabled ? shotTimes.count : 0);
+    const auto tracerMuzzles = std::span(muzzlePositions).first(
+        hasShotEffects && tracer && tracer->enabled ? shotTimes.count : 0);
     if (hasShotEffects) UpdateWeaponEffects(dt, shotTimes, tracerMuzzles);
     UpdateEnemySpawns(dt);
     throwables_.Update(dt,level_.collision,enemies_);
     if (controls && allowThrowables && input.IsKeyTrigger(DIK_G)) throwables_.Throw(aimWorld);
+    player_.AdvanceHitReaction(dt);
+    // Apply the reaction before world objects cache their view matrices, but after
+    // capturing the unshaken aim. Hits received this tick shake from the next tick.
+    const float hitRoll=player_.HitCameraRoll();
+    if (hitRoll!=0 && !player_.IsDead()) camera_.UpdateWithLocalRoll(hitRoll);
     playerDamagedFlash_ = std::max(0.0f, playerDamagedFlash_-dt);
     Vector3 projectileDirection{};
-    const float projectileDamage=stageLoaded_ ? UpdateStageProjectiles(enemyProjectiles_,dt,player_.GetTransform().translate,level_.collision,&projectileDirection) :
-        enemyProjectiles_.Update(dt,player_.GetTransform().translate);
-    if (projectileDamage>0) {
-        const float before=player_.GetHP(); player_.ApplyDamage(projectileDamage,projectileDirection);
-        lastEnemyDamage_=before-player_.GetHP(); playerDamagedFlash_=.35f;
-    }
+    constexpr bool firstHitOnly=true;
+    const float projectileDamage=stageLoaded_ ? UpdateStageProjectiles(
+        enemyProjectiles_,dt,player_.GetTransform().translate,level_.collision,&projectileDirection,firstHitOnly) :
+        enemyProjectiles_.Update(dt,player_.GetTransform().translate,firstHitOnly);
+    ApplyPlayerCombatHit(projectileDamage,projectileDirection);
     // Symmetric XZ separation from a snapshot; dead bodies do not push living enemies.
     std::vector<Vector3> correction(enemies_.size());
     if (!showroom_ || !freezeEnemies_) for (size_t i=0;i<enemies_.size();++i) for(size_t j=i+1;j<enemies_.size();++j) {
@@ -1156,12 +1251,12 @@ void GameScene::UpdateCombat(GameApp& app, float dt, bool wasCaptured) {
             enemyAttackCount_+=enemies_[i]->PendingAttackCount();
         }
         if (enemyDamage[i]<=0) continue;
-        const float before=player_.GetHP();
-        player_.ApplyDamage(enemyDamage[i],player_.GetTransform().translate-enemies_[i]->GetPosition());
-        lastEnemyDamage_=before-player_.GetHP();
-        enemies_[i]->ConfirmAttack(lastEnemyDamage_);
-        enemyAttackCount_+=enemies_[i]->PendingAttackCount();
-        playerDamagedFlash_=.35f;
+        const auto attempts=enemies_[i]->PendingAttackCount();
+        // A long tick can contain multiple attacks by one enemy; only one can land.
+        const float damagePerHit=enemyDamage[i]/static_cast<float>(std::max(1u,attempts));
+        const float accepted=ApplyPlayerCombatHit(damagePerHit,player_.GetTransform().translate-enemies_[i]->GetPosition());
+        enemies_[i]->ConfirmAttack(accepted);
+        enemyAttackCount_+=attempts;
     }
     for (const auto& enemy : enemies_) stage_.ObserveEnemy(enemy->GetSpawnId(), enemy->IsDead());
     SyncProjectileVisuals(app);
@@ -1188,12 +1283,7 @@ void GameScene::OnBulletImpact(const BulletEnemyImpact& impact) {
     if (!impact.result.explosion) return;
     const auto& blast=*impact.result.explosion;
     const float blastDamage=EnemyExplosionDamage(blast,player_.GetTransform().translate,.4f,1.8f);
-    if (blastDamage>0) {
-        const float before=player_.GetHP();
-        player_.ApplyDamage(blastDamage,player_.GetTransform().translate-blast.center);
-        lastEnemyDamage_=before-player_.GetHP();
-        playerDamagedFlash_=.35f;
-    }
+    ApplyPlayerCombatHit(blastDamage,player_.GetTransform().translate-blast.center);
     for (size_t i=0;i<enemies_.size();++i)
         if (i!=impact.enemyIndex) enemies_[i]->ApplyExplosionDamage(blast);
 }
@@ -1233,6 +1323,13 @@ void GameScene::DrawRender(GameApp& app) {
     PrepareStageLighting();
     const Object3dCommon::ScopedLightingEnvironment environment(*app.ObjCom(), stageLight_);
     const Object3dCommon::ScopedLocalLight muzzleLight(*app.ObjCom(), PrepareMuzzleLight());
+#if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
+    if (showroom_ && weaponEditor_.mode==WeaponEditorMode::Edit) {
+        if (weaponEditor_.GroundPreview() && weaponPreviewFloor_) weaponPreviewFloor_->Draw();
+        if (weaponPreview_ && weaponEditor_.Selected()) weaponPreview_->Draw();
+        return;
+    }
+#endif
     ground_.Draw();
     if (EscapePlaying()) for (auto& road:escapeRoad_) road->Draw();
     if (escapeCar_) escapeCar_->Draw();
@@ -1249,14 +1346,8 @@ void GameScene::DrawRender(GameApp& app) {
         for (const auto& entry:escapeEnemies_) entry.enemy->Draw(false);
         return;
     }
-#if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
-    if (showroom_ && weaponEditor_.mode==WeaponEditorMode::Edit) {
-        if (weaponPreview_ && weaponEditor_.Selected()) weaponPreview_->Draw();
-        return;
-    }
-#endif
     for (size_t i=0; i<weapons_.Pickups().size() && i<weaponVisuals_.size(); ++i)
-        if (weapons_.Pickups()[i].visible) weaponVisuals_[i]->Draw();
+        if (weapons_.Pickups()[i].visible) weaponVisuals_[i].object->Draw();
     if (gameOver_.EnemiesVisible())
         for(auto& enemy : enemies_) enemy->Draw(!showroom_ || showEnemyMarkers_,gameOver_.Active() ? .16f : 0);
     for(auto& visual : projectileVisuals_) visual->Draw();
@@ -1278,13 +1369,12 @@ void GameScene::DrawRender(GameApp& app) {
     }
 }
 
-void GameScene::DrawHeldWeapon(GameApp& app) {
+void GameScene::DrawHeldWeapon(GameApp& app, const Matrix4x4& world) {
     const auto& weapon = player_.CurrentWeapon().Definition();
     if (weapon.id != heldWeaponVisualId_) {
         heldWeaponVisualId_ = weapon.id;
-        const auto folder = WeaponAssetFolder(weapon.id);
-        const auto path = folder + weapon.id + ".gltf";
-        if (folder.empty() || !WeaponVisualFileExists(path)) {
+        const auto path = WeaponModelPath(weapon.id);
+        if (path.empty()) {
             heldWeaponVisual_.reset();
         } else {
             if (!heldWeaponVisual_) {
@@ -1298,7 +1388,7 @@ void GameScene::DrawHeldWeapon(GameApp& app) {
         }
     }
     if (!heldWeaponVisual_ || !heldWeaponVisual_->GetModel()) return;
-    heldWeaponVisual_->SetWorldMatrixOverride(WeaponViewWorld(*weapon.shotEffects, weaponEffectsTime_, camera_.GetWorldMatrix()));
+    heldWeaponVisual_->SetWorldMatrixOverride(world);
     heldWeaponVisual_->Update(0);
     heldWeaponVisual_->Draw();
 }
@@ -1705,6 +1795,40 @@ void GameScene::DrawImGui(GameApp& app) {
 #endif
 }
 
+float GameScene::CrosshairTargetGap() const {
+    const auto& weapon = player_.CurrentWeapon().Definition();
+    if (weapon.id.empty()) {
+        const float crouch = player_.CrouchBlend();
+        const float easedCrouch = crouch * crouch * (3.0f - 2.0f * crouch);
+        return std::lerp(kUnarmedStandingCrosshairGap, 0.0f, easedCrouch);
+    }
+
+    const float halfAngle = WeaponSpreadHalfAngleDegrees(weapon, adsBlend_);
+    if (!std::isfinite(halfAngle) || halfAngle <= 0.0f) return kCrosshairMinGap;
+
+    // A ray on the cone edge has y/z = tan(halfAngle). Convert its vertical
+    // NDC radius to the full pixel diameter using the gameplay projection.
+    const float projectionY = camera_.GetProjectionMatrix().m[1][1];
+    const float gap = std::tan(halfAngle * kDegreesToRadians) * projectionY *
+        WinApp::kClientHeight * kCrosshairSpreadScale;
+    return std::clamp(gap, kCrosshairMinGap, kCrosshairMaxGap);
+}
+
+void GameScene::UpdateCrosshairGap(float dt) {
+    const float blend = 1.0f - std::exp2(-dt / kCrosshairResponseHalfLife);
+    crosshairGap_ = std::lerp(crosshairGap_, CrosshairTargetGap(), blend);
+}
+
+float GameScene::CrosshairShotGap() const {
+    return crosshairShotEquipRevision_ == player_.WeaponEquipRevision() ? crosshairShotGap_ : 0.0f;
+}
+
+void GameScene::UpdateCrosshairKick(float dt, const WeaponShotTimes& shots) {
+    crosshairShotGap_ = AdvanceWeaponCrosshairKick(CrosshairShotGap(),
+        player_.CurrentWeapon().Definition().crosshairKick, dt, shots);
+    crosshairShotEquipRevision_ = player_.WeaponEquipRevision();
+}
+
 void GameScene::DrawOverlay2D(GameApp&) {
     if (sequenceOwnsCamera_) return;
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
@@ -1738,12 +1862,15 @@ void GameScene::DrawOverlay2D(GameApp&) {
             crosshair.y *= 1 - cameraPoint.y * perspective.m[1][1] / cameraPoint.z;
         }
     }
-    crosshairHorizontal_.SetPosition(crosshair);
-    crosshairVertical_.SetPosition(crosshair);
-    crosshairHorizontal_.Update(view, projection);
-    crosshairVertical_.Update(view, projection);
-    crosshairHorizontal_.Draw();
-    crosshairVertical_.Draw();
+    const float armOffset = (crosshairGap_ + CrosshairShotGap() + kCrosshairArmLength) * 0.5f;
+    crosshairLeft_.SetPosition({crosshair.x - armOffset, crosshair.y});
+    crosshairRight_.SetPosition({crosshair.x + armOffset, crosshair.y});
+    crosshairUp_.SetPosition({crosshair.x, crosshair.y - armOffset});
+    crosshairDown_.SetPosition({crosshair.x, crosshair.y + armOffset});
+    for (Sprite* sprite : {&crosshairLeft_, &crosshairRight_, &crosshairUp_, &crosshairDown_}) {
+        sprite->Update(view, projection);
+        sprite->Draw();
+    }
     // Refresh here so debug rewind, HP reset and weapon changes appear even while paused.
     const auto closed=level_.shutters.Nearest(player_.GetTransform().translate);
     const auto door=level_.doors.Nearest(level_.collision,player_.GetTransform().translate);
@@ -1811,6 +1938,8 @@ GameScene::DebugFrame GameScene::CaptureDebug() const {
     state.shots=shotCount_; state.hits=hitCount_; state.attacks=enemyAttackCount_;
     state.selectedEnemy=selectedEnemy_; state.lastHitEnemy=lastHitEnemy_; state.lastHitPart=lastHitPart_; state.lastHitPartName=lastHitPartName_;
     state.ads=adsBlend_; state.fov=camera_.GetFovY(); state.lastDamage=lastDamage_;
+    state.crosshairGap=crosshairGap_;
+    state.crosshairShotGap=CrosshairShotGap();
     state.lastEnemyDamage=lastEnemyDamage_; state.playerFlash=playerDamagedFlash_;
     return state;
 }
@@ -1823,7 +1952,8 @@ void GameScene::RestoreDebug(GameApp& app,const DebugFrame& state) {
         enemy->RestoreDebug(saved);
         enemies_.push_back(enemy);
     }
-    player_.RestoreDebug(state.player); camera_.SetFovY(state.fov); camera_.Update();
+    player_.RestoreDebug(state.player); camera_.SetFovY(state.fov);
+    camera_.UpdateWithLocalRoll(state.stage.IsPlaying() && !player_.IsDead() ? player_.HitCameraRoll() : 0);
     bullets_.Restore(state.bullets,state.finishedTracers);
     enemyProjectiles_=state.projectiles; spawnSystem_=state.spawns; weapons_=state.weapons; stage_=state.stage;
     throwables_.Restore(state.throwables);
@@ -1843,6 +1973,9 @@ void GameScene::RestoreDebug(GameApp& app,const DebugFrame& state) {
     shotCount_=state.shots; hitCount_=state.hits; enemyAttackCount_=state.attacks;
     selectedEnemy_=state.selectedEnemy; lastHitEnemy_=state.lastHitEnemy; lastHitPart_=state.lastHitPart; lastHitPartName_=state.lastHitPartName;
     adsBlend_=state.ads; lastDamage_=state.lastDamage; lastEnemyDamage_=state.lastEnemyDamage; playerDamagedFlash_=state.playerFlash;
+    crosshairGap_=state.crosshairGap;
+    crosshairShotGap_=state.crosshairShotGap;
+    crosshairShotEquipRevision_=player_.WeaponEquipRevision();
     for (auto& enemy : enemies_) enemy->UpdateVisuals(0);
     SyncWeaponVisuals(app);
     SyncProjectileVisuals(app);
@@ -2138,69 +2271,89 @@ void GameScene::DrawShowroomTools(GameApp& app) {
 
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
 bool GameScene::BindWeaponPreview(const std::string& id) {
-    if (weaponPreviewId_==id) return weaponPreviewBounds_.has_value();
-    weaponPreviewId_=id;
-    weaponPreviewBounds_.reset();
-    const auto folder=WeaponAssetFolder(id);
-    const auto file=folder+id+".gltf";
-    if (!folder.empty() && WeaponVisualFileExists(file)) {
-        weaponPreview_->SetModel(file);
-        AABB bounds{};
-        const auto* model=weaponPreview_->GetModel();
-        if (model && model->GetLocalAABB(bounds) && bounds.max.z-bounds.min.z>.01f) {
-            weaponPreviewBounds_=bounds;
-            weaponPreview_->ClearTextureOverride();
-            weaponPreview_->SetEnableLighting(1);
-            weaponPreview_->SetShininess(36);
-            weaponPreview_->SetMaterialColor({1,1,1,1});
-            return true;
-        }
+    if (weaponPreviewId_ != id || !weaponPreview_->GetModel()) {
+        weaponPreviewId_ = id;
+        weaponPreviewBounds_ = BindPickupModel(*weaponPreview_, id);
+        weaponPreviewDrop_.reset();
     }
-    weaponPreview_->SetModel("cube/cube.obj");
-    weaponPreview_->SetTexture("resources/white1x1.png");
-    weaponPreview_->SetEnableLighting(0);
-    return false;
+    return weaponPreviewBounds_.has_value();
 }
 
-void GameScene::UpdateWeaponPreview() {
-    const auto* draft=weaponEditor_.Selected();
+void GameScene::UpdateWeaponPreview(float dt) {
+    const auto* draft = weaponEditor_.Selected();
     if (!draft || !weaponPreview_) return;
-    // Dedicated authoring camera, independent of the FPS player's test position.
-    const Vector3 center={level_.playerPosition.x,level_.playerPosition.y+2.0f,level_.playerPosition.z+4.0f};
-    auto scale=draft->pickupScale;
-    for (float* value : {&scale.x,&scale.y,&scale.z})
-        *value=std::isfinite(*value) ? std::clamp(*value,0.001f,100.0f) : 0.3f;
-    const bool hasModel=BindWeaponPreview(draft->id);
-    const Vector3 rotation=hasModel ? Vector3{.25f,-1.19f,-.08f} : Vector3{.2f,.6f,0};
-    Vector3 translation=center;
-    float distance=std::max({scale.x,scale.y,scale.z,.1f})*3.0f/std::min(weaponPreviewAspect_,1.0f)+1.0f;
-    if (hasModel) {
-        const auto& bounds=*weaponPreviewBounds_;
-        const auto size=bounds.max-bounds.min;
-        scale={1,1,1};
-        const auto transform=Matrix4x4::MakeAffineMatrix(scale,rotation,{});
-        translation=center-StagePoint((bounds.min+bounds.max)*.5f,transform);
-        distance=.42f+std::max({size.x,size.y,size.z})/std::min(weaponPreviewAspect_,1.f);
+    const bool hasModel = BindWeaponPreview(draft->id);
+    const auto action = weaponEditor_.TakeDropPreviewAction();
+    if (!hasModel) {
+        const auto color = draft->pickupColor;
+        weaponPreview_->SetMaterialColor({color.x, color.y, color.z, 1});
     }
-    camera_.SetAspect(weaponPreviewAspect_);
-    camera_.SetTranslate({center.x,center.y,center.z-distance});
-    camera_.SetRotate({0,0,0}); camera_.SetFovY(kNormalFovDegrees*kDegreesToRadians); camera_.Update();
-    weaponPreview_->SetTranslate(translation);
-    weaponPreview_->SetRotate(rotation);
-    weaponPreview_->SetScale(scale);
-    if (!hasModel) weaponPreview_->SetMaterialColor({draft->pickupColor.x,draft->pickupColor.y,draft->pickupColor.z,1});
+    if (weaponEditor_.GroundPreview()) {
+        camera_.SetAspect(weaponPreviewAspect_);
+        if (action == WeaponDropPreviewAction::Reset) weaponPreviewDrop_.reset();
+        if (!ValidateWeaponGroundSettings(*draft).empty()) return;
+        if (action == WeaponDropPreviewAction::Play) {
+            weaponPreviewDropSettings_ = draft->drop;
+            weaponPreviewDrop_ = WeaponDropMotion::Start(*draft, {}, 0, 1.1f, nullptr);
+        } else if (weaponPreviewDrop_) {
+            weaponPreviewDrop_->Update(dt, weaponPreviewDropSettings_, nullptr);
+        }
+        const auto pose = weaponPreviewDrop_ ? weaponPreviewDrop_->GroundPose() : WeaponGroundPose{};
+        // Follow part of the horizontal motion to keep the landing in frame on narrow panes.
+        const Vector3 focus{pose.position.x * .65f, weaponPreviewDrop_ ? .52f : .16f, pose.position.z * .65f};
+        const float distance = std::max(1.0f, .8f / weaponPreviewAspect_);
+        const auto eye = focus + Vector3{1.18f, 1.04f, -1.75f} * distance;
+        const auto aim = focus - eye;
+        camera_.SetTranslate(eye);
+        camera_.SetRotate({std::atan2(-aim.y, std::hypot(aim.x, aim.z)), std::atan2(aim.x, aim.z), 0});
+        camera_.SetFovY(46 * kDegreesToRadians);
+        camera_.Update();
+        weaponPreview_->SetWorldMatrixOverride(PickupModelWorld(*draft, weaponPreviewBounds_, pose));
+        weaponPreviewFloor_->Update(0);
+    } else {
+        weaponPreviewDrop_.reset();
+        constexpr float gameAspect=static_cast<float>(WinApp::kClientWidth)/WinApp::kClientHeight;
+        camera_.SetAspect(gameAspect);
+        camera_.SetTranslate({});
+        camera_.SetRotate({});
+        camera_.SetFovY(kNormalFovDegrees * kDegreesToRadians);
+        camera_.Update();
+        const auto* viewDefinition=draft;
+        // Typing a value can briefly produce an invalid transform, such as the zero in 0.34.
+        if (draft->shotEffects && !ValidateWeaponViewModel(*draft->shotEffects).empty())
+            viewDefinition=weapons_.Find(draft->id);
+        if (hasModel && viewDefinition && viewDefinition->shotEffects) {
+            weaponPreview_->SetWorldMatrixOverride(WeaponViewWorld(*viewDefinition->shotEffects,
+                WeaponRecoilPose{}, camera_.GetWorldMatrix()));
+        } else {
+            // Legacy definitions have no first-person model transform. Frame their display model.
+            auto scale = draft->pickupScale;
+            for (float* value : {&scale.x, &scale.y, &scale.z})
+                *value = std::isfinite(*value) ? std::clamp(*value, .001f, 100.0f) : .3f;
+            const Vector3 rotation{.2f, .6f, 0};
+            Vector3 translation{0, 0, std::max({scale.x, scale.y, scale.z, .1f}) * 3.0f + 1.0f};
+            if (hasModel) {
+                const auto& bounds = *weaponPreviewBounds_;
+                const auto size = bounds.max - bounds.min;
+                scale = {1, 1, 1};
+                translation.z = .42f + std::max({size.x, size.y, size.z});
+                translation -= StagePoint((bounds.min + bounds.max) * .5f, Matrix4x4::RotateXYZ(rotation.x, rotation.y, rotation.z));
+            }
+            weaponPreview_->SetWorldMatrixOverride(Matrix4x4::MakeAffineMatrix(scale, rotation, translation));
+        }
+    }
     weaponPreview_->Update(0);
 }
 
 void GameScene::DrawWeaponTestModel() {
     if (!weaponPreview_ || !BindWeaponPreview(player_.CurrentWeapon().Definition().id)) return;
     const auto& bounds=*weaponPreviewBounds_;
+    if (bounds.max.z-bounds.min.z<=.01f) return;
     const float scale=.39f/(bounds.max.z-bounds.min.z);
     const auto muzzle=Vector3{0,(bounds.max.y-.04f),bounds.max.z}*scale;
     const auto offset=kSmokeHipOffset-muzzle;
-    weaponPreview_->SetScale({scale,scale,scale});
-    weaponPreview_->SetRotate(camera_.GetRotate());
-    weaponPreview_->SetTranslate(StagePoint(offset,camera_.GetWorldMatrix()));
+    weaponPreview_->SetWorldMatrixOverride(Matrix4x4::MakeAffineMatrix({scale, scale, scale}, camera_.GetRotate(),
+        StagePoint(offset,camera_.GetWorldMatrix())));
     weaponPreview_->Update(0);
     weaponPreview_->Draw();
 }
@@ -2295,7 +2448,7 @@ void GameScene::DrawWeaponWorkspace(GameApp& app) {
     if (const auto saved=weaponEditor_.Draw(weapons_,LevelPath(),stage_.IsPlaying(),[&] {
         const auto size=ImGui::GetContentRegionAvail();
         weaponPreviewAspect_=std::max(size.x,1.0f)/std::max(size.y,1.0f);
-        app.ImGui()->DrawScenePreview(true);
+        app.ImGui()->DrawScenePreview(weaponEditor_.GroundPreview());
     },[&] {
         DrawLightingEditorButton();
         ImGui::SameLine();

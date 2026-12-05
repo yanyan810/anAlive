@@ -85,10 +85,13 @@ public:
         return true;
     }
     void Clear() { projectiles_.clear(); }
-    float Update(float dt, const Vector3& player, const StageWorld& world, Vector3* impactDirection = nullptr);
-    float Update(float dt,const Vector3& playerFeet) {
+    float Update(float dt, const Vector3& player, const StageWorld& world, Vector3* impactDirection = nullptr, bool firstHitOnly = false);
+    float Update(float dt,const Vector3& playerFeet,bool firstHitOnly=false) {
         float damage=0;
-        for (auto& p : projectiles_) damage+=StepEnemyProjectile(p,dt,playerFeet);
+        for (auto& p : projectiles_) {
+            const float hit=StepEnemyProjectile(p,dt,playerFeet);
+            if (!firstHitOnly || damage==0) damage+=hit;
+        }
         std::erase_if(projectiles_,[](const auto& p) { return !p.active; });
         return damage;
     }

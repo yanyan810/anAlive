@@ -153,6 +153,11 @@ private:
     friend void RunTitleSceneTests(GameApp& app);
 #endif
     void UpdateCombat(GameApp& app, float dt, bool wasCaptured);
+    float CrosshairTargetGap() const;
+    void UpdateCrosshairGap(float dt);
+    float CrosshairShotGap() const;
+    void UpdateCrosshairKick(float dt, const WeaponShotTimes& shots);
+    float ApplyPlayerCombatHit(float damage, const Vector3& direction);
 
     struct MuzzleAnchor {
         Vector3 position{};
@@ -163,9 +168,10 @@ private:
     void ClearWeaponEffects();
     void UpdateWeaponEffects(float dt, const WeaponShotTimes& shots, std::span<Vector3> tracerMuzzles = {});
     void DrawWeaponEffects(GameApp& app);
-    void DrawHeldWeapon(GameApp& app);
-    Matrix4x4 WeaponViewWorld(const WeaponShotEffects& effects, double time, const Matrix4x4& cameraWorld) const;
+    void DrawHeldWeapon(GameApp& app, const Matrix4x4& world);
     struct WeaponRecoilPose { Vector3 rotation{}; float backward = 0; };
+    static Matrix4x4 WeaponViewWorld(const WeaponShotEffects& effects, const WeaponRecoilPose& recoil, const Matrix4x4& cameraWorld);
+    Matrix4x4 WeaponViewWorld(const WeaponShotEffects& effects, double time, const Matrix4x4& cameraWorld) const;
     WeaponRecoilPose SampleWeaponRecoil(const WeaponRecoilSettings& recoil, double time) const;
     Vector3 WeaponCameraRotation(const WeaponRecoilSettings& recoil, double time) const;
     MuzzleAnchor ClipMuzzleAnchor(const Vector3& intended) const;
@@ -244,6 +250,8 @@ private:
         EnemyPartType lastHitPart=EnemyPartType::None;
         std::string lastHitPartName="None";
         float ads=0,fov=0,lastDamage=0,lastEnemyDamage=0,playerFlash=0;
+        float crosshairGap=0;
+        float crosshairShotGap=0;
         bool freezeEnemies=true;
     };
     DebugFrame CaptureDebug() const;
@@ -254,8 +262,11 @@ private:
 #ifdef USE_IMGUI
     WeaponEditorUI weaponEditor_;
     std::unique_ptr<Object3d> weaponPreview_;
+    std::unique_ptr<Object3d> weaponPreviewFloor_;
     std::string weaponPreviewId_;
     std::optional<AABB> weaponPreviewBounds_;
+    std::optional<WeaponDropMotion> weaponPreviewDrop_;
+    WeaponDropSettings weaponPreviewDropSettings_;
     std::optional<WeaponRuntime> beforeWeaponTest_;
     float weaponPreviewAspect_=1.0f;
     bool showTestAssetPanel_=false;
@@ -267,7 +278,7 @@ private:
     void OpenShowroomEnemyEditor();
     void DrawWeaponWorkspace(GameApp& app);
     bool BindWeaponPreview(const std::string& id);
-    void UpdateWeaponPreview();
+    void UpdateWeaponPreview(float dt);
     void DrawWeaponTestModel();
 #endif
     void EquipWeaponForDebug(const WeaponDefinition& definition);
@@ -321,7 +332,13 @@ private:
     std::vector<std::unique_ptr<Object3d>> throwableVisuals_;
     std::vector<ThrowableSystem::Visual> throwableDrawList_;
     GameHUD gameHUD_;
-    std::vector<std::unique_ptr<Object3d>> weaponVisuals_;
+    struct WeaponPickupVisual {
+        std::unique_ptr<Object3d> object;
+        std::string weaponId;
+        std::optional<AABB> bounds;
+        std::optional<WeaponGroundPose> spawnPose;
+    };
+    std::vector<WeaponPickupVisual> weaponVisuals_;
     std::unique_ptr<Object3d> heldWeaponVisual_;
     std::string heldWeaponVisualId_;
     uint64_t weaponEffectsEquipRevision_ = 0;
@@ -379,8 +396,13 @@ private:
     bool showLightingEditor_ = false;
     bool focusLightingEditor_ = false;
 #endif
-    Sprite crosshairHorizontal_;
-    Sprite crosshairVertical_;
+    Sprite crosshairLeft_;
+    Sprite crosshairRight_;
+    Sprite crosshairUp_;
+    Sprite crosshairDown_;
+    float crosshairGap_ = 0.0f;
+    float crosshairShotGap_ = 0.0f;
+    uint64_t crosshairShotEquipRevision_ = 0;
 
     float adsBlend_ = 0.0f;
 

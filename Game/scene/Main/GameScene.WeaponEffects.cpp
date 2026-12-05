@@ -64,7 +64,10 @@ Vector3 GameScene::WeaponCameraRotation(const WeaponRecoilSettings& recoil, doub
 }
 
 Matrix4x4 GameScene::WeaponViewWorld(const WeaponShotEffects& effects, double time, const Matrix4x4& cameraWorld) const {
-    const auto recoil = SampleWeaponRecoil(effects.recoil, time);
+    return WeaponViewWorld(effects, SampleWeaponRecoil(effects.recoil, time), cameraWorld);
+}
+
+Matrix4x4 GameScene::WeaponViewWorld(const WeaponShotEffects& effects, const WeaponRecoilPose& recoil, const Matrix4x4& cameraWorld) {
     const float s = effects.modelScale;
     const auto model = Matrix4x4::MakeAffineMatrix({s, s, s}, effects.modelRotationDegrees * kRadiansPerDegree, {});
     const auto restOffset = effects.viewOffset;
@@ -202,8 +205,8 @@ void GameScene::UpdateWeaponEffects(float dt, const WeaponShotTimes& shots, std:
 void GameScene::DrawWeaponEffects(GameApp& app) {
     const auto& effects = player_.CurrentWeapon().Definition().shotEffects;
     if (!effects) return;
-    DrawHeldWeapon(app);
     const auto world = WeaponViewWorld(*effects, weaponEffectsTime_, camera_.GetWorldMatrix());
+    DrawHeldWeapon(app, world);
     const auto anchor = ResolveWeaponMuzzle(*effects, world);
     ParticleManager::GetInstance()->SetMuzzleFlashAttachment(anchor.position, anchor.direction,
         StagePoint(anchor.position, camera_.GetViewMatrix()).z > .13f);

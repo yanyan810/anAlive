@@ -14,7 +14,10 @@ public:
     std::string initialWeapon, error;
     bool IsOpen() const { return !file_.path.empty(); }
     static Json Encode(const WeaponDefinition& w) {
-        return {{"id",w.id},{"displayName",w.displayName},{"slot",WeaponSlotName(w.slot)},
+        const auto vector = [](const Vector3& v) { return Json::array({v.x, v.y, v.z}); };
+        const auto& ground = w.groundModel;
+        const auto& drop = w.drop;
+        Json data={{"id",w.id},{"displayName",w.displayName},{"slot",WeaponSlotName(w.slot)},
             {"type",w.type},{"rarity",w.rarity},{"weight",w.spawnWeight},
             {"fireMode",WeaponFireModeName(w.fireMode)},{"damage",w.damage},{"fireInterval",w.fireInterval},
             {"range",w.range},{"bulletSpeed",w.bulletSpeed},{"bulletLifeTime",w.bulletLifeTime},
@@ -29,7 +32,25 @@ public:
             {"adsFov",w.adsFovDegrees},{"adsTransitionTime",w.adsTransitionTime},
             {"adsSensitivityMultiplier",w.adsSensitivityMultiplier},
             {"pickupScale",{w.pickupScale.x,w.pickupScale.y,w.pickupScale.z}},
-            {"pickupColor",{w.pickupColor.x,w.pickupColor.y,w.pickupColor.z}}};
+            {"pickupColor",{w.pickupColor.x,w.pickupColor.y,w.pickupColor.z}},
+            {"groundModel", {
+                {"positionOffset", vector(ground.positionOffset)}, {"rotationDegrees", vector(ground.rotationDegrees)},
+                {"scale", vector(ground.scale)}, {"contactOffset", ground.contactOffset},
+                {"collisionSize", ground.collisionSize ? vector(*ground.collisionSize) : Json{}}
+            }},
+            {"drop", {
+                {"initialVelocity", vector(drop.initialVelocity)}, {"initialAngularVelocity", vector(drop.initialAngularVelocity)},
+                {"gravityMultiplier", drop.gravityMultiplier}, {"restitution", drop.restitution}, {"friction", drop.friction},
+                {"angularDamping", drop.angularDamping}, {"sleepLinearSpeed", drop.sleepLinearSpeed},
+                {"sleepAngularSpeed", drop.sleepAngularSpeed}
+            }}};
+        // Only author the first-person transform. Preserve the original effect settings when merging.
+        if (const auto& effects = w.shotEffects)
+            data["shotEffects"] = {
+                {"modelScale", effects->modelScale}, {"viewOffset", vector(effects->viewOffset)},
+                {"modelRotationDegrees", vector(effects->modelRotationDegrees)}
+            };
+        return data;
     }
     bool Open(const std::string& path, const std::string& level) {
         DebugJsonEditor file;
@@ -51,8 +72,24 @@ public:
         for (const auto& entry:entries) {
             auto item=entry.source;
             const auto current=Encode(entry.value);
-            for (const auto& [key,value]:current.items())
-                if (!entry.baseline.contains(key) || value!=entry.baseline.at(key)) item[key]=value;
+            for (const auto& [key,value]:current.items()) {
+                if (entry.baseline.contains(key) && value == entry.baseline.at(key)) continue;
+                if (key != "groundModel" && key != "drop" && key != "shotEffects") {
+                    item[key] = value;
+                    continue;
+                }
+                const auto baseline = entry.baseline.value(key, Json::object());
+                auto group = item.value(key, Json::object());
+                for (const auto& [field, setting] : value.items()) {
+                    if (baseline.contains(field) && setting == baseline.at(field)) continue;
+                    if (setting.is_null()) group.erase(field);
+                    else if (key == "shotEffects" && setting.is_array() && group.contains(field) && baseline.contains(field)) {
+                        for (size_t i = 0; i < setting.size(); ++i)
+                            if (setting[i] != baseline.at(field)[i]) group[field][i] = setting[i];
+                    } else group[field] = setting;
+                }
+                if (!group.empty() || item.contains(key)) item[key] = std::move(group);
+            }
             // These legacy defaults depend on another field. Keep the draft's actual value
             // when editing that field, rather than silently changing the dependent value.
             if (!item.contains("maxReserveAmmo") && current["reserveAmmo"]!=entry.baseline.value("reserveAmmo",Json{}))
@@ -116,6 +153,9 @@ public:
                 if (!std::isfinite(scale) || scale<=0 || scale>1e6f) return prefix+"Pickup Scale must be positive and <= 1000000";
             for (float color:{w.pickupColor.x,w.pickupColor.y,w.pickupColor.z})
                 if (!std::isfinite(color) || color<0 || color>1) return prefix+"Pickup Color must be in [0, 1]";
+            if (const auto groundError = ValidateWeaponGroundSettings(w); !groundError.empty()) return prefix + groundError;
+            if (w.shotEffects)
+                if (const auto viewError = ValidateWeaponViewModel(*w.shotEffects); !viewError.empty()) return prefix + viewError;
         }
         if (!initialWeapon.empty() && !ids.contains(initialWeapon)) return "Initial Weapon: select None or an existing weapon before saving";
         return {};

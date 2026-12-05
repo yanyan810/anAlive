@@ -356,6 +356,54 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
         return std::count_if(game->weaponCasings_.begin(), game->weaponCasings_.end(),
             [&](const auto& entry) { return entry.state == state; });
     };
+    {
+        const auto* rifle=game->weapons_.Find("rifle");
+        check(rifle && rifle->shotEffects, "Assault Rifle view model fixture missing");
+        auto draft=*rifle;
+        const auto renderScale = [&](float scale, const char* name) {
+            draft.shotEffects->modelScale=scale;
+            check(game->player_.EquipWeapon(draft), "Assault Rifle fixture equip failed");
+            game->player_.RefreshVisuals();
+            game->SyncWeaponEffects();
+            renderWeapon();
+            check(game->heldWeaponVisual_ && game->heldWeaponVisual_->GetModel(), "Assault Rifle model failed to draw");
+            const auto& world=game->heldWeaponVisual_->GetWorldMatrix();
+            check(std::abs(StageLength({world.m[0][0],world.m[0][1],world.m[0][2]})-scale)<.0001f,
+                "Drawn Assault Rifle scale did not match equipped definition");
+            return capture(name);
+        };
+        const auto original=renderScale(.29f,"view-model-rifle-029");
+        const auto enlarged=renderScale(.34f,"view-model-rifle-034");
+        const auto delta=compare(original,enlarged);
+        check(delta.brighter+delta.darker>100, "Assault Rifle scale did not visibly change rendered pixels");
+
+        auto& effects=*draft.shotEffects;
+        effects.viewOffset=effects.viewOffset+Vector3{.025f,.015f,.02f};
+        effects.modelRotationDegrees={4,-5,7};
+        check(game->player_.EquipWeapon(draft) && effects.casing.enabled, "Edited view model effect fixture failed");
+        game->player_.RefreshVisuals();
+        game->SyncWeaponEffects();
+        const auto aim=game->player_.GetTransform().rotate;
+        WeaponShotTimes event;
+        event.Add(0);
+        std::array<Vector3,1> tracerMuzzle;
+        game->UpdateWeaponEffects(0,event,tracerMuzzle);
+        renderWeapon();
+        const auto& drawn=game->heldWeaponVisual_->GetWorldMatrix();
+        const auto muzzle=StagePoint(effects.muzzle.position,drawn);
+        const auto flash=game->ResolveWeaponMuzzle(effects,drawn);
+        check(!flash.obstructed && StageLength(tracerMuzzle[0]-muzzle)<.001f &&
+            StageLength(flash.position-muzzle-flash.direction*.048f)<.001f,
+            "Tracer or muzzle flash detached from the edited rifle");
+        check(game->player_.GetTransform().rotate.x==aim.x && game->camera_.GetRotate().x<aim.x,
+            "Edited view model changed aim or suppressed weapon recoil");
+        game->UpdateWeaponEffects(effects.casing.delay,{});
+        renderWeapon();
+        const auto casing=StagePoint(effects.casing.position,game->heldWeaponVisual_->GetWorldMatrix());
+        check(countCasings(CasingState::Flying)==1 &&
+            StageLength(game->weaponCasings_.front().position-casing)<.001f,
+            "Casing did not leave the edited rifle's ejection point");
+    }
     for (const auto* id : {"Revolver", "auto_shotgun", "rifle", "burst_rifle"}) {
         const auto* weapon = game->weapons_.Find(id);
         check(weapon && weapon->shotEffects && game->player_.EquipWeapon(*weapon), "Shot effects preset missing");
@@ -488,6 +536,8 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
         if (std::string_view(id) == "rifle") {
             const auto bullet = active.front();
             check(StageLength(bullet.tracer->origin - muzzle[0]) > .001f, "Rifle fixture had no model socket offset");
+            check(bullet.tracer->visualTarget.has_value(), "Rifle tracer has no fixed visual target");
+            const auto visualRay=Matrix4x4::Normalize(*bullet.tracer->visualTarget-muzzle[0]);
             const auto& effects = *weapon->shotEffects;
             const auto modelMuzzle = [&] {
                 return StagePoint(effects.muzzle.position, game->WeaponViewWorld(effects,
@@ -496,9 +546,12 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
             check(StageLength(modelMuzzle() - muzzle[0]) < .001f, "Stored rifle launch did not match the rendered barrel");
 
             std::ofstream trajectory(dir / "tracer-rifle-direction.csv");
-            const auto offRay = [&](const Vector3& point) {
-                const auto delta = point - bullet.tracer->origin;
-                return StageLength(delta - bullet.direction * StageDot(delta, bullet.direction));
+            const auto offRay = [](const Vector3& point, const Vector3& origin, const Vector3& direction) {
+                const auto delta = point - origin;
+                return StageLength(delta - direction * StageDot(delta, direction));
+            };
+            const auto offVisualRay = [&](const Vector3& point) {
+                return offRay(point, muzzle[0], visualRay);
             };
             trajectory << "frame,muzzle_x,muzzle_y,origin_x,origin_y,tail_x,tail_y,head_x,head_y,heading_error_deg,head_off_gameplay_ray,tail_off_gameplay_ray\n";
             const auto recordTrajectory = [&](const char* frame, const BulletTracerSegment& segment) {
@@ -517,7 +570,8 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
                 const auto axis = segment.head - segment.tail;
                 const float forward = StageDot(axis, bullet.direction);
                 trajectory << ',' << std::atan2(StageLength(axis - bullet.direction * forward), forward) *
-                    (180.0f / std::numbers::pi_v<float>) << ',' << offRay(segment.head) << ',' << offRay(segment.tail) << '\n';
+                    (180.0f / std::numbers::pi_v<float>) << ',' << offRay(segment.head, bullet.tracer->origin, bullet.direction)
+                    << ',' << offRay(segment.tail, bullet.tracer->origin, bullet.direction) << '\n';
             };
             recordTrajectory("launch", segments[0]);
             captureTracer("tracer-rifle-launch-debug", true, {}, true);
@@ -551,8 +605,8 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
             check(BuildBulletTracerSegments(active.front(), 0, stage, segments) == 1 &&
                 StageLength(active.front().tracer->muzzle - muzzle[0]) < .001f && StageLength(modelMuzzle() - muzzle[0]) > .005f &&
                 std::abs(StageLength(segments[0].head - segments[0].tail) - weapon->tracer->trailLength) < .001f &&
-                offRay(segments[0].head) < .001f && offRay(segments[0].tail) < .001f,
-                "Rifle tracer pulled off the actual flight path after the muzzle join");
+                offVisualRay(segments[0].head) < .001f && offVisualRay(segments[0].tail) < .001f,
+                "Rifle tracer left its fixed muzzle-to-target path after launch");
             const auto followOff = captureTracer("tracer-rifle-follow-through-off", false);
             const auto followOn = captureTracer("tracer-rifle-follow-through", true);
             const float muzzleX = projectX(muzzle[0]);
@@ -575,7 +629,7 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
             check(active.empty() && !stopped.empty() && stopped.back().bullet.tracer->hit &&
                 BuildBulletTracerSegments(stopped.back().bullet, 0, stage, segments) == 1 &&
                 StageLength(segments[0].head - segments[0].tail) <= weapon->tracer->trailLength + .001f &&
-                offRay(segments[0].tail) < .001f &&
+                offVisualRay(segments[0].tail) < .001f &&
                 StageLength(segments[0].head - stopped.back().bullet.position) < .001f &&
                 StageLength(segments[0].head - (bullet.tracer->origin + bullet.direction * expectedImpact.distance)) < .001f,
                 "Rifle tracer did not end at its confirmed wall impact");

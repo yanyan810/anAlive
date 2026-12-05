@@ -163,8 +163,7 @@ size_t BulletSimulation::SpawnShot(const WeaponDefinition& weapon, const Matrix4
     if (!canSpawn) return 0;
     const auto aimRight = Unit(Cross(up, aimForward), right);
     const auto aimUp = Unit(Cross(aimForward, aimRight), up);
-    const float spread = weapon.hipSpreadDegrees+
-        (weapon.adsSpreadDegrees-weapon.hipSpreadDegrees)*std::clamp(adsBlend, 0.0f, 1.0f);
+    const float spread = WeaponSpreadHalfAngleDegrees(weapon, adsBlend);
     size_t spawned = 0;
     for (int pellet=0; pellet<weapon.pelletCount; ++pellet) {
         Bullet bullet;

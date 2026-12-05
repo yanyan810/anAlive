@@ -42,16 +42,17 @@ inline float StepStageProjectile(EnemyProjectile& p,float dt,const Vector3& play
     if (p.lifetime<=1e-6f) p.active=false;
     return 0;
 }
-inline float EnemyProjectileSystem::Update(float dt,const Vector3& player,const StageWorld& world,Vector3* impactDirection) {
+inline float EnemyProjectileSystem::Update(float dt,const Vector3& player,const StageWorld& world,Vector3* impactDirection,bool firstHitOnly) {
     float damage=0;
     for (auto& p : projectiles_) {
         const float hit=StepStageProjectile(p,dt,player,world);
+        if (firstHitOnly && damage>0) continue; // Still simulate/consume every projectile.
         damage+=hit;
         if (hit>0 && impactDirection) *impactDirection=p.type==EnemyProjectileType::Bullet ? p.velocity : player-p.position;
     }
     std::erase_if(projectiles_,[](const auto& p) { return !p.active; });
     return damage;
 }
-inline float UpdateStageProjectiles(EnemyProjectileSystem& system,float dt,const Vector3& player,const StageWorld& world,Vector3* impactDirection=nullptr) {
-    return system.Update(dt,player,world,impactDirection);
+inline float UpdateStageProjectiles(EnemyProjectileSystem& system,float dt,const Vector3& player,const StageWorld& world,Vector3* impactDirection=nullptr,bool firstHitOnly=false) {
+    return system.Update(dt,player,world,impactDirection,firstHitOnly);
 }

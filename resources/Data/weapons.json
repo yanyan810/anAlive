@@ -52,6 +52,23 @@
       "fireMode": "FullAuto",
       "hipSpreadDegrees": 2.0,
       "id": "smg",
+      "groundModel": {
+        "positionOffset": [0, 0, 0],
+        "rotationDegrees": [0, 0, 90],
+        "scale": [0.54, 0.54, 0.54],
+        "contactOffset": 0.001,
+        "collisionSize": [0.215, 0.053, 0.545]
+      },
+      "drop": {
+        "initialVelocity": [0.94, 0.64, 1.34],
+        "initialAngularVelocity": [28, 76, 176],
+        "gravityMultiplier": 0.97,
+        "restitution": 0.21,
+        "friction": 6.45,
+        "angularDamping": 8.25,
+        "sleepLinearSpeed": 0.075,
+        "sleepAngularSpeed": 8
+      },
       "magazineSize": 30,
       "maxReserveAmmo": 120,
       "pelletCount": 1,
@@ -70,7 +87,38 @@
       "reloadMode": "Magazine",
       "reloadTime": 2.0,
       "reserveAmmo": 120,
+      "shotEffects": {
+        "viewOffset": [0.148, -0.211, 0.432],
+        "modelRotationDegrees": [-1.5, -6, -2.5],
+        "modelScale": 0.42,
+        "muzzleFlash": {
+          "enabled": true,
+          "position": [0, 0.201, 0.502],
+          "direction": [0, 0, 1],
+          "duration": 0.027,
+          "sizeMultiplier": 0.82,
+          "lightMultiplier": 0.65
+        },
+        "recoil": {
+          "backwardDistance": 0.019,
+          "pitchDegrees": 2.2,
+          "yawDegrees": 0.46,
+          "kickTime": 0.01,
+          "returnTime": 0.16,
+          "cameraMultiplier": 0
+        }
+      },
       "slot": "Main",
+      "tracer": {
+        "enabled": true,
+        "speed": 120,
+        "width": 0.0042,
+        "brightness": 1.25,
+        "trailLength": 0.98,
+        "lifetime": 0.95,
+        "glowWidth": 0.024,
+        "fadeOutTime": 0.036
+      },
       "type": "SMG",
       "weight": 1
     },
@@ -84,10 +132,33 @@
       "bulletSpeed": 120.0,
       "damage": 30,
       "displayName": "Assault Rifle",
+      "crosshairKick": {
+        "gapPerShotPixels": 6.0,
+        "maxExtraGapPixels": 24.0,
+        "recoveryHalfLifeSeconds": 0.16,
+        "accumulationMultiplier": 1.08
+      },
       "fireInterval": 0.12,
       "fireMode": "FullAuto",
       "hipSpreadDegrees": 1.5,
       "id": "rifle",
+      "groundModel": {
+        "positionOffset": [0, 0, 0],
+        "rotationDegrees": [0, 0, 90],
+        "scale": [0.49, 0.49, 0.49],
+        "contactOffset": 0.001,
+        "collisionSize": [0.26, 0.055, 0.75]
+      },
+      "drop": {
+        "initialVelocity": [0.85, 0.54, 1.4],
+        "initialAngularVelocity": [20, 47, 132],
+        "gravityMultiplier": 1,
+        "restitution": 0.15,
+        "friction": 5.4,
+        "angularDamping": 8,
+        "sleepLinearSpeed": 0.08,
+        "sleepAngularSpeed": 8
+      },
       "magazineSize": 30,
       "maxReserveAmmo": 90,
       "pelletCount": 1,
@@ -272,10 +343,33 @@
       "bulletSpeed": 120.0,
       "damage": 9,
       "displayName": "Auto Shotgun",
+      "crosshairKick": {
+        "gapPerShotPixels": 18.0,
+        "maxExtraGapPixels": 54.0,
+        "recoveryHalfLifeSeconds": 0.19,
+        "accumulationMultiplier": 1.2
+      },
       "fireInterval": 0.18,
       "fireMode": "FullAuto",
       "hipSpreadDegrees": 5,
       "id": "auto_shotgun",
+      "groundModel": {
+        "positionOffset": [0, 0, 0],
+        "rotationDegrees": [0, 0, 90],
+        "scale": [0.51, 0.51, 0.51],
+        "contactOffset": 0.001,
+        "collisionSize": [0.3, 0.16, 0.72]
+      },
+      "drop": {
+        "initialVelocity": [0.62, 0.36, 0.94],
+        "initialAngularVelocity": [12, 30, 105],
+        "gravityMultiplier": 1.13,
+        "restitution": 0.045,
+        "friction": 10.5,
+        "angularDamping": 11,
+        "sleepLinearSpeed": 0.11,
+        "sleepAngularSpeed": 10
+      },
       "magazineSize": 20,
       "maxReserveAmmo": 80,
       "pelletCount": 6,
@@ -387,10 +481,33 @@
       "burstInterval": 0.07,
       "damage": 24,
       "displayName": "Burst Rifle",
+      "crosshairKick": {
+        "gapPerShotPixels": 7.0,
+        "maxExtraGapPixels": 30.0,
+        "recoveryHalfLifeSeconds": 0.14,
+        "accumulationMultiplier": 1.08
+      },
       "fireInterval": 0.45,
       "fireMode": "Burst",
       "hipSpreadDegrees": 1.5,
       "id": "burst_rifle",
+      "groundModel": {
+        "positionOffset": [0, 0, 0],
+        "rotationDegrees": [0, 0, 90],
+        "scale": [0.49, 0.49, 0.49],
+        "contactOffset": 0.001,
+        "collisionSize": [0.22, 0.055, 0.75]
+      },
+      "drop": {
+        "initialVelocity": [0.84, 0.56, 1.32],
+        "initialAngularVelocity": [24, 53, 138],
+        "gravityMultiplier": 1.03,
+        "restitution": 0.16,
+        "friction": 5.8,
+        "angularDamping": 8.5,
+        "sleepLinearSpeed": 0.08,
+        "sleepAngularSpeed": 8
+      },
       "magazineSize": 30,
       "maxReserveAmmo": 90,
       "pelletCount": 1,
@@ -673,10 +790,33 @@
       "burstInterval": 0.07000000029802322,
       "damage": 45.0,
       "displayName": "Revolver",
+      "crosshairKick": {
+        "gapPerShotPixels": 24.0,
+        "maxExtraGapPixels": 48.0,
+        "recoveryHalfLifeSeconds": 0.23,
+        "accumulationMultiplier": 1.0
+      },
       "fireInterval": 0.25,
       "fireMode": "SemiAuto",
       "hipSpreadDegrees": 0.0,
       "id": "Revolver",
+      "groundModel": {
+        "positionOffset": [0, 0, 0],
+        "rotationDegrees": [0, 0, 90],
+        "scale": [0.6, 0.6, 0.6],
+        "contactOffset": 0.001,
+        "collisionSize": [0.165, 0.05, 0.37]
+      },
+      "drop": {
+        "initialVelocity": [1.02, 0.75, 1.27],
+        "initialAngularVelocity": [35, 105, 220],
+        "gravityMultiplier": 0.93,
+        "restitution": 0.27,
+        "friction": 7.5,
+        "angularDamping": 8.5,
+        "sleepLinearSpeed": 0.07,
+        "sleepAngularSpeed": 8
+      },
       "infiniteReserveAmmo": true,
       "magazineSize": 6,
       "maxReserveAmmo": 60,

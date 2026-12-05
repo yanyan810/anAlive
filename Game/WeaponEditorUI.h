@@ -5,12 +5,19 @@
 #include <functional>
 
 enum class WeaponEditorMode { Edit, Test, TestThrowables };
+enum class WeaponDropPreviewAction { None, Play, Reset };
 
 class WeaponEditorUI {
 public:
     bool visible=false;
     WeaponEditorMode mode=WeaponEditorMode::Edit;
     bool returnToGame=false;
+    bool GroundPreview() const { return groundPreview_; }
+    WeaponDropPreviewAction TakeDropPreviewAction() {
+        const auto action = dropPreviewAction_;
+        dropPreviewAction_ = WeaponDropPreviewAction::None;
+        return action;
+    }
     const WeaponDefinition* Selected() const {
         return selected_>=0 && static_cast<size_t>(selected_)<model_.entries.size()
             ? &model_.entries[static_cast<size_t>(selected_)].value : nullptr;
@@ -58,7 +65,11 @@ public:
         if (ImGui::BeginPopupModal("Revert all edits?",nullptr,ImGuiWindowFlags_AlwaysAutoResize)) {
             ImGui::TextUnformatted("Discard all drafts and reload weapons.json from disk?");
             if (ImGui::Button("Revert from disk")) {
-                if (model_.Open(path_,level)) { selected_=0; ImGui::CloseCurrentPopup(); }
+                if (model_.Open(path_,level)) {
+                    selected_=0;
+                    dropPreviewAction_=WeaponDropPreviewAction::Reset;
+                    ImGui::CloseCurrentPopup();
+                }
             }
             ImGui::SameLine(); if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
             ImGui::EndPopup();
@@ -131,8 +142,16 @@ public:
             ImGui::EndChild();
             if (preview) {
                 ImGui::TableSetColumnIndex(1); ImGui::BeginChild("3D Preview",{0,0});
-                ImGui::TextUnformatted("Showroom / Weapon Preview");
-                ImGui::TextWrapped("Test Weapon: LMB fire | RMB ADS | R reload | ESC editor");
+                if (ImGui::RadioButton("Held", !groundPreview_)) ShowHeldPreview();
+                ImGui::SameLine();
+                if (ImGui::RadioButton("Ground", groundPreview_)) groundPreview_=true;
+                if (groundPreview_) {
+                    ImGui::BeginDisabled(!Selected() || !ValidateWeaponGroundSettings(*Selected()).empty());
+                    if (ImGui::Button("Play Drop")) dropPreviewAction_=WeaponDropPreviewAction::Play;
+                    ImGui::EndDisabled();
+                    ImGui::SameLine();
+                    if (ImGui::Button("Reset Drop")) dropPreviewAction_=WeaponDropPreviewAction::Reset;
+                }
                 preview(); ImGui::EndChild();
             }
             ImGui::TableSetColumnIndex(preview ? 2 : 1); ImGui::BeginChild("Properties",{0,0});
@@ -140,8 +159,9 @@ public:
                 ImGui::TextWrapped("Editing: %s / %s",selected->id.c_str(),selected->displayName.c_str());
                 ImGui::Separator();
                 if (assetThumbnail) assetThumbnail(*selected);
-                DrawFields(model_.entries[static_cast<size_t>(selected_)].value,selected_,muzzleEffects);
+                DrawFields(model_.entries[static_cast<size_t>(selected_)],selected_,muzzleEffects);
             } else {
+                viewModelTabActive_=false;
                 ImGui::TextUnformatted("Select a weapon from the Weapon List to edit.");
             }
             ImGui::Separator();
@@ -164,18 +184,72 @@ public:
 private:
     WeaponEditor model_;
     std::optional<WeaponDefinition> testRequest_;
+    bool groundPreview_=false;
+    bool viewModelTabActive_=false;
+    WeaponDropPreviewAction dropPreviewAction_=WeaponDropPreviewAction::None;
     ImGuiTextFilter search_;
     int selected_=0,duplicate_=-1;
     std::string newId_,newName_;
     const std::string path_="resources/Data/weapons.json";
+    void ShowHeldPreview() {
+        groundPreview_=false;
+        dropPreviewAction_=WeaponDropPreviewAction::Reset;
+    }
     static void Text(const char* label,std::string& value) {
         std::vector<char> buffer(value.size()+256,0);
         std::copy(value.begin(),value.end(),buffer.begin());
         if (ImGui::InputText(label,buffer.data(),buffer.size())) value=buffer.data();
     }
-    static void DrawFields(WeaponDefinition& w,int selection,
+    static void VectorField(const char* label, Vector3& value) {
+        float components[]{value.x, value.y, value.z};
+        if (ImGui::InputFloat3(label, components)) value={components[0], components[1], components[2]};
+    }
+    static bool DrawViewModelFields(WeaponShotEffects& effects, const nlohmann::json& saved) {
+        bool changed=false;
+        ImGui::TextUnformatted("First-person view. Position in meters, rotation in degrees.");
+        if (ImGui::BeginTable("ViewModelFields", 3, ImGuiTableFlags_SizingFixedFit)) {
+            ImGui::TableSetupColumn("Parameter");
+            ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+            ImGui::TableSetupColumn("Reset");
+            const auto edit = [&](const char* label, float& value, float savedValue, bool modelScale=false) {
+                ImGui::PushID(label);
+                ImGui::TableNextRow();
+                ImGui::TableSetColumnIndex(0);
+                ImGui::AlignTextToFramePadding();
+                ImGui::TextUnformatted(label);
+                ImGui::TableSetColumnIndex(1);
+                if (modelScale) {
+                    ImGui::SetNextItemWidth(-1);
+                    changed |= ImGui::SliderFloat("##ScaleSlider", &value, WeaponShotEffects::kMinModelScale,
+                        WeaponShotEffects::kMaxModelScale, "%.4f", ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_NoInput);
+                }
+                ImGui::SetNextItemWidth(-1);
+                changed |= ImGui::InputFloat("##Value", &value, 0, 0, "%.4f");
+                ImGui::TableSetColumnIndex(2);
+                if (ImGui::Button("Reset")) {
+                    value=savedValue;
+                    changed=true;
+                }
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("Restore the last saved value.");
+                ImGui::PopID();
+            };
+            const auto& offset=saved.at("viewOffset");
+            const auto& rotation=saved.at("modelRotationDegrees");
+            edit("Model Scale", effects.modelScale, saved.at("modelScale").get<float>(), true);
+            edit("Position X", effects.viewOffset.x, offset[0].get<float>());
+            edit("Position Y", effects.viewOffset.y, offset[1].get<float>());
+            edit("Position Z", effects.viewOffset.z, offset[2].get<float>());
+            edit("Rotation X", effects.modelRotationDegrees.x, rotation[0].get<float>());
+            edit("Rotation Y", effects.modelRotationDegrees.y, rotation[1].get<float>());
+            edit("Rotation Z", effects.modelRotationDegrees.z, rotation[2].get<float>());
+            ImGui::EndTable();
+        }
+        return changed;
+    }
+    void DrawFields(WeaponEditor::Entry& entry,int selection,
         const std::function<void(const WeaponDefinition&)>& muzzleEffects) {
-        if (!ImGui::BeginTabBar("Categories")) return;
+        if (!ImGui::BeginTabBar("Categories")) { viewModelTabActive_=false; return; }
+        auto& w=entry.value;
         if (ImGui::BeginTabItem("General")) {
             ImGui::PushID(selection);
             Text("ID",w.id); Text("Display Name",w.displayName);
@@ -190,10 +264,22 @@ private:
             if (ImGui::ColorEdit3("Pickup Color",color)) w.pickupColor={color[0],color[1],color[2]};
             ImGui::PopID(); ImGui::EndTabItem();
         }
+        const bool viewModelOpen=ImGui::BeginTabItem("View Model");
+        if (viewModelOpen) {
+            if (!viewModelTabActive_) ShowHeldPreview();
+            ImGui::PushID(selection);
+            if (w.shotEffects) {
+                if (DrawViewModelFields(*w.shotEffects, entry.baseline.at("shotEffects"))) ShowHeldPreview();
+            } else {
+                ImGui::TextWrapped("This weapon has no first-person model settings.");
+            }
+            ImGui::PopID(); ImGui::EndTabItem();
+        }
+        viewModelTabActive_=viewModelOpen;
         if (ImGui::BeginTabItem("Fire")) {
             ImGui::PushID(selection);
-            int mode=static_cast<int>(w.fireMode);
-            if (ImGui::Combo("Fire Mode",&mode,"SemiAuto\0FullAuto\0Burst\0")) w.fireMode=static_cast<WeaponFireMode>(mode);
+            int fireMode=static_cast<int>(w.fireMode);
+            if (ImGui::Combo("Fire Mode",&fireMode,"SemiAuto\0FullAuto\0Burst\0")) w.fireMode=static_cast<WeaponFireMode>(fireMode);
             ImGui::InputFloat("Damage / Pellet",&w.damage); ImGui::InputFloat("Fire Interval (s)",&w.fireInterval);
             ImGui::InputFloat("Range",&w.range); ImGui::InputInt("Ammo Per Shot",&w.ammoPerShot);
             ImGui::InputInt("Pellet Count",&w.pelletCount);
@@ -212,8 +298,8 @@ private:
         }
         if (ImGui::BeginTabItem("Reload")) {
             ImGui::PushID(selection);
-            int mode=static_cast<int>(w.reloadMode);
-            if (ImGui::Combo("Reload Mode",&mode,"Magazine\0PerRound\0")) w.reloadMode=static_cast<WeaponReloadMode>(mode);
+            int reloadMode=static_cast<int>(w.reloadMode);
+            if (ImGui::Combo("Reload Mode",&reloadMode,"Magazine\0PerRound\0")) w.reloadMode=static_cast<WeaponReloadMode>(reloadMode);
             if (w.reloadMode==WeaponReloadMode::Magazine) ImGui::InputFloat("Reload Time (s)",&w.reloadTime);
             else {
                 ImGui::InputFloat("Reload Start Time",&w.reloadStartTime);
@@ -228,6 +314,31 @@ private:
             ImGui::InputFloat("Hip Spread Degrees",&w.hipSpreadDegrees); ImGui::InputFloat("ADS Spread Degrees",&w.adsSpreadDegrees);
             ImGui::InputFloat("ADS FOV",&w.adsFovDegrees); ImGui::InputFloat("ADS Transition Time",&w.adsTransitionTime);
             ImGui::InputFloat("ADS Sensitivity Multiplier",&w.adsSensitivityMultiplier);
+            ImGui::PopID(); ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("Ground / Drop")) {
+            ImGui::PushID(selection);
+            auto& ground=w.groundModel;
+            VectorField("Position Offset (m)", ground.positionOffset);
+            VectorField("Rotation (deg)", ground.rotationDegrees);
+            VectorField("Model Scale", ground.scale);
+            ImGui::InputFloat("Contact Offset (m)", &ground.contactOffset, .001f, .01f, "%.4f");
+            bool overrideSize=ground.collisionSize.has_value();
+            if (ImGui::Checkbox("Override Collision Size", &overrideSize)) {
+                if (overrideSize) ground.collisionSize=w.pickupScale * 2;
+                else ground.collisionSize.reset();
+            }
+            if (ground.collisionSize) VectorField("Collision Size (m)", *ground.collisionSize);
+            ImGui::Separator();
+            auto& drop=w.drop;
+            VectorField("Release Velocity (m/s)", drop.initialVelocity);
+            VectorField("Angular Velocity (deg/s)", drop.initialAngularVelocity);
+            ImGui::InputFloat("Gravity Multiplier", &drop.gravityMultiplier);
+            ImGui::InputFloat("Restitution", &drop.restitution);
+            ImGui::InputFloat("Friction", &drop.friction);
+            ImGui::InputFloat("Angular Damping", &drop.angularDamping);
+            ImGui::InputFloat("Sleep Speed (m/s)", &drop.sleepLinearSpeed);
+            ImGui::InputFloat("Sleep Spin (deg/s)", &drop.sleepAngularSpeed);
             ImGui::PopID(); ImGui::EndTabItem();
         }
         if (muzzleEffects && ImGui::BeginTabItem("Muzzle Flash")) {

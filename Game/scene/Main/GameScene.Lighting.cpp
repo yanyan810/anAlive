@@ -203,7 +203,7 @@ void GameScene::DrawShadow(GameApp& app) {
             for (auto* enemy : enemies_) enemy->DrawDirectionalShadow(shadow);
         }
         for (size_t i = 0; i < weapons_.Pickups().size() && i < weaponVisuals_.size(); ++i) {
-            if (weapons_.Pickups()[i].visible) weaponVisuals_[i]->DrawDirectionalShadow(shadow);
+            if (weapons_.Pickups()[i].visible) weaponVisuals_[i].object->DrawDirectionalShadow(shadow);
         }
     }
     shadow.End();

@@ -7,6 +7,7 @@
 
 namespace {
 using nlohmann::json;
+constexpr float kWeaponVectorLimit = 1e6f;
 json Read(const std::string& path) {
     std::ifstream file(path);
     if (!file) throw std::runtime_error("Cannot open " + path);
@@ -63,7 +64,42 @@ WeaponSpawnFilter Filter(const json& value) {
 }
 Vector3 Vector(const json& value) {
     if (!value.is_array() || value.size()!=3) throw std::runtime_error("Expected 3-component vector");
-    return {Number(value[0],-1e6f,1e6f), Number(value[1],-1e6f,1e6f), Number(value[2],-1e6f,1e6f)};
+    return {Number(value[0], -kWeaponVectorLimit, kWeaponVectorLimit),
+        Number(value[1], -kWeaponVectorLimit, kWeaponVectorLimit), Number(value[2], -kWeaponVectorLimit, kWeaponVectorLimit)};
+}
+
+void ReadGroundSettings(const json& item, WeaponDefinition& definition) {
+    const auto readVector = [](const json& source, const char* key, Vector3& value) {
+        if (source.contains(key)) value = Vector(source.at(key));
+    };
+    const auto readNumber = [](const json& source, const char* key, float& value) {
+        if (source.contains(key)) value = Number(source.at(key), -1e6f, 1e6f);
+    };
+    if (item.contains("groundModel")) {
+        const auto& source = item.at("groundModel");
+        if (!source.is_object()) throw std::runtime_error("groundModel must be an object");
+        auto& ground = definition.groundModel;
+        readVector(source, "positionOffset", ground.positionOffset);
+        readVector(source, "rotationDegrees", ground.rotationDegrees);
+        readVector(source, "scale", ground.scale);
+        readNumber(source, "contactOffset", ground.contactOffset);
+        if (source.contains("collisionSize")) ground.collisionSize = Vector(source.at("collisionSize"));
+    }
+    if (item.contains("drop")) {
+        const auto& source = item.at("drop");
+        if (!source.is_object()) throw std::runtime_error("drop must be an object");
+        auto& drop = definition.drop;
+        readVector(source, "initialVelocity", drop.initialVelocity);
+        readVector(source, "initialAngularVelocity", drop.initialAngularVelocity);
+        readNumber(source, "gravityMultiplier", drop.gravityMultiplier);
+        readNumber(source, "restitution", drop.restitution);
+        readNumber(source, "friction", drop.friction);
+        readNumber(source, "angularDamping", drop.angularDamping);
+        readNumber(source, "sleepLinearSpeed", drop.sleepLinearSpeed);
+        readNumber(source, "sleepAngularSpeed", drop.sleepAngularSpeed);
+    }
+    if (const auto error = ValidateWeaponGroundSettings(definition); !error.empty())
+        throw std::runtime_error(error);
 }
 
 WeaponShotEffects ReadShotEffects(const json& data) {
@@ -88,7 +124,8 @@ WeaponShotEffects ReadShotEffects(const json& data) {
     object(data);
     effects.modelRotationDegrees = readVector(data, "modelRotationDegrees", effects.modelRotationDegrees);
     effects.viewOffset = readVector(data, "viewOffset", effects.viewOffset);
-    effects.modelScale = number(data, "modelScale", effects.modelScale, .001f, 10);
+    effects.modelScale = number(data, "modelScale", effects.modelScale,
+        WeaponShotEffects::kMinModelScale, WeaponShotEffects::kMaxModelScale);
 
     const auto recoil = object(data.value("recoil", json::object()));
     auto& r = effects.recoil;
@@ -146,53 +183,274 @@ WeaponTracerSettings ReadTracer(const json& data) {
     tracer.glowColor = readColor("glowColor", tracer.glowColor);
     return tracer;
 }
-std::optional<Vector3> DropPosition(const Vector3& player,const Vector3& source,float yaw,
-    const WeaponDefinition& weapon,const StageWorld* world) {
-    const float radius=std::max(weapon.pickupScale.x,weapon.pickupScale.z);
-    const float halfHeight=weapon.pickupScale.y;
-    const auto away=player-source;
-    const float distance=std::hypot(away.x,away.z);
-    const auto side=Vector3{std::cos(yaw),0,-std::sin(yaw)};
-    const auto forward=Vector3{std::sin(yaw),0,std::cos(yaw)};
-    const auto preferred=distance>.1f ? Vector3{away.x/distance,0,away.z/distance} : side;
-    for (const auto& offset:{preferred*1.1f,side*1.1f,side*-1.1f,forward*1.1f,forward*-1.1f,Vector3{}}) {
-        auto feet=player+offset;
-        if (world) {
-            feet=world->Move(player,feet,radius,halfHeight*2,false,true);
-            bool supported=false; float supportDistance=30;
-            const auto ray=feet+Vector3{0,halfHeight+.35f,0};
-            for (const auto& c:world->colliders) {
-                if (c.playerOnly) continue;
-                float extent[3];
-                for (int i=0;i<3;++i) extent[i]=radius*std::hypot(c.inverse.m[0][i],c.inverse.m[2][i])+halfHeight*std::abs(c.inverse.m[1][i]);
-                StageHit support;
-                if (StageWorld::CastBox(c,ray,{0,-1,0},supportDistance,{extent[0],extent[1],extent[2]},support) && support.normal.y>=.7f) {
-                    supported=true; supportDistance=support.distance;
-                }
-            }
-            if (supported) feet.y=ray.y-supportDistance-halfHeight;
-            else if (world->playerGravity) continue;
-            // A drop beside a ledge stays on this floor; use the player's own
-            // support as the final fallback rather than sending it to a lower storey.
-            if (StageLength(offset)>.01f && std::abs(feet.y-player.y)>1) continue;
-            const auto center=feet+Vector3{0,halfHeight+.015f,0};
-            bool clear=true;
-            for (const auto& c:world->colliders) {
-                if (c.playerOnly) continue;
-                float extent[3];
-                for (int i=0;i<3;++i) extent[i]=radius*std::hypot(c.inverse.m[0][i],c.inverse.m[2][i])+halfHeight*std::abs(c.inverse.m[1][i]);
-                StageHit hit;
-                if (StageWorld::CastBox(c,center,{1,0,0},0,{extent[0],extent[1],extent[2]},hit)) { clear=false; break; }
-            }
-            if (!clear) continue;
-        }
-        return feet+Vector3{0,halfHeight+.015f,0};
+std::optional<WeaponGroundPose> WeaponFloor(const StageWorld& world, const Vector3& start, float range) {
+    StageHit nearest{range, {}};
+    for (const auto& collider : world.colliders) {
+        if (collider.playerOnly) continue;
+        StageHit hit;
+        if (StageWorld::CastBox(collider, start, {0, -1, 0}, nearest.distance, {}, hit) &&
+            hit.normal.y >= .55f)
+            nearest = hit;
     }
-    return std::nullopt;
+    if (nearest.normal.y == 0) return std::nullopt;
+    return WeaponGroundPose{start - Vector3{0, nearest.distance, 0}, {}, nearest.normal};
+}
+
+constexpr float kDropSkin = .002f;
+constexpr float kDropFloorNormal = .55f;
+constexpr double kDropTick = 1.0 / 120.0;
+constexpr float kDegreesToRadians = .01745329252f;
+
+Vector3 DropPadding(const StageCollider& collider, const WeaponDropMotion& body, float skin = 0) {
+    const auto& m = collider.inverse.m;
+    Vector3 padding{};
+    float* components[]{&padding.x, &padding.y, &padding.z};
+    for (int i = 0; i < 3; ++i)
+        *components[i] = (body.radius - skin) * std::hypot(m[0][i], m[2][i]) +
+            (body.halfHeight - skin) * std::abs(m[1][i]);
+    return padding;
+}
+
+bool DropPositionClear(const StageWorld* world, const WeaponDropMotion& body, const Vector3& position) {
+    if (!world) return true;
+    for (const auto& collider : world->colliders)
+        if (!collider.playerOnly && StageWorld::IntersectsBox(collider, position, {1, 0, 0}, 0,
+            DropPadding(collider, body, kDropSkin)))
+            return false;
+    return true;
+}
+
+// The stage slabs are swept with a cylindrical envelope around the tumbling weapon.
+// Ignore separating contacts so an object can move along a floor or out of a seam.
+bool SweepWeaponDrop(const StageWorld* world, const WeaponDropMotion& body,
+    const Vector3& start, const Vector3& direction, float range, StageHit& nearest) {
+    nearest = {range, {}};
+    bool found = false;
+    if (world) for (const auto& collider : world->colliders) {
+        if (!collider.enabled || collider.playerOnly) continue;
+        StageHit hit;
+        if (StageWorld::CastBox(collider, start, direction, nearest.distance, DropPadding(collider, body), hit) &&
+            StageDot(direction, hit.normal) < -1e-5f) {
+            nearest = hit;
+            found = true;
+        }
+    }
+    if (body.legacyFloor && direction.y < -1e-5f) {
+        const float distance = std::max(0.0f, (start.y - *body.legacyFloor - body.halfHeight) / -direction.y);
+        if (distance <= nearest.distance) {
+            nearest = {distance, {0, 1, 0}};
+            found = true;
+        }
+    }
+    return found;
 }
 }
 
-bool WeaponSystem::TryPickup(const Vector3& player,WeaponRuntime& weapon,const StageWorld* world,float yaw) {
+std::string ValidateWeaponViewModel(const WeaponShotEffects& effects) {
+    if (!std::isfinite(effects.modelScale) ||
+        effects.modelScale < WeaponShotEffects::kMinModelScale || effects.modelScale > WeaponShotEffects::kMaxModelScale)
+        return "shotEffects.modelScale must be in [0.001, 10]";
+    const auto valid = [](const Vector3& vector) {
+        for (float value : {vector.x, vector.y, vector.z})
+            if (!std::isfinite(value) || std::abs(value) > kWeaponVectorLimit) return false;
+        return true;
+    };
+    if (!valid(effects.viewOffset)) return "shotEffects.viewOffset must be finite and in [-1000000, 1000000]";
+    if (!valid(effects.modelRotationDegrees)) return "shotEffects.modelRotationDegrees must be finite and in [-1000000, 1000000]";
+    return {};
+}
+
+std::string ValidateWeaponGroundSettings(const WeaponDefinition& definition) {
+    const auto& model = definition.groundModel;
+    const auto& drop = definition.drop;
+    const auto valid = [](float value, float min, float max) {
+        return std::isfinite(value) && value >= min && value <= max;
+    };
+    const auto vector = [&](const Vector3& value, float min, float max) {
+        return valid(value.x, min, max) && valid(value.y, min, max) && valid(value.z, min, max);
+    };
+    if (!vector(model.positionOffset, -2, 2)) return "groundModel.positionOffset must be in [-2, 2]";
+    if (!vector(model.rotationDegrees, -360, 360)) return "groundModel.rotationDegrees must be in [-360, 360]";
+    if (!vector(model.scale, .001f, 10)) return "groundModel.scale must be in [0.001, 10]";
+    if (!valid(model.contactOffset, -.1f, .1f)) return "groundModel.contactOffset must be in [-0.1, 0.1]";
+    if (model.collisionSize && !vector(*model.collisionSize, .01f, 5)) return "groundModel.collisionSize must be in [0.01, 5]";
+    if (!vector(drop.initialVelocity, -15, 15)) return "drop.initialVelocity must be in [-15, 15]";
+    if (!vector(drop.initialAngularVelocity, -1080, 1080)) return "drop.initialAngularVelocity must be in [-1080, 1080]";
+    if (!valid(drop.gravityMultiplier, .05f, 5)) return "drop.gravityMultiplier must be in [0.05, 5]";
+    if (!valid(drop.restitution, 0, .8f)) return "drop.restitution must be in [0, 0.8]";
+    if (!valid(drop.friction, .1f, 40)) return "drop.friction must be in [0.1, 40]";
+    if (!valid(drop.angularDamping, .1f, 40)) return "drop.angularDamping must be in [0.1, 40]";
+    if (!valid(drop.sleepLinearSpeed, .01f, 1)) return "drop.sleepLinearSpeed must be in [0.01, 1]";
+    if (!valid(drop.sleepAngularSpeed, .1f, 45)) return "drop.sleepAngularSpeed must be in [0.1, 45]";
+    return {};
+}
+
+WeaponGroundPose PlaceWeaponOnGround(const Vector3& position, const Vector3& rotation,
+    const StageWorld& world, float fallbackFloor) {
+    auto ground = WeaponFloor(world, position + Vector3{0, .35f, 0}, 2.35f);
+    if (!ground) ground = WeaponGroundPose{{position.x, world.playerGravity ? position.y : fallbackFloor, position.z}};
+    ground->rotation = rotation;
+    return *ground;
+}
+
+Matrix4x4 WeaponGroundModelWorld(const AABB& bounds, const WeaponGroundModelSettings& settings,
+    const WeaponGroundPose& pose) {
+    const auto local = Matrix4x4::MakeAffineMatrix(settings.scale, settings.rotationDegrees * kDegreesToRadians, {});
+    const auto tilt = Matrix4x4::RotateXYZ(pose.rotation.x, 0, pose.rotation.z);
+    const auto model = local * tilt;
+    const auto box = TransformAABB(bounds, model);
+    const Vector3 contact{(box.min.x + box.max.x) * .5f, box.min.y, (box.min.z + box.max.z) * .5f};
+    const Vector3 heading{std::sin(pose.rotation.y), 0, std::cos(pose.rotation.y)};
+    const auto right = Matrix4x4::Normalize(Matrix4x4::Cross(pose.normal, heading));
+    const auto forward = Matrix4x4::Cross(right, pose.normal);
+    Matrix4x4 surface = Matrix4x4::MakeIdentity4x4();
+    surface.m[0][0] = right.x; surface.m[0][1] = right.y; surface.m[0][2] = right.z;
+    surface.m[1][0] = pose.normal.x; surface.m[1][1] = pose.normal.y; surface.m[1][2] = pose.normal.z;
+    surface.m[2][0] = forward.x; surface.m[2][1] = forward.y; surface.m[2][2] = forward.z;
+    return model * Matrix4x4::Translation(settings.positionOffset + Vector3{0, settings.contactOffset, 0} - contact) *
+        surface * Matrix4x4::Translation(pose.position);
+}
+
+std::optional<WeaponDropMotion> WeaponDropMotion::Start(const WeaponDefinition& definition,
+    const Vector3& player, float yaw, float releaseHeight, const StageWorld* world, std::optional<float> legacyFloor) {
+    WeaponDropMotion body;
+    const auto size = definition.groundModel.collisionSize.value_or(definition.pickupScale * 2);
+    // A rotation can put the length of the model in either horizontal direction.
+    body.radius = .5f * StageLength(size);
+    body.halfHeight = size.y * .5f;
+    const auto ground = world ? WeaponFloor(*world, player + Vector3{0, .4f, 0}, 30) : std::nullopt;
+    if (!ground) {
+        if (world && world->playerGravity) return std::nullopt;
+        body.legacyFloor = legacyFloor.value_or(player.y);
+    }
+
+    const Vector3 right{std::cos(yaw), 0, -std::sin(yaw)};
+    const Vector3 forward{std::sin(yaw), 0, std::cos(yaw)};
+    auto hand = player + Vector3{0, std::max(releaseHeight, body.halfHeight + .05f), 0};
+    // A hand offset can be blocked when the player exchanges weapons against a wall.
+    if (!DropPositionClear(world, body, hand)) {
+        const Vector3 directions[]{right, right * -1, forward, forward * -1};
+        bool clear = false;
+        const float shift = std::min(body.radius, .8f);
+        for (const auto& direction : directions) {
+            const auto candidate = hand + direction * shift;
+            StageHit obstruction;
+            if (world->Raycast(hand, direction, shift, obstruction) || !DropPositionClear(world, body, candidate)) continue;
+            hand = candidate;
+            clear = true;
+            break;
+        }
+        if (!clear) return std::nullopt;
+    }
+    const auto reach = right * .28f + forward * .30f;
+    const float length = StageLength(reach);
+    const auto direction = reach * (1 / length);
+    StageHit hit;
+    const bool blocked = SweepWeaponDrop(world, body, hand, direction, length, hit);
+    body.position = hand + direction * (blocked ? std::max(0.0f, hit.distance - kDropSkin) : length);
+    body.recoveryGround = ground ? ground->position : Vector3{player.x, *body.legacyFloor, player.z};
+    const auto& drop = definition.drop;
+    body.rotation = {0, yaw, -1.15f};
+    body.velocity = right * drop.initialVelocity.x + Vector3{0, drop.initialVelocity.y, 0} + forward * drop.initialVelocity.z;
+    body.angularVelocity = drop.initialAngularVelocity * kDegreesToRadians;
+    body.active = true;
+    return body;
+}
+
+WeaponGroundPose WeaponDropMotion::GroundPose() const {
+    // For an inclined slab the sweep touches at the downhill edge of the proxy.
+    // Project its center to the same contact plane before drawing the inclined model.
+    const float slope = std::hypot(supportNormal.x, supportNormal.z);
+    const float support = halfHeight + radius * slope / supportNormal.y;
+    return {position - Vector3{0, support + kDropSkin, 0}, rotation, supportNormal};
+}
+
+void WeaponDropMotion::Update(float dt, const WeaponDropSettings& settings, const StageWorld* world) {
+    if (!active || !std::isfinite(dt) || dt <= 0) return;
+    constexpr float tick = static_cast<float>(kDropTick);
+    const float angularDecay = std::exp(-settings.angularDamping * tick);
+    const float airAngularDecay = std::exp(-settings.angularDamping * tick * .20f);
+    const float groundDecay = std::exp(-settings.friction * tick);
+    pendingTime += std::min(dt, .25f);
+    while (active && pendingTime >= kDropTick) {
+        pendingTime -= kDropTick;
+        velocity.y = std::max(-45.0f, velocity.y - 9.81f * settings.gravityMultiplier * tick);
+        supportNormal = {0, 1, 0};
+        bool supported = false;
+        float timeLeft = tick;
+        for (int contact = 0; contact < 4 && timeLeft > 1e-6f; ++contact) {
+            const float speed = StageLength(velocity);
+            if (speed < 1e-5f) break;
+            const auto direction = velocity * (1 / speed);
+            StageHit hit;
+            if (!SweepWeaponDrop(world, *this, position, direction, speed * timeLeft, hit)) {
+                position += velocity * timeLeft;
+                break;
+            }
+            position += direction * hit.distance + hit.normal * kDropSkin;
+            timeLeft -= hit.distance / speed;
+            const float approach = -StageDot(velocity, hit.normal);
+            const bool floor = hit.normal.y >= kDropFloorNormal;
+            const float bounce = approach > .8f ? approach * settings.restitution : 0;
+            if (floor && bounce < .20f) {
+                supported = true;
+                supportNormal = hit.normal;
+                velocity -= hit.normal * StageDot(velocity, hit.normal);
+            } else {
+                velocity += hit.normal * (approach + bounce);
+                angularVelocity *= .82f;
+            }
+        }
+
+        rotation += angularVelocity * tick;
+        // Reduce spin in flight and bring the weapon to its authored resting orientation on contact.
+        angularVelocity *= supported ? angularDecay : airAngularDecay;
+        if (supported) {
+            velocity *= groundDecay;
+            rotation.x = std::remainder(rotation.x, 6.28318530718f) * angularDecay;
+            rotation.z = std::remainder(rotation.z, 6.28318530718f) * angularDecay;
+            if (StageLength(velocity) < settings.sleepLinearSpeed &&
+                StageLength(angularVelocity) < settings.sleepAngularSpeed * kDegreesToRadians &&
+                std::hypot(rotation.x, rotation.z) < .035f) {
+                StageHit support;
+                if (SweepWeaponDrop(world, *this, position, {0, -1, 0}, .01f, support) && support.normal.y >= kDropFloorNormal) {
+                    supportNormal = support.normal;
+                    rotation.x = rotation.z = 0;
+                    velocity = angularVelocity = {};
+                    active = false;
+                }
+            }
+        }
+        // A fall out of the collision world returns the same pickup to its release floor.
+        // Normal platforms and stairs can still lead to any lower floor in the stage.
+        if (position.y < recoveryGround.y - 30) {
+            position = recoveryGround + Vector3{0, halfHeight + kDropSkin, 0};
+            rotation.x = rotation.z = 0;
+            velocity = angularVelocity = {};
+            active = false;
+        }
+    }
+}
+
+float AdvanceWeaponCrosshairKick(float extraGap, const WeaponCrosshairKickSettings& settings,
+    float dt, const WeaponShotTimes& shots) {
+    const auto recover = [&](float elapsed) {
+        extraGap *= std::exp2(-elapsed / settings.recoveryHalfLifeSeconds);
+    };
+    // Shot times are ordered offsets from the start of this update.
+    float previous = 0.0f;
+    for (size_t i = 0; i < shots.count; ++i) {
+        recover(shots.elapsed[i] - previous);
+        extraGap = std::min(settings.maxExtraGapPixels,
+            settings.gapPerShotPixels + extraGap * settings.accumulationMultiplier);
+        previous = shots.elapsed[i];
+    }
+    recover(dt - previous);
+    return extraGap;
+}
+
+bool WeaponSystem::TryPickup(const Vector3& player, WeaponRuntime& weapon, const StageWorld* world, float yaw,
+    float releaseHeight, std::optional<float> legacyFloor) {
     const auto index=Nearest(player);
     if (!index) return false;
     auto& selected=pickups_[*index];
@@ -205,8 +463,8 @@ bool WeaponSystem::TryPickup(const Vector3& player,WeaponRuntime& weapon,const S
         else if (!incoming.Equip(*definition)) return false;
     }
     if (!sameWeapon && !weapon.Definition().id.empty()) {
-        const auto position=DropPosition(player,selected.position,yaw,weapon.Definition(),world);
-        if (!position) return false; // Keep both weapons intact if there is no safe ground.
+        const auto motion = WeaponDropMotion::Start(weapon.Definition(), player, yaw, releaseHeight, world, legacyFloor);
+        if (!motion) return false; // An obstructed release must leave both weapons intact.
         auto outgoing=weapon; outgoing.PrepareForDrop();
         const auto firstDrop=pickups_.begin()+points_.size();
         auto destination=std::find_if(firstDrop,pickups_.end(),[&](const auto& p) {
@@ -220,7 +478,10 @@ bool WeaponSystem::TryPickup(const Vector3& player,WeaponRuntime& weapon,const S
         WeaponPickup dropped;
         dropped.spawnPointId=relocating ? destination->spawnPointId : "dropped-"+std::to_string(nextDropId_++);
         dropped.weaponId=outgoing.Definition().id;
-        dropped.position=*position; dropped.rotation={0,yaw,0}; dropped.savedWeapon=std::move(outgoing);
+        dropped.position = motion->position;
+        dropped.rotation = motion->rotation;
+        dropped.dropMotion = motion;
+        dropped.savedWeapon = std::move(outgoing);
         if (relocating && selected.savedWeapon) {
             selected.visible=false;
             selected.pickedUp=true;
@@ -234,6 +495,17 @@ bool WeaponSystem::TryPickup(const Vector3& player,WeaponRuntime& weapon,const S
     else weapon=std::move(incoming);
     return true;
 }
+
+void WeaponSystem::UpdateDrops(float dt, const StageWorld* world) {
+    for (auto& pickup : pickups_) {
+        if (!pickup.visible || !pickup.dropMotion || !pickup.dropMotion->active) continue;
+        auto& motion = *pickup.dropMotion;
+        motion.Update(dt, pickup.savedWeapon->Definition().drop, world);
+        pickup.position = motion.position;
+        pickup.rotation = motion.rotation;
+    }
+}
+
 bool WeaponSystem::Load(const std::string& definitionsPath, const std::string& levelPath,
     std::optional<WeaponRandomSettings> settingsOverride, const nlohmann::json* draft) {
     try {
@@ -348,6 +620,18 @@ bool WeaponSystem::LoadDocuments(const json& source, const json& level,
                     definition.hipSpreadDegrees;
             }
 
+            if (item.contains("crosshairKick")) {
+                const auto& data = item.at("crosshairKick");
+                if (!data.is_object()) throw std::runtime_error(definition.id + ".crosshairKick must be an object");
+                auto& kick = definition.crosshairKick;
+                kick.gapPerShotPixels = Number(data.value("gapPerShotPixels", json(kick.gapPerShotPixels)), 0, 160);
+                kick.maxExtraGapPixels = Number(data.value("maxExtraGapPixels", json(kick.maxExtraGapPixels)), 0, 160);
+                kick.recoveryHalfLifeSeconds =
+                    Number(data.value("recoveryHalfLifeSeconds", json(kick.recoveryHalfLifeSeconds)), .01f, 3);
+                kick.accumulationMultiplier =
+                    Number(data.value("accumulationMultiplier", json(kick.accumulationMultiplier)), 0, 2);
+            }
+
             if (item.contains("adsFov")) {
                 definition.adsFovDegrees =
                     Number(item.at("adsFov"), 5.0f, 120.0f);
@@ -385,6 +669,11 @@ bool WeaponSystem::LoadDocuments(const json& source, const json& level,
             if (item.contains("pickupColor")) definition.pickupColor = Vector(item.at("pickupColor"));
             const auto color = definition.pickupColor;
             if (color.x<0 || color.y<0 || color.z<0 || color.x>1 || color.y>1 || color.z>1) throw std::runtime_error("Invalid pickup color");
+            try {
+                ReadGroundSettings(item, definition);
+            } catch (const std::exception& error) {
+                throw std::runtime_error(definition.id + ": " + error.what());
+            }
             loaded.definitions_.push_back(std::move(definition));
         }
         loaded.initialWeaponId_ = source.value("initialWeapon",std::string("pistol"));
@@ -444,7 +733,8 @@ bool WeaponSystem::LoadDocuments(const json& source, const json& level,
                 if (total<=0 || !std::isfinite(total))
                     throw std::runtime_error("Weapon spawn " + point.id + ": no positive-weight candidates match filter");
                 const size_t selected = std::discrete_distribution<size_t>(weights.begin(),weights.end())(random);
-                loaded.pickups_.push_back({point.id,point.weaponPool[selected].id,point.position,point.rotation,true,false,std::nullopt});
+                loaded.pickups_.push_back({point.id,point.weaponPool[selected].id,point.position,point.rotation,
+                    true,false,std::nullopt,std::nullopt});
                 loaded.points_.push_back(std::move(point));
             }
         }

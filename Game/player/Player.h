@@ -1,6 +1,7 @@
 #pragma once
 #include "Object3d.h"
 #include "FPSMotion.h"
+#include "PlayerHitReaction.h"
 #include "WeaponSystem.h"
 #include "StageWorld.h"
 class Input;
@@ -11,6 +12,7 @@ public:
     void PrepareStance(const Input& input,float dt);
     void Update(const Input& input, float dt, bool stancePrepared=false);
     bool IsCrouched() const { return motion_.crouched; }
+    float CrouchBlend() const { return motion_.crouchBlend; }
     bool IsGrounded() const { return motion_.grounded; }
     float VerticalSpeed() const { return motion_.verticalSpeed; }
     float ColliderHeight() const { return 1.8f+(settings_.crouchHeight-1.8f)*motion_.crouchBlend; }
@@ -51,7 +53,8 @@ public:
     void CancelWeaponBurst() { currentWeapon_.CancelBurst(); }
     void SetInfiniteAmmo(bool enabled) { currentWeapon_.SetInfiniteAmmo(enabled); }
     bool TryPickupWeapon(WeaponSystem& weapons) {
-        if (!weapons.TryPickup(transform_.translate,currentWeapon_,stageWorld_,transform_.rotate.y)) return false;
+        if (!weapons.TryPickup(transform_.translate, currentWeapon_, stageWorld_, transform_.rotate.y,
+            CurrentEyeHeight() * .73f, motion_.legacyFloorY)) return false;
         ++weaponEquipRevision_;
         return true;
     }
@@ -62,8 +65,15 @@ public:
             hp_=std::max(0.0f,hp_-damage); lastImpactDirection_=direction;
         }
     }
+    float ApplyCombatDamage(float damage, const Vector3& direction) {
+        const float accepted=hitReaction_.AcceptHit(hp_,damage);
+        ApplyDamage(accepted,direction);
+        return accepted;
+    }
+    void AdvanceHitReaction(float dt) { hitReaction_.Advance(dt); }
+    float HitCameraRoll() const { return hitReaction_.CameraRoll(); }
     const Vector3& LastImpactDirection() const { return lastImpactDirection_; }
-    void ResetHPForDebug() { hp_ = 100.0f; }
+    void ResetHPForDebug() { hp_ = 100.0f; hitReaction_={}; }
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
     struct DebugState {
         Transform transform;
@@ -72,20 +82,21 @@ public:
         float hp=100, sensitivity=1;
         StageWorld::PlayerMotion motion;
         Vector3 impactDirection{};
+        PlayerHitReaction hitReaction;
     };
     void RefreshDebug() { RefreshVisuals(); }
-    DebugState CaptureDebug() const { return {transform_,settings_,currentWeapon_,hp_,lookSensitivityMultiplier_,motion_,lastImpactDirection_}; }
+    DebugState CaptureDebug() const { return {transform_,settings_,currentWeapon_,hp_,lookSensitivityMultiplier_,motion_,lastImpactDirection_,hitReaction_}; }
     void RestoreDebug(const DebugState& state) {
         transform_=state.transform; settings_=state.settings; RestoreWeaponForDebug(state.weapon);
         hp_=state.hp; lookSensitivityMultiplier_=state.sensitivity;
         motion_=state.motion;
-        lastImpactDirection_=state.impactDirection; SyncVisuals(0);
+        lastImpactDirection_=state.impactDirection; hitReaction_=state.hitReaction; SyncVisuals(0);
     }
 #if defined(_DEBUG) && defined(_M_X64) && defined(USE_IMGUI)
     void RestoreLiveCheckpoint(DebugState&& state) noexcept {
         transform_=state.transform; settings_=state.settings; currentWeapon_=std::move(state.weapon); ++weaponEquipRevision_;
         hp_=state.hp; lookSensitivityMultiplier_=state.sensitivity; motion_=state.motion;
-        lastImpactDirection_=state.impactDirection;
+        lastImpactDirection_=state.impactDirection; hitReaction_=state.hitReaction;
     }
     void ApplyLiveWeapon(WeaponRuntime&& weapon) noexcept { currentWeapon_ = std::move(weapon); ++weaponEquipRevision_; }
     void StepLiveTestWeapon(float dt, bool shot, bool reload) {
@@ -112,6 +123,7 @@ private:
     StageWorld::PlayerMotion motion_;
     float hp_ = 100.0f;
     Vector3 lastImpactDirection_{};
+    PlayerHitReaction hitReaction_;
     Transform transform_{{1.0f, 1.0f, 1.0f}, {}, {3.0f, 0.0f, -6.0f}};
     FPSMotion::Settings settings_;
     Camera* camera_ = nullptr;

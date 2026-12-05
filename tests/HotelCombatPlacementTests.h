@@ -86,8 +86,99 @@ inline void RunHotelCombatPlacementTests(GameApp& app) {
         check(SUCCEEDED(DirectX::CaptureTexture(dx->GetCommandQueue(),app.Render()->GetOffscreen()->GetResource(),false,pixels,state,state)),"GPU readback failed");
         check(SUCCEEDED(DirectX::SaveToWICFile(*pixels.GetImage(0,0,0),DirectX::WIC_FLAGS_NONE,DirectX::GetWICCodec(DirectX::WIC_CODEC_PNG),name)),"PNG save failed");
     };
+    {
+        auto stageWeapons=std::move(game->weapons_);
+        // Fixture uses the normal stage spawn loader and production GPU pickup visuals.
+        const std::array<const char*, 6> ids{"Revolver", "rifle", "burst_rifle", "auto_shotgun", "smg", "pistol"};
+        const Vector3 positions[]{{8,6.25f,18},{9,6.25f,18},{10,6.25f,18},{8.5f,6.25f,19.1f},{10.8f,6.25f,19.1f},{9.5f,6.25f,19.1f}};
+        nlohmann::json draft={{"weaponSpawnPoints",nlohmann::json::array()}};
+        for (size_t i=0; i<ids.size(); ++i) {
+            const auto& p=positions[i];
+            draft["weaponSpawnPoints"].push_back({{"id",ids[i]},{"weaponPool",{ids[i]}},{"position",{p.x,p.y,p.z}}});
+        }
+        check(game->weapons_.Load("resources/Data/weapons.json", game->LevelPath(), WeaponRandomSettings{true,12345}, &draft),
+            "Ground model render fixture could not load");
+        app.Dx()->WaitForGPU();
+        game->weaponVisuals_.clear();
+        game->player_.SetStage(&game->level_.collision,{9,6,16},{.57f,0,0});
+        const bool shadowEnabled=game->stageLighting_.shadow.enabled;
+        game->stageLighting_.shadow.enabled=true;
+        capture(L"generated/hotel-combat-tests/07-ground-models.png");
+        check(game->stageShadowMap_!=nullptr,"Ground model shadow pass did not run");
+        for (size_t i=0; i<ids.size(); ++i) {
+            const auto& visual=game->weaponVisuals_[i];
+            check(visual.object->GetModel() && visual.bounds.has_value()==(i+1<ids.size()), std::string("Unexpected pickup model for ")+ids[i]);
+            if (!visual.bounds) continue;
+            const auto bounds=TransformAABB(*visual.bounds, visual.object->GetWorldMatrix());
+            check(std::abs(bounds.min.y-6)<.02f && bounds.max.y-bounds.min.y<.17f,
+                std::string("Pickup does not lie on floor: ")+ids[i]);
+        }
+        const auto* smgModel=game->weaponVisuals_[4].object->GetModel();
+        const int body=smgModel->FindNodeIndexByName("Body"), magazineNode=smgModel->FindNodeIndexByName("Magazine");
+        check(body>=0 && magazineNode>=0 && body!=magazineNode && smgModel->FindNodeIndexByName("GripHandAnchor")>=0 &&
+            smgModel->FindNodeIndexByName("SupportHandAnchor")>=0 && smgModel->FindNodeIndexByName("MagazineHandAnchor")>=0,
+            "SMG runtime import lost the magazine or hand anchors");
+        game->player_.SetStage(&game->level_.collision,{9.5f,6,19.1f},{});
+        game->player_.RefreshVisuals();
+        WeaponRuntime smg;
+        check(smg.Equip(*game->weapons_.Find("smg")) && smg.TryFire() && smg.StartReload(),"SMG shooting fixture failed");
+        smg.Update(100);
+        check(smg.TryFire(),"SMG fixture could not fire after reload");
+        game->player_.RestoreWeaponForDebug(smg);
+        game->SyncWeaponEffects();
+        const float originalGap=game->crosshairGap_, originalBlend=game->adsBlend_;
+        game->adsBlend_=0;
+        const float standing=game->CrosshairTargetGap();
+        const float originalFov=game->camera_.GetFovY();
+        game->camera_.SetFovY(originalFov*.75f);
+        game->camera_.Update();
+        check(game->CrosshairTargetGap()>standing,"SMG crosshair did not respond to FOV");
+        game->camera_.SetFovY(originalFov);
+        game->camera_.Update();
+        game->crosshairGap_=standing;
+        game->adsBlend_=1;
+        const float crouched=game->CrosshairTargetGap();
+        game->UpdateCrosshairGap(1.f/60);
+        check(crouched<game->crosshairGap_ && game->crosshairGap_<standing,"SMG crosshair failed to narrow smoothly");
+        game->crosshairGap_=standing;
+        game->adsBlend_=originalBlend;
+        const auto& effects=*smg.Definition().shotEffects;
+        WeaponShotTimes shots;
+        shots.Add(0);
+        std::array<Vector3,1> tracerMuzzle{};
+        game->UpdateWeaponEffects(0,shots,tracerMuzzle);
+        const auto world=game->WeaponViewWorld(effects,0.,game->camera_.GetWorldMatrix());
+        const auto flash=game->ResolveWeaponMuzzle(effects,world);
+        check(StageLength(tracerMuzzle[0]-StagePoint(effects.muzzle.position,world))<.002f &&
+            StageLength(flash.position-tracerMuzzle[0]-flash.direction*.048f)<.002f,
+            "SMG muzzle effects are detached from the first-person model");
+        capture(L"generated/hotel-combat-tests/08-smg-held.png");
+        check(game->heldWeaponVisual_ && game->heldWeaponVisual_->GetModel()==smgModel,"SMG did not use the model in first person");
+        check(game->HandleInteraction(true,true) && game->player_.CurrentWeapon().Definition().id=="pistol","SMG exchange failed");
+        const float pistolGap=game->CrosshairTargetGap();
+        game->UpdateCrosshairGap(1.f/60);
+        check(pistolGap<game->crosshairGap_ && game->crosshairGap_<standing,"SMG exchange snapped the crosshair");
+        game->crosshairGap_=originalGap;
+        game->SyncWeaponVisuals(app);
+        const auto& dropped=game->weapons_.Pickups().back();
+        check(dropped.savedWeapon && dropped.savedWeapon->Magazine()==smg.Magazine() && dropped.savedWeapon->Reserve()==smg.Reserve() &&
+            dropped.dropMotion && dropped.dropMotion->active && game->weaponVisuals_.back().object->GetModel()==smgModel,
+            "SMG drop lost the model, motion or ammo");
+        game->player_.UnequipWeapon();
+        game->SyncWeaponEffects();
+        game->stageLighting_.shadow.enabled=shadowEnabled;
+        app.Dx()->WaitForGPU();
+        game->weaponVisuals_.clear();
+        game->weapons_=std::move(stageWeapons);
+        game->player_.SetStage(&game->level_.collision,game->level_.playerPosition,game->level_.playerRotation);
+    }
     capture(L"generated/hotel-combat-tests/00-unarmed-start.png");
-    check(game->player_.TryPickupWeapon(game->weapons_) && game->player_.CurrentWeapon().InfiniteReserveAmmo(),"Starting Sub cannot be picked up from respawn");
+    const auto starter=std::find_if(game->weapons_.Points().begin(),game->weapons_.Points().end(),
+        [](const auto& point) { return point.id=="WP_F3_308_Sub"; });
+    check(starter!=game->weapons_.Points().end(),"Starting Sub placement missing");
+    auto nearStarter=starter->position+Vector3{0,-.25f,1};
+    game->player_.SetStage(&game->level_.collision,nearStarter,game->level_.playerRotation);
+    check(game->player_.TryPickupWeapon(game->weapons_) && game->player_.CurrentWeapon().InfiniteReserveAmmo(),"Starting Sub cannot be picked up nearby");
     check(game->weapons_.Pickups().size()==5,"Unarmed pickup created a phantom dropped weapon");
     auto firedSub=game->player_.CurrentWeapon();
     check(firedSub.TryFire(),"Starting Sub fixture shot failed");
@@ -119,8 +210,14 @@ inline void RunHotelCombatPlacementTests(GameApp& app) {
     check(game->weapons_.Pickups().size()==6 && game->weaponVisuals_.size()>=6,"Exchanged weapon has no ground visual");
     const auto dropped=game->weapons_.Pickups().back();
     check(dropped.savedWeapon && dropped.weaponId=="rifle" && dropped.savedWeapon->Magazine()==magazine && dropped.savedWeapon->Reserve()==reserve,"Dropped rifle lost ammunition");
-    check(!dropped.savedWeapon->Reloading() && dropped.position.y>6 && dropped.position.y<6.5f,"Dropped rifle reload continued or floor height wrong");
-    game->player_.SetStage(&game->level_.collision,{dropped.position.x,6,dropped.position.z},{});
+    check(!dropped.savedWeapon->Reloading() && dropped.dropMotion && dropped.dropMotion->active &&
+        dropped.position.y>6.5f,"Dropped rifle did not release from hand height or its reload continued");
+    check(game->weaponVisuals_.back().bounds.has_value(),"Dropped rifle still uses a placeholder");
+    for (int frame=0; frame<180; ++frame) game->weapons_.UpdateDrops(1.f/60, &game->level_.collision);
+    const auto& landed=game->weapons_.Pickups().back();
+    check(!landed.dropMotion->active && std::abs(landed.dropMotion->GroundPose().position.y-6)<.015f,
+        "Dropped rifle did not settle on the foyer floor");
+    game->player_.SetStage(&game->level_.collision,{landed.position.x,6,landed.position.z},{});
     check(game->HandleInteraction(true,true),"Dropped rifle cannot be picked up again");
     game->SyncWeaponVisuals(app);
     check(game->player_.CurrentWeapon().Definition().id=="rifle" && game->player_.CurrentWeapon().Magazine()==magazine && game->player_.CurrentWeapon().Reserve()==reserve,"Production pickup refilled worn rifle");
@@ -128,6 +225,7 @@ inline void RunHotelCombatPlacementTests(GameApp& app) {
     game->player_.SetStage(&game->level_.collision,{9,6,18},{});
     const auto nearest=game->weapons_.Nearest(game->player_.GetTransform().translate);
     check(nearest && !game->weapons_.Pickups()[*nearest].savedWeapon && game->HandleInteraction(true,true),"Foyer source cannot be reused");
+    for (int frame=0; frame<180; ++frame) game->weapons_.UpdateDrops(1.f/60, &game->level_.collision);
     game->SyncWeaponVisuals(app);
     game->player_.SetStage(&game->level_.collision,{10,6,21},{.65f,3.14159265f,0});
     capture(L"generated/hotel-combat-tests/02-foyer-exchanged-weapons.png");
@@ -230,6 +328,8 @@ inline void RunHotelCombatPlacementTests(GameApp& app) {
     // A new scene resets timers, living counts and wave progress. A long frame catches up all six waves.
     app.Scenes().Change(app,"HotelCombatTest"); game=dynamic_cast<GameScene*>(app.Scenes().Current());
     check(game && game->player_.CurrentWeapon().Definition().id.empty(),"Restart retained the equipped weapon");
+    check(game->weapons_.Pickups().size()==5 && !game->weapons_.Pickups().back().dropMotion,
+        "Restart retained a loose weapon or active drop");
     check(game && game->enemies_.size()==15 && game->level_.shutters.shutters[0].state==ShutterState::Closed,
         "Restart state: scene="+app.Scenes().CurrentName()+" count="+(game ? std::to_string(game->enemies_.size()) : "null")+
         " state="+(game && !game->level_.shutters.shutters.empty() ? std::to_string(static_cast<int>(game->level_.shutters.shutters[0].state)) : "none")+
@@ -238,5 +338,6 @@ inline void RunHotelCombatPlacementTests(GameApp& app) {
     game->player_.SetStage(&game->level_.collision,{14,0,21.5f},{}); game->initialCapturePending_=false;
     check(game->level_.shutters.TryInteract(game->player_.GetTransform().translate),"Restart switch failed");
     tick(60); check(game->enemies_.size()==57 && game->level_.shutters.shutters[0].state==ShutterState::Open,"Large-dt wave catch-up lost a batch");
+
     std::ofstream("generated/hotel-combat-tests/result.txt")<<"PASS: 3F doorway facing and room-sized Tank, local radius/LOS alert with blocked/out-of-range allies excluded and persistent pursuit, immediate reinforcement pursuit, 7 hall enemies on stage start, unarmed start/retry and first Sub pickup, five source weapons with one on 2F, reusable pickup and rendered exchange with exact ammunition, all initial geometry/weapon filters, 60-second shutter, no pre-switch waves, 6x7 first-floor reinforcements at 10-60s (6 Normal + 1 random non-Normal), pause/stop/restart and large-dt catch-up, real GameScene/EnemyPool/GPU captures.\n";
 }

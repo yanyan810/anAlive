@@ -306,7 +306,7 @@ inline void RunGameOverSequenceRuntimeTests(GameApp& app) {
         game->camera_.SetTranslate({0,102,-10}); game->camera_.SetRotate({}); game->camera_.Update();
         // Object3d caches view/projection constants during Update, not Draw.
         game->ground_.Update(0); game->SyncShutterVisuals();
-        for (auto& visual:game->weaponVisuals_) visual->Update(0);
+        for (auto& visual:game->weaponVisuals_) visual.object->Update(0);
         for (auto* enemy:game->enemies_) enemy->UpdateVisuals(0);
     };
     game->BeginGameOver(app);

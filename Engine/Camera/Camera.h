@@ -12,6 +12,7 @@ public:
 	Camera();
 
 	void Update();
+	void UpdateWithLocalRoll(float radians);
 
 	//setter
 	void SetRotate(const Vector3& r) { transform_.rotate = r; }

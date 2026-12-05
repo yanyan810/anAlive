@@ -17,6 +17,13 @@ int main() {
     source["weapons"][0]["futureField"]=123;
     source["weapons"][0].erase("ammoPerShot");
     source["weapons"][0].erase("reloadMode");
+    source["weapons"][0]["groundModel"]={{"futureField",42},{"collisionSize",{.5f,.1f,.2f}}};
+    auto& catalog=source.at("weapons");
+    const auto rifleRow=std::find_if(catalog.begin(),catalog.end(),[](const auto& row) { return row["id"]=="rifle"; });
+    assert(rifleRow!=catalog.end());
+    const auto rifleIndex=static_cast<size_t>(std::distance(catalog.begin(),rifleRow));
+    (*rifleRow)["shotEffects"]["futureField"]={{"preserve",true}};
+    (*rifleRow)["shotEffects"]["casing"]["futureField"]=42;
     std::ofstream(path)<<source;
     std::ofstream(level)<<Json{{"weaponSpawnPoints",Json::array({
         {{"id","pickup"},{"position",{0,0,0}},{"weaponPool",{"pistol"}}}})}};
@@ -100,6 +107,60 @@ int main() {
     editor.entries[0].value.hipSpreadDegrees=4;
     assert(editor.Save(level,live));
     assert(live.Find("pistol")->adsSpreadDegrees==oldADS && live.Find("pistol")->maxReserveAmmo==oldMax);
+    auto& groundDraft=editor.entries[0].value;
+    groundDraft.groundModel.collisionSize.reset();
+    groundDraft.groundModel.positionOffset={.01f,0,-.03f};
+    groundDraft.groundModel.rotationDegrees={0,20,90};
+    groundDraft.drop.restitution=.4f;
+    groundDraft.drop.gravityMultiplier=-1;
+    assert(!editor.Save(level,live) && editor.error.find("drop.gravityMultiplier")!=std::string::npos);
+    groundDraft.drop.gravityMultiplier=1.1f;
+    assert(editor.Save(level,live));
+    const auto edited=Json::parse(ReadBytes(path))["weapons"][0];
+    assert(edited["groundModel"]["futureField"]==42 && !edited["groundModel"].contains("collisionSize"));
+    assert(!edited["groundModel"].contains("scale") && !edited["drop"].contains("initialVelocity"));
+    assert(editor.Open(path,level) && !editor.Dirty());
+    assert(editor.entries[0].value.groundModel.positionOffset.x==.01f);
+    assert(editor.entries[0].value.groundModel.rotationDegrees.y==20);
+    assert(editor.entries[0].value.drop.restitution==.4f && live.Find("pistol")->drop.gravityMultiplier==1.1f);
+
+    const auto viewBefore=ReadBytes(path);
+    auto expectedRifle=Json::parse(viewBefore)["weapons"][rifleIndex];
+    auto& view=*editor.entries[rifleIndex].value.shotEffects;
+    assert(view.modelScale==.29f);
+    view.modelScale=0;
+    assert(!editor.Save(level,live) && editor.error.find("modelScale")!=std::string::npos);
+    view.modelScale=.34f;
+    assert(editor.Dirty() && ReadBytes(path)==viewBefore && live.Find("rifle")->shotEffects->modelScale==.29f);
+    expectedRifle["shotEffects"]["modelScale"]=.34f;
+    assert(editor.Document()["weapons"][rifleIndex]==expectedRifle);
+    view.viewOffset.x=std::numeric_limits<float>::infinity();
+    assert(!editor.Save(level,live) && editor.error.find("viewOffset")!=std::string::npos);
+    view.viewOffset.x=.14f;
+    view.modelRotationDegrees.z=1e7f;
+    assert(!editor.Save(level,live) && editor.error.find("modelRotationDegrees")!=std::string::npos);
+    view.modelRotationDegrees.z=4;
+    assert(ReadBytes(path)==viewBefore);
+    expectedRifle["shotEffects"]["viewOffset"][0]=.14f;
+    expectedRifle["shotEffects"]["modelRotationDegrees"][2]=4;
+    assert(editor.Save(level,live) && !editor.Dirty());
+    const auto viewSaved=Json::parse(ReadBytes(path));
+    assert(viewSaved["weapons"][rifleIndex]==expectedRifle && !viewSaved["weapons"][0].contains("shotEffects"));
+    assert(editor.Open(path,level) && !editor.Dirty());
+    const auto& loadedView=*editor.entries[rifleIndex].value.shotEffects;
+    assert(loadedView.modelScale==.34f && loadedView.viewOffset.x==.14f && loadedView.modelRotationDegrees.z==4);
+    assert(live.Find("rifle")->shotEffects->modelScale==.34f);
+
+    const auto smgRow=std::find_if(editor.entries.begin(),editor.entries.end(),[](const auto& entry) { return entry.value.id=="smg"; });
+    assert(smgRow!=editor.entries.end() && smgRow->value.shotEffects && smgRow->value.groundModel.collisionSize);
+    const float smgMuzzleDepth=smgRow->value.shotEffects->muzzle.position.z;
+    smgRow->value.shotEffects->modelScale=.45f;
+    smgRow->value.groundModel.scale={.57f,.57f,.57f};
+    smgRow->value.drop.restitution=.23f;
+    assert(editor.Save(level,live) && editor.Open(path,level) && !editor.Dirty());
+    const auto* savedSmg=live.Find("smg");
+    assert(savedSmg->shotEffects->modelScale==.45f && savedSmg->groundModel.scale.x==.57f && savedSmg->drop.restitution==.23f);
+    assert(savedSmg->shotEffects->muzzle.position.z==smgMuzzleDepth && savedSmg->tracer->enabled);
 
     // Render real ImGui frames without a GPU: catches table/child/tab stack errors.
     std::filesystem::create_directories("resources/Data");
@@ -164,5 +225,5 @@ int main() {
     assert(editor.Dirty() && ReadBytes(path)==diskBeforeTest);
     assert(live.Find("pistol")->fireInterval==savedInterval);
     ImGui::DestroyContext();
-    std::cout<<"Weapon Editor tests passed: create, duplicate, validation, defaults, preservation, transactional save, conflict/I/O failure, delete safety, pickup state, equip reset, revert.\n";
+    std::cout<<"Weapon Editor tests passed: view model scale 0.29 to 0.34, offset and rotation validation, preservation of shot effects and unknown fields, transactional save/reload, create/duplicate/delete, pickup and equip state.\n";
 }

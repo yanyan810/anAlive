@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 class StageWorld;
+class Matrix4x4;
+struct AABB;
 
 enum class WeaponFireMode {
     SemiAuto,
@@ -93,6 +95,9 @@ struct WeaponCasingSettings {
 };
 
 struct WeaponShotEffects {
+    static constexpr float kMinModelScale = .001f;
+    static constexpr float kMaxModelScale = 10;
+
     // Muzzle and casing attachments use the imported model's local coordinates.
     Vector3 modelRotationDegrees{};
     // First-person model origin in camera space before ADS and recoil.
@@ -102,6 +107,8 @@ struct WeaponShotEffects {
     WeaponMuzzleSettings muzzle;
     WeaponCasingSettings casing;
 };
+
+std::string ValidateWeaponViewModel(const WeaponShotEffects& effects);
 
 struct WeaponTracerSettings {
     bool enabled = true;
@@ -114,6 +121,32 @@ struct WeaponTracerSettings {
     float fadeOutTime = .05f;
     Vector3 coreColor{1.0f, .94f, .76f};
     Vector3 glowColor{1.0f, .28f, .065f};
+};
+
+struct WeaponCrosshairKickSettings {
+    float gapPerShotPixels = 8.0f;
+    float maxExtraGapPixels = 28.0f;
+    float recoveryHalfLifeSeconds = 0.12f;
+    float accumulationMultiplier = 1.0f;
+};
+
+struct WeaponGroundModelSettings {
+    Vector3 positionOffset{};
+    Vector3 rotationDegrees{0, 0, 90};
+    Vector3 scale{.5f, .5f, .5f};
+    float contactOffset = .001f;
+    std::optional<Vector3> collisionSize; // Full extents of the weapon in its resting pose.
+};
+
+struct WeaponDropSettings {
+    Vector3 initialVelocity{.85f, .65f, 1.25f}; // Player-local right, up, forward (m/s).
+    Vector3 initialAngularVelocity{25, 55, 145}; // Degrees/s around the pickup axes.
+    float gravityMultiplier = 1;
+    float restitution = .18f;
+    float friction = 7;
+    float angularDamping = 8;
+    float sleepLinearSpeed = .09f;
+    float sleepAngularSpeed = 8;
 };
 
 struct WeaponDefinition {
@@ -150,9 +183,10 @@ struct WeaponDefinition {
 
     int pelletCount = 1;
 
-    // 通常射撃とADS射撃の拡散
+    // 通常射撃とADS射撃の拡散半角（度）
     float hipSpreadDegrees = 0.0f;
     float adsSpreadDegrees = 0.0f;
+    WeaponCrosshairKickSettings crosshairKick;
 
     // ADS
     float adsFovDegrees = 60.0f;
@@ -161,9 +195,47 @@ struct WeaponDefinition {
 
     Vector3 pickupScale{ .3f, .15f, .15f };
     Vector3 pickupColor{ 1, 1, 1 };
+    WeaponGroundModelSettings groundModel;
+    WeaponDropSettings drop;
     std::optional<WeaponShotEffects> shotEffects;
     std::optional<WeaponTracerSettings> tracer;
 };
+
+std::string ValidateWeaponGroundSettings(const WeaponDefinition& definition);
+
+// The placement anchor and authored yaw are independent of the rendered model origin.
+struct WeaponGroundPose {
+    Vector3 position{};
+    Vector3 rotation{};
+    Vector3 normal{0, 1, 0};
+};
+
+WeaponGroundPose PlaceWeaponOnGround(const Vector3& position, const Vector3& rotation,
+    const StageWorld& world, float fallbackFloor);
+Matrix4x4 WeaponGroundModelWorld(const AABB& bounds, const WeaponGroundModelSettings& settings,
+    const WeaponGroundPose& pose);
+
+struct WeaponDropMotion {
+    Vector3 position{}; // Collision and pickup center.
+    Vector3 rotation{};
+    Vector3 velocity{}, angularVelocity{};
+    Vector3 supportNormal{0, 1, 0};
+    Vector3 recoveryGround{};
+    float radius = 0, halfHeight = 0;
+    std::optional<float> legacyFloor;
+    double pendingTime = 0;
+    bool active = false;
+
+    static std::optional<WeaponDropMotion> Start(const WeaponDefinition& definition, const Vector3& player,
+        float yaw, float releaseHeight, const StageWorld* world, std::optional<float> legacyFloor = std::nullopt);
+    void Update(float dt, const WeaponDropSettings& settings, const StageWorld* world);
+    WeaponGroundPose GroundPose() const;
+};
+
+inline float WeaponSpreadHalfAngleDegrees(const WeaponDefinition& weapon, float adsBlend) {
+    return weapon.hipSpreadDegrees +
+        (weapon.adsSpreadDegrees - weapon.hipSpreadDegrees) * std::clamp(adsBlend, 0.0f, 1.0f);
+}
 
 // A step can finish an old burst and accept a new trigger in the same frame.
 struct WeaponShotTimes {
@@ -171,6 +243,9 @@ struct WeaponShotTimes {
     size_t count = 0;
     void Add(float time) { elapsed[count++] = time; }
 };
+
+float AdvanceWeaponCrosshairKick(float extraGap, const WeaponCrosshairKickSettings& settings,
+    float dt, const WeaponShotTimes& shots);
 
 // Each player owns mutable ammo/timers; definitions are copied only on equip.
 class WeaponRuntime {
@@ -360,6 +435,7 @@ struct WeaponPickup {
     bool visible = true;
     bool pickedUp = false;
     std::optional<WeaponRuntime> savedWeapon; // Empty: reusable stage source. Value: individual dropped weapon.
+    std::optional<WeaponDropMotion> dropMotion;
 };
 struct WeaponRandomSettings { bool useFixedSeed = false; uint32_t seed = 12345; };
 
@@ -405,7 +481,9 @@ public:
         for (auto& pickup : pickups_) { pickup.pickedUp=false; pickup.visible=true; }
         nextDropId_=0;
     }
-    bool TryPickup(const Vector3& player, WeaponRuntime& weapon,const StageWorld* world=nullptr,float yaw=0);
+    bool TryPickup(const Vector3& player, WeaponRuntime& weapon, const StageWorld* world=nullptr, float yaw=0,
+        float releaseHeight=1.1f, std::optional<float> legacyFloor=std::nullopt);
+    void UpdateDrops(float dt, const StageWorld* world);
 private:
     bool LoadDocuments(const nlohmann::json& source, const nlohmann::json& level,
         std::optional<WeaponRandomSettings> settingsOverride);

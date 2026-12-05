@@ -18,13 +18,15 @@ static void TestShotEffects(const json& definitions, const json& level) {
     Save(definitions, level);
     WeaponSystem system;
     assert(system.Load("weapon-test.json", "weapon-level-test.json"));
-    for (const auto* id : {"pistol", "smg", "shotgun"})
+    for (const auto* id : {"pistol", "shotgun"})
         assert(!system.Find(id)->shotEffects);
-    for (const auto* id : {"Revolver", "auto_shotgun", "rifle", "burst_rifle"}) {
+    for (const auto* id : {"smg", "Revolver", "auto_shotgun", "rifle", "burst_rifle"}) {
         const auto& effects = system.Find(id)->shotEffects;
         assert(effects && effects->muzzle.enabled && effects->recoil.backwardDistance > 0);
-        assert(effects->casing.enabled == (std::string_view(id) != "Revolver"));
+        const std::string_view weaponId{id};
+        assert(effects->casing.enabled == (weaponId != "Revolver" && weaponId != "smg"));
     }
+    assert(system.Find("smg")->tracer && system.Find("smg")->tracer->enabled);
     auto burst = *system.Find("burst_rifle");
     burst.burstCount = 4;
     burst.burstInterval = .07f;
@@ -47,8 +49,71 @@ static void TestShotEffects(const json& definitions, const json& level) {
     Save(invalid, level);
     assert(!system.Load("weapon-test.json", "weapon-level-test.json"));
     assert(system.Error().find("pistol.shotEffects") != std::string::npos && system.Find("rifle")->shotEffects);
-    std::cout << "Shot effects tests passed: legacy settings, four presets, burst timing, rejected shots and invalid direction.\n";
+    std::cout << "Shot effects tests passed: legacy settings, five presets, burst timing, rejected shots and invalid direction.\n";
 }
+static void TestCrosshairKick(const json& definitions, const json& level) {
+    Save(definitions, level);
+    WeaponSystem system;
+    assert(system.Load("weapon-test.json", "weapon-level-test.json"));
+    WeaponRuntime weapon;
+    WeaponShotTimes shots;
+    const auto near = [](float a, float b) { return std::abs(a - b) < .001f; };
+
+    auto revolver = *system.Find("Revolver");
+    revolver.magazineSize = 1;
+    assert(weapon.Equip(revolver));
+    assert(weapon.Step(0, true, true, false, &shots) == 1);
+    const float single = AdvanceWeaponCrosshairKick(0, revolver.crosshairKick, 0, shots);
+    assert(near(single, 24.0f));
+    assert(weapon.Step(revolver.crosshairKick.recoveryHalfLifeSeconds, true, true, false, &shots) == 0);
+    assert(near(AdvanceWeaponCrosshairKick(single, revolver.crosshairKick,
+        revolver.crosshairKick.recoveryHalfLifeSeconds, shots), 12.0f));
+    assert(weapon.Step(1.0f, true, true, false, &shots) == 0 && shots.count == 0);
+
+    const auto& autoShotgun = *system.Find("auto_shotgun");
+    assert(autoShotgun.pelletCount == 6 && weapon.Equip(autoShotgun));
+    assert(weapon.Step(0, true, true, false, &shots) == 1);
+    float automatic = AdvanceWeaponCrosshairKick(0, autoShotgun.crosshairKick, 0, shots);
+    assert(near(automatic, 18.0f));
+    for (int i = 0; i < 3; ++i) {
+        assert(weapon.Step(autoShotgun.fireInterval, false, true, false, &shots) == 1);
+        const float next = AdvanceWeaponCrosshairKick(automatic, autoShotgun.crosshairKick,
+            autoShotgun.fireInterval, shots);
+        assert(next > automatic && next <= autoShotgun.crosshairKick.maxExtraGapPixels);
+        automatic = next;
+    }
+    assert(weapon.Step(1.0f, false, false, false, &shots) == 0);
+    assert(AdvanceWeaponCrosshairKick(automatic, autoShotgun.crosshairKick, 1.0f, shots) < 2.0f);
+
+    const auto& rifle = *system.Find("rifle");
+    assert(rifle.crosshairKick.gapPerShotPixels < autoShotgun.crosshairKick.gapPerShotPixels);
+    const auto& burst = *system.Find("burst_rifle");
+    assert(weapon.Equip(burst) && weapon.Step(0, true, true, false, &shots) == 1);
+    const float first = AdvanceWeaponCrosshairKick(0, burst.crosshairKick, 0, shots);
+    assert(weapon.Step(.2f, false, false, false, &shots) == 2);
+    const float oneFrame = AdvanceWeaponCrosshairKick(first, burst.crosshairKick, .2f, shots);
+
+    assert(weapon.Equip(burst) && weapon.Step(0, true, true, false, &shots) == 1);
+    float splitFrames = first;
+    for (int i = 0; i < 2; ++i) {
+        assert(weapon.Step(.07f, false, false, false, &shots) == 1);
+        const float next = AdvanceWeaponCrosshairKick(splitFrames, burst.crosshairKick, .07f, shots);
+        assert(next > splitFrames);
+        splitFrames = next;
+    }
+    assert(weapon.Step(.06f, false, false, false, &shots) == 0);
+    splitFrames = AdvanceWeaponCrosshairKick(splitFrames, burst.crosshairKick, .06f, shots);
+    assert(near(oneFrame, splitFrames));
+
+    const auto& legacy = system.Find("pistol")->crosshairKick;
+    assert(near(legacy.gapPerShotPixels, WeaponCrosshairKickSettings{}.gapPerShotPixels));
+    auto invalid = definitions;
+    invalid["weapons"][0]["crosshairKick"]["recoveryHalfLifeSeconds"] = 0;
+    Save(invalid, level);
+    assert(!system.Load("weapon-test.json", "weapon-level-test.json"));
+    std::cout << "Crosshair kick tests passed: presets, dry fire, per-trigger pellets, automatic accumulation and frame-independent burst timing.\n";
+}
+
 static void TestReusableDrops(const json& definitions) {
     const json level={{"weaponSpawnPoints",json::array({
         {{"id","source"},{"position",{0,.25f,0}},{"weaponPool",{"smg"}}}})}};
@@ -82,7 +147,10 @@ static void TestReusableDrops(const json& definitions) {
         held.Update(100);
     }
     const auto count=system.Pickups().size();
-    const auto feet=Vector3{dropped.position.x,0,dropped.position.z};
+    assert(dropped.dropMotion && dropped.dropMotion->active && dropped.position.y>.8f);
+    for (int frame=0; frame<180; ++frame) system.UpdateDrops(1.0f/60, &world);
+    const auto resting=system.Pickups()[1].position;
+    const auto feet=Vector3{resting.x,0,resting.z};
     StageWorld voidWorld; voidWorld.playerGravity=true;
     auto duplicate=system;
     auto customRifle=*system.Find("rifle");
@@ -100,7 +168,8 @@ static void TestReusableDrops(const json& definitions) {
     assert(system.ReloadForEditor("weapon-test.json","weapon-level-test.json"));
     assert(system.Pickups().size()==count && system.Pickups()[1].spawnPointId==snapshot.Pickups()[1].spawnPointId);
     held={}; const auto loose=system.Pickups()[1];
-    assert(system.TryPickup({loose.position.x,0,loose.position.z},held,&world));
+    assert(loose.dropMotion->active && system.Nearest(loose.position)==1);
+    assert(system.TryPickup(loose.position,held,&world));
     assert(!system.Pickups()[1].visible && system.Pickups()[1].pickedUp && snapshot.Pickups()[1].visible);
     const auto size=system.Pickups().size();
     assert(held.Equip(*system.Find("rifle")));
@@ -125,7 +194,11 @@ static void TestReusableDrops(const json& definitions) {
     // Nearby wall: a preferred drop must stay in front of it, on this floor.
     StageCollider wall; wall.local={{.6f,0,-3},{.8f,3,3}}; wall.UpdateMatrices(); world.colliders.push_back(wall);
     system.ResetPickups(); assert(held.Equip(*system.Find("rifle")) && system.TryPickup({},held,&world));
-    assert(system.Pickups()[1].position.x+system.Find("rifle")->pickupScale.x<.6f);
+    for (int frame=0; frame<180; ++frame) {
+        system.UpdateDrops(1.0f/60, &world);
+        const auto& motion=*system.Pickups()[1].dropMotion;
+        assert(motion.position.x + motion.radius <= .601f);
+    }
     // Unsafe floorless exchange is atomic and retains the equipped ammunition.
     system.ResetPickups(); assert(held.Equip(*system.Find("rifle")) && held.TryFire());
     const auto before=held; assert(!system.TryPickup({},held,&voidWorld));
@@ -154,7 +227,8 @@ static void TestDropRelocation(const json& definitions) {
 
     assert(system.TryPickup({-.5f,0,0},held,&world) && held.Definition().id=="smg");
     assert(system.Pickups().size()==4 && system.Pickups()[2].spawnPointId==firstRevolver.spawnPointId);
-    assert(StageLength(system.Pickups()[2].position-firstRevolver.position)>2);
+    assert(StageLength(system.Pickups()[2].position-firstRevolver.position)>.4f);
+    assert(system.Pickups()[2].dropMotion->active);
     assert(held.TryFire() && held.StartReload());
     held.Update(100);
     assert(held.TryFire());
@@ -168,12 +242,21 @@ static void TestDropRelocation(const json& definitions) {
     assert(system.Pickups().size()==4);
     const auto relocatedSmg=system.Pickups()[3];
     assert(relocatedSmg.spawnPointId==firstSmg.spawnPointId && relocatedSmg.rotation.y==.5f);
-    assert(StageLength(relocatedSmg.position-firstSmg.position)>2);
+    assert(StageLength(relocatedSmg.position-firstSmg.position)>.3f);
+    assert(relocatedSmg.dropMotion->active);
     assert(relocatedSmg.savedWeapon && relocatedSmg.savedWeapon->Magazine()==magazine && relocatedSmg.savedWeapon->Reserve()==reserve);
+    auto airborneSystem=system;
+    auto airborneHeld=held;
+    assert(airborneSystem.Nearest(relocatedSmg.position)==3);
+    assert(airborneSystem.TryPickup(relocatedSmg.position,airborneHeld,&world));
+    assert(airborneHeld.Definition().id=="smg" && airborneHeld.Magazine()==magazine && airborneHeld.Reserve()==reserve);
 
     // Exchanging with an existing drop must consume that pickup even if the
     // outgoing weapon can reuse a different drop's slot.
-    const Vector3 smgFeet{relocatedSmg.position.x,0,relocatedSmg.position.z};
+    for (int frame=0; frame<180; ++frame) system.UpdateDrops(1.0f/60, &world);
+    assert(!system.Pickups()[3].dropMotion->active);
+    const auto smgPosition=system.Pickups()[3].position;
+    const Vector3 smgFeet{smgPosition.x,0,smgPosition.z};
     assert(system.Nearest(smgFeet)==3 && system.TryPickup(smgFeet,held,&world));
     assert(held.Definition().id=="smg" && held.Magazine()==magazine && held.Reserve()==reserve);
     assert(!system.Pickups()[3].visible && system.Pickups()[3].pickedUp);
@@ -186,6 +269,92 @@ static void TestDropRelocation(const json& definitions) {
     assert(system.Pickups()[1].visible && !system.Pickups()[1].savedWeapon && system.Pickups()[1].position.x==8);
     std::cout<<"Drop relocation tests passed: Revolver/SMG swaps, current ammo and transform, unsafe drop, ground exchange and unchanged stage sources.\n";
 }
+static void TestDropMotion(const WeaponSystem& system) {
+    const auto addBox=[](StageWorld& world, const AABB& box) {
+        StageCollider collider;
+        collider.local=box;
+        collider.UpdateMatrices();
+        world.colliders.push_back(collider);
+    };
+    StageWorld flat;
+    flat.playerGravity=true;
+    addBox(flat, {{-8,-.25f,-8},{8,0,8}});
+    const auto& revolver=*system.Find("Revolver");
+    const auto run=[&](const WeaponDefinition& weapon, int fps) {
+        auto drop=WeaponDropMotion::Start(weapon, {}, 0, 1.1f, &flat);
+        assert(drop && drop->position.y>1 && drop->velocity.x>0 && drop->velocity.z>0);
+        bool falling=false, bounced=false, rolled=false;
+        for (int frame=0; frame<fps*3; ++frame) {
+            drop->Update(1.0f/static_cast<float>(fps), weapon.drop, &flat);
+            assert(drop->GroundPose().position.y>=-.003f);
+            falling|=drop->velocity.y<-.5f;
+            bounced|=falling && drop->velocity.y>.1f;
+            rolled|=drop->rotation.y>.1f;
+        }
+        assert(bounced && rolled && !drop->active);
+        assert(drop->rotation.x==0 && drop->rotation.z==0 && StageLength(drop->velocity)==0);
+        assert(std::abs(drop->GroundPose().position.y)<.005f);
+        const auto stopped=drop->position;
+        drop->Update(1, weapon.drop, &flat);
+        assert(StageLength(drop->position-stopped)==0);
+        return *drop;
+    };
+    for (const auto* weapon : {&revolver,system.Find("smg")}) {
+        const auto baseline=run(*weapon,60);
+        for (int fps : {30,144}) {
+            const auto actual=run(*weapon,fps);
+            assert(StageLength(actual.position-baseline.position)<.005f);
+            assert(StageLength(actual.rotation-baseline.rotation)<.005f);
+        }
+    }
+
+    StageWorld stairs;
+    stairs.playerGravity=true;
+    addBox(stairs,{{-3,-.25f,-3},{3,0,.15f}});
+    addBox(stairs,{{-3,-.55f,.15f},{3,-.3f,.65f}});
+    addBox(stairs,{{-3,-.85f,.65f},{3,-.6f,1.15f}});
+    addBox(stairs,{{-3,-1.25f,1.15f},{3,-1,6}});
+    auto testWeapon=revolver;
+    testWeapon.drop.initialVelocity={0,0,2.4f};
+    auto stairDrop=WeaponDropMotion::Start(testWeapon, {}, 0, .65f, &stairs);
+    assert(stairDrop);
+    for (int frame=0; frame<360; ++frame) stairDrop->Update(1.0f/144, testWeapon.drop, &stairs);
+    assert(!stairDrop->active && stairDrop->position.z>1.15f);
+    assert(stairDrop->GroundPose().position.y<-.59f && stairDrop->GroundPose().position.y>=-1.005f);
+
+    const auto& smg=*system.Find("smg");
+    auto smgStairDrop=WeaponDropMotion::Start(smg, {}, 0, 1.1f, &stairs);
+    assert(smgStairDrop);
+    for (int frame=0; frame<720; ++frame) smgStairDrop->Update(1.0f/144,smg.drop,&stairs);
+    assert(!smgStairDrop->active && smgStairDrop->GroundPose().position.y<-.295f);
+
+    for (const char* id : {"smg","Revolver","rifle","burst_rifle","auto_shotgun"}) {
+        const auto& definition=*system.Find(id);
+        assert(definition.groundModel.collisionSize && definition.shotEffects);
+        const auto path=std::string("../../resources/weapons/")+id+"/"+id+".gltf";
+        const auto asset=json::parse(std::ifstream(path));
+        AABB bounds{{100,100,100},{-100,-100,-100}};
+        for (const auto& mesh : asset["meshes"]) for (const auto& primitive : mesh["primitives"]) {
+            const auto& position=asset["accessors"][primitive["attributes"]["POSITION"].get<size_t>()];
+            bounds.min={std::min(bounds.min.x, position["min"][0].get<float>()),
+                std::min(bounds.min.y, position["min"][1].get<float>()),
+                std::min(bounds.min.z, position["min"][2].get<float>())};
+            bounds.max={std::max(bounds.max.x, position["max"][0].get<float>()),
+                std::max(bounds.max.y, position["max"][1].get<float>()),
+                std::max(bounds.max.z, position["max"][2].get<float>())};
+        }
+        const auto pose=PlaceWeaponOnGround({2,.9f,3},{0,.7f,0},flat,0);
+        const auto model=WeaponGroundModelWorld(bounds,definition.groundModel,pose);
+        const auto rest=TransformAABB(bounds,model);
+        assert(std::abs(rest.min.y-definition.groundModel.contactOffset)<.001f);
+        assert(rest.max.y-rest.min.y<.17f);
+        assert(std::abs((rest.max.x+rest.min.x)*.5f-2)<.001f);
+        assert(std::abs((rest.max.z+rest.min.z)*.5f-3)<.001f);
+    }
+    assert(!system.Find("pistol")->groundModel.collisionSize);
+    std::cout<<"Ground weapons passed: five asset bounds, bounce, spin, stairs, sleep and 30/60/144 FPS.\n";
+}
+
 static void TestInfiniteReserve(const WeaponSystem& system) {
     for (const auto& source:system.Definitions()) if (source.slot==WeaponSlot::Sub) {
         assert(source.infiniteReserveAmmo);
@@ -452,6 +621,7 @@ int main() {
     const auto definitions=Read("../../resources/Data/weapons.json");
     const auto level=Read("../../resources/levels/fps_spawns.json");
     TestShotEffects(definitions, level);
+    TestCrosshairKick(definitions, level);
     WeaponSystem system;
     assert(system.Load("../../resources/Data/weapons.json","../../resources/levels/fps_spawns.json",WeaponRandomSettings{true,12345}));
     assert(system.Points().size()==3 && system.InitialWeapon()==nullptr && definitions.at("initialWeapon")=="");
@@ -462,6 +632,7 @@ int main() {
     TestInfiniteAmmo(system);
     TestReusableDrops(definitions);
     TestDropRelocation(definitions);
+    TestDropMotion(system);
     // Filter assertions use a fixed seven-weapon catalog; editor-created weapons
     // must not change the number or identity of random candidates in this fixture.
     auto filterDefinitions=definitions;
@@ -517,16 +688,14 @@ int main() {
             false,
             false));
 
-        // ADS設定
-        assert(pistol.adsFovDegrees == 50.0f);
-        assert(smg.adsFovDegrees == 45.0f);
-        assert(rifle.adsFovDegrees == 35.0f);
-        assert(shotgun.adsFovDegrees == 48.0f);
-
-        assert(pistol.adsSensitivityMultiplier == 0.90f);
-        assert(smg.adsSensitivityMultiplier == 0.80f);
-        assert(rifle.adsSensitivityMultiplier == 0.70f);
-        assert(shotgun.adsSensitivityMultiplier == 0.85f);
+        // The live catalog can be tuned independently of the loader and runtime.
+        for (const auto* weapon : {static_cast<const WeaponDefinition*>(&pistol), &smg, &rifle, &shotgun}) {
+            const auto& catalog=definitions.at("weapons");
+            const auto entry=std::find_if(catalog.begin(),catalog.end(),[&](const auto& row) { return row["id"]==weapon->id; });
+            assert(entry!=catalog.end());
+            assert(weapon->adsFovDegrees==entry->at("adsFov").get<float>());
+            assert(weapon->adsSensitivityMultiplier==entry->at("adsSensitivityMultiplier").get<float>());
+        }
 
         // ADS時のSpreadはHipより狭い
         assert(pistol.adsSpreadDegrees <= pistol.hipSpreadDegrees);

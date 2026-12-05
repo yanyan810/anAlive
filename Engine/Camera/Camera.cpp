@@ -19,8 +19,13 @@ Camera::Camera()
 {}
 
 void Camera::Update() {
+    UpdateWithLocalRoll(0);
+}
 
+void Camera::UpdateWithLocalRoll(float radians) {
 	worldMatrix_ = Matrix4x4::MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
+    // Prepend a view-local roll: eye position and forward direction stay unchanged.
+    if (radians!=0) worldMatrix_=Matrix4x4::Multiply(Matrix4x4::RotateZ(radians),worldMatrix_);
 	viewMatrix_ = Matrix4x4::Inverse(worldMatrix_);
 
 	projectionMatrix_ =

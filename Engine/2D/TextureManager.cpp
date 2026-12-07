@@ -68,18 +68,16 @@ void TextureManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager)
 }
 
 namespace {
-bool LoadDerivedDDS(const std::filesystem::path& path,DirectX::ScratchImage& image) {
-    if(!AssetLoading::CacheEnabled()) return false;
+bool LoadDerivedDDS(const std::filesystem::path& path,uint64_t sourceSignature,DirectX::ScratchImage& image) {
     AssetLoading::Timer timer("texture.cache-read",path.string());
     std::vector<uint8_t> bytes;
-    return AssetLoading::LoadBlob(path,bytes) && SUCCEEDED(DirectX::LoadFromDDSMemory(bytes.data(),bytes.size(),DirectX::DDS_FLAGS_NONE,nullptr,image));
+    return AssetLoading::LoadBlob(path,sourceSignature,bytes) && SUCCEEDED(DirectX::LoadFromDDSMemory(bytes.data(),bytes.size(),DirectX::DDS_FLAGS_NONE,nullptr,image));
 }
-void SaveDerivedDDS(const std::filesystem::path& path,const DirectX::ScratchImage& image) {
-    if(!AssetLoading::CacheEnabled()) return;
+void SaveDerivedDDS(const std::filesystem::path& path,uint64_t sourceSignature,const DirectX::ScratchImage& image) {
     AssetLoading::Timer timer("texture.cache-write",path.string());
     DirectX::Blob blob;
     if(SUCCEEDED(DirectX::SaveToDDSMemory(image.GetImages(),image.GetImageCount(),image.GetMetadata(),DirectX::DDS_FLAGS_NONE,blob)))
-        AssetLoading::SaveBlob(path,{static_cast<const uint8_t*>(blob.GetBufferPointer()),blob.GetBufferSize()});
+        AssetLoading::SaveBlob(path,sourceSignature,{static_cast<const uint8_t*>(blob.GetBufferPointer()),blob.GetBufferSize()});
 }
 void BuildMips(DirectX::ScratchImage& image,const std::string& key) {
     if(DirectX::IsCompressed(image.GetMetadata().format) || image.GetMetadata().mipLevels>1) return;
@@ -103,12 +101,17 @@ TextureManager::PreparedTexture TextureManager::PrepareFile(const std::string& f
     }
     const auto canonical=AssetLoading::Canonical(resolved);
     std::filesystem::path cache;
+    uint64_t sourceSignature=0;
     if(AssetLoading::CacheEnabled()) {
-        try { cache=AssetLoading::CachePath("textures","dds-v1:"+AssetLoading::FileStamp(resolved),".ytex"); }
+        try {
+            const auto stamp=AssetLoading::FileStamp(resolved);
+            sourceSignature=AssetLoading::Hash({reinterpret_cast<const uint8_t*>(stamp.data()),stamp.size()});
+            cache=AssetLoading::CachePath("textures","file:"+canonical,".ytex");
+        }
         catch(const std::exception&) {}
     }
     DirectX::ScratchImage image;
-    if(cache.empty() || !LoadDerivedDDS(cache,image)) {
+    if(cache.empty() || !LoadDerivedDDS(cache,sourceSignature,image)) {
         HRESULT hr=S_OK;
         {
             AssetLoading::Timer timer("texture.decode",filePath);
@@ -119,7 +122,7 @@ TextureManager::PreparedTexture TextureManager::PrepareFile(const std::string& f
         }
         if(FAILED(hr)) { DebugPrintA("[Texture] decode failed: "+filePath); return {}; }
         BuildMips(image,filePath);
-        if(!cache.empty()) SaveDerivedDDS(cache,image);
+        if(!cache.empty()) SaveDerivedDDS(cache,sourceSignature,image);
     }
     return {filePath,canonical,std::make_shared<DirectX::ScratchImage>(std::move(image))};
 }
@@ -187,15 +190,19 @@ TextureManager::PreparedTexture TextureManager::PrepareMemory(const std::string&
     if(key.empty() || !data || !sizeBytes) return {};
     AssetLoading::Timer total("texture.prepare-embedded",key);
     std::filesystem::path cache;
-    if(AssetLoading::CacheEnabled()) cache=AssetLoading::CachePath("textures","embedded-dds-v1:"+key+":"+std::to_string(AssetLoading::Hash({data,sizeBytes})),".ytex");
+    uint64_t sourceSignature=0;
+    if(AssetLoading::CacheEnabled()) {
+        sourceSignature=AssetLoading::Hash({data,sizeBytes});
+        cache=AssetLoading::CachePath("textures","embedded:"+key,".ytex");
+    }
     DirectX::ScratchImage image;
-    if(cache.empty() || !LoadDerivedDDS(cache,image)) {
+    if(cache.empty() || !LoadDerivedDDS(cache,sourceSignature,image)) {
         HRESULT hr;
         { AssetLoading::Timer timer("texture.decode-embedded",key);
           hr=DirectX::LoadFromWICMemory(data,sizeBytes,DirectX::WIC_FLAGS_FORCE_SRGB,nullptr,image); }
         if(FAILED(hr)) { DebugPrintA("[Texture] embedded decode failed: "+key); return {}; }
         BuildMips(image,key);
-        if(!cache.empty()) SaveDerivedDDS(cache,image);
+        if(!cache.empty()) SaveDerivedDDS(cache,sourceSignature,image);
     }
     return {key,{},std::make_shared<DirectX::ScratchImage>(std::move(image))};
 }

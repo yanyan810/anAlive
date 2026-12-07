@@ -73,7 +73,7 @@ void EnemyPlacementEditorScene::DrawCameraSequenceControls([[maybe_unused]] Game
         if (OrthographicView()) { if (ImGui::SliderFloat("View size",&zoom_,3,150)) camera_.SetOrthographic(true,zoom_); }
         else ImGui::SliderFloat("View speed",&speed_,.5f,50,"%.1f m/s");
         if (ImGui::Button("Focus point (F)")) pendingAction_="cameraFocus";
-        ImGui::TextWrapped("Tab: view / UI. Ortho: wheel zoom, middle-drag pan. Edit Path: drag points/handles in the view plane. Free: XYZ gizmo. Alt+line: preview here.");
+        ImGui::TextWrapped("F10: view / UI. Ortho: wheel zoom, middle-drag pan. Edit Path: drag points/handles in the view plane. Free: XYZ gizmo. Alt+line: preview here.");
     }
     ImGui::EndDisabled();
     CameraSequence evaluator; std::string validation; const bool valid=BuildCameraEvaluator(evaluator,validation);

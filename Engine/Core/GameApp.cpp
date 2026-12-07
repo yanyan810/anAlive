@@ -1,5 +1,6 @@
 #include "../Utility/AssetPreparation.h"
 #include "../../tests/AssetLoadingTests.h"
+#include "../../tests/StorageManagerTests.h"
 #include "../../tests/ScreenTransitionTests.h"
 #include "../../tests/CameraSequenceRuntimeTests.h"
 #include "../../tests/GameOverSequenceRuntimeTests.h"
@@ -9,6 +10,8 @@
 #include "../../tests/HotelEnemyStairTests.h"
 #include "../../tests/UpperHotelRuntimeTests.h"
 #include "../Utility/AssetLoadProfile.h"
+#include "../Utility/StorageManager.h"
+#include "../Utility/StorageLease.h"
 #include "scene/Main/GameScene.h"
 #include "scene/Flow/TitleScene.h"
 #include "scene/Flow/GameOverScene.h"
@@ -53,6 +56,7 @@
 #include <chrono>
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
 #include "../../tests/EnemyPoolTests.h"
 #include "../../tests/ThrowableRuntimeTests.h"
@@ -66,6 +70,10 @@
 #endif
 
 namespace {
+#ifdef USE_IMGUI
+constexpr auto kImGuiMouseCaptureFlags = ImGuiConfigFlags_NoMouse | ImGuiConfigFlags_NoMouseCursorChange;
+#endif
+
 bool HasLaunchArgument(std::wstring_view option) {
     int count = 0;
     auto* arguments = CommandLineToArgvW(GetCommandLineW(),&count);
@@ -77,12 +85,39 @@ bool HasLaunchArgument(std::wstring_view option) {
     LocalFree(arguments);
     return found;
 }
+
+bool IsVerificationRun() {
+    int count = 0;
+    auto* arguments = CommandLineToArgvW(GetCommandLineW(), &count);
+    if (!arguments) return false;
+    bool found = false;
+    for (int i = 1; i < count; ++i) {
+        const std::wstring_view arg(arguments[i]);
+        if (arg.starts_with(L"--") && (arg.ends_with(L"-test") || arg.ends_with(L"-smoke") ||
+            arg == L"--muzzle-direction-study" || arg == L"--prepare-assets")) {
+            found = true;
+            break;
+        }
+    }
+    LocalFree(arguments);
+    return found;
+}
 }
 
 GameApp::GameApp() = default;
 GameApp::~GameApp() = default;
 
 int GameApp::Run() {
+    const auto storageRoot = Storage::ProjectRoot();
+    if (HasLaunchArgument(L"--storage-manager-test")) return RunStorageManagerTests();
+    if (HasLaunchArgument(L"--storage-auto-cleanup")) {
+        Storage::RunAutomatic(storageRoot);
+        return 0;
+    }
+    std::optional<Storage::VerificationLease> verification;
+    if (IsVerificationRun()) verification.emplace(storageRoot);
+    Storage::RunAutomatic(storageRoot);
+    nextStorageCleanup_ = std::chrono::steady_clock::now() + std::chrono::minutes(10);
     try {
         return Run_();
     } catch (const DirectXCommon::FatalError&) {
@@ -324,19 +359,7 @@ int GameApp::Run_() {
         const float dt = std::min(unscaledDt, 0.1f);
         previousFrame = now;
 
-#ifdef USE_IMGUI
-        // ★ ImGui フレーム開始（ここで1回だけ）
-        imgui_->Begin();
-#endif // DEBUG
-
-        // Input, DebugAI control messages, and scene simulation must pass
-        // through the same update path. Bypassing this function leaves
-        // external DebugAI requests queued forever.
-        Update(dt, unscaledDt);
-
-
-        //描画
-        Draw();
+        RunFrame_(dt, unscaledDt);
     }
 
     Finalize_();
@@ -344,8 +367,26 @@ int GameApp::Run_() {
 }
 
 
+void GameApp::RunFrame_(float dt, float unscaledDt) {
+    if (const auto now = std::chrono::steady_clock::now(); now >= nextStorageCleanup_) {
+        nextStorageCleanup_ = now + std::chrono::minutes(10);
+        storageCleanup_ = std::jthread(Storage::RunAutomatic, Storage::ProjectRoot());
+    }
+    const bool settingsToggled = win_->ConsumeSettingsToggle();
+    if (settingsToggled) ToggleSettings_();
+    // Poll while paused so keys pressed in the menu do not become gameplay triggers.
+    const bool pauseSimulation = settingsOpen_ || settingsToggled;
+    input_->Update(!pauseSimulation);
+#ifdef USE_IMGUI
+    imgui_->Begin(!settingsOpen_);
+#endif
+    if (!pauseSimulation) UpdateFrame_(dt, unscaledDt);
+    Draw();
+}
+
 bool GameApp::Initialize_() {
     OutputDebugStringA("[GameApp] Initialize START\n");
+    settings_.Load();
 
     win_ = std::make_unique<WinApp>();
     win_->Initialize();
@@ -469,6 +510,7 @@ bool GameApp::Initialize_() {
 
 
 void GameApp::Finalize_(bool runSceneExit) {
+    settings_.Save();
 
     if (dx_) {
         try { dx_->WaitForGPU(); }
@@ -512,9 +554,12 @@ void GameApp::Update(float dt) {
 }
 
 void GameApp::Update(float dt, float unscaledDt) {
-
-    dx_->CheckDevice();
     input_->Update();
+    UpdateFrame_(dt, unscaledDt);
+}
+
+void GameApp::UpdateFrame_(float dt, float unscaledDt) {
+    dx_->CheckDevice();
     render_->UpdateViewPostPreview(unscaledDt);
 #ifdef USE_IMGUI
     if (input_->HasFocus() && input_->IsKeyTrigger(DIK_F9)) {
@@ -558,6 +603,57 @@ void GameApp::Update(float dt, float unscaledDt) {
             break;
         }
     }
+}
+
+void GameApp::ToggleSettings_() {
+#ifdef USE_IMGUI
+    auto& flags = ImGui::GetIO().ConfigFlags;
+    settingsOpen_ = !settingsOpen_;
+    if (settingsOpen_) {
+        settingsHadCameraControl_ = input_->IsCameraControlEnabled();
+        settingsPreviousMouseFlags_ = flags & kImGuiMouseCaptureFlags;
+        input_->SetCameraControlEnabled(false);
+        flags &= ~kImGuiMouseCaptureFlags;
+    } else {
+        settingsSaveFailed_ = !settings_.Save();
+        input_->SuppressMouseButtonsUntilRelease();
+        input_->SetCameraControlEnabled(settingsHadCameraControl_);
+        if (!settingsHadCameraControl_ || input_->IsCameraControlEnabled()) {
+            flags = (flags & ~kImGuiMouseCaptureFlags) | settingsPreviousMouseFlags_;
+        }
+    }
+#endif
+}
+
+void GameApp::DrawSettings_() {
+#ifdef USE_IMGUI
+    const auto* viewport = ImGui::GetMainViewport();
+    ImGui::GetBackgroundDrawList()->AddRectFilled(viewport->Pos,
+        {viewport->Pos.x + viewport->Size.x, viewport->Pos.y + viewport->Size.y}, IM_COL32(0, 0, 0, 150));
+    ImGui::SetNextWindowPos(viewport->GetCenter(), ImGuiCond_Always, {0.5f, 0.5f});
+    ImGui::SetNextWindowSize({350.0f, 0.0f});
+    constexpr auto windowFlags = ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoSavedSettings |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse;
+    if (ImGui::Begin("設定", nullptr, windowFlags)) {
+        ImGui::TextUnformatted("マウス感度");
+        ImGui::SetNextItemWidth(-1.0f);
+        float sensitivity = settings_.MouseSensitivity();
+        if (ImGui::SliderFloat("##MouseSensitivity", &sensitivity, GameSettings::kMinMouseSensitivity,
+            GameSettings::kMaxMouseSensitivity, "%.4f", ImGuiSliderFlags_AlwaysClamp)) {
+            settings_.SetMouseSensitivity(sensitivity);
+        }
+        bool save = ImGui::IsItemDeactivatedAfterEdit();
+        if (ImGui::Button("デフォルトに戻す")) {
+            settings_.SetMouseSensitivity(GameSettings::kDefaultMouseSensitivity);
+            save = true;
+        }
+        if (save) settingsSaveFailed_ = !settings_.Save();
+        if (settingsSaveFailed_) ImGui::TextWrapped("設定を保存できませんでした。");
+        ImGui::Spacing();
+        ImGui::TextDisabled("TAB で閉じる");
+    }
+    ImGui::End();
+#endif
 }
 
 void GameApp::Draw() {
@@ -610,7 +706,7 @@ void GameApp::Draw() {
     // ② BackBufferへ
     dx_->PreDraw(false);
 
-    ParticleManager::GetInstance()->UpdateCompute(dx_->GetComputeCommandList());
+    if (!settingsOpen_) particleManager->UpdateCompute(dx_->GetComputeCommandList());
 #ifndef USE_IMGUI
     render_->DrawOffscreenToBackBuffer();
     sceneMgr_->DrawOverlay2D(*this);
@@ -623,13 +719,19 @@ void GameApp::Draw() {
 
 #ifdef USE_IMGUI
     if (imgui_) {
+        bool fullscreen = settingsOpen_;
 #ifdef PLACEMENT_EDITOR_RELEASE
-        if (!imgui_->IsWeaponWorkspace() && !sceneMgr_->UsesSceneViewport() && !render_->ViewPostDebugVisible()) {
-            render_->DrawOffscreenToBackBuffer(); sceneMgr_->DrawOverlay2D(*this);
-            if (transitionCheck_) transitionCheck_->Draw(*this);
-            imgui_->End(dx_->GetCommandList()); dx_->PostDraw(); return;
-        }
+        fullscreen |= !imgui_->IsWeaponWorkspace() && !sceneMgr_->UsesSceneViewport() && !render_->ViewPostDebugVisible();
 #endif
+        if (fullscreen) {
+            render_->DrawOffscreenToBackBuffer();
+            sceneMgr_->DrawOverlay2D(*this);
+            if (transitionCheck_) transitionCheck_->Draw(*this);
+            if (settingsOpen_) DrawSettings_();
+            imgui_->End(dx_->GetCommandList());
+            dx_->PostDraw();
+            return;
+        }
         imgui_->SetSceneTexture(render_->RenderPostEffectsForSceneTexture());
         if (render_->BeginSceneTextureOverlay()) {
             sceneMgr_->DrawOverlay2D(*this);

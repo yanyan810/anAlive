@@ -115,7 +115,7 @@ void Input::UpdateMouseDelta() {
     prevMousePos_ = center;
 }
 
-void Input::Update() {
+void Input::Update(bool allowCameraToggle) {
     // 前フレームの状態を保存
     memcpy(prevKeys_, keys_, sizeof(keys_));
     prevGamepadState_ = gamepadState_;
@@ -139,11 +139,12 @@ void Input::Update() {
 
     const bool focused = HasFocus();
 
-    leftMouseDown_ =
-        focused && (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
-
-    rightMouseDown_ =
-        focused && (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
+    const bool leftHeld = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+    const bool rightHeld = (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
+    leftMouseDown_ = focused && leftHeld && !suppressLeftMouse_;
+    rightMouseDown_ = focused && rightHeld && !suppressRightMouse_;
+    suppressLeftMouse_ &= leftHeld;
+    suppressRightMouse_ &= rightHeld;
 
     if (!focused) {
         memset(keys_, 0, sizeof(keys_));
@@ -153,12 +154,20 @@ void Input::Update() {
 
     // === 修正済み：トグル処理は1回だけ ===
     bool toggleKey = keys_[DIK_F1];
-    if (cameraToggleKeyEnabled_ && HasFocus() && toggleKey && !prevToggleKeyState_) {
+    if (allowCameraToggle && cameraToggleKeyEnabled_ && focused && toggleKey && !prevToggleKeyState_) {
         SetCameraControlEnabled(!cameraControlEnabled_);
         justEnteredCameraMode_ = cameraControlEnabled_; // 初回だけtrue
 
     }
     prevToggleKeyState_ = toggleKey;
+}
+
+void Input::SuppressMouseButtonsUntilRelease() {
+    ++mouseButtonResetCount_;
+    suppressLeftMouse_ = true;
+    suppressRightMouse_ = true;
+    leftMouseDown_ = prevLeftMouseDown_ = false;
+    rightMouseDown_ = prevRightMouseDown_ = false;
 }
 
 void Input::SetCameraControlEnabled(bool enabled) {

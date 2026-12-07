@@ -11,6 +11,14 @@ bool WinApp::ProcessMessage() {
 	MSG msg{};
 
 	while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE)) {
+        // Tab belongs to the settings menu, including when an editor has keyboard focus.
+        if (msg.hwnd == hwnd && msg.wParam == VK_TAB &&
+            (msg.message == WM_KEYDOWN || msg.message == WM_KEYUP)) {
+            if (msg.message == WM_KEYDOWN && (msg.lParam & (1L << 30)) == 0) {
+                settingsTogglePending_ = !settingsTogglePending_;
+            }
+            continue;
+        }
 		TranslateMessage(&msg);
 		DispatchMessage(&msg);
 
@@ -21,6 +29,12 @@ bool WinApp::ProcessMessage() {
 
 	return false;
 
+}
+
+bool WinApp::ConsumeSettingsToggle() {
+    const bool pending = settingsTogglePending_;
+    settingsTogglePending_ = false;
+    return pending;
 }
 
 // ウィンドウプロシーシャ

@@ -8,6 +8,7 @@
 #include "GeometryGenerator.h"
 #include "EnemyModelSource.h"
 #include "ParticleManager.h"
+#include "Utility/StoragePanel.h"
 #include <cmath>
 #include <string>
 #include <numbers>
@@ -340,7 +341,7 @@ void GameScene::OnEnter(GameApp& app) {
 #endif
     particleDeltaTime_ = 0.0f;
     app.ObjCom()->SetDefaultCamera(&camera_);
-    player_.Initialize(app.ObjCom(), app.Dx(), &camera_);
+    player_.Initialize(app.ObjCom(), app.Dx(), &camera_, &app.Settings());
     adsBlend_ = 0.0f;
     suppressFireUntilRelease_ = false;
     player_.SetLookSensitivityMultiplier(1.0f);
@@ -698,7 +699,7 @@ void GameScene::Update(GameApp& app, float dt) {
             ground_.Update(0);
             return;
         }
-        if (weaponEditor_.mode==WeaponEditorMode::Test && input.HasFocus() && input.IsKeyTrigger(DIK_TAB) && !ImGui::GetIO().WantTextInput) {
+        if (weaponEditor_.mode==WeaponEditorMode::Test && input.HasFocus() && input.IsKeyTrigger(DIK_F10) && !ImGui::GetIO().WantTextInput) {
             showTestAssetPanel_=!showTestAssetPanel_;
             initialCapturePending_=!showTestAssetPanel_;
             suppressFireUntilRelease_=true;
@@ -1551,7 +1552,6 @@ void GameScene::DrawImGui(GameApp& app) {
     auto settings = player_.Settings();
     ImGui::SliderFloat("Eye height", &settings.cameraHeight, 0.5f, 2.5f);
     ImGui::SliderFloat("Move speed", &settings.moveSpeed, 0.5f, 15.0f);
-    ImGui::SliderFloat("Mouse sensitivity", &settings.mouseSensitivity, 0.0005f, 0.01f, "%.4f");
     ImGui::SliderFloat("Crouch eye ratio", &settings.crouchEyeRatio, .4f, 1.0f);
     ImGui::SliderFloat("Crouch collider height", &settings.crouchHeight, .65f, 1.8f);
     ImGui::SliderFloat("Crouch speed multiplier", &settings.crouchSpeedMultiplier, .1f, 1.0f);
@@ -2014,6 +2014,7 @@ bool DrawJsonNumbers(nlohmann::json& value,const std::string& label) {
 }
 void GameScene::DrawDebugTools(GameApp& app) {
     ImGui::Begin("FPS Debug Tools");
+    Storage::DrawManagerButton();
     if (ImGui::Button(debugPaused_ ? "Resume (F1)" : "Pause (F1)")) {
         debugPaused_=!debugPaused_; initialCapturePending_=!debugPaused_; suppressFireUntilRelease_=true;
         if (debugPaused_) {
@@ -2426,7 +2427,7 @@ void GameScene::DrawWeaponWorkspace(GameApp& app) {
             ImGui::End();
             return;
         }
-        ImGui::TextWrapped("LMB: Fire | Ctrl: Crouch | Space: Jump | R: Reload | E: Equip display weapon | Tab: Enemy Asset | F5: Reset | Esc: %s",
+        ImGui::TextWrapped("LMB: Fire | Ctrl: Crouch | Space: Jump | R: Reload | E: Equip display weapon | F10: Enemy Asset | F5: Reset | Esc: %s",
             enemyEditorTest_ ? "Enemy Editor" : "Weapon Editor");
         ImGui::Text("Hits: %llu | Last part: %s | Damage: %.1f",static_cast<unsigned long long>(hitCount_),lastHitPartName_.c_str(),lastDamage_);
         DrawEnemyPoolStats();
@@ -2437,7 +2438,7 @@ void GameScene::DrawWeaponWorkspace(GameApp& app) {
             ImGui::TableNextColumn();
             if (ImGui::Button("Open Enemy Editor")) OpenShowroomEnemyEditor();
             DrawShowroomTestAssetControls();
-            ImGui::TextWrapped("Tab: resume testing");
+            ImGui::TextWrapped("F10: resume testing");
             ImGui::TableNextColumn();
             app.ImGui()->DrawScenePreview();
             ImGui::EndTable();

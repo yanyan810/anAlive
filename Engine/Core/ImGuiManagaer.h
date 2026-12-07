@@ -21,7 +21,7 @@ public:
     void Initialize(WinApp* winApp, DirectXCommon* dxCommon, SrvManager* srvManager);
     void SetSceneTexture(uint32_t srvIndex);
     void SetPreviewTexture(uint32_t srvIndex);
-    void Begin();
+    void Begin(bool showEditorPanels = true);
     void End(ID3D12GraphicsCommandList* cmd);
     void Shutdown();
     void SetWeaponWorkspace(bool active) { weaponWorkspace_=active; }

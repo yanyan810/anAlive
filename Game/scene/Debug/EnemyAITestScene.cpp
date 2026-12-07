@@ -75,7 +75,7 @@ void EnemyAITestScene::AddBox(GameApp& app,const char* id,const Vector3& center,
 void EnemyAITestScene::OnEnter(GameApp& app) {
     world_={}; world_.playerGravity=true; geometry_.clear(); enemies_.clear(); projectiles_.Clear();
     app.ObjCom()->SetDefaultCamera(&camera_);
-    player_.Initialize(app.ObjCom(),app.Dx(),&camera_);
+    player_.Initialize(app.ObjCom(),app.Dx(),&camera_,&app.Settings());
     player_.SetStage(&world_,areas[0]+Vector3{0,0,-12},{}); player_.RefreshVisuals();
     AddBox(app,"floor",{0,-.25f,16},{42,.25f,42},{.12f,.14f,.17f,1});
     AddBox(app,"west",{-42,4,16},{.4f,4,42},{.24f,.28f,.32f,1});
@@ -165,7 +165,7 @@ void EnemyAITestScene::Update(GameApp& app,float dt) {
     (void)rect;
 #endif
     if (!input.HasFocus() || !viewReady || input.IsKeyTrigger(DIK_ESCAPE)) input.SetCameraControlEnabled(false);
-    else if (input.IsKeyTrigger(DIK_TAB)) input.SetCameraControlEnabled(!input.IsCameraControlEnabled());
+    else if (input.IsKeyTrigger(DIK_F10)) input.SetCameraControlEnabled(!input.IsCameraControlEnabled());
 #ifdef USE_IMGUI
     ImGui::GetIO().ConfigFlags=(ImGui::GetIO().ConfigFlags & ~(ImGuiConfigFlags_NoMouse|ImGuiConfigFlags_NoMouseCursorChange))|
         (input.IsCameraControlEnabled() ? ImGuiConfigFlags_NoMouse|ImGuiConfigFlags_NoMouseCursorChange : 0);
@@ -263,9 +263,9 @@ void EnemyAITestScene::DrawImGui(GameApp& app) {
         ImGui::BeginChild("映像"); app.ImGui()->DrawScenePreview(); ImGui::EndChild();
         ImGui::TableSetColumnIndex(0); ImGui::BeginChild("設定");
         ImGui::TextUnformatted("敵AIテスト / Enemy AI Test");
-        ImGui::TextWrapped("Tab: UI／FPS操作切替　Esc: カーソル解放\nWASD: 移動　マウス: 視点　P: 全AI停止／再開\nF5: 全AIリセット　F6: タイトル");
+        ImGui::TextWrapped("F10: UI／FPS操作切替　Esc: カーソル解放\nWASD: 移動　マウス: 視点　P: 全AI停止／再開\nF5: 全AIリセット　F6: タイトル");
         ImGui::Text("操作モード: %s",app.GetInput()->IsCameraControlEnabled() ? "FPS操作" : "UI操作");
-        if (ImGui::Button("FPS操作へ切り替え（Tabでも切替）")) app.GetInput()->SetCameraControlEnabled(true);
+        if (ImGui::Button("FPS操作へ切り替え（F10でも切替）")) app.GetInput()->SetCameraControlEnabled(true);
         if (ImGui::Button("タイトルへ戻る")) app.Scenes().TransitionTo("Title");
         ImGui::Checkbox("全AIを一時停止",&pauseAll_); ImGui::Checkbox("プレイヤー無敵（テスト用）",&invulnerable_);
         if (pauseAll_) ImGui::TextWrapped("全AIは停止中です。上のチェックを外すとテストを開始します。");

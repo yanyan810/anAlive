@@ -5,40 +5,42 @@
 #include <sstream>
 
 bool DebugReplayRecorder::Open(const std::string& directoryPath) {
+    Close();
     directoryPath_ = std::filesystem::absolute(directoryPath).string();
-    std::filesystem::create_directories(directoryPath_);
-
+    sessionDirectoryPath_.clear();
+    actionLogPath_.clear();
+    initialStatePath_.clear();
     lastIssueReplayPath_.clear();
     issueReplayIndex_ = 0;
-    return StartNewActionLog_();
+    return true;
 }
 
-bool DebugReplayRecorder::StartNewActionLog_() {
+bool DebugReplayRecorder::StartSession_() {
+    if (directoryPath_.empty()) return false;
+
     FlushPendingRecord_();
     if (actionLog_.is_open()) {
         actionLog_.close();
     }
 
-    unsigned int runIndex = 1;
-    do {
+    std::error_code error;
+    std::filesystem::create_directories(directoryPath_, error);
+    if (error) return false;
+
+    for (unsigned int runIndex = 1; ; ++runIndex) {
         std::ostringstream path;
         path << directoryPath_ << "/Debug_"
-            << std::setw(4) << std::setfill('0') << runIndex
-            ;
-        sessionDirectoryPath_ = path.str();
-        ++runIndex;
-    } while (std::filesystem::exists(sessionDirectoryPath_));
-
-    std::filesystem::create_directories(sessionDirectoryPath_);
-    actionLogPath_ = sessionDirectoryPath_ + "/debug_ai_actions.jsonl";
-    actionLog_.open(actionLogPath_, std::ios::out | std::ios::trunc);
-    initialStatePath_ = actionLogPath_;
-    const std::string suffix = ".jsonl";
-    if (initialStatePath_.size() >= suffix.size() &&
-        initialStatePath_.compare(initialStatePath_.size() - suffix.size(), suffix.size(), suffix) == 0) {
-        initialStatePath_.erase(initialStatePath_.size() - suffix.size());
+            << std::setw(4) << std::setfill('0') << runIndex;
+        const std::string candidate = path.str();
+        if (std::filesystem::create_directory(candidate, error)) {
+            sessionDirectoryPath_ = candidate;
+            break;
+        }
+        if (error) return false;
     }
-    initialStatePath_ += "_initial_state.json";
+
+    actionLogPath_ = sessionDirectoryPath_ + "/debug_ai_actions.jsonl";
+    initialStatePath_ = sessionDirectoryPath_ + "/debug_ai_actions_initial_state.json";
 
     recentRecords_.clear();
     hasInitialState_ = false;
@@ -46,7 +48,7 @@ bool DebugReplayRecorder::StartNewActionLog_() {
     pendingRecord_ = DebugActionRecord{};
     lastCheckpointFrame_ = 0;
     lastRecordedFrame_ = 0;
-    return actionLog_.is_open();
+    return true;
 }
 
 void DebugReplayRecorder::Close() {
@@ -61,8 +63,13 @@ void DebugReplayRecorder::RecordAction(
     const DebugAction& action,
     const DebugGameState& stateAfter) {
 
-    if (ShouldStartNewActionLog_(stateBefore, stateAfter)) {
-        StartNewActionLog_();
+    if ((sessionDirectoryPath_.empty() || ShouldStartNewActionLog_(stateBefore, stateAfter)) &&
+        !StartSession_()) {
+        return;
+    }
+    if (!actionLog_.is_open()) {
+        actionLog_.open(actionLogPath_, std::ios::out | std::ios::trunc);
+        if (!actionLog_.is_open()) return;
     }
 
     EnsureInitialState_(stateBefore);
@@ -123,19 +130,15 @@ bool DebugReplayRecorder::ShouldStartNewActionLog_(
 }
 
 std::string DebugReplayRecorder::SaveRecentReplayForIssue(const DebugIssue& issue) {
-    if (directoryPath_.empty()) {
+    if (sessionDirectoryPath_.empty() && !StartSession_()) {
         return "";
     }
 
     FlushPendingRecord_();
     ++issueReplayIndex_;
 
-    const std::string outputDirectory = sessionDirectoryPath_.empty()
-        ? directoryPath_
-        : sessionDirectoryPath_;
-
     std::ostringstream fileName;
-    fileName << outputDirectory << "/issue_replay_"
+    fileName << sessionDirectoryPath_ << "/issue_replay_"
         << std::setw(4) << std::setfill('0') << issueReplayIndex_
         << "_frame_" << issue.frameNumber
         << ".jsonl";

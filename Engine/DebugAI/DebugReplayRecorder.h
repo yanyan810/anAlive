@@ -34,7 +34,7 @@ public:
     const std::string& LastIssueReplayPath() const { return lastIssueReplayPath_; }
 
 private:
-    bool StartNewActionLog_();
+    bool StartSession_();
     bool ShouldStartNewActionLog_(const DebugGameState& stateBefore, const DebugGameState& stateAfter) const;
     void EnsureInitialState_(const DebugGameState& state);
     void FlushPendingRecord_();

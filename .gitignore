@@ -183,22 +183,11 @@ dxc.exe
 # 拡張子では除外しない（フォルダで制御する）
 #
 # resources/**/*.obj は Git 管理対象
-git add resources/**/*.obj
 
 # --- assimp libs are required for build ---
 !externals/assimp/**/*.lib
 !externals/assimp/**/*.dll
-!externals/assimp/**/*.pdb-vc143-mtd.lib
 !externals/assimp/**/*.pdb
-
-git add -f externals/assimp/lib/Release/assimp-vc143-mt.lib
-git add -f externals/assimp/lib/Debug/assimp-vc143-mtd.lib
-git commit -m "Track assimp libs for CI"
-git push
-
-git add -f externals/assimp/lib/Debug/assimp-vc143-mtd.pdb
-git commit -m "Add assimp debug PDB for CI"
-git push
 
 # ===============================
 # Blender / Paint Tools / OS System
@@ -215,6 +204,8 @@ Engine/DebugAI/profiles/*/project_scan.json
 *.debug-backup
 enemy_placements.json.tmp
 enemy_placements.json.bak
+/resources/levels/*/*.json.placement-tmp
+/resources/levels/*/*.json.placement-backup
 *.player-visual-tmp
 *.player-visual-backup
 *.camera-tmp

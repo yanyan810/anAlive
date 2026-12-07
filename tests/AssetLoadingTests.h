@@ -119,27 +119,54 @@ inline void RunAssetLoadingTests(GameApp& app) {
         DirectX::Blob dds;
         check(SUCCEEDED(DirectX::SaveToDDSMemory(image.GetImages(),image.GetImageCount(),image.GetMetadata(),DirectX::DDS_FLAGS_NONE,dds)),"DDS fixture encoding failed");
         const auto target=CachePath("textures","test-dds", ".ytex");
-        SaveBlob(target,{static_cast<const uint8_t*>(dds.GetBufferPointer()),dds.GetBufferSize()});
+        SaveBlob(target,1,{static_cast<const uint8_t*>(dds.GetBufferPointer()),dds.GetBufferSize()});
         std::vector<uint8_t> bytes;
-        check(LoadBlob(target,bytes),"DDS cache was not reusable");
+        check(LoadBlob(target,1,bytes) && !LoadBlob(target,2,bytes),"DDS cache ignored its source signature");
         DirectX::ScratchImage read;
         check(SUCCEEDED(DirectX::LoadFromDDSMemory(bytes.data(),bytes.size(),DirectX::DDS_FLAGS_NONE,nullptr,read)) &&
             image.GetMetadata().format==read.GetMetadata().format && image.GetPixelsSize()==read.GetPixelsSize() &&
             std::memcmp(image.GetPixels(),read.GetPixels(),image.GetPixelsSize())==0,"DDS cache changed pixels or color space");
         { std::fstream file(target,std::ios::in|std::ios::out|std::ios::binary); file.seekp(-1,std::ios::end); file.put(0); }
-        check(!LoadBlob(target,bytes),"Damaged DDS payload checksum was accepted");
+        check(!LoadBlob(target,1,bytes),"Damaged DDS payload checksum was accepted");
         const std::string texture=dir+"/texture.png";
         check(SUCCEEDED(DirectX::SaveToWICFile(*image.GetImage(0,0,0),DirectX::WIC_FLAGS_NONE,DirectX::GetWICCodec(DirectX::WIC_CODEC_PNG),Path(texture).c_str())),"Texture fixture save failed");
         const auto first=TextureManager::PrepareFile(texture);
         check(first.image && first.image->GetMetadata().mipLevels==4,"Derived DDS omitted the full mip chain");
-        const auto derived=CachePath("textures","dds-v1:"+FileStamp(texture),".ytex");
+        const auto derived=CachePath("textures","file:"+Canonical(texture),".ytex");
         { std::ofstream file(derived,std::ios::binary|std::ios::trunc); file<<"damaged DDS"; }
         const auto recovered=TextureManager::PrepareFile(texture);
         check(recovered.image && first.image->GetPixelsSize()==recovered.image->GetPixelsSize() &&
             std::memcmp(first.image->GetPixels(),recovered.image->GetPixels(),first.image->GetPixelsSize())==0,"Damaged DDS cache did not recover unchanged mip pixels");
-        const auto key=FileStamp(texture);
-        std::filesystem::last_write_time(Path(texture),std::filesystem::last_write_time(Path(texture))+std::chrono::seconds(2));
-        check(FileStamp(texture)!=key,"Changed source texture reused a stale DDS cache key");
+        const auto originalStamp=std::filesystem::last_write_time(Path(texture));
+        std::memset(image.GetPixels(),63,image.GetPixelsSize());
+        check(SUCCEEDED(DirectX::SaveToWICFile(*image.GetImage(0,0,0),DirectX::WIC_FLAGS_NONE,DirectX::GetWICCodec(DirectX::WIC_CODEC_PNG),Path(texture).c_str())),"Updated texture fixture save failed");
+        std::filesystem::last_write_time(Path(texture),originalStamp+std::chrono::seconds(2));
+        const auto updated=TextureManager::PrepareFile(texture);
+        check(updated.image && updated.image->GetPixels()[0]==63 && first.image->GetPixels()[0]==127,
+            "Changed source texture loaded stale pixels");
+        const auto updatedStamp=FileStamp(texture);
+        check(LoadBlob(derived,Hash({reinterpret_cast<const uint8_t*>(updatedStamp.data()),updatedStamp.size()}),bytes),
+            "Updated source texture did not replace its original cache entry");
+
+        const auto budget=Path(dir+"/budget");
+        const auto models=budget/"models";
+        const auto textures=budget/"sample"/"textures";
+        std::filesystem::create_directories(models);
+        std::filesystem::create_directories(textures);
+        const auto oldCache=models/"0123456789abcdef.ymodel";
+        const auto recentCache=textures/"abcdef0123456789.ytex";
+        const auto staleTemporary=Temporary(oldCache);
+        const auto freshTemporary=Temporary(recentCache);
+        const auto unrelated=textures/"keep.png";
+        for(const auto& file:{oldCache,recentCache,staleTemporary,freshTemporary,unrelated}) std::ofstream(file)<<"1234";
+        const auto staleTime=std::filesystem::file_time_type::clock::now()-std::chrono::hours(25);
+        std::filesystem::last_write_time(oldCache,staleTime);
+        std::filesystem::last_write_time(staleTemporary,staleTime);
+        PruneCache(budget,4,1);
+        check(!std::filesystem::exists(oldCache) && !std::filesystem::exists(staleTemporary) &&
+            std::filesystem::exists(recentCache) && std::filesystem::exists(freshTemporary) &&
+            std::filesystem::exists(unrelated),"Asset cache pruning removed the wrong files");
+        for (const auto& file : {recentCache,freshTemporary,unrelated}) std::filesystem::remove(file);
     }
     // Worker imports an embedded-texture GLB; joining/finalizing on the main thread preserves all textures.
     auto* manager=ModelManager::GetInstance();

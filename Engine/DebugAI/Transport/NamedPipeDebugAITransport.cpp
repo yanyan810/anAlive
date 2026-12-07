@@ -4,6 +4,7 @@
 #include <Windows.h>
 
 #include <array>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 
@@ -11,6 +12,7 @@ NamedPipeDebugAITransport::~NamedPipeDebugAITransport() { Stop(); }
 
 bool NamedPipeDebugAITransport::Start(const std::string& endpoint) {
     Stop();
+    lastError_.clear();
     endpoint_ = endpoint;
     if (endpoint_.empty()) {
         SetError_("Named Pipe endpoint is empty.");
@@ -118,9 +120,21 @@ void NamedPipeDebugAITransport::Worker_() {
 
 void NamedPipeDebugAITransport::SetError_(std::string message) {
     std::lock_guard lock(mutex_);
+    if (lastError_ == message) return;
     lastError_ = std::move(message);
+    OutputDebugStringA(("[DebugAI transport] " + lastError_ + "\n").c_str());
+
+    const std::filesystem::path path("generated/debug_ai/transport_error.log");
     std::error_code error;
-    std::filesystem::create_directories("generated/debug_ai", error);
-    std::ofstream log("generated/debug_ai/transport_error.log", std::ios::app);
+    std::filesystem::create_directories(path.parent_path(), error);
+    const auto bytes = std::filesystem::file_size(path, error);
+    constexpr std::uintmax_t maxLogBytes = 256 * 1024;
+    if (!error && bytes + lastError_.size() + 2 > maxLogBytes) {
+        auto previous = path;
+        previous += ".1";
+        if (!MoveFileExW(path.c_str(), previous.c_str(), MOVEFILE_REPLACE_EXISTING)) return;
+    }
+
+    std::ofstream log(path, std::ios::app);
     if (log) log << lastError_ << '\n';
 }

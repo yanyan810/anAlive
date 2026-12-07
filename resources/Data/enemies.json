@@ -17,7 +17,7 @@
       "attackInterval": 1
     },
     {
-      "attackDamage": 10,
+      "attackDamage": 5,
       "attackInterval": 1,
       "attackRange": 1.5,
       "collisionHeight": 2.11,

@@ -4,6 +4,7 @@
 #include "PrimitiveCommon.h"
 #include "DirectionalShadowMap.h"
 
+#include <mutex>
 
 //Vector3 Normalize(const Vector3& v) {
 //	float length = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
@@ -297,7 +298,8 @@ void Object3d::Draw()
 	}
 
 	if (!model_) {
-		OutputDebugStringA("[Object3d] Draw skipped: model_ is null\n");
+		static std::once_flag warning;
+		std::call_once(warning, [] { OutputDebugStringA("[Object3d] Draw skipped: model_ is null\n"); });
 		return;
 	}
 
@@ -321,7 +323,8 @@ void Object3d::Draw()
 		}
 
 		if (environmentTexturePath_.empty()) {
-			OutputDebugStringA("[EnvMap] environmentTexturePath_ is empty\n");
+			static std::once_flag warning;
+			std::call_once(warning, [] { OutputDebugStringA("[EnvMap] environmentTexturePath_ is empty\n"); });
 			return;
 		}
 

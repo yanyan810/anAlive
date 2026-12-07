@@ -284,6 +284,9 @@
     <ClCompile Include="Engine\Core\ImGuiManagaer.cpp" />
     <ClCompile Include="Engine\Core\GameApp.cpp" />
     <ClCompile Include="Engine\Utility\StringUtility.cpp" />
+    <ClCompile Include="Engine\Utility\AssetCache.cpp" />
+    <ClCompile Include="Engine\Utility\StorageManager.cpp" />
+    <ClCompile Include="Engine\Utility\StoragePanel.cpp" />
     <ClCompile Include="Engine\Core\WinApp.cpp" />
     <ClCompile Include="Engine\Particle\ParticleManager.cpp" />
     <ClCompile Include="Engine\Effect\EffectManager.cpp">
@@ -675,7 +678,9 @@
     </Text>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="Game\GameSettings.cpp" />
     <ClCompile Include="Game\player\Player.cpp" />
+    <ClInclude Include="Game\GameSettings.h" />
     <ClInclude Include="Game\player\Player.h" />
     <ClCompile Include="Game\enemy\Enemy.cpp" />
     <ClCompile Include="Game\enemy\EnemyEditor.cpp" />

@@ -320,6 +320,45 @@ inline void RunScreenTransitionTests(GameApp& app) {
     Check(game && CaptureWeaponPlacement(app,game->weaponVisuals_,L"generated/transition-tests/weapons-after-fade.png")==pickupPixels,
         "Weapon placement changed after FadeIn / first gameplay frame");
     Check(game && game->IsReadyForTransition() && !game->stage_.Goals().empty(), "Clear menu stage initialization");
+#ifdef USE_IMGUI
+    const auto tabFrame = [&](LPARAM keyState) {
+        Check(PostMessageW(app.Win()->GetHwnd(), WM_KEYDOWN, VK_TAB, keyState) &&
+            PostMessageW(app.Win()->GetHwnd(), WM_KEYUP, VK_TAB, 0), "Could not queue Tab");
+        Check(!app.Win()->ProcessMessage(), "Window closed during settings check");
+        app.RunFrame_(.05f, .05f);
+    };
+    WeaponDefinition burstDefinition;
+    burstDefinition.id = "settings-burst-test";
+    burstDefinition.fireMode = WeaponFireMode::Burst;
+    burstDefinition.burstCount = 3;
+    burstDefinition.burstInterval = .07f;
+    burstDefinition.magazineSize = 12;
+    WeaponRuntime burst;
+    Check(burst.Equip(burstDefinition) && burst.TryFire() && burst.BurstRemaining() == 2,
+        "Settings test could not start a burst");
+    Player armedPlayer;
+    armedPlayer.RestoreWeaponForDebug(burst);
+
+    const auto pausedTime = game->stage_.Time();
+    const auto pausedShots = game->shotCount_;
+    const auto pausedEnemies = game->enemies_.size();
+    tabFrame(1);
+    const auto* settingsWindow = ImGui::FindWindowByName("設定");
+    Check(app.settingsOpen_ && settingsWindow && settingsWindow->Active &&
+        !app.GetInput()->IsCameraControlEnabled(), "Tab did not open settings and release camera control");
+    tabFrame(1 | (1L << 30));
+    app.RunFrame_(.05f, .05f);
+    Check(app.settingsOpen_ && game->stage_.Time() == pausedTime && game->shotCount_ == pausedShots &&
+        game->enemies_.size() == pausedEnemies, "Settings did not hold gameplay or Tab repeat changed the menu");
+    tabFrame(1);
+    const auto mouse = app.GetInput()->GetMouseDelta();
+    Check(!app.settingsOpen_ && game->stage_.Time() == pausedTime && mouse.x == 0 && mouse.y == 0,
+        "Closing settings advanced gameplay or produced mouse movement");
+    Check(armedPlayer.UpdateShooting(*app.GetInput(), .2f, true, false) == 0 &&
+        armedPlayer.CurrentWeapon().BurstRemaining() == 0, "Closing settings fired a queued burst");
+    app.RunFrame_(.05f, .05f);
+    Check(game->stage_.Time() > pausedTime && game->shotCount_ == pausedShots, "Gameplay did not safely resume");
+#endif
     Check(!game->ReturnToTitle(app), "Clear menu returned to title during gameplay");
     Check(game->stage_.Update(.5f, game->stage_.Goals().front().position), "Clear menu goal did not activate");
     game->OnStageClear(app);
@@ -439,6 +478,7 @@ inline void RunScreenTransitionTests(GameApp& app) {
         "invalid input; real D3D12 all-pixel UI coverage at 853x481, 1920x1080 and 127x255; "
         "zero-duration scene switch with outgoing/incoming opaque frames; duplicate/reentrant requests; delayed readiness; "
         "factory/null/OnEnter/deferred-load failure recovery; input and ImGui panel availability; unscaled host clock; cancellation; "
+        "Tab settings pause, key repeat, clean close and burst cancellation; "
         "actual stage clear/result freeze/title return and button bounds; long first GPU frame does not skip FadeIn; "
         "opaque RGBA and monotonic final ImGui brightness across FadeIn and completion; stage entry/title return stay Idle on later host frames; "
         "pickup GPU pixels match a camera refresh in the incoming black frame, throughout FadeIn and after gameplay resumes.\n";

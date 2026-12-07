@@ -44,12 +44,14 @@ public:
 
 	// メッセージ処理
 	bool ProcessMessage();
+    bool ConsumeSettingsToggle();
 
 	//終了
 	void Finalize();
 
 private:
     inline static std::function<bool()> closeGuard_;
+    bool settingsTogglePending_ = false;
 	HWND hwnd = nullptr; //ウィンドウハンドル
 	//ウィンドウクラスの設定
 	WNDCLASS wc{};

@@ -5,10 +5,12 @@
 #include "WeaponSystem.h"
 #include "StageWorld.h"
 class Input;
+class GameSettings;
 
 class Player {
 public:
-    void Initialize(Object3dCommon* common, DirectXCommon* dx, Camera* camera);
+    void Initialize(Object3dCommon* common, DirectXCommon* dx, Camera* camera,
+        const GameSettings* gameSettings = nullptr);
     void PrepareStance(const Input& input,float dt);
     void Update(const Input& input, float dt, bool stancePrepared=false);
     bool IsCrouched() const { return motion_.crouched; }
@@ -119,6 +121,7 @@ private:
     void SyncVisuals(float dt);
     WeaponRuntime currentWeapon_;
     uint64_t weaponEquipRevision_ = 0;
+    uint64_t mouseButtonResetCount_ = 0;
     const StageWorld* stageWorld_ = nullptr;
     StageWorld::PlayerMotion motion_;
     float hp_ = 100.0f;
@@ -126,6 +129,7 @@ private:
     PlayerHitReaction hitReaction_;
     Transform transform_{{1.0f, 1.0f, 1.0f}, {}, {3.0f, 0.0f, -6.0f}};
     FPSMotion::Settings settings_;
+    const GameSettings* gameSettings_ = nullptr;
     Camera* camera_ = nullptr;
     Object3d object_; 
 

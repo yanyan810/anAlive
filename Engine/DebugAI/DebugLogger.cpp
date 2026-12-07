@@ -1,20 +1,18 @@
 ﻿#include "DebugLogger.h"
 
+#include <Windows.h>
 #include <filesystem>
 #include <sstream>
 
 bool DebugLogger::Open(const std::string& directoryPath) {
+    Close();
     directoryPath_ = std::filesystem::absolute(directoryPath).string();
-    std::filesystem::create_directories(directoryPath_);
-
     sessionDirectoryPath_ = directoryPath_;
-    return OpenLogFiles_(sessionDirectoryPath_, false);
+    issues_.clear();
+    return true;
 }
 
 void DebugLogger::Close() {
-    if (frameLog_.is_open()) {
-        frameLog_.flush();
-    }
     if (frameLog_.is_open()) {
         frameLog_.close();
     }
@@ -24,6 +22,8 @@ void DebugLogger::Close() {
     if (eventLog_.is_open()) {
         eventLog_.close();
     }
+    frameLogWriteCount_ = 0;
+    frameRecords_ = issueRecords_ = eventRecords_ = 0;
 }
 
 bool DebugLogger::SetSessionDirectory(const std::string& sessionDirectoryPath) {
@@ -38,21 +38,39 @@ bool DebugLogger::SetSessionDirectory(const std::string& sessionDirectoryPath) {
 
     Close();
     sessionDirectoryPath_ = absolutePath;
-    std::filesystem::create_directories(sessionDirectoryPath_);
-    return OpenLogFiles_(sessionDirectoryPath_, true);
+    return true;
 }
 
-bool DebugLogger::OpenLogFiles_(const std::string& directoryPath, bool append) {
-    const std::ios::openmode mode = std::ios::out | (append ? std::ios::app : std::ios::trunc);
-    frameLog_.open(directoryPath + "/debug_ai_frames.jsonl", mode);
-    issueLog_.open(directoryPath + "/debug_ai_issues.jsonl", mode);
-    eventLog_.open(directoryPath + "/debug_ai_events.jsonl", mode);
-    frameLogWriteCount_ = 0;
-    return frameLog_.is_open() && issueLog_.is_open() && eventLog_.is_open();
+bool DebugLogger::OpenLogFile_(std::ofstream& stream, unsigned int& records, const char* name) {
+    if (sessionDirectoryPath_.empty()) return false;
+    if (stream.is_open() && ++records < 64) return true;
+    records = 0;
+
+    const std::filesystem::path directory(sessionDirectoryPath_);
+    const auto path = directory / name;
+    std::error_code error;
+
+    constexpr uintmax_t segmentBytes = 5 * 1000000;
+    if (stream.is_open()) {
+        const std::streamoff position = stream.tellp();
+        if (position < 0 || static_cast<uintmax_t>(position) < segmentBytes) return true;
+        stream.close();
+    } else {
+        std::filesystem::create_directories(directory, error);
+        if (error) return false;
+    }
+    const auto size = std::filesystem::file_size(path, error);
+    if (!error && size >= segmentBytes && !std::filesystem::exists(path.wstring() + L".keep", error)) {
+        auto archived = path;
+        archived += L"." + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()) + L".old";
+        MoveFileW(path.c_str(), archived.c_str());
+    }
+    stream.open(path, std::ios::app);
+    return stream.is_open();
 }
 
 void DebugLogger::LogFrame(const DebugGameState& state, const DebugAction* action) {
-    if (!frameLog_.is_open()) {
+    if (!OpenLogFile_(frameLog_, frameRecords_, "debug_ai_frames.jsonl")) {
         return;
     }
 
@@ -81,7 +99,7 @@ void DebugLogger::LogFrame(const DebugGameState& state, const DebugAction* actio
 }
 
 void DebugLogger::LogEvent(const DebugGameState& state, const std::string& eventName, const std::string& message) {
-    if (!eventLog_.is_open()) {
+    if (!OpenLogFile_(eventLog_, eventRecords_, "debug_ai_events.jsonl")) {
         return;
     }
 
@@ -103,7 +121,7 @@ void DebugLogger::LogEvent(const DebugGameState& state, const std::string& event
 void DebugLogger::LogIssue(const DebugIssue& issue) {
     issues_.push_back(issue);
 
-    if (!issueLog_.is_open()) {
+    if (!OpenLogFile_(issueLog_, issueRecords_, "debug_ai_issues.jsonl")) {
         return;
     }
 
@@ -117,14 +135,14 @@ void DebugLogger::LogIssue(const DebugIssue& issue) {
         << "\"replayPath\":\"" << EscapeJson_(issue.replayPath) << "\""
         << "}\n";
     issueLog_.flush();
-    WriteReport();
+    WriteReport_();
 }
 
-void DebugLogger::WriteReport() {
+void DebugLogger::WriteReport_() {
     const std::string outputDirectory = sessionDirectoryPath_.empty()
         ? directoryPath_
         : sessionDirectoryPath_;
-    if (outputDirectory.empty()) {
+    if (outputDirectory.empty() || issues_.empty()) {
         return;
     }
 
@@ -136,7 +154,11 @@ void DebugLogger::WriteReport() {
     report << "Debug AI Report\n";
     report << "Issue Count: " << issues_.size() << "\n\n";
 
-    for (const DebugIssue& issue : issues_) {
+    constexpr size_t reportLimit = 1000;
+    const size_t first = issues_.size() > reportLimit ? issues_.size() - reportLimit : 0;
+    if (first) report << "Showing the most recent " << reportLimit << " issues. See the issue log for earlier entries.\n\n";
+    for (size_t i = first; i < issues_.size(); ++i) {
+        const auto& issue = issues_[i];
         report << "Severity: " << SeverityToString_(issue.severity) << "\n";
         report << "Message: " << issue.message << "\n";
         report << "Frame: " << issue.frameNumber << "\n";

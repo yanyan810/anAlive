@@ -289,6 +289,9 @@
     <ClCompile Include="Engine\math\Matrix4x4.cpp" />
     <ClCompile Include="Engine\math\Vector3.cpp" />
     <ClCompile Include="Engine\Utility\StringUtility.cpp" />
+    <ClCompile Include="Engine\Utility\AssetCache.cpp" />
+    <ClCompile Include="Engine\Utility\StorageManager.cpp" />
+    <ClCompile Include="Engine\Utility\StoragePanel.cpp" />
     <ClCompile Include="Engine\Core\WinApp.cpp" />
     <ClCompile Include="Engine\Camera\Camera.cpp" />
     <ClCompile Include="Engine\Particle\ParticleManager.cpp" />
@@ -639,6 +642,8 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets" />
   <ItemGroup>
+    <ClCompile Include="Game\GameSettings.cpp" />
+    <ClInclude Include="Game\GameSettings.h" />
     <ClCompile Include="Game\player\Player.cpp" />
     <ClInclude Include="Game\player\Player.h" />
     <ClCompile Include="Game\enemy\Enemy.cpp" />

@@ -112,7 +112,7 @@ void ImGuiManagaer::SetPreviewTexture(uint32_t srvIndex)
     hasPreviewTexture_ = true;
 }
 
-void ImGuiManagaer::Begin()
+void ImGuiManagaer::Begin([[maybe_unused]] bool showEditorPanels)
 {
 #ifdef USE_IMGUI
 
@@ -139,7 +139,10 @@ void ImGuiManagaer::Begin()
         sceneImageHovered_=PtInRect(&rect,cursor)!=FALSE;
     }
 #else
-    if (!weaponWorkspace_) { BeginDockSpace_(); DrawEditorPanels_(); }
+    if (!weaponWorkspace_) {
+        BeginDockSpace_();
+        if (showEditorPanels) DrawEditorPanels_();
+    }
 #endif
 
 #endif // USE_IMGUI

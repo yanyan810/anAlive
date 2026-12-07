@@ -35,7 +35,7 @@
 - **Show Bullet Collision Overlay** をオンにすると、弾を通す面がマゼンタで表示されます。オーバーレイの表示は編集画面内の設定です。
 
 - **Test this draft in Showroom** は編集内容をメモリ上で検証し、Normal Testに適用します。未装備の場合はWeapon Editorで選択している武器が優先されます。最初のPartに照準を合わせた位置で始まります。ビューをクリックして照準を操作し、左クリックで射撃します。**Esc** で同じ編集内容に戻り、**F5** で最後に選んだ保存済みのAssetを復元します。
-- 保存済みAssetはShowroomの **Normal Test (.enemy.json)** から選べます。試射中は **Tab** で同じパネルを表示します。外部ツールで上書きした場合は **Reload JSON** を押します。
+- 保存済みAssetはShowroomの **Normal Test (.enemy.json)** から選べます。試射中は **F10** で同じパネルを表示します。外部ツールで上書きした場合は **Reload JSON** を押します。
 - 起動時の指定は `resources/Data/showroom_enemy_test.json` の `enemyAsset` で行います。**Reload Test Config** で入場中にも読み直せます。`enemyDefinition` は行動・移動用の敵定義IDです。既定値は `normal` です。
 - Assetの変更ではNormal Testの外観・命中面・HP・破壊状態をセットで交換します。読み込みや検証に失敗した場合は、直前の有効なAssetを使い続けます。既存の展示個体は別々のプール枠です。
 

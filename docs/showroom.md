@@ -14,7 +14,7 @@ Debug／Developmentのタイトルで **F3** または **Showroom F3** を押し
 
 別個体の **Normal Test**（ID: `normal_test`）を左奥の **(-14, 0, 24)** に配置しています。`resources/enemy/boss/normal.test.enemy.json` を使うNormal型で、既存5体の列から離してあります。
 
-武器エディター左の **Normal Test (.enemy.json)** で `resources` 以下の部位アセットを選べます。試射中は **Tab** で同じ欄を開閉できます。**Reload JSON** は選択中のAssetを再読込し、**Reload Test Config** は `resources/Data/showroom_enemy_test.json` の指定を読み直します。切り替えはNormal Testの外観・命中判定・部位状態に適用します。[Enemy Editorの操作手順](enemy-editor.md)
+武器エディター左の **Normal Test (.enemy.json)** で `resources` 以下の部位アセットを選べます。試射中は **F10** で同じ欄を開閉できます。**Reload JSON** は選択中のAssetを再読込し、**Reload Test Config** は `resources/Data/showroom_enemy_test.json` の指定を読み直します。切り替えはNormal Testの外観・命中判定・部位状態に適用します。[Enemy Editorの操作手順](enemy-editor.md)
 
 現在のWeapon Editor画面には **Reset Showroom (F5)** と **Freeze Enemies** を表示します。試射中も **F5** でリセットできます。敵を元の位置・HP・部位で再生成し、プレイヤーHP・現在の武器の弾薬・Pickupを回復、飛翔中の弾と射撃／命中記録を消去します。Enemy Editorのドラフトを試射中は、Normal Testを最後に選んだ保存済みのAssetに戻します。
 

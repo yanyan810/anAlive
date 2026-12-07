@@ -805,7 +805,6 @@ void DebugAIManager::Initialize(const DebugAIConfig& config) {
         controlTransport_ = std::make_unique<NamedPipeDebugAITransport>();
     }
     controlTransport_->Start(config_.controlEndpoint);
-    logger_.SetSessionDirectory(replayRecorder_.SessionDirectoryPath());
 }
 
 void DebugAIManager::SetConfig(const DebugAIConfig& config) {
@@ -831,7 +830,6 @@ void DebugAIManager::Shutdown() {
     if (controlTransport_) {
         controlTransport_->Stop();
     }
-    logger_.WriteReport();
     inputReplay_.Close();
     genericActionReplay_.Close();
     eventRecorder_.Close();

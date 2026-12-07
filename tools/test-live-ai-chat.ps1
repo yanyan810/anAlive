@@ -1,6 +1,7 @@
-param([string]$Executable = '', [switch]$RealModel, [switch]$Research, [string]$BenchmarkConfig = '')
+param([string]$Executable = '', [switch]$RealModel, [switch]$Research, [string]$BenchmarkConfig = '', [switch]$KeepResults)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
+. (Join-Path $PSScriptRoot 'Open-VerificationLease.ps1')
 if (!$Executable) { $Executable = Join-Path (Split-Path $root) 'generated/outputs/Debug/CG2_Setup.exe' }
 $run = Join-Path $root ('generated/live-ai-tests/' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
@@ -8,7 +9,9 @@ $port = Join-Path $run 'port.txt'
 $server = $null
 $benchmark = if ($BenchmarkConfig) { Get-Content -LiteralPath $BenchmarkConfig -Raw -Encoding UTF8 | ConvertFrom-Json }
 if ($benchmark -and (!$Research -or !$RealModel)) { throw 'BenchmarkConfig requires -Research -RealModel.' }
+$verification = Open-VerificationLease $root
 try {
+    if ($KeepResults) { New-Item -ItemType File -Path (Join-Path $run '.keep') | Out-Null }
     if ($Research) {
         $source = New-Item -ItemType Directory -Path (Join-Path $run 'source')
         $outside = New-Item -ItemType Directory -Path (Join-Path $run 'outside')
@@ -88,7 +91,11 @@ try {
     $result
     if ($game.ExitCode -ne 0 -or !$result.StartsWith('PASS:')) { throw 'Live AI test failed' }
 } finally {
-    Remove-Item Env:YAN_LIVE_AI_TEST_RUN -ErrorAction SilentlyContinue
-    if ($game -and !$game.HasExited) { Stop-Process -Id $game.Id }
-    if ($server -and !$server.HasExited) { Stop-Process -Id $server.Id }
+    try {
+        Remove-Item Env:YAN_LIVE_AI_TEST_RUN -ErrorAction SilentlyContinue
+        if ($game -and !$game.HasExited) { Stop-Process -Id $game.Id }
+        if ($server -and !$server.HasExited) { Stop-Process -Id $server.Id }
+    } finally {
+        $verification.Dispose()
+    }
 }

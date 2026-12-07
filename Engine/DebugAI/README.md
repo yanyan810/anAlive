@@ -65,6 +65,9 @@ debugAI.SetAdapter(&gameDebugAdapter);
 ## ログ出力先
 
 現在のサンプルでは、手動プレイ記録とAI/Bot実行ログを分けています。
+ログファイルと記録フォルダは、対応するイベントや記録が発生した時点で作成します。
+通信エラーは `generated/debug_ai/transport_error.log` に保存し、同じエラーが続く場合は初回だけを記録します。
+256 KiB に達する前に前回分を `transport_error.log.1` に移します。リプレイと異常の記録は調査時に参照できます。
 
 ```txt
 generated/debug_ai/player

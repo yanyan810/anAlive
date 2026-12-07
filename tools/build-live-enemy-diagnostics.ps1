@@ -4,6 +4,7 @@ param(
     [ValidateSet('Abi', 'Output')][string]$TestFault
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Remove-GeneratedDirectory.ps1')
 $projectRoot = Split-Path $PSScriptRoot
 $project = Join-Path $projectRoot 'Game/LiveDevelopment/EnemyAIDiagnostics.vcxproj'
 $vswhere = "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe"
@@ -15,10 +16,13 @@ if (!$installation) { throw 'Visual Studio with the C++ build tools is required.
 $msbuild = Join-Path $installation 'MSBuild/Current/Bin/MSBuild.exe'
 
 $generation = [Guid]::NewGuid().ToString('N')
+$generated = Join-Path $projectRoot 'generated'
+$intermediate = Join-Path $generated "obj/EnemyAIDiagnostics/x64/Debug/$generation"
 if ($TestFault -and !$OutputDirectory) { throw 'Use a separate OutputDirectory for faulty test DLLs.' }
 $root = if ($OutputDirectory) { [IO.Path]::GetFullPath($OutputDirectory) } else { Join-Path $projectRoot 'generated/live-enemy-diagnostics' }
 New-Item -ItemType Directory -Path $root -Force | Out-Null
 $publishLock = [IO.File]::Open((Join-Path $root 'publish.lock'), 'OpenOrCreate', 'Write', 'None')
+$complete = $false
 try {
     $abiHeader = Get-Content -LiteralPath (Join-Path $projectRoot 'Game/LiveDevelopment/EnemyAIDiagnosticsAbi.h') -Raw
     $abi = [regex]::Match($abiHeader, '(?m)^#define ENEMY_AI_DIAGNOSTICS_ABI_VERSION (\d+)u?\s*$')
@@ -59,7 +63,17 @@ try {
     } finally {
         if (Test-Path -LiteralPath $draft) { Remove-Item -LiteralPath $draft }
     }
+    $complete = $true
     Write-Output "Built variant $buildVariant, generation $generation"
 } finally {
-    $publishLock.Dispose()
+    try {
+        Remove-GeneratedDirectory $generated $intermediate
+        if (!$complete) {
+            Remove-GeneratedDirectory $root (Join-Path $root $generation)
+        }
+    } catch {
+        Write-Warning "Could not clean up diagnostics build files: $_"
+    } finally {
+        $publishLock.Dispose()
+    }
 }

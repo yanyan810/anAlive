@@ -27,7 +27,7 @@ void EnemyPlacementEditorScene::OnEnter(GameApp& app) {
     ImGui::GetIO().ConfigFlags &= ~mouseFlags;
     app.ImGui()->SetWeaponWorkspace(true);
 #endif
-    player_.Initialize(app.ObjCom(),app.Dx(),&camera_);
+    player_.Initialize(app.ObjCom(),app.Dx(),&camera_,&app.Settings());
     camera_.SetFovY(pi/3); camera_.SetFarClip(600);
     if (!definitions_.Load("resources/Data/enemies.json")) { status_=definitions_.Error(); return; }
     playerVisual_=std::make_unique<StartPlayerVisual>();
@@ -366,7 +366,7 @@ void EnemyPlacementEditorScene::Update(GameApp& app,float dt) {
     const bool typing=false;
 #endif
     if (!input.HasFocus() || !viewReady || input.IsKeyTrigger(DIK_ESCAPE) || typing) input.SetCameraControlEnabled(false);
-    else if (input.IsKeyTrigger(DIK_TAB)) input.SetCameraControlEnabled(!input.IsCameraControlEnabled());
+    else if (input.IsKeyTrigger(DIK_F10)) input.SetCameraControlEnabled(!input.IsCameraControlEnabled());
     if (input.HasFocus() && !typing && input.IsKeyTrigger(DIK_F6)) RequestAction("title");
     if (input.HasFocus() && !typing && input.IsKeyTrigger(DIK_F)) FocusSelection();
     if (cameraSequenceMode_ && input.HasFocus() && !typing && input.IsKeyPressed(DIK_LCONTROL)) {
@@ -516,7 +516,7 @@ void EnemyPlacementEditorScene::DrawControls(GameApp& app) {
         ImGui::TextWrapped("%s",playerVisualStatus_.c_str());
     }
     if (cameraSequenceMode_) { DrawCameraSequenceControls(app); return; }
-    if (ImGui::CollapsingHeader("操作ガイド")) ImGui::TextWrapped("Tab: UI／カメラ操作　Esc: カーソル解放\nWASD: 移動　Q/E: 上下　Shift: 高速\nF: 選択へ移動　Alt＋視点操作: 選択を中心に回転\n俯瞰: ホイールでズーム・中ドラッグで平行移動\nCtrl＋クリック: 複数選択　Shift＋ドラッグ: 範囲選択\nF6: タイトル　F8: テスト終了");
+    if (ImGui::CollapsingHeader("操作ガイド")) ImGui::TextWrapped("F10: UI／カメラ操作　Esc: カーソル解放\nWASD: 移動　Q/E: 上下　Shift: 高速\nF: 選択へ移動　Alt＋視点操作: 選択を中心に回転\n俯瞰: ホイールでズーム・中ドラッグで平行移動\nCtrl＋クリック: 複数選択　Shift＋ドラッグ: 範囲選択\nF6: タイトル　F8: テスト終了");
     ImGui::Text("操作: %s",app.GetInput()->IsCameraControlEnabled() ? "カメラ" : "UI・配置選択");
     if (ImGui::CollapsingHeader("カメラ・階層")) {
     if (ImGui::RadioButton("自由",mode_==CameraMode::Free)) SwitchCamera(CameraMode::Free);

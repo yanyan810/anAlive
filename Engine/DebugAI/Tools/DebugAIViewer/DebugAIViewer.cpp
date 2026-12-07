@@ -15,6 +15,7 @@
 #include "GameWindowCapture.h"
 #include "ScenarioRunner.h"
 #include "TestReportGenerator.h"
+#include "../../../Utility/StorageLease.h"
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -4732,6 +4733,7 @@ void StartScenarioWorker(HWND window, bool runAll) {
         runAll ? L"Capturing the batch baseline..." : L"Scenario started...");
     gAIWorker = std::thread([
         window, localInterval, projectRoot, scenarios = std::move(scenarios), runAll] {
+        const Storage::VerificationLease verification(projectRoot);
         const auto batchStartedAt = std::chrono::steady_clock::now();
         std::map<std::string, DebugObservation> sceneBaselines;
         std::vector<ScenarioBatchItemResult> batchItems;

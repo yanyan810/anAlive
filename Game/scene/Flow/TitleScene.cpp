@@ -5,6 +5,7 @@
 #include "WinApp.h"
 #include "GeometryGenerator.h"
 #include "GameOverMenuInput.h"
+#include "Utility/StoragePanel.h"
 #include <map>
 #include <numbers>
 #ifdef USE_IMGUI
@@ -496,7 +497,7 @@ void TitleScene::OnEnter(GameApp& app) {
     camera_.SetFovY(std::numbers::pi_v<float>/3);
     camera_.Update();
     app.ObjCom()->SetDefaultCamera(&camera_);
-    player_.Initialize(app.ObjCom(),app.Dx(),&camera_);
+    player_.Initialize(app.ObjCom(),app.Dx(),&camera_,&app.Settings());
     player_.SetMovementEnabled(true);
     player_.SetStage(&level_.collision,level_.playerPosition,level_.playerRotation);
     player_.EquipWeapon(*weapons_.Find(weaponId_));
@@ -752,6 +753,7 @@ void TitleScene::DrawImGui(GameApp& app) {
         ImGui::EndDisabled();
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
         if (ImGui::Button("Cloth Physics Showroom")) RequestChangeScene_("ClothShowroom");
+        Storage::DrawManagerButton();
 #endif
         ImGui::TextUnformatted("Esc: release mouse to edit. Click Scene to resume shooting.");
         const bool captured = app.GetInput()->IsCameraControlEnabled();

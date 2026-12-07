@@ -45,7 +45,7 @@ Build x64 Debug or Release. Start CG2_Setup with the project directory as the
 working directory (resources are loaded relative to that directory).
 
 Optional PowerShell helper: `./tools/build.ps1 -Configuration Debug` (or Release).
-It normalizes Path/PATH only for the build process and logs to build-Debug.log.
+It normalizes Path/PATH only for the build process and logs to `generated/logs/build/build-Debug.log`.
 The project uses an MSBuild Copy task for dxcompiler.dll and dxil.dll instead of
 an interactive shell copy command.
 
@@ -69,5 +69,7 @@ DirectX. Visual Studio's working directory is also explicitly set to ProjectDir.
 - Debug window closed normally without an assertion or error dialog.
 - 59 legacy source/header files are archived and excluded from compilation.
 
-Build logs: build-Debug.log and build-Release.log in the project directory.
+Build logs are written to `generated/logs/build/`. The previous log for the configuration is archived before each build.
+Verification builds can reuse the standard output directory for their configuration.
+When a separate executable is needed, pass a fixed `-OutputDirectory` under `generated/` and reuse it for subsequent checks.
 - Release runtime: also launched and visually verified; left open for review.

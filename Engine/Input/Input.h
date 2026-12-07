@@ -17,7 +17,9 @@ public:
     void Initialize(WinApp* winApp);
 
     // 更新処理（毎フレーム呼び出し）
-    void Update();
+    void Update(bool allowCameraToggle = true);
+    void SuppressMouseButtonsUntilRelease();
+    uint64_t MouseButtonResetCount() const { return mouseButtonResetCount_; }
 
     // トリガー（今回押されたが前回押されていない）
     bool IsKeyTrigger(BYTE keyCode) const;
@@ -75,6 +77,9 @@ private:
     bool leftMouseDown_ = false;
     bool prevLeftMouseDown_ = false;
 
+    uint64_t mouseButtonResetCount_ = 0;
+    bool suppressLeftMouse_ = false;
+    bool suppressRightMouse_ = false;
     bool rightMouseDown_ = false;
     bool prevRightMouseDown_ = false;
 

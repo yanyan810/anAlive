@@ -157,10 +157,7 @@ inline void Save(const std::string& path,const Model::ModelData& data) {
         const auto signature=Signature(path);
         const uint64_t header[]{0x59414e4d4f44454cull,version,AssetLoading::Hash({reinterpret_cast<const uint8_t*>(signature.data()),signature.size()}),AssetLoading::Hash(writer.bytes)};
         const auto target=AssetLoading::CachePath("models",AssetLoading::Canonical(path),".ymodel");
-        std::filesystem::create_directories(target.parent_path()); const auto temp=AssetLoading::Temporary(target);
-        { std::ofstream file(temp,std::ios::binary); file.write(reinterpret_cast<const char*>(header),sizeof(header));
-          file.write(reinterpret_cast<const char*>(writer.bytes.data()),static_cast<std::streamsize>(writer.bytes.size())); if(!file) return; }
-        AssetLoading::Publish(temp,target);
+        AssetLoading::WriteCacheFile(target,header,writer.bytes);
     } catch(const std::exception&) { /* A read-only cache directory must still allow normal loading. */ }
 }
 }

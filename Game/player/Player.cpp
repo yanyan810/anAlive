@@ -1,7 +1,10 @@
 #include "Player.h"
 #include "Input.h"
+#include "GameSettings.h"
 
-void Player::Initialize(Object3dCommon* common, DirectXCommon* dx, Camera* camera) {
+void Player::Initialize(Object3dCommon* common, DirectXCommon* dx, Camera* camera,
+    const GameSettings* gameSettings) {
+    gameSettings_ = gameSettings;
     hp_ = 100.0f;
     lastImpactDirection_={};
     hitReaction_={};
@@ -29,12 +32,14 @@ void Player::Update(const Input& input, float dt, bool stancePrepared) {
     const auto previous=transform_.translate;
     if (input.IsCameraControlEnabled() && input.HasFocus()) {
         const POINT mouse = input.GetMouseDelta();
+        auto lookSettings = settings_;
+        if (gameSettings_) lookSettings.mouseSensitivity = gameSettings_->MouseSensitivity();
 
         FPSMotion::Look(
             transform_,
             static_cast<float>(mouse.x),
             static_cast<float>(mouse.y),
-            settings_,
+            lookSettings,
             lookSensitivityMultiplier_);
 
         const float forward = static_cast<float>(input.IsKeyPressed(DIK_W)) - static_cast<float>(input.IsKeyPressed(DIK_S));
@@ -54,7 +59,12 @@ void Player::Update(const Input& input, float dt, bool stancePrepared) {
     SyncVisuals(dt);
 }
 int Player::UpdateShooting(const Input& input, float dt, bool allowFire, bool allowReload, bool cancelBurst, WeaponShotTimes* times) {
-    if (!allowFire && cancelBurst) currentWeapon_.CancelBurst();
+    // A burst started before opening the settings menu must not fire on resume.
+    const auto mouseButtonResetCount = input.MouseButtonResetCount();
+    if (mouseButtonResetCount_ != mouseButtonResetCount || (!allowFire && cancelBurst)) {
+        currentWeapon_.CancelBurst();
+    }
+    mouseButtonResetCount_ = mouseButtonResetCount;
     return currentWeapon_.Step(dt,
         allowFire && input.IsLeftMouseTrigger(), allowFire && input.IsLeftMousePressed(),
         allowReload && input.IsKeyTrigger(DIK_R), times);

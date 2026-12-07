@@ -29,7 +29,7 @@ DLL の切り替え前には状態をキャプチャ・検証し、既存のイ�
 
 ## 検証
 
-`./tools/test-enemy-ai-scene.ps1 -CheckLivePhase2` は実ゲームのプロセスで DLL の切り替えと拒否、チェックポイント、JSON を検証し、別プロセスで履歴を再読込します。テスト用のマニフェストと DLL は `generated/live-phase2-tests` に作成します。通常の敵AIテストには `./tools/test-enemy-ai-scene.ps1 -Configuration Release`、FPS 本編のスモークテストには `./tools/test-enemy-ai-stages.ps1 -Configuration Debug` を使えます。
+`./tools/test-enemy-ai-scene.ps1 -CheckLivePhase2` は実ゲームのプロセスで DLL の切り替えと拒否、チェックポイント、JSON を検証し、別プロセスで履歴を再読込します。テスト結果は `generated/enemy-ai-tests` に保存します。テスト用のマニフェストと DLL は `generated/live-phase2-tests` に作り、終了後に削除します。調査で残す場合は `-KeepFixtures` を指定してください。診断 DLL をビルドするたびにコンパイル中間ファイルを削除します。通常の敵AIテストには `./tools/test-enemy-ai-scene.ps1 -Configuration Release`、FPS 本編のスモークテストには `./tools/test-enemy-ai-stages.ps1 -Configuration Debug` を使えます。
 
 ImGui の手動確認では DLL 世代表示、設定パネルにフォーカスしたときの Ctrl+Z / Ctrl+Y、JSON 入力中のテキスト Undo、FPS 操作中に DLL が切り替わらないことを確認します。DebugAIViewer ではゲームへの接続、記録、再生を確認します。
 

@@ -1,7 +1,10 @@
 #pragma once
 #include <memory>
+#include <chrono>
+#include <thread>
 #include "SceneManager.h"
 #include "Input.h"
+#include "GameSettings.h"
 #include "SkyboxCommon.h"
 
 class WinApp;
@@ -44,6 +47,7 @@ public:
     SkinningCommon* SkinCom() { return skinCom_.get(); }
 
     SceneManager& Scenes() { return *sceneMgr_; }
+    const GameSettings& Settings() const { return settings_; }
 
     void Update(float dt);
     void Update(float dt, float unscaledDt);
@@ -60,9 +64,21 @@ private:
     int Run_();
     bool Initialize_();
     void Finalize_(bool runSceneExit = true);
+    void RunFrame_(float dt, float unscaledDt);
+    void UpdateFrame_(float dt, float unscaledDt);
+    void ToggleSettings_();
+    void DrawSettings_();
+    friend void RunScreenTransitionTests(GameApp& app);
 
 private:
     bool quit_ = false;
+    GameSettings settings_;
+    bool settingsOpen_ = false;
+    bool settingsSaveFailed_ = false;
+    bool settingsHadCameraControl_ = false;
+    int settingsPreviousMouseFlags_ = 0;
+    std::chrono::steady_clock::time_point nextStorageCleanup_;
+    std::jthread storageCleanup_;
 
     std::unique_ptr<WinApp> win_;
     std::unique_ptr<DirectXCommon> dx_;

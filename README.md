@@ -20,6 +20,7 @@ v143 C++ツールセットとWindows SDKが必要です。
 
 PowerShellでは `./tools/build.ps1 -Configuration Debug` も利用できます。
 実行ファイルは一階層上の `generated/outputs/Debug/CG2_Setup.exe` に出力されます。
+以前の作業で残ったログは、更新後に Storage Manager で確認して整理できます。[旧ログの整理手順](docs/storage-manager.md#別の-pc-に残っている旧ログの整理)
 
 ## 整理内容
 

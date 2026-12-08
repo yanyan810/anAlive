@@ -1,6 +1,7 @@
 #pragma once
 #include <memory>
 #include <chrono>
+#include <filesystem>
 #include <thread>
 #include "SceneManager.h"
 #include "Input.h"
@@ -32,7 +33,7 @@ public:
     GameApp();
     ~GameApp();
 
-    int Run();
+    int Run(const std::filesystem::path& launchDirectory);
     void RequestQuit() { quit_ = true; }
 
     WinApp* Win() const { return win_.get(); }

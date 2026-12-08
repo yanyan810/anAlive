@@ -56,6 +56,7 @@
 #include <chrono>
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <optional>
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
 #include "../../tests/EnemyPoolTests.h"
@@ -86,6 +87,28 @@ bool HasLaunchArgument(std::wstring_view option) {
     return found;
 }
 
+int RunLegacyLogCleanup(const std::filesystem::path& root, bool apply) {
+    if (GetFileAttributesW((root / L".git").c_str()) == INVALID_FILE_ATTRIBUTES) {
+        std::fputs("Run legacy log cleanup from the Git checkout root.\n", stderr);
+        return 1;
+    }
+    constexpr auto group = Storage::Group::LegacyLogs;
+    const auto preview = Storage::Scan(root, group, {});
+    if (!preview.available) {
+        std::fputs("Could not verify Git status. Run from the checkout root with Git for Windows on PATH.\n", stderr);
+        return 1;
+    }
+    for (const auto& file : preview.candidates) {
+        std::puts(file.path.lexically_relative(root).generic_string().c_str());
+    }
+    std::printf("%zu files eligible, %zu protected.\n", preview.candidates.size(), preview.protectedCount);
+    if (!apply) return 0;
+    const auto result = Storage::Apply(root, group, preview);
+    std::printf("Removed %zu files (%llu bytes). Skipped %zu.\n", result.removed,
+        static_cast<unsigned long long>(result.bytes), result.skipped);
+    return result.skipped ? 1 : 0;
+}
+
 bool IsVerificationRun() {
     int count = 0;
     auto* arguments = CommandLineToArgvW(GetCommandLineW(), &count);
@@ -107,9 +130,11 @@ bool IsVerificationRun() {
 GameApp::GameApp() = default;
 GameApp::~GameApp() = default;
 
-int GameApp::Run() {
+int GameApp::Run(const std::filesystem::path& launchDirectory) {
     const auto storageRoot = Storage::ProjectRoot();
     if (HasLaunchArgument(L"--storage-manager-test")) return RunStorageManagerTests();
+    if (HasLaunchArgument(L"--storage-legacy-logs-preview")) return RunLegacyLogCleanup(launchDirectory, false);
+    if (HasLaunchArgument(L"--storage-legacy-logs-cleanup")) return RunLegacyLogCleanup(launchDirectory, true);
     if (HasLaunchArgument(L"--storage-auto-cleanup")) {
         Storage::RunAutomatic(storageRoot);
         return 0;

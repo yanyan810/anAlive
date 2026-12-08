@@ -3,9 +3,11 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 . (Join-Path $PSScriptRoot 'Open-VerificationLease.ps1')
 if (!$Executable) { $Executable = Join-Path (Split-Path $root) 'generated/outputs/Debug/CG2_Setup.exe' }
-$run = Join-Path $root ('generated/live-ai-tests/' + [Guid]::NewGuid().ToString('N'))
+$runId = [Guid]::NewGuid().ToString('N')
+$run = Join-Path $root "generated/live-ai-tests/$runId"
 New-Item -ItemType Directory -Path $run | Out-Null
 $port = Join-Path $run 'port.txt'
+$serverLog = Join-Path $root "generated/logs/verification/live-ai-$runId-server-error.log"
 $server = $null
 $benchmark = if ($BenchmarkConfig) { Get-Content -LiteralPath $BenchmarkConfig -Raw -Encoding UTF8 | ConvertFrom-Json }
 if ($benchmark -and (!$Research -or !$RealModel)) { throw 'BenchmarkConfig requires -Research -RealModel.' }
@@ -26,17 +28,19 @@ try {
         [IO.File]::WriteAllText($port, '11434')
         New-Item -ItemType File -Path (Join-Path $run 'real-model.txt') | Out-Null
     } else {
+        New-Item -ItemType Directory -Force -Path (Split-Path $serverLog) | Out-Null
+        if ($KeepResults) { New-Item -ItemType File -Path "$serverLog.keep" | Out-Null }
         $fixture = Join-Path $root 'tests/LiveAiMockServer.ps1'
         $shell = (Get-Process -Id $PID).Path
         $serverArgs = '-NoProfile -File "' + $fixture + '" -PortFile "' + $port + '"'
         $processArgs = @{ FilePath = $shell; ArgumentList = $serverArgs; WindowStyle = 'Hidden'; PassThru = $true
-            RedirectStandardError = (Join-Path $run 'server-error.txt') }
+            RedirectStandardError = $serverLog }
         $server = Start-Process @processArgs
     }
     $deadline = [DateTime]::UtcNow.AddSeconds(10)
     while (!(Test-Path -LiteralPath $port)) {
         if ($server.HasExited -or [DateTime]::UtcNow -ge $deadline) {
-            throw ('Mock server did not start: ' + (Get-Content (Join-Path $run 'server-error.txt') -Raw))
+            throw ('Mock server did not start: ' + (Get-Content -LiteralPath $serverLog -Raw))
         }
         Start-Sleep -Milliseconds 40
     }

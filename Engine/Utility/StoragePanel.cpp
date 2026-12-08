@@ -42,6 +42,7 @@ struct Panel {
     void OpenFolder() {
         const auto root = ProjectRoot();
         const auto relative = Folder(selected);
+        const auto target = relative.empty() ? root : root / relative;
         auto path = root;
         std::error_code error;
         for (const auto& part : relative) {
@@ -50,7 +51,7 @@ struct Panel {
             std::filesystem::create_directory(path, error);
             if (error) break;
         }
-        if (error || path != root / relative || !PlainDirectories(root, path) ||
+        if (error || path != target || !PlainDirectories(root, path) ||
             reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", path.c_str(), nullptr, nullptr, SW_SHOWNORMAL)) <= 32) {
             status = "Could not open the storage folder.";
         }
@@ -99,50 +100,57 @@ void DrawManagerButton() {
         ImGui::EndTable();
     }
 
-    auto& limit = panel.draft[panel.selected];
+    const bool legacy = panel.selected == Group::LegacyLogs;
     ImGui::SeparatorText(Label(panel.selected));
-    auto days = limit.days;
-    if (ImGui::InputScalar("Retention (days)", ImGuiDataType_U32, &days)) {
-        limit.days = std::min(days, 36500u);
-        panel.changed = true;
-    }
-    const bool cache = panel.selected == Group::Cache;
-    const uint64_t unit = cache ? 1024ull * 1024 : 1000000;
-    auto capacity = (limit.maxBytes + unit - 1) / unit;
-    if (ImGui::InputScalar(cache ? "Capacity (MiB)" : "Capacity (MB)", ImGuiDataType_U64, &capacity)) {
-        limit.maxBytes = std::min(capacity, (1024ull * 1024 * 1024 * 1024) / unit) * unit;
-        panel.changed = true;
-    }
-    auto count = static_cast<uint64_t>(limit.maxFiles);
-    if (ImGui::InputScalar("Maximum files", ImGuiDataType_U64, &count)) {
-        limit.maxFiles = static_cast<size_t>(std::min<uint64_t>(count, 10000000));
-        panel.changed = true;
-    }
-    panel.changed |= ImGui::Checkbox("Automatic cleanup", &limit.automatic);
-    ImGui::TextDisabled("0 removes the corresponding limit. A .keep marker protects a file or folder.");
-    ImGui::BeginDisabled(!panel.changed && panel.saved.valid);
-    if (ImGui::Button("Save settings")) {
-        if (SaveSettings(ProjectRoot(), panel.draft)) {
-            panel.draft.valid = true;
-            panel.saved = panel.draft;
-            panel.changed = false;
-            panel.showPreview = false;
-            panel.status = "Settings saved.";
-            panel.Refresh();
-        } else {
-            panel.status = "Could not save storage settings.";
+    if (legacy) {
+        ImGui::TextWrapped("Manual cleanup of known legacy logs older than one day. Git and .keep checks protect local files.");
+    } else {
+        auto& limit = panel.draft[panel.selected];
+        auto days = limit.days;
+        if (ImGui::InputScalar("Retention (days)", ImGuiDataType_U32, &days)) {
+            limit.days = std::min(days, 36500u);
+            panel.changed = true;
         }
+        const bool cache = panel.selected == Group::Cache;
+        const uint64_t unit = cache ? 1024ull * 1024 : 1000000;
+        auto capacity = (limit.maxBytes + unit - 1) / unit;
+        if (ImGui::InputScalar(cache ? "Capacity (MiB)" : "Capacity (MB)", ImGuiDataType_U64, &capacity)) {
+            limit.maxBytes = std::min(capacity, (1024ull * 1024 * 1024 * 1024) / unit) * unit;
+            panel.changed = true;
+        }
+        auto count = static_cast<uint64_t>(limit.maxFiles);
+        if (ImGui::InputScalar("Maximum files", ImGuiDataType_U64, &count)) {
+            limit.maxFiles = static_cast<size_t>(std::min<uint64_t>(count, 10000000));
+            panel.changed = true;
+        }
+        panel.changed |= ImGui::Checkbox("Automatic cleanup", &limit.automatic);
+        ImGui::TextDisabled("0 removes the corresponding limit. A .keep marker protects a file or folder.");
+        ImGui::BeginDisabled(!panel.changed && panel.saved.valid);
+        if (ImGui::Button("Save settings")) {
+            if (SaveSettings(ProjectRoot(), panel.draft)) {
+                panel.draft.valid = true;
+                panel.saved = panel.draft;
+                panel.changed = false;
+                panel.showPreview = false;
+                panel.status = "Settings saved.";
+                panel.Refresh();
+            } else {
+                panel.status = "Could not save storage settings.";
+            }
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
     }
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    ImGui::BeginDisabled(panel.changed || !panel.saved.valid);
+    ImGui::BeginDisabled(!legacy && (panel.changed || !panel.saved.valid));
     auto& preview = panel.usage[static_cast<size_t>(panel.selected)];
     if (ImGui::Button("Preview cleanup")) {
         preview = Scan(ProjectRoot(), panel.selected, panel.saved[panel.selected]);
         panel.showPreview = true;
     }
     ImGui::EndDisabled();
-    if (panel.showPreview) {
+    if (!preview.available) {
+        ImGui::TextWrapped("Could not verify Git status. Open the checkout with Git for Windows on PATH.");
+    } else if (panel.showPreview) {
         ImGui::Text("Files to remove: %zu", preview.candidates.size());
         if (ImGui::BeginChild("Cleanup preview", ImVec2(0, 135), ImGuiChildFlags_Borders)) {
             ImGuiListClipper clipper;
@@ -157,7 +165,7 @@ void DrawManagerButton() {
             }
         }
         ImGui::EndChild();
-        ImGui::BeginDisabled(preview.candidates.empty() || panel.changed);
+        ImGui::BeginDisabled(preview.candidates.empty() || (!legacy && panel.changed));
         if (ImGui::Button("Clean up previewed files")) ImGui::OpenPopup("Confirm cleanup");
         ImGui::EndDisabled();
     }

@@ -1,4 +1,5 @@
 #pragma once
+#include "PickupTestAim.h"
 #include "UpperHotelRouteChecks.h"
 #include "GameApp.h"
 #include "scene/Main/GameScene.h"
@@ -353,6 +354,11 @@ inline void RunUpperHotelRuntimeTests(GameApp& app) {
         game->player_.SetStage(&game->level_.collision,feet,{});
         game->UpdateEnemySpawns(1.f/60);
         if (part=="item") {
+            const auto& pickup=game->weapons_.Pickups().front();
+            const auto bounds=game->weaponVisuals_.front().bounds;
+            const auto center=bounds ? (bounds->min+bounds->max)*.5f : Vector3{};
+            AimPickupTestCamera(game->player_,game->camera_,StagePoint(center,game->WeaponPickupWorld(0,*game->weapons_.PickupDefinition(pickup))));
+            Require(game->FindAimedPickup(true)==AimedPickup{PickupKind::Weapon,0},"Starter Sub is under the crosshair");
             Require(game->HandleInteraction(true,true),"E failed to pick up the starter Sub");
             shootWindow("F5_Room516_WindowGlass",feet,1.5707963f);
             capture("07-fifth-floor-lounge",{14.5f,UpperHotelChecks::Upper,38},{0,-2.9f,0});

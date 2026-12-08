@@ -7,6 +7,7 @@
 #include "../../tests/TitleGameOverDemoTests.h"
 #include "../../tests/HotelStageRuntimeTests.h"
 #include "../../tests/HotelCombatPlacementTests.h"
+#include "../../tests/WeaponReloadRuntimeTests.h"
 #include "../../tests/HotelEnemyStairTests.h"
 #include "../../tests/UpperHotelRuntimeTests.h"
 #include "../Utility/AssetLoadProfile.h"
@@ -268,6 +269,14 @@ int GameApp::Run_() {
         try { RunHotelCombatPlacementTests(*this); }
         catch (const std::exception& error) {
             std::ofstream("generated/hotel-combat-tests/result.txt")<<"FAIL: "<<error.what()<<'\n'; result=1;
+        }
+        Finalize_(); return result;
+    }
+    if (HasLaunchArgument(L"--weapon-reload-test")) {
+        int result=0; std::filesystem::create_directories("generated/weapon-reload-tests");
+        try { RunWeaponReloadRuntimeTests(*this); }
+        catch (const std::exception& error) {
+            std::ofstream("generated/weapon-reload-tests/result.txt")<<"FAIL: "<<error.what()<<'\n'; result=1;
         }
         Finalize_(); return result;
     }

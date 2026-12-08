@@ -1,0 +1,41 @@
+{
+  "model": "resources/ema/SakurabaEma_ByPOWER.pmx",
+  "metersPerUnit": 0.116,
+  "bodyRotationDegrees": [0, 180, 0],
+  "minimumArmWeight": 0.999,
+  "materials": ["Mt_SakurabaEma_Body", "Mt_SakurabaEma_Clothes01", "Mt_SakurabaEma_Clothes02"],
+  "right": {
+    "clavicle": "右肩",
+    "upperArm": "右腕",
+    "forearm": "右ひじ",
+    "wrist": "右手首",
+    "handForwardBone": "右中指１",
+    "armSideAxis": [0, 0, 1],
+    "handSideAxis": [0, 0, 1],
+    "shoulderPosition": [0.215, -0.275, 0.055],
+    "fingers": [
+      {"bones": ["右親指０", "右親指１", "右親指２"], "axis": [-0.40, 0.55, 0.65], "closedDegrees": [18, 25, 22]},
+      {"bones": ["右人指１", "右人指２", "右人指３"], "axis": [0, 0, 1], "closedDegrees": [24, 38, 20]},
+      {"bones": ["右中指１", "右中指２", "右中指３"], "axis": [0, 0, 1], "closedDegrees": [46, 64, 40]},
+      {"bones": ["右薬指１", "右薬指２", "右薬指３"], "axis": [0, 0, 1], "closedDegrees": [50, 67, 40]},
+      {"bones": ["右小指１", "右小指２", "右小指３"], "axis": [0, 0, 1], "closedDegrees": [54, 70, 42]}
+    ]
+  },
+  "left": {
+    "clavicle": "左肩",
+    "upperArm": "左腕",
+    "forearm": "左ひじ",
+    "wrist": "左手首",
+    "handForwardBone": "左中指１",
+    "armSideAxis": [0, 0, -1],
+    "handSideAxis": [0, 0, -1],
+    "shoulderPosition": [-0.135, -0.265, 0.12],
+    "fingers": [
+      {"bones": ["左親指０", "左親指１", "左親指２"], "axis": [-0.40, -0.55, -0.65], "closedDegrees": [23, 28, 22]},
+      {"bones": ["左人指１", "左人指２", "左人指３"], "axis": [0, 0, -1], "closedDegrees": [43, 58, 34]},
+      {"bones": ["左中指１", "左中指２", "左中指３"], "axis": [0, 0, -1], "closedDegrees": [46, 64, 40]},
+      {"bones": ["左薬指１", "左薬指２", "左薬指３"], "axis": [0, 0, -1], "closedDegrees": [50, 67, 40]},
+      {"bones": ["左小指１", "左小指２", "左小指３"], "axis": [0, 0, -1], "closedDegrees": [54, 70, 42]}
+    ]
+  }
+}

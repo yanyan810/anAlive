@@ -9,6 +9,7 @@
 
 class Enemy;
 class StageWorld;
+class PickupAim;
 
 enum class ThrowableType { Corrosive, LureGrenade, Dart };
 
@@ -52,8 +53,9 @@ public:
     }
     int Count() const { return state_.count; }
     const std::vector<Pickup>& Pickups() const { return pickups_; }
-    const ThrowableDefinition* Nearby(const Vector3& player,const StageWorld& world) const;
-    bool TryPickup(const Vector3& player,const StageWorld& world);
+    const ThrowableDefinition* AvailablePickup(size_t index) const;
+    void AddPickupTargets(PickupAim& aim) const;
+    bool TryPickupAt(size_t index);
     bool Throw(const Matrix4x4& cameraWorld);
     void Update(float dt,const StageWorld& world,std::span<Enemy* const> enemies);
     EnemyEffect EffectFor(const Enemy& enemy) const;
@@ -62,7 +64,6 @@ public:
     void Restore(const State& state) { state_=state; }
 
 private:
-    std::optional<size_t> FindPickup(const Vector3& player,const StageWorld& world) const;
     bool Advance(Flight& flight,float dt,const StageWorld& world,std::span<Enemy* const> enemies);
     void Explode(size_t item,const Vector3& position,std::span<Enemy* const> enemies,
         Enemy* directEnemy=nullptr,size_t directPart=0);

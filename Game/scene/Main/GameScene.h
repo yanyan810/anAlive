@@ -16,7 +16,9 @@
 #include "StageProgress.h"
 #include "StageClearOverlay.h"
 #include "GameHUD.h"
+#include "PickupAim.h"
 #include "ThrowableSystem.h"
+#include "WeaponViewRig.h"
 #include "BulletManager.h"
 #include "AudioSystem.h"
 #include "StartPlayerVisual.h"
@@ -140,6 +142,7 @@ private:
     friend void RunHotelStageRuntimeTests(GameApp& app);
     friend void RunUpperHotelRuntimeTests(GameApp& app);
     friend void RunHotelCombatPlacementTests(GameApp& app);
+    friend void RunWeaponReloadRuntimeTests(GameApp& app);
     friend void RunHotelEnemyStairTests(GameApp& app);
     friend void RunEnemyAIStageSmokeTests(GameApp& app,const std::string& stage);
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
@@ -168,7 +171,7 @@ private:
     void ClearWeaponEffects();
     void UpdateWeaponEffects(float dt, const WeaponShotTimes& shots, std::span<Vector3> tracerMuzzles = {});
     void DrawWeaponEffects(GameApp& app);
-    void DrawHeldWeapon(GameApp& app, const Matrix4x4& world);
+    Matrix4x4 DrawHeldWeapon(GameApp& app, const Matrix4x4& world);
     struct WeaponRecoilPose { Vector3 rotation{}; float backward = 0; };
     static Matrix4x4 WeaponViewWorld(const WeaponShotEffects& effects, const WeaponRecoilPose& recoil, const Matrix4x4& cameraWorld);
     Matrix4x4 WeaponViewWorld(const WeaponShotEffects& effects, double time, const Matrix4x4& cameraWorld) const;
@@ -196,6 +199,9 @@ private:
     void UpdatePlayerBullets(float dt);
     void UpdateEnemySpawns(float dt, bool processTriggers = true);
     void ShareEnemyAlerts();
+    bool AllowThrowableInteraction() const;
+    std::optional<AimedPickup> FindAimedPickup(bool allowThrowables) const;
+    std::string RefreshPickupPrompt(bool allowThrowables);
     bool HandleInteraction(bool pressed,bool allowThrowables);
     void OnBulletImpact(const BulletEnemyImpact& impact);
     void OnStageClear(GameApp& app);
@@ -327,6 +333,8 @@ private:
     float lastDamage_ = 0.0f;
     WeaponSystem weapons_;
     ThrowableSystem throwables_;
+    float pickupRange_ = PickupAim::kDefaultRange;
+    std::optional<AimedPickup> shownPickup_;
     ModelCommon throwableModelCommon_;
     std::unique_ptr<Model> throwableModel_;
     std::vector<std::unique_ptr<Object3d>> throwableVisuals_;
@@ -339,8 +347,10 @@ private:
         std::optional<WeaponGroundPose> spawnPose;
     };
     std::vector<WeaponPickupVisual> weaponVisuals_;
+    Matrix4x4 WeaponPickupWorld(size_t index, const WeaponDefinition& definition) const;
     std::unique_ptr<Object3d> heldWeaponVisual_;
     std::string heldWeaponVisualId_;
+    WeaponViewRig reloadRig_;
     uint64_t weaponEffectsEquipRevision_ = 0;
     double weaponEffectsTime_ = 0;
     struct WeaponRecoilPulse {

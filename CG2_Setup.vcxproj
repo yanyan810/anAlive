@@ -659,6 +659,13 @@
     <ClInclude Include="Game\BulletManager.h" />
     <ClInclude Include="Game\TitleStartSequence.h" />
     <ClInclude Include="Game\WeaponSystem.h" />
+    <ClInclude Include="Game\WeaponReloadPose.h" />
+    <ClInclude Include="tests\WeaponReloadRuntimeTests.h" />
+    <ClInclude Include="Game\WeaponViewRig.h" />
+    <ClCompile Include="Game\WeaponViewRig.cpp" />
+    <ClInclude Include="Game\FirstPersonArmModel.h" />
+    <ClCompile Include="Game\FirstPersonArmModel.cpp" />
+    <ClInclude Include="Game\PickupAim.h" />
     <ClInclude Include="Game\ThrowableSystem.h" />
     <ClInclude Include="tests\ThrowableRuntimeTests.h" />
     <ClInclude Include="Game\WeaponEditor.h" />

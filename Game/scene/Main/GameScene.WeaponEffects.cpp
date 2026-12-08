@@ -205,8 +205,7 @@ void GameScene::UpdateWeaponEffects(float dt, const WeaponShotTimes& shots, std:
 void GameScene::DrawWeaponEffects(GameApp& app) {
     const auto& effects = player_.CurrentWeapon().Definition().shotEffects;
     if (!effects) return;
-    const auto world = WeaponViewWorld(*effects, weaponEffectsTime_, camera_.GetWorldMatrix());
-    DrawHeldWeapon(app, world);
+    const auto world = DrawHeldWeapon(app,WeaponViewWorld(*effects, weaponEffectsTime_, camera_.GetWorldMatrix()));
     const auto anchor = ResolveWeaponMuzzle(*effects, world);
     ParticleManager::GetInstance()->SetMuzzleFlashAttachment(anchor.position, anchor.direction,
         StagePoint(anchor.position, camera_.GetViewMatrix()).z > .13f);

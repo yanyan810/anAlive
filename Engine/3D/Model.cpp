@@ -750,6 +750,10 @@ void Model::InitializeFromModelData(ModelCommon* modelCommon, const ModelData& m
 	}
 
 	BuildNodeRuntime_();
+	if (modelData_.hasSkinning) {
+		skeleton_=CreateSkeleton(modelData_.rootNode);
+		UpdateSkeleton(skeleton_);
+	}
 }
 
 void Model::CreatePerMaterialResources_(DirectXCommon* dx) {

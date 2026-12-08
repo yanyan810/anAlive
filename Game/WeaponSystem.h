@@ -149,6 +149,35 @@ struct WeaponDropSettings {
     float sleepAngularSpeed = 8;
 };
 
+struct WeaponReloadTransform {
+    Vector3 position{}, rotationDegrees{};
+};
+
+enum class WeaponReloadInterpolation { Linear, Smooth };
+
+struct WeaponReloadKey {
+    float time=0; // Fraction of the actual reload duration.
+    WeaponReloadTransform weapon, part;
+    float leftHandBlend=0;
+    bool partVisible=true;
+    WeaponReloadInterpolation interpolation=WeaponReloadInterpolation::Smooth;
+    std::string label;
+};
+
+struct WeaponReloadMotion {
+    static constexpr float kMinArmScale=.65f, kMaxArmScale=1.35f;
+    WeaponReloadTransform rightGrip, leftSupport, leftReload;
+    Vector3 rightElbow{1,-1,0}, leftElbow{-1,-1,0}; // Camera-space pole directions.
+    Vector3 rightShoulderOffset{}, leftShoulderOffset{}; // Offsets from the player profile in view-space meters.
+    float armScale=1;
+    Vector3 rightWristCorrectionDegrees{}, leftWristCorrectionDegrees{};
+    Vector3 leftTransitionClearance{}; // View-space meters at the midpoint of the hand transfer.
+    float rightFingerGrip=.72f, leftSupportFingerGrip=.55f, leftReloadFingerGrip=.78f;
+    std::string movingMeshPrefix;
+    Vector3 partPivot{}; // Model-space origin for the moving part and reload hand target.
+    std::vector<WeaponReloadKey> keys;
+};
+
 struct WeaponDefinition {
     std::string id;
     std::string displayName;
@@ -180,6 +209,7 @@ struct WeaponDefinition {
     float reloadPerRoundTime = .55f;
     float reloadEndTime = .30f;
     bool reloadCanInterrupt = true;
+    std::optional<WeaponReloadMotion> reloadMotion;
 
     int pelletCount = 1;
 
@@ -202,6 +232,8 @@ struct WeaponDefinition {
 };
 
 std::string ValidateWeaponGroundSettings(const WeaponDefinition& definition);
+std::string ValidateWeaponReloadMotion(const WeaponDefinition& definition);
+nlohmann::json EncodeWeaponReloadMotion(const WeaponReloadMotion& motion);
 
 // The placement anchor and authored yaw are independent of the rendered model origin.
 struct WeaponGroundPose {
@@ -264,8 +296,8 @@ public:
             return false;
         definition_ = definition;
         ResetAmmo();
-        cooldown_ = reloadRemaining_ = 0;
-        reloadState_ = WeaponReloadState::None;
+        cooldown_ = 0;
+        CancelReload();
         burstShotsRemaining_ = 0;
         burstTimer_ = 0;
         infiniteAmmo_ = false;
@@ -280,8 +312,7 @@ public:
         infiniteAmmo_ = enabled;
         if (enabled) {
             magazine_ = definition_.magazineSize;
-            reloadState_ = WeaponReloadState::None;
-            reloadRemaining_ = 0;
+            CancelReload();
         }
     }
     int Magazine() const { return magazine_; }
@@ -296,6 +327,13 @@ public:
     int BurstRemaining() const { return burstShotsRemaining_; }
     double BurstTimer() const { return burstTimer_; }
     double ReloadRemaining() const { return reloadRemaining_; }
+    float ReloadMotionProgress() const {
+        if (!Reloading() || reloadDuration_ <= 0) return 0;
+        const double remaining=definition_.reloadMode==WeaponReloadMode::Magazine ? reloadRemaining_ :
+            reloadRemaining_+(reloadState_==WeaponReloadState::Finishing ? 0 :
+                static_cast<double>(std::max(0,ReloadRounds()-1))*definition_.reloadPerRoundTime+definition_.reloadEndTime);
+        return static_cast<float>(std::clamp(1-remaining/reloadDuration_,0.0,1.0));
+    }
     double Cooldown() const { return cooldown_; }
     // Returns completed burst shots. Caller must produce one set of pellets per shot.
     int Update(float dt, WeaponShotTimes* times = nullptr) {
@@ -340,8 +378,7 @@ public:
         if (definition_.id.empty() || burstShotsRemaining_ > 0 || cooldown_ > 1e-7 || !HasAmmo()) return false;
         if (Reloading()) {
             if (definition_.reloadMode != WeaponReloadMode::PerRound || !definition_.reloadCanInterrupt) return false;
-            reloadState_ = WeaponReloadState::None;
-            reloadRemaining_ = 0;
+            CancelReload();
         }
         if (!infiniteAmmo_) magazine_ -= definition_.ammoPerShot;
         cooldown_ = definition_.fireInterval;
@@ -357,6 +394,8 @@ public:
         CancelBurst();
         reloadState_ = WeaponReloadState::Starting;
         reloadRemaining_ = definition_.reloadMode == WeaponReloadMode::Magazine ? definition_.reloadTime : definition_.reloadStartTime;
+        reloadDuration_ = definition_.reloadMode == WeaponReloadMode::Magazine ? reloadRemaining_ :
+            reloadRemaining_+static_cast<double>(ReloadRounds()-1)*definition_.reloadPerRoundTime+definition_.reloadEndTime;
         UpdateReload(0);
         return true;
     }
@@ -368,10 +407,30 @@ public:
     // Dropping interrupts actions without refilling ammunition or clearing cadence.
     void PrepareForDrop() {
         CancelBurst();
+        CancelReload();
+    }
+    void CancelReload() {
         reloadState_=WeaponReloadState::None;
-        reloadRemaining_=0;
+        reloadRemaining_=reloadDuration_=0;
+    }
+    void ApplyReloadSettings(const WeaponDefinition& saved) {
+        if (saved.id!=definition_.id) return;
+        if (saved.reloadMode!=definition_.reloadMode || saved.reloadTime!=definition_.reloadTime ||
+            saved.reloadStartTime!=definition_.reloadStartTime || saved.reloadPerRoundTime!=definition_.reloadPerRoundTime ||
+            saved.reloadEndTime!=definition_.reloadEndTime) CancelReload();
+        definition_.reloadMode=saved.reloadMode;
+        definition_.reloadTime=saved.reloadTime;
+        definition_.reloadStartTime=saved.reloadStartTime;
+        definition_.reloadPerRoundTime=saved.reloadPerRoundTime;
+        definition_.reloadEndTime=saved.reloadEndTime;
+        definition_.reloadCanInterrupt=saved.reloadCanInterrupt;
+        definition_.reloadMotion=definition_.shotEffects ? saved.reloadMotion : std::nullopt;
     }
 private:
+    int ReloadRounds() const {
+        const int missing=definition_.magazineSize-magazine_;
+        return InfiniteReserveAmmo() ? missing : std::min(missing,reserve_);
+    }
     bool HasAmmo() const { return infiniteAmmo_ || magazine_ >= definition_.ammoPerShot; }
     void UpdateReload(double elapsed) {
         if (!Reloading()) return;
@@ -396,7 +455,7 @@ private:
                 }
             }
         }
-        if (!Reloading()) reloadRemaining_ = 0;
+        if (!Reloading()) CancelReload();
     }
     WeaponDefinition definition_;
     int magazine_ = 0;
@@ -404,6 +463,7 @@ private:
     bool infiniteAmmo_ = false;
     double cooldown_ = 0;
     double reloadRemaining_ = 0;
+    double reloadDuration_ = 0;
     WeaponReloadState reloadState_ = WeaponReloadState::None;
     int burstShotsRemaining_ = 0;
     double burstTimer_ = 0;
@@ -483,6 +543,8 @@ public:
     }
     bool TryPickup(const Vector3& player, WeaponRuntime& weapon, const StageWorld* world=nullptr, float yaw=0,
         float releaseHeight=1.1f, std::optional<float> legacyFloor=std::nullopt);
+    bool TryPickupAt(size_t index, const Vector3& player, WeaponRuntime& weapon, const StageWorld* world=nullptr,
+        float yaw=0, float releaseHeight=1.1f, std::optional<float> legacyFloor=std::nullopt);
     void UpdateDrops(float dt, const StageWorld* world);
 private:
     bool LoadDocuments(const nlohmann::json& source, const nlohmann::json& level,

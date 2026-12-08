@@ -33,6 +33,7 @@ namespace {
         std::numbers::pi_v<float> / 180.0f;
     constexpr auto kShowroomTestEnemy="normal_test";
     constexpr auto kShowroomTestConfig="resources/Data/showroom_enemy_test.json";
+    const AABB kPickupCubeBounds{{-1, -1, -1}, {1, 1, 1}};
     std::string WeaponAssetFolder(const std::string& id) {
         if (id.empty() || id.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")!=std::string::npos)
             return {};
@@ -74,7 +75,7 @@ namespace {
         WeaponGroundModelSettings cube;
         cube.rotationDegrees = {};
         cube.scale = definition.pickupScale;
-        return WeaponGroundModelWorld({{-1, -1, -1}, {1, 1, 1}}, cube, pose);
+        return WeaponGroundModelWorld(kPickupCubeBounds, cube, pose);
     }
 
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
@@ -389,6 +390,7 @@ void GameScene::OnEnter(GameApp& app) {
     InitializeShutters(app);
     InitializeDoors(app);
     weaponVisuals_.clear();
+    shownPickup_.reset();
     player_.UnequipWeapon();
     if (IsGameOverDemo()) {
         // Scene-local policy: no weapon, pickups or movement needed to show death.
@@ -399,7 +401,7 @@ void GameScene::OnEnter(GameApp& app) {
         player_.RefreshVisuals();
     } else if (const auto* initial = weapons_.InitialWeapon()) player_.EquipWeapon(*initial);
     pelletRandom_.seed(weapons_.ActualSeed() ^ 0x9e3779b9u); // independent of placement lottery
-    gameHUD_.Initialize(app.SpriteCom(),app.Dx(),!doorVisuals_.empty(),throwables_.Enabled());
+    gameHUD_.Initialize(app.SpriteCom(),app.Dx(),throwables_.Enabled());
     bullets_.Initialize(app.ObjCom(),app.Dx(),&camera_);
     SyncWeaponVisuals(app);
     enemies_.clear();
@@ -874,7 +876,7 @@ void GameScene::BeginGameOver(GameApp& app) {
     const GameOverSequence::DeathContext death{player_.GetTransform(),
         {camera_.GetTranslate(),rotation,camera_.GetFovY()},player_.LastImpactDirection(),player_.Settings().cameraHeight};
     startSequence_.Stop(); sequenceOwnsCamera_=false; sequenceDebugCommand_=0;
-    player_.SetMovementEnabled(false); player_.CancelWeaponBurst();
+    player_.SetMovementEnabled(false); player_.CancelWeaponBurst(); player_.CancelWeaponReload();
     initialCapturePending_=false; suppressFireUntilRelease_=true; adsBlend_=0;
     app.GetInput()->SetCameraControlEnabled(false); app.GetInput()->SetMouseCaptureRect(nullptr);
 #ifdef USE_IMGUI
@@ -1039,22 +1041,70 @@ void GameScene::UpdateADS(
         sensitivityMultiplier);
 }
 
+bool GameScene::AllowThrowableInteraction() const {
+#if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
+    return !(showroom_ && weaponEditor_.mode==WeaponEditorMode::Test);
+#else
+    return true;
+#endif
+}
+
+std::optional<AimedPickup> GameScene::FindAimedPickup(bool allowThrowables) const {
+    if (IsGameOverDemo()) return std::nullopt;
+    const auto& cameraWorld=camera_.GetWorldMatrix().m;
+    PickupAim aim(level_.collision,camera_.GetTranslate(),
+        {cameraWorld[2][0],cameraWorld[2][1],cameraWorld[2][2]},pickupRange_);
+    for (size_t i=0;i<std::min(weapons_.Pickups().size(),weaponVisuals_.size());++i) {
+        const auto& pickup=weapons_.Pickups()[i];
+        if (!pickup.visible || pickup.pickedUp) continue;
+        const auto* definition=weapons_.PickupDefinition(pickup);
+        if (!definition) continue;
+        const auto& visual=weaponVisuals_[i];
+        if (visual.weaponId!=definition->id) continue;
+        // Give thinner models a little more tolerance using their configured resting thickness.
+        const auto size=definition->groundModel.collisionSize.value_or(definition->pickupScale*2);
+        const float padding=std::clamp(.075f-.25f*std::min({size.x,size.y,size.z}),.025f,.06f);
+        aim.Consider({PickupKind::Weapon,i},visual.bounds.value_or(kPickupCubeBounds),
+            WeaponPickupWorld(i,*definition),padding);
+    }
+    if (allowThrowables) throwables_.AddPickupTargets(aim);
+    return aim.Target();
+}
+
+std::string GameScene::RefreshPickupPrompt(bool allowThrowables) {
+    shownPickup_=FindAimedPickup(allowThrowables);
+    if (!shownPickup_) return {};
+    const auto index=shownPickup_->index;
+    const auto& name=shownPickup_->kind==PickupKind::Weapon
+        ? weapons_.PickupDefinition(weapons_.Pickups()[index])->displayName
+        : throwables_.AvailablePickup(index)->displayName;
+    return "E PICK UP - "+name;
+}
+
 bool GameScene::HandleInteraction(bool pressed,bool allowThrowables) {
     if (!pressed) return false;
-    if (level_.shutters.TryInteract(player_.GetTransform().translate)) return false;
-    if (level_.doors.TryInteract(level_.collision,player_.GetTransform().translate)) return false;
-    if (IsGameOverDemo()) return false;
-    if (showroom_) {
-        // Equip reusable display weapons without dropping the temporary test weapon.
-        if (const auto nearby = weapons_.Nearest(player_.GetTransform().translate)) {
-            const auto* definition = weapons_.PickupDefinition(weapons_.Pickups()[*nearby]);
-            if (definition && player_.EquipWeapon(*definition)) return true;
+    const auto& feet=player_.GetTransform().translate;
+    if (level_.shutters.TryInteract(feet) || level_.doors.TryInteract(level_.collision,feet)) return false;
+    const auto target=FindAimedPickup(allowThrowables);
+    // The view may have changed since the previous draw. Never substitute another item for its prompt.
+    if (!target || (shownPickup_ && shownPickup_!=target)) return false;
+    if (target->kind==PickupKind::Weapon) {
+        if (showroom_) {
+            // Equip reusable displays without dropping the temporary test weapon.
+            return player_.EquipWeapon(*weapons_.PickupDefinition(weapons_.Pickups()[target->index]));
         }
-    } else if (player_.TryPickupWeapon(weapons_)) {
-        return true;
+        return player_.TryPickupWeapon(weapons_,target->index);
     }
-    if (allowThrowables) throwables_.TryPickup(player_.GetTransform().translate,level_.collision);
+    throwables_.TryPickupAt(target->index);
     return false;
+}
+
+Matrix4x4 GameScene::WeaponPickupWorld(size_t index, const WeaponDefinition& definition) const {
+    const auto& pickup=weapons_.Pickups()[index];
+    const auto& visual=weaponVisuals_[index];
+    if (pickup.dropMotion) return PickupModelWorld(definition,visual.bounds,pickup.dropMotion->GroundPose());
+    if (visual.spawnPose) return PickupModelWorld(definition,visual.bounds,*visual.spawnPose);
+    return Matrix4x4::MakeAffineMatrix(definition.pickupScale,pickup.rotation,pickup.position);
 }
 
 void GameScene::SyncWeaponVisuals(GameApp& app) {
@@ -1081,15 +1131,9 @@ void GameScene::SyncWeaponVisuals(GameApp& app) {
             const auto color = definition->pickupColor;
             visual.object->SetMaterialColor({color.x, color.y, color.z, 1});
         }
-        if (pickup.dropMotion) {
-            visual.object->SetWorldMatrixOverride(PickupModelWorld(*definition, visual.bounds, pickup.dropMotion->GroundPose()));
-        } else if (visual.bounds) {
-            if (!visual.spawnPose)
-                visual.spawnPose = PlaceWeaponOnGround(pickup.position, pickup.rotation, level_.collision, level_.playerPosition.y);
-            visual.object->SetWorldMatrixOverride(PickupModelWorld(*definition, visual.bounds, *visual.spawnPose));
-        } else {
-            visual.object->SetWorldMatrixOverride(Matrix4x4::MakeAffineMatrix(definition->pickupScale, pickup.rotation, pickup.position));
-        }
+        if (!pickup.dropMotion && visual.bounds && !visual.spawnPose)
+            visual.spawnPose=PlaceWeaponOnGround(pickup.position,pickup.rotation,level_.collision,level_.playerPosition.y);
+        visual.object->SetWorldMatrixOverride(WeaponPickupWorld(i,*definition));
         visual.object->Update(0);
     }
 }
@@ -1144,11 +1188,8 @@ void GameScene::UpdateCombat(GameApp& app, float dt, bool wasCaptured) {
     weapons_.UpdateDrops(dt, &level_.collision);
     const auto& weapon = player_.CurrentWeapon();
     const bool controls = !IsGameOverDemo() && wasCaptured && input.IsCameraControlEnabled() && input.HasFocus();
-    bool allowThrowables=true;
-#if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
-    allowThrowables=!(showroom_ && weaponEditor_.mode==WeaponEditorMode::Test);
-#endif
-    // Consume E once: a nearby closed switch takes priority over weapon pickup.
+    const bool allowThrowables=AllowThrowableInteraction();
+    // Consume E once: switch, door, then aimed pickup.
     // Shooting remains on its independent mouse path, including this same frame.
     const bool interact=controls && input.IsKeyTrigger(DIK_E);
     const bool pickedUp=HandleInteraction(interact,allowThrowables);
@@ -1302,6 +1343,7 @@ void GameScene::DrawPostEffectTargets(GameApp& app) {
 }
 
 void GameScene::DrawRender(GameApp& app) {
+    reloadRig_.Reset();
     SyncWeaponEffects();
     auto* particles = ParticleManager::GetInstance();
     const auto dt = std::exchange(particleDeltaTime_, 0.0f);
@@ -1327,7 +1369,16 @@ void GameScene::DrawRender(GameApp& app) {
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
     if (showroom_ && weaponEditor_.mode==WeaponEditorMode::Edit) {
         if (weaponEditor_.GroundPreview() && weaponPreviewFloor_) weaponPreviewFloor_->Draw();
-        if (weaponPreview_ && weaponEditor_.Selected()) weaponPreview_->Draw();
+        if (const auto* draft=weaponEditor_.Selected(); draft && weaponPreview_) {
+            if (!weaponEditor_.GroundPreview() && weaponPreviewBounds_ && draft->reloadMotion &&
+                ValidateWeaponReloadMotion(*draft).empty() && ValidateWeaponViewModel(*draft->shotEffects).empty()) {
+                const auto base=WeaponViewWorld(*draft->shotEffects,WeaponRecoilPose{},camera_.GetWorldMatrix());
+                reloadRig_.Draw(app,*weaponPreview_,camera_,*draft->reloadMotion,base,weaponEditor_.ReloadPreviewProgress());
+            } else {
+                weaponPreview_->SetHiddenMeshes({});
+                weaponPreview_->Draw();
+            }
+        }
         return;
     }
 #endif
@@ -1370,7 +1421,7 @@ void GameScene::DrawRender(GameApp& app) {
     }
 }
 
-void GameScene::DrawHeldWeapon(GameApp& app, const Matrix4x4& world) {
+Matrix4x4 GameScene::DrawHeldWeapon(GameApp& app, const Matrix4x4& world) {
     const auto& weapon = player_.CurrentWeapon().Definition();
     if (weapon.id != heldWeaponVisualId_) {
         heldWeaponVisualId_ = weapon.id;
@@ -1388,10 +1439,14 @@ void GameScene::DrawHeldWeapon(GameApp& app, const Matrix4x4& world) {
             heldWeaponVisual_->SetModel(path);
         }
     }
-    if (!heldWeaponVisual_ || !heldWeaponVisual_->GetModel()) return;
+    if (!heldWeaponVisual_ || !heldWeaponVisual_->GetModel()) return world;
+    if (weapon.reloadMotion) return reloadRig_.Draw(app,*heldWeaponVisual_,camera_,*weapon.reloadMotion,
+        world,player_.CurrentWeapon().ReloadMotionProgress());
+    heldWeaponVisual_->SetHiddenMeshes({});
     heldWeaponVisual_->SetWorldMatrixOverride(world);
     heldWeaponVisual_->Update(0);
     heldWeaponVisual_->Draw();
+    return world;
 }
 
 void GameScene::SyncThrowableVisuals(GameApp& app) {
@@ -1645,7 +1700,8 @@ void GameScene::DrawImGui(GameApp& app) {
         definition.reloadStartTime,definition.reloadPerRoundTime,definition.reloadEndTime,definition.reloadCanInterrupt?"yes":"no");
     ImGui::Text("Ammo per shot: %d | Burst remaining: %d | Next burst shot: %.2f",definition.ammoPerShot,weapon.BurstRemaining(),weapon.BurstTimer());
     ImGui::Text("Burst count / interval: %d / %.2f",definition.burstCount,definition.burstInterval);
-    ImGui::TextUnformatted("LMB: weapon fire mode | Ctrl: Crouch | Space: Jump | E: nearest pickup | R: reload");
+    ImGui::TextUnformatted("LMB: weapon fire mode | Ctrl: Crouch | Space: Jump | E: aimed pickup | R: reload");
+    ImGui::SliderFloat("Pickup range (m)",&pickupRange_,.5f,6.f,"%.2f",ImGuiSliderFlags_AlwaysClamp);
     if (!weapons_.Error().empty()) ImGui::TextWrapped("Config error: %s",weapons_.Error().c_str());
     auto randomSettings = weaponSeedOverride_.value_or(weapons_.Settings());
     bool seedChanged = ImGui::Checkbox("Use Fixed Seed (next restart)",&randomSettings.useFixedSeed);
@@ -1653,7 +1709,6 @@ void GameScene::DrawImGui(GameApp& app) {
     if (seedChanged) weaponSeedOverride_ = randomSettings;
     if (ImGui::Button("Use JSON seed settings next restart")) weaponSeedOverride_.reset();
     ImGui::Text("This stage seed: %u",weapons_.ActualSeed());
-    const auto nearest = weapons_.Nearest(player_.GetTransform().translate);
     for (size_t i=0; i<weapons_.Points().size(); ++i) {
         const auto& point = weapons_.Points()[i];
         if (!ImGui::TreeNode(point.id.c_str())) continue;
@@ -1663,7 +1718,7 @@ void GameScene::DrawImGui(GameApp& app) {
         for (const auto& candidate : point.weaponPool) ImGui::BulletText("%s (weight %.1f)",candidate.id.c_str(),candidate.weight);
         const auto& pickup = weapons_.Pickups()[i];
         ImGui::Text("Selected: %s | %s %s",pickup.weaponId.c_str(),pickup.pickedUp?"Picked up":"Available",
-            nearest && *nearest==i ? "[nearest]":"");
+            shownPickup_==AimedPickup{PickupKind::Weapon,i} ? "[aimed]":"");
         ImGui::TreePop();
     }
     ImGui::End();
@@ -1677,7 +1732,7 @@ void GameScene::DrawImGui(GameApp& app) {
             if (!next) next=weapons_.InitialWeapon();
             if (next) EquipWeaponForDebug(*next);
             else player_.UnequipWeapon();
-        }
+        } else player_.ApplyWeaponReloadSettings(*weapons_.Find(equipId));
         SyncWeaponVisuals(app);
     }
     if (!showroom_) {
@@ -1830,6 +1885,7 @@ void GameScene::UpdateCrosshairKick(float dt, const WeaponShotTimes& shots) {
 }
 
 void GameScene::DrawOverlay2D(GameApp&) {
+    shownPickup_.reset();
     if (sequenceOwnsCamera_) return;
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
     if (showroom_ && weaponEditor_.mode==WeaponEditorMode::Edit) return;
@@ -1873,25 +1929,19 @@ void GameScene::DrawOverlay2D(GameApp&) {
     }
     // Refresh here so debug rewind, HP reset and weapon changes appear even while paused.
     const auto closed=level_.shutters.Nearest(player_.GetTransform().translate);
-    const auto door=level_.doors.Nearest(level_.collision,player_.GetTransform().translate);
-    const char* doorPrompt=door ? (level_.doors.doors[*door].targetOpen ? "E CLOSE" : "E OPEN") : "";
+    const auto door=closed ? std::nullopt : level_.doors.Nearest(level_.collision,player_.GetTransform().translate);
+    std::string interactionPrompt;
     std::string throwableLabel;
-    const ThrowableDefinition* throwablePickup=nullptr;
-    bool showPickups=!closed && !door;
-#if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
-    const bool weaponTest=showroom_ && weaponEditor_.mode==WeaponEditorMode::Test;
-#else
-    constexpr bool weaponTest=false;
-#endif
-    if (throwables_.Enabled() && !weaponTest) {
+    const bool allowThrowables=AllowThrowableInteraction();
+    if (door) interactionPrompt=level_.doors.doors[*door].targetOpen ? "E CLOSE" : "E OPEN";
+    else if (!closed) interactionPrompt=RefreshPickupPrompt(allowThrowables);
+    if (throwables_.Enabled() && allowThrowables) {
         const auto* item=throwables_.Equipped();
         throwableLabel=item ? "G THROW  "+item->displayName+"  "+std::to_string(throwables_.Count())+
             " / "+std::to_string(item->maxCount) : "THROWABLE EMPTY";
-        if (showPickups) throwablePickup=throwables_.Nearby(player_.GetTransform().translate,level_.collision);
     }
-    gameHUD_.Update(player_, weapons_, static_cast<float>(WinApp::kClientWidth),
-        static_cast<float>(WinApp::kClientHeight),showPickups,closed ? "" : doorPrompt,throwableLabel,
-        throwablePickup ? std::string_view(throwablePickup->displayName) : std::string_view{});
+    gameHUD_.Update(player_,static_cast<float>(WinApp::kClientWidth),
+        static_cast<float>(WinApp::kClientHeight),interactionPrompt,throwableLabel);
     gameHUD_.Draw(view, projection);
     const auto nearby=closed ? closed : level_.shutters.Nearest(player_.GetTransform().translate,false);
     if (nearby) {
@@ -2180,7 +2230,7 @@ void GameScene::ResetShowroomEnemies(GameApp& app) {
 void GameScene::DrawShowroomTools(GameApp& app) {
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
     ImGui::Begin("Showroom");
-    ImGui::TextUnformatted("F1: pause + mouse | ESC: mouse only | E: reusable pickup | R: reload | Ctrl: Crouch | Space: Jump");
+    ImGui::TextUnformatted("F1: pause + mouse | ESC: mouse only | E: aimed pickup | R: reload | Ctrl: Crouch | Space: Jump");
     ImGui::TextUnformatted("AI starts frozen. Damage / fragments still work. Fired projectiles continue while AI is frozen.");
     if (!stageLoaded_) ImGui::TextUnformatted("Showroom assets failed to load. Check debugger output and restart.");
     ImGui::BeginDisabled(app.GetInput()->IsCameraControlEnabled());
@@ -2281,6 +2331,7 @@ bool GameScene::BindWeaponPreview(const std::string& id) {
 }
 
 void GameScene::UpdateWeaponPreview(float dt) {
+    weaponEditor_.AdvanceReloadPreview(dt);
     const auto* draft = weaponEditor_.Selected();
     if (!draft || !weaponPreview_) return;
     const bool hasModel = BindWeaponPreview(draft->id);
@@ -2349,6 +2400,7 @@ void GameScene::UpdateWeaponPreview(float dt) {
 void GameScene::DrawWeaponTestModel() {
     if (!weaponPreview_ || !BindWeaponPreview(player_.CurrentWeapon().Definition().id)) return;
     const auto& bounds=*weaponPreviewBounds_;
+    weaponPreview_->SetHiddenMeshes({});
     if (bounds.max.z-bounds.min.z<=.01f) return;
     const float scale=.39f/(bounds.max.z-bounds.min.z);
     const auto muzzle=Vector3{0,(bounds.max.y-.04f),bounds.max.z}*scale;
@@ -2450,6 +2502,9 @@ void GameScene::DrawWeaponWorkspace(GameApp& app) {
         const auto size=ImGui::GetContentRegionAvail();
         weaponPreviewAspect_=std::max(size.x,1.0f)/std::max(size.y,1.0f);
         app.ImGui()->DrawScenePreview(weaponEditor_.GroundPreview());
+        RECT image{};
+        if (!weaponEditor_.GroundPreview() && app.ImGui()->GetSceneImageRect(image))
+            reloadRig_.DrawDebug(camera_,image,weaponEditor_.ShowReloadTargets(),weaponEditor_.ShowReloadBones());
     },[&] {
         DrawLightingEditorButton();
         ImGui::SameLine();
@@ -2481,6 +2536,7 @@ void GameScene::DrawWeaponWorkspace(GameApp& app) {
         const auto* definition=weapons_.Find(id);
         if (!definition) definition=weapons_.InitialWeapon();
         if (definition && (!saved->empty() || !weapons_.Find(id))) EquipWeaponForDebug(*definition);
+        else if (definition) player_.ApplyWeaponReloadSettings(*definition);
         else if (!definition) player_.UnequipWeapon();
         SyncWeaponVisuals(app);
     }

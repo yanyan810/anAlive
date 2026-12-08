@@ -1,4 +1,5 @@
 #pragma once
+#include "PickupTestAim.h"
 #include "HotelStageChecks.h"
 #include "GameApp.h"
 #include "scene/Main/GameScene.h"
@@ -41,12 +42,16 @@ inline void RunHotelStageRuntimeTests(GameApp& app) {
             Check(definition != nullptr,"Showroom display definition");
             const Vector3 position{display->position.x, regression->level_.playerPosition.y, display->position.z};
             regression->player_.SetStage(&regression->level_.collision,position,{});
+            const auto index=static_cast<size_t>(display-displays.begin());
+            const auto bounds=regression->weaponVisuals_[index].bounds;
+            const auto center=bounds ? (bounds->min+bounds->max)*.5f : Vector3{};
+            AimPickupTestCamera(regression->player_,regression->camera_,StagePoint(center,regression->WeaponPickupWorld(index,*definition)));
+            Check(regression->RefreshPickupPrompt(false)=="E PICK UP - "+definition->displayName,"Showroom display prompt");
             Check(regression->HandleInteraction(true,false),"E equips a display weapon in weapon test mode");
             const auto& held = regression->player_.CurrentWeapon();
             Check(held.Definition().id == id && held.Magazine() == definition->magazineSize,
                 "Showroom equips the saved weapon with a full magazine");
-            const auto nearest = regression->weapons_.Nearest(position);
-            Check(displays.size() == displayCount && nearest && displays[*nearest].weaponId == id,
+            Check(displays.size() == displayCount && regression->FindAimedPickup(false)==AimedPickup{PickupKind::Weapon,index},
                 "Showroom weapon displays stay available and no loose weapon is created");
         }
 #endif
@@ -94,6 +99,14 @@ inline void RunHotelStageRuntimeTests(GameApp& app) {
     interactionFixture["weaponSpawnPoints"][0]["position"]={14,0,21.5f};
     std::ofstream("generated/hotel-tests/shutter-interaction.json")<<interactionFixture;
     Check(game->weapons_.Load("resources/Data/weapons.json","generated/hotel-tests/shutter-interaction.json"),"Overlapping pickup fixture");
+    game->weaponVisuals_.front().spawnPose.reset();
+    game->SyncWeaponVisuals(app);
+    const auto& pickup=game->weapons_.Pickups().front();
+    const auto pickupId=pickup.weaponId;
+    const auto bounds=game->weaponVisuals_.front().bounds;
+    const auto center=bounds ? (bounds->min+bounds->max)*.5f : Vector3{};
+    AimPickupTestCamera(game->player_,game->camera_,StagePoint(center,game->WeaponPickupWorld(0,*game->weapons_.PickupDefinition(pickup))));
+    Check(game->FindAimedPickup(true)==AimedPickup{PickupKind::Weapon,0},"Overlapping weapon is under the crosshair");
     game->HandleInteraction(false,true);
     Check(game->level_.shutters.shutters[0].state==ShutterState::Closed,"No E leaves shutter Closed");
     // Exercise the exact handler called by the gated DIK_E input path.
@@ -105,10 +118,12 @@ inline void RunHotelStageRuntimeTests(GameApp& app) {
     });
     game->HandleInteraction(true,true); game->ProcessShutterEvents();
     Check(game->level_.shutters.shutters[0].state==ShutterState::Opening && !game->shutterAudio_,"E path / missing audio is silent");
-    Check(!game->weapons_.Pickups()[0].pickedUp,"Switch priority consumes E before pickup");
-    Check(game->HandleInteraction(true,true) && game->weapons_.Pickups()[0].pickedUp &&
+    Check(game->player_.CurrentWeapon().Definition().id==originalWeapon.Definition().id,"Switch priority consumes E before pickup");
+    Check(game->HandleInteraction(true,true) && game->player_.CurrentWeapon().Definition().id==pickupId &&
         game->level_.shutters.shutters[0].state==ShutterState::Opening,"Used switch cannot close; next E may pick up weapon");
     game->weapons_=originalWeapons; game->player_.RestoreWeaponForDebug(originalWeapon);
+    game->weaponVisuals_.front().spawnPose.reset();
+    game->SyncWeaponVisuals(app);
     for (int second=1;second<=30;++second) {
         for (int frame=0;frame<60;++frame) {
             game->Update(app,1.0f/60);

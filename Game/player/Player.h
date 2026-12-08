@@ -53,9 +53,11 @@ public:
     }
     void UnequipWeapon() { RestoreWeaponForDebug(WeaponRuntime{}); }
     void CancelWeaponBurst() { currentWeapon_.CancelBurst(); }
+    void CancelWeaponReload() { currentWeapon_.CancelReload(); }
+    void ApplyWeaponReloadSettings(const WeaponDefinition& saved) { currentWeapon_.ApplyReloadSettings(saved); }
     void SetInfiniteAmmo(bool enabled) { currentWeapon_.SetInfiniteAmmo(enabled); }
-    bool TryPickupWeapon(WeaponSystem& weapons) {
-        if (!weapons.TryPickup(transform_.translate, currentWeapon_, stageWorld_, transform_.rotate.y,
+    bool TryPickupWeapon(WeaponSystem& weapons, size_t index) {
+        if (!weapons.TryPickupAt(index, transform_.translate, currentWeapon_, stageWorld_, transform_.rotate.y,
             CurrentEyeHeight() * .73f, motion_.legacyFloorY)) return false;
         ++weaponEquipRevision_;
         return true;

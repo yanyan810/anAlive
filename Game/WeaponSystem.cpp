@@ -68,6 +68,42 @@ Vector3 Vector(const json& value) {
         Number(value[1], -kWeaponVectorLimit, kWeaponVectorLimit), Number(value[2], -kWeaponVectorLimit, kWeaponVectorLimit)};
 }
 
+WeaponReloadMotion ReadReloadMotion(const json& data) {
+    const auto transform=[](const json& value) {
+        if (!value.is_object()) throw std::runtime_error("Expected a reload transform object");
+        return WeaponReloadTransform{Vector(value.value("position",json::array({0,0,0}))),
+            Vector(value.value("rotationDegrees",json::array({0,0,0})))};
+    };
+    WeaponReloadMotion motion;
+    motion.rightGrip=transform(data.value("rightGrip",json::object()));
+    motion.leftSupport=transform(data.value("leftSupport",json::object()));
+    motion.leftReload=transform(data.value("leftReload",json::object()));
+    motion.rightElbow=Vector(data.value("rightElbow",json::array({1,-1,0})));
+    motion.leftElbow=Vector(data.value("leftElbow",json::array({-1,-1,0})));
+    motion.rightShoulderOffset=Vector(data.value("rightShoulderOffset",json::array({0,0,0})));
+    motion.leftShoulderOffset=Vector(data.value("leftShoulderOffset",json::array({0,0,0})));
+    motion.armScale=Number(data.value("armScale",json(1)),WeaponReloadMotion::kMinArmScale,WeaponReloadMotion::kMaxArmScale);
+    motion.rightWristCorrectionDegrees=Vector(data.value("rightWristCorrectionDegrees",json::array({0,0,0})));
+    motion.leftWristCorrectionDegrees=Vector(data.value("leftWristCorrectionDegrees",json::array({0,0,0})));
+    motion.leftTransitionClearance=Vector(data.value("leftTransitionClearance",json::array({0,0,0})));
+    motion.rightFingerGrip=Number(data.value("rightFingerGrip",json(motion.rightFingerGrip)),0,1);
+    motion.leftSupportFingerGrip=Number(data.value("leftSupportFingerGrip",json(motion.leftSupportFingerGrip)),0,1);
+    motion.leftReloadFingerGrip=Number(data.value("leftReloadFingerGrip",json(motion.leftReloadFingerGrip)),0,1);
+    motion.movingMeshPrefix=data.value("movingMeshPrefix",std::string{});
+    motion.partPivot=Vector(data.value("partPivot",json::array({0,0,0})));
+    const auto& keys=data.at("keys");
+    if (!keys.is_array() || keys.size()<2 || keys.size()>24) throw std::runtime_error("Expected 2 to 24 reload keys");
+    for (const auto& key:keys) {
+        const auto interpolation=key.value("interpolation",std::string("Smooth"));
+        if (interpolation!="Smooth" && interpolation!="Linear") throw std::runtime_error("Unknown reload interpolation");
+        motion.keys.push_back({Number(key.at("time"),0,1),transform(key.value("weapon",json::object())),
+            transform(key.value("part",json::object())),Number(key.value("leftHandBlend",json(0)),0,1),
+            key.value("partVisible",true),interpolation=="Smooth" ? WeaponReloadInterpolation::Smooth : WeaponReloadInterpolation::Linear,
+            key.value("label",std::string{})});
+    }
+    return motion;
+}
+
 void ReadGroundSettings(const json& item, WeaponDefinition& definition) {
     const auto readVector = [](const json& source, const char* key, Vector3& value) {
         if (source.contains(key)) value = Vector(source.at(key));
@@ -257,6 +293,74 @@ std::string ValidateWeaponViewModel(const WeaponShotEffects& effects) {
     };
     if (!valid(effects.viewOffset)) return "shotEffects.viewOffset must be finite and in [-1000000, 1000000]";
     if (!valid(effects.modelRotationDegrees)) return "shotEffects.modelRotationDegrees must be finite and in [-1000000, 1000000]";
+    return {};
+}
+
+nlohmann::json EncodeWeaponReloadMotion(const WeaponReloadMotion& motion) {
+    const auto vector=[](const Vector3& v) { return json::array({v.x,v.y,v.z}); };
+    const auto transform=[&](const WeaponReloadTransform& t) {
+        return json{{"position",vector(t.position)},{"rotationDegrees",vector(t.rotationDegrees)}};
+    };
+    json keys=json::array();
+    for (const auto& key:motion.keys) {
+        keys.push_back({{"time",key.time},{"weapon",transform(key.weapon)},{"part",transform(key.part)},
+            {"leftHandBlend",key.leftHandBlend},{"partVisible",key.partVisible},
+            {"interpolation",key.interpolation==WeaponReloadInterpolation::Smooth ? "Smooth" : "Linear"},{"label",key.label}});
+    }
+    return {{"rightGrip",transform(motion.rightGrip)},{"leftSupport",transform(motion.leftSupport)},
+        {"leftReload",transform(motion.leftReload)},{"rightElbow",vector(motion.rightElbow)},
+        {"leftElbow",vector(motion.leftElbow)},{"rightShoulderOffset",vector(motion.rightShoulderOffset)},
+        {"leftShoulderOffset",vector(motion.leftShoulderOffset)},{"armScale",motion.armScale},
+        {"rightWristCorrectionDegrees",vector(motion.rightWristCorrectionDegrees)},
+        {"leftWristCorrectionDegrees",vector(motion.leftWristCorrectionDegrees)},
+        {"leftTransitionClearance",vector(motion.leftTransitionClearance)},{"rightFingerGrip",motion.rightFingerGrip},
+        {"leftSupportFingerGrip",motion.leftSupportFingerGrip},{"leftReloadFingerGrip",motion.leftReloadFingerGrip},
+        {"movingMeshPrefix",motion.movingMeshPrefix},
+        {"partPivot",vector(motion.partPivot)},{"keys",std::move(keys)}};
+}
+
+std::string ValidateWeaponReloadMotion(const WeaponDefinition& definition) {
+    if (!definition.reloadMotion) return {};
+    const auto& motion=*definition.reloadMotion;
+    const auto validVector=[](const Vector3& v,float limit) {
+        return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z) &&
+            std::max({std::abs(v.x),std::abs(v.y),std::abs(v.z)})<=limit;
+    };
+    const auto validTransform=[&](const WeaponReloadTransform& t,float limit) {
+        return validVector(t.position,limit) && validVector(t.rotationDegrees,360);
+    };
+    if (!definition.shotEffects) return "Reload motion requires a first-person view model";
+    if (definition.reloadMode==WeaponReloadMode::Magazine && definition.reloadTime<=0)
+        return "Reload motion requires positive Reload Time";
+    if (motion.movingMeshPrefix.size()>80 || !validVector(motion.partPivot,5) ||
+        !validTransform(motion.rightGrip,5) || !validTransform(motion.leftSupport,5) || !validTransform(motion.leftReload,5))
+        return "Invalid reload attachment transform";
+    if (!validVector(motion.leftElbow,5) || !validVector(motion.rightElbow,5) ||
+        StageLength(motion.leftElbow)<.01f || StageLength(motion.rightElbow)<.01f) return "Invalid elbow direction";
+    if (!validVector(motion.rightShoulderOffset,.35f) || !validVector(motion.leftShoulderOffset,.35f))
+        return "Shoulder offset must stay within +/- 0.35 m";
+    if (!std::isfinite(motion.armScale) || motion.armScale<WeaponReloadMotion::kMinArmScale ||
+        motion.armScale>WeaponReloadMotion::kMaxArmScale) return "Arm model scale must be in [0.65, 1.35]";
+    if (!validVector(motion.rightWristCorrectionDegrees,180) || !validVector(motion.leftWristCorrectionDegrees,180))
+        return "Wrist correction must stay within +/- 180 degrees";
+    if (!validVector(motion.leftTransitionClearance,.2f)) return "Hand transfer clearance must stay within +/- 0.2 m";
+    for (float grip:{motion.rightFingerGrip,motion.leftSupportFingerGrip,motion.leftReloadFingerGrip})
+        if (!std::isfinite(grip) || grip<0 || grip>1) return "Finger grip must be in [0, 1]";
+    if (motion.keys.size()<2 || motion.keys.size()>24 || motion.keys.front().time!=0 || motion.keys.back().time!=1)
+        return "Reload timeline needs 2 to 24 keys starting at 0 and ending at 1";
+    float previous=-1;
+    for (const auto& key:motion.keys) {
+        if (!std::isfinite(key.time) || key.time<=previous || key.time>1 ||
+            !validTransform(key.weapon,1) || !validTransform(key.part,5) ||
+            !std::isfinite(key.leftHandBlend) || key.leftHandBlend<0 || key.leftHandBlend>1 || key.label.size()>48)
+            return "Invalid reload key or key order";
+        previous=key.time;
+    }
+    for (const auto* endpoint:{&motion.keys.front(),&motion.keys.back()}) {
+        if (endpoint->leftHandBlend!=0 || !endpoint->partVisible || StageLength(endpoint->weapon.position)!=0 ||
+            StageLength(endpoint->weapon.rotationDegrees)!=0 || StageLength(endpoint->part.position)!=0 ||
+            StageLength(endpoint->part.rotationDegrees)!=0) return "The first and last reload keys must use the held pose";
+    }
     return {};
 }
 
@@ -452,8 +556,14 @@ float AdvanceWeaponCrosshairKick(float extraGap, const WeaponCrosshairKickSettin
 bool WeaponSystem::TryPickup(const Vector3& player, WeaponRuntime& weapon, const StageWorld* world, float yaw,
     float releaseHeight, std::optional<float> legacyFloor) {
     const auto index=Nearest(player);
-    if (!index) return false;
-    auto& selected=pickups_[*index];
+    return index && TryPickupAt(*index, player, weapon, world, yaw, releaseHeight, legacyFloor);
+}
+
+bool WeaponSystem::TryPickupAt(size_t index, const Vector3& player, WeaponRuntime& weapon, const StageWorld* world,
+    float yaw, float releaseHeight, std::optional<float> legacyFloor) {
+    if (index >= pickups_.size()) return false;
+    auto& selected=pickups_[index];
+    if (!selected.visible || selected.pickedUp) return false;
     const auto* definition=PickupDefinition(selected);
     if (!definition) return false;
     const bool sameWeapon=weapon.Definition().id==definition->id;
@@ -472,7 +582,7 @@ bool WeaponSystem::TryPickup(const Vector3& player, WeaponRuntime& weapon, const
         });
         const bool relocating=destination!=pickups_.end();
         if (!relocating) {
-            destination=selected.savedWeapon ? pickups_.begin()+*index :
+            destination=selected.savedWeapon ? pickups_.begin()+index :
                 std::find_if(firstDrop,pickups_.end(),[](const auto& p) { return p.pickedUp; });
         }
         WeaponPickup dropped;
@@ -671,6 +781,8 @@ bool WeaponSystem::LoadDocuments(const json& source, const json& level,
             if (color.x<0 || color.y<0 || color.z<0 || color.x>1 || color.y>1 || color.z>1) throw std::runtime_error("Invalid pickup color");
             try {
                 ReadGroundSettings(item, definition);
+                if (item.contains("reloadMotion")) definition.reloadMotion=ReadReloadMotion(item.at("reloadMotion"));
+                if (const auto error=ValidateWeaponReloadMotion(definition); !error.empty()) throw std::runtime_error(error);
             } catch (const std::exception& error) {
                 throw std::runtime_error(definition.id + ": " + error.what());
             }

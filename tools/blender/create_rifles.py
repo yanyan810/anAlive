@@ -361,6 +361,7 @@ def main():
     parser.add_argument("--review-dir",type=Path)
     parser.add_argument("--samples",type=int,default=48)
     parser.add_argument("--review-only",action="store_true")
+    parser.add_argument("--geometry-only",action="store_true")
     args = parser.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else [])
     stem = args.weapon_id
     build, reference_box, side = options[stem]
@@ -372,6 +373,8 @@ def main():
         studio_options={"size": 2.50, "side_sign": side, "fps_eye": (.255,.61,.188),
                         "fps_target": (.072,-.43,.054)},
         background=(.095,.145), thumbnail_srgb=True,
+        group_for=(lambda obj: "Magazine_" if obj.name.startswith(("Curved magazine", "Magazine floor", "Magazine pressed", "Magazine channel")) else "") if stem == "rifle" else None,
+        geometry_only=args.geometry_only,
     )
 
 

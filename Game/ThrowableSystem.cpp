@@ -1,7 +1,7 @@
 #include "ThrowableSystem.h"
+#include "PickupAim.h"
 #include "Enemy.h"
 #include "StageWorld.h"
-#include "WeaponSystem.h"
 #include <nlohmann/json.hpp>
 #include <fstream>
 #include <limits>
@@ -175,36 +175,33 @@ void ThrowableSystem::Reset() {
     state_.consumed.resize(pickups_.size());
 }
 
-std::optional<size_t> ThrowableSystem::FindPickup(const Vector3& player,const StageWorld& world) const {
-    float best=WeaponSystem::kPickupRadius;
-    std::optional<size_t> nearest;
+static Vector3 ThrowableMarkerScale(const ThrowableDefinition& definition) {
+    const float size=definition.visualSize;
+    return {size, definition.type==ThrowableType::Dart ? size*1.8f : size, size};
+}
+
+const ThrowableDefinition* ThrowableSystem::AvailablePickup(size_t index) const {
+    if (index>=pickups_.size() || state_.consumed[index]) return nullptr;
+    const auto item=pickups_[index].item;
+    const auto& definition=definitions_[item];
+    return state_.equipped==item && state_.count==definition.maxCount ? nullptr : &definition;
+}
+
+void ThrowableSystem::AddPickupTargets(PickupAim& aim) const {
     for (size_t i=0;i<pickups_.size();++i) {
-        const auto& pickup=pickups_[i];
-        if (state_.consumed[i] || (state_.equipped==pickup.item && state_.count==definitions_[pickup.item].maxCount)) continue;
-        const float distance=StageLength(pickup.position-player);
-        if (distance>best || (nearest && distance==best)) continue;
-        const auto origin=player+Vector3{0,.75f,0};
-        const auto toPickup=pickup.position-origin;
-        StageHit hit;
-        if (world.Raycast(origin,toPickup,StageLength(toPickup),hit)) continue;
-        best=distance;
-        nearest=i;
+        if (const auto* definition=AvailablePickup(i)) {
+            const auto halfSize=ThrowableMarkerScale(*definition);
+            aim.Consider({PickupKind::Throwable,i},{halfSize*-1,halfSize},Matrix4x4::Translation(pickups_[i].position));
+        }
     }
-    return nearest;
 }
 
-const ThrowableDefinition* ThrowableSystem::Nearby(const Vector3& player,const StageWorld& world) const {
-    const auto nearest=FindPickup(player,world);
-    return nearest ? &definitions_[pickups_[*nearest].item] : nullptr;
-}
-
-bool ThrowableSystem::TryPickup(const Vector3& player,const StageWorld& world) {
-    const auto nearest=FindPickup(player,world);
-    if (!nearest) return false;
-    const auto item=pickups_[*nearest].item;
-    state_.equipped=item;
-    state_.count=definitions_[item].maxCount;
-    state_.consumed[*nearest]=!reusablePickups_;
+bool ThrowableSystem::TryPickupAt(size_t index) {
+    const auto* definition=AvailablePickup(index);
+    if (!definition) return false;
+    state_.equipped=pickups_[index].item;
+    state_.count=definition->maxCount;
+    state_.consumed[index]=!reusablePickups_;
     return true;
 }
 
@@ -342,9 +339,7 @@ void ThrowableSystem::CollectVisuals(std::vector<Visual>& visuals) const {
     visuals.clear();
     const auto marker=[&](size_t item,const Vector3& point,float brightness=1) {
         const auto& d=definitions_[item];
-        const float r=d.visualSize;
-        const auto scale=d.type==ThrowableType::Dart ? Vector3{r,r*1.8f,r} : Vector3{r,r,r};
-        visuals.push_back({point,scale,d.color*brightness});
+        visuals.push_back({point,ThrowableMarkerScale(d),d.color*brightness});
     };
     for (size_t i=0;i<pickups_.size();++i)
         if (!state_.consumed[i]) marker(pickups_[i].item,pickups_[i].position);

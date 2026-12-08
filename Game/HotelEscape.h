@@ -5,15 +5,15 @@
 
 struct HotelEscape {
     struct Segment {
-        Vector3 start, direction;
+        YanEngine::Vector3 start, direction;
         float offset, length;
-        Vector3 Heading() const {
+        YanEngine::Vector3 Heading() const {
             return {-std::atan2(direction.y,std::hypot(direction.x,direction.z)),std::atan2(direction.x,direction.z),0};
         }
     };
     struct Actor {
         std::string enemy;
-        Vector3 position, rotation, launchDirection{};
+        YanEngine::Vector3 position, rotation, launchDirection{};
         float launchPower=8;
     };
     struct BodyPose {
@@ -29,16 +29,16 @@ struct HotelEscape {
     };
     struct DriftPose { float offset=0, offsetRate=0, slipWeight=0; };
     struct CarPose {
-        Vector3 position, rotation;
-        Vector3 Right() const { return {std::cos(rotation.y),0,-std::sin(rotation.y)}; }
-        Vector3 Forward() const { return {std::sin(rotation.y),0,std::cos(rotation.y)}; }
+        YanEngine::Vector3 position, rotation;
+        YanEngine::Vector3 Right() const { return {std::cos(rotation.y),0,-std::sin(rotation.y)}; }
+        YanEngine::Vector3 Forward() const { return {std::sin(rotation.y),0,std::cos(rotation.y)}; }
     };
 
     std::string goal;
     std::string launchCamera;
     std::vector<std::string> hiddenMeshes;
     std::array<std::string,2> cameras{"hotel_escape_1","hotel_escape_2"};
-    Vector3 start, rotation;
+    YanEngine::Vector3 start, rotation;
     std::vector<Segment> route;
     std::vector<Actor> actors;
     float departure=1.2f, acceleration=6.5f, maxSpeed=11.5f;
@@ -50,7 +50,7 @@ struct HotelEscape {
     static HotelEscape Parse(const nlohmann::json& data) {
         const auto vector=[](const nlohmann::json& v) {
             if (!v.is_array() || v.size()!=3) throw std::runtime_error("Escape: expected a 3-vector");
-            Vector3 p{v[0].get<float>(),v[1].get<float>(),v[2].get<float>()};
+            YanEngine::Vector3 p{v[0].get<float>(),v[1].get<float>(),v[2].get<float>()};
             for (const auto x:{p.x,p.y,p.z})
                 if (!std::isfinite(x) || std::abs(x)>1e6f) throw std::runtime_error("Escape: invalid vector");
             return p;
@@ -105,7 +105,7 @@ struct HotelEscape {
         const auto& path=data.at("path");
         if (!path.is_array() || path.empty() || path.size()>128)
             throw std::runtime_error("Escape: require 1..128 waypoints");
-        Vector3 start=result.start;
+        YanEngine::Vector3 start=result.start;
         float offset=0;
         for (const auto& point:path) {
             const auto end=vector(point), delta=end-start;
@@ -200,7 +200,7 @@ struct HotelEscape {
         const auto forward = road.Forward();
         const auto right = road.Right();
         const auto car = CarAt(elapsed).position - start;
-        const auto projectHorizontal = [](const Vector3& offset, const Vector3& axis) {
+        const auto projectHorizontal = [](const YanEngine::Vector3& offset, const YanEngine::Vector3& axis) {
             return offset.x * axis.x + offset.z * axis.z;
         };
         const auto integrateRamp = [](double time, double rampSeconds) {
@@ -221,14 +221,14 @@ struct HotelEscape {
         const float along = DistanceAt(cut) - 4.90f + forwardTravel;
         const float rise = smootherStep((age - 1.65) / 3.50);
         const float side = -3.15f - .23f * Ease(static_cast<float>(age / .68)) + 2.45f * rise;
-        const auto position = start + forward * along + right * side + Vector3{0, 3.38f + 10.2f * rise, 0};
+        const auto position = start + forward * along + right * side + YanEngine::Vector3{0, 3.38f + 10.2f * rise, 0};
 
         const float chaseLead = 6.95f + 2.f * Ease(static_cast<float>((age - .50) / 2.25));
         const float gap = projectHorizontal(car, forward) - along;
         const float craneLead = std::max(2.f, gap * (1 - .16f * rise) - .35f);
         const float lead = std::lerp(chaseLead, craneLead, smootherStep((age - 1.85) / 1.30));
         const float aimSide = .35f * (1 - rise) * projectHorizontal(car, right);
-        const auto target = start + forward * (along + lead) + right * aimSide + Vector3{0, car.y + .91f, 0};
+        const auto target = start + forward * (along + lead) + right * aimSide + YanEngine::Vector3{0, car.y + .91f, 0};
         const auto aim = target - position;
         return {position, {-std::atan2(aim.y, std::hypot(aim.x, aim.z)), std::atan2(aim.x, aim.z), 0},
             (54.f + rise) * CameraSequence::DegreesToRadians};
@@ -237,18 +237,19 @@ struct HotelEscape {
 private:
     struct TravelSample { float distance, speed; };
     TravelSample TravelAt(double elapsed) const {
+        constexpr double kRecoveryAccelerationRatio = .28;
         const double t=std::max(0.0,elapsed-departure);
         const double launchSpeed=LaunchSpeed();
-        const double duration=LaunchKickDuration();
-        const double burstTime=std::min(t,duration);
-        const double phase=duration>0 ? burstTime/duration : 0;
+        const double kickDuration=LaunchKickDuration();
+        const double burstTime=std::min(t,kickDuration);
+        const double phase=kickDuration>0 ? burstTime/kickDuration : 0;
         // Integrate a short, decaying acceleration burst before the usual sustained pull.
         const double boost=bodyMotion.boostAcceleration;
         const double burstSpeed=burstTime*(acceleration+boost*(1-phase+phase*phase/3));
         const double burstDistance=burstTime*burstTime*(.5*acceleration+boost*(.5-phase/3+phase*phase/12));
         const double remaining=t-burstTime;
         const double launchTime=std::min(remaining,std::max(0.0,launchSpeed-burstSpeed)/acceleration);
-        const double recoveryAcceleration=acceleration*.28;
+        const double recoveryAcceleration=acceleration*kRecoveryAccelerationRatio;
         const double recoveryTime=std::min(remaining-launchTime,(maxSpeed-launchSpeed)/recoveryAcceleration);
         const double distance=burstDistance+(burstSpeed+.5*acceleration*launchTime)*launchTime+
             (launchSpeed+.5*recoveryAcceleration*recoveryTime)*recoveryTime+

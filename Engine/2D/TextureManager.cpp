@@ -6,7 +6,8 @@
 #include <filesystem>
 #include <Windows.h>
 
-TextureManager* TextureManager::instance = nullptr;
+namespace YanEngine {
+
 using namespace StringUtility;
 
 static void DebugPrintA(const std::string& s) {
@@ -15,16 +16,15 @@ static void DebugPrintA(const std::string& s) {
 
 TextureManager* TextureManager::GetInstance()
 {
-    if (instance == nullptr) {
-        instance = new TextureManager();
-    }
-    return instance;
+    static TextureManager instance;
+    return &instance;
 }
 
 void TextureManager::Finalize()
 {
-    delete instance;
-    instance = nullptr;
+    decltype(textureDatas_){}.swap(textureDatas_);
+    dx_ = nullptr;
+    srvManager_ = nullptr;
 }
 
 void TextureManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager)
@@ -259,3 +259,5 @@ ID3D12DescriptorHeap* TextureManager::GetSrvDescriptorHeap() const
     assert(srvManager_);
     return srvManager_->GetDescriptorHeap();
 }
+
+} // namespace YanEngine

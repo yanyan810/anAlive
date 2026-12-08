@@ -1,20 +1,20 @@
 #include "EnemyPlacementEditorScene.h"
 #include "GameApp.h"
-#include "ImGuiManagaer.h"
+#include "ImGuiManager.h"
 #include <cstdio>
 #ifdef USE_IMGUI
 #include "imgui.h"
 
 namespace {
 constexpr float degrees=1/CameraSequence::DegreesToRadians;
-Vector3 PathForward(const Vector3& rotation) {
-    const auto r=Matrix4x4::RotateXYZ(rotation.x,rotation.y,rotation.z); return {r.m[2][0],r.m[2][1],r.m[2][2]};
+YanEngine::Vector3 PathForward(const YanEngine::Vector3& rotation) {
+    const auto r=YanEngine::Matrix4x4::RotateXYZ(rotation.x,rotation.y,rotation.z); return {r.m[2][0],r.m[2][1],r.m[2][2]};
 }
 float ScreenDistance(ImVec2 a,ImVec2 b) { return std::hypot(a.x-b.x,a.y-b.y); }
 }
 #endif
 
-void EnemyPlacementEditorScene::DrawCameraSequenceControls([[maybe_unused]] GameApp& app) {
+void EnemyPlacementEditorScene::DrawCameraSequenceControls([[maybe_unused]] YanEngine::GameApp& app) {
 #ifdef USE_IMGUI
     ImGui::SeparatorText("Camera Sequence");
     ImGui::Checkbox("Player model",&showPlayerVisual_); ImGui::SameLine(); ImGui::Checkbox("Show path",&showCameraPath_);
@@ -147,7 +147,7 @@ void EnemyPlacementEditorScene::DrawCameraSequenceControls([[maybe_unused]] Game
                 ImGui::TextWrapped("Auto handles follow neighbours. Dragging an Auto handle changes it to Aligned. Offsets travel with the point.");
             } else {
                 ImGui::BeginDisabled(p->playerEye);
-                Vector3 rotation=p->rotation*degrees;
+                YanEngine::Vector3 rotation=p->rotation*degrees;
                 if (ImGui::DragFloat3("Rotation XYZ (deg)",&rotation.x,.5f,-36000,36000,"%.2f",ImGuiSliderFlags_AlwaysClamp)) p->rotation=rotation*CameraSequence::DegreesToRadians;
                 ImGui::RadioButton("Move gizmo",&cameraGizmo_,0); ImGui::SameLine(); ImGui::RadioButton("Rotate gizmo",&cameraGizmo_,1);
                 if (cameraGizmo_==1) { ImGui::RadioButton("X",&cameraRotationAxis_,0); ImGui::SameLine(); ImGui::RadioButton("Y",&cameraRotationAxis_,1); ImGui::SameLine(); ImGui::RadioButton("Z",&cameraRotationAxis_,2); }
@@ -194,7 +194,7 @@ void EnemyPlacementEditorScene::DrawCameraSequenceControls([[maybe_unused]] Game
 #endif
 }
 
-void EnemyPlacementEditorScene::DrawCameraSequenceViewport([[maybe_unused]] GameApp& app) {
+void EnemyPlacementEditorScene::DrawCameraSequenceViewport([[maybe_unused]] YanEngine::GameApp& app) {
 #ifdef USE_IMGUI
     RECT rect{};
     if (cameraPreviewActive_ || !ready_ || !app.ImGui()->GetSceneImageRect(rect)) return;
@@ -209,20 +209,20 @@ void EnemyPlacementEditorScene::DrawCameraSequenceViewport([[maybe_unused]] Game
     const ImVec2 lo{static_cast<float>(rect.left),static_cast<float>(rect.top)},hi{static_cast<float>(rect.right),static_cast<float>(rect.bottom)};
     float scale=zoom_/std::max(1.f,hi.y-lo.y);
     const auto world=camera_.GetWorldMatrix();
-    const Vector3 right{world.m[0][0],world.m[0][1],world.m[0][2]},up{world.m[1][0],world.m[1][1],world.m[1][2]};
+    const YanEngine::Vector3 right{world.m[0][0],world.m[0][1],world.m[0][2]},up{world.m[1][0],world.m[1][1],world.m[1][2]};
     if (hover && OrthographicView()) {
         if (io.MouseWheel!=0) { zoom_=std::clamp(zoom_*std::pow(.85f,io.MouseWheel),3.f,150.f); scale=zoom_/std::max(1.f,hi.y-lo.y); camera_.SetOrthographic(true,zoom_); camera_.Update(); }
         if (ImGui::IsMouseDragging(ImGuiMouseButton_Middle)) { camera_.SetTranslate(camera_.GetTranslate()-right*(io.MouseDelta.x*scale)+up*(io.MouseDelta.y*scale)); camera_.Update(); }
     }
     if (!showCameraPath_) { cameraDragAxis_=-1; return; }
     const auto vp=camera_.GetViewProjectionMatrix(); auto* draw=ImGui::GetForegroundDrawList();
-    const auto project=[&](const Vector3& p,ImVec2& out) {
+    const auto project=[&](const YanEngine::Vector3& p,ImVec2& out) {
         const float w=p.x*vp.m[0][3]+p.y*vp.m[1][3]+p.z*vp.m[2][3]+vp.m[3][3];
         const float z=p.x*vp.m[0][2]+p.y*vp.m[1][2]+p.z*vp.m[2][2]+vp.m[3][2];
         if (w<=.0001f || z<0 || z>w) return false;
         const auto clip=StagePoint(p,vp); out={lo.x+(clip.x/w+1)*.5f*(hi.x-lo.x),lo.y+(1-clip.y/w)*.5f*(hi.y-lo.y)}; return true;
     };
-    const auto line=[&](const Vector3& a,const Vector3& b,ImU32 color,float width=2) { ImVec2 x,y; if (project(a,x)&&project(b,y)) draw->AddLine(x,y,color,width); };
+    const auto line=[&](const YanEngine::Vector3& a,const YanEngine::Vector3& b,ImU32 color,float width=2) { ImVec2 x,y; if (project(a,x)&&project(b,y)) draw->AddLine(x,y,color,width); };
     draw->PushClipRect(lo,hi,true);
     if (pathTool_==PathTool::Draw) {
         for (size_t i=0;i<drawPathPoints_.size();++i) {
@@ -306,7 +306,7 @@ void EnemyPlacementEditorScene::DrawCameraSequenceViewport([[maybe_unused]] Game
             draw->AddText({pixel.x+10,pixel.y-8},color,label.c_str());
         }
         const auto forward=PathForward(pose.rotation),tip=pose.position+forward*.7f;
-        line(pose.position,tip,color); const Vector3 side{-forward.z*.12f,0,forward.x*.12f};
+        line(pose.position,tip,color); const YanEngine::Vector3 side{-forward.z*.12f,0,forward.x*.12f};
         line(tip,tip-forward*.18f+side,color); line(tip,tip-forward*.18f-side,color);
     }
     if (valid) { ImVec2 p; if (project(evaluator.Evaluate(std::clamp(cameraPreviewTime_,0.0,evaluator.Duration())).position,p)) {
@@ -319,7 +319,7 @@ void EnemyPlacementEditorScene::DrawCameraSequenceViewport([[maybe_unused]] Game
         ImVec2 center;
         if (project(position,center)) {
             if (pathTool_==PathTool::Path || cameraGizmo_==0) {
-                const Vector3 axes[]={{1,0,0},{0,1,0},{0,0,1}};
+                const YanEngine::Vector3 axes[]={{1,0,0},{0,1,0},{0,0,1}};
                 const ImU32 colors[]={IM_COL32(255,65,65,255),IM_COL32(65,255,90,255),IM_COL32(80,130,255,255)};
                 for (int axis=0;axis<3;++axis) {
                     ImVec2 end; if (!project(position+axes[axis],end) || ScreenDistance(center,end)<4) continue;

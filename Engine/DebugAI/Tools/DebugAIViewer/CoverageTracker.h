@@ -10,6 +10,8 @@
 #include <mutex>
 #include <string>
 
+namespace YanEngine {
+
 class CoverageTracker {
 public:
     bool Configure(const std::filesystem::path& projectRoot, const std::string& gameId);
@@ -67,3 +69,5 @@ private:
     std::map<std::string, std::string> currentStates_;
     std::uint64_t lastObservedFrame_ = 0;
 };
+
+} // namespace YanEngine

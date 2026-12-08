@@ -6,6 +6,8 @@
 
 #include "Matrix4x4.h"
 
+namespace YanEngine {
+
 struct Vertex
 {
     Vector3 position;
@@ -21,3 +23,5 @@ struct Mesh
     std::vector<uint32_t> indices;    // インデックス配列
     std::wstring          diffuseMap; // テクスチャファイルパス
 };
+
+} // namespace YanEngine

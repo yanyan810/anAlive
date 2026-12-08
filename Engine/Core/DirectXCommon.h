@@ -14,6 +14,12 @@
 #include <vector>
 #include "MathStruct.h"
 
+namespace YanEngine { class GameApp; }
+inline void RunEnemyPlacementEditorTests(YanEngine::GameApp& app);
+inline void RunClothRuntimeTests(YanEngine::GameApp& app);
+
+namespace YanEngine {
+
 class DirectXCommon
 {
 
@@ -66,7 +72,7 @@ public:
 
 	void ReportLiveObjects();
 
-	Microsoft::WRL::ComPtr<IDxcBlob> CompilesSharder(
+	Microsoft::WRL::ComPtr<IDxcBlob> CompileShader(
 		//CompilerするSharderファイルへのパス
 		const std::wstring& filePath,
 		//Compilerにする使用するProfile
@@ -125,10 +131,6 @@ public:
 	Microsoft::WRL::ComPtr<ID3D12Resource>
 		CreateDepthStencilResource(int32_t width, int32_t height);
 
-	Microsoft::WRL::ComPtr<IDxcBlob> CompileShader(
-		const std::wstring& filePath,
-		const wchar_t* profile
-	);
 
 	/// <summary>
 /// 指定番号のCPUでスクリプタハンドルを取得する
@@ -177,7 +179,7 @@ public:
 
 private:
 
-    friend void RunEnemyPlacementEditorTests(class GameApp& app);
+    friend void ::RunEnemyPlacementEditorTests(GameApp& app);
 
 	void CheckGpuResult(HRESULT hr, const char* operation);
 	[[noreturn]] void FailGpu(HRESULT hr, HRESULT reason, const char* operation);
@@ -207,7 +209,7 @@ private:
 private:
 
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
-	friend void RunClothRuntimeTests(class GameApp& app);
+	friend void ::RunClothRuntimeTests(GameApp& app);
 #endif
 
 	//WindowsApi
@@ -280,3 +282,4 @@ private:
 
 };
 
+} // namespace YanEngine

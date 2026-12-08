@@ -27,9 +27,9 @@ public:
     };
     static constexpr size_t kSourceLimit = 16 * 1024;
 
-    explicit LiveLua(std::string_view source);
+    explicit LiveLua(const std::string_view& source);
     ~LiveLua();
-    double Evaluate(std::span<const Field> fields, Budget& budget);
+    double Evaluate(const std::span<const Field>& fields, Budget& budget);
 
 private:
     struct State;

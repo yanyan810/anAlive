@@ -2,20 +2,15 @@
 #include "DirectXCommon.h"
 #include "Camera.h"
 #include "Model.h"
+#include "MeshPipeline.h"
 #include "LocalLight.h"
+
+namespace YanEngine {
 
 class SkinningCommon
 {
 public:
-    enum class BlendMode {
-        kBlendModeNone,
-        kBlendModeNormal,
-        kBlendModeAdd,
-        kBlendModeSubtract,
-        kBlendModeMultily,
-        kBlendModeScreen,
-        kCountOfBlendMode,
-    };
+    using BlendMode = MeshBlendMode;
 
     void Initialize(DirectXCommon* dxCommon);
 
@@ -39,8 +34,8 @@ private:
 private:
     Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;
     Microsoft::WRL::ComPtr<ID3D12RootSignature> computeRootSignature_;
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> pso_[static_cast<int>(BlendMode::kCountOfBlendMode)];
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> envMapPso_[static_cast<int>(BlendMode::kCountOfBlendMode)];
+    Microsoft::WRL::ComPtr<ID3D12PipelineState> pso_[static_cast<int>(BlendMode::Count)];
+    Microsoft::WRL::ComPtr<ID3D12PipelineState> envMapPso_[static_cast<int>(BlendMode::Count)];
     Microsoft::WRL::ComPtr<ID3D12PipelineState> computePipelineState_;
     DirectXCommon* dx_ = nullptr;
     LocalLighting::Buffer disabledLocalLight_;
@@ -61,3 +56,5 @@ private:
     };
     D3D12_INPUT_LAYOUT_DESC inputLayout_{ inputElems_, _countof(inputElems_) };
 };
+
+} // namespace YanEngine

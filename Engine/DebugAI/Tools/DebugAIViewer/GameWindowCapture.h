@@ -7,6 +7,8 @@
 #include <string>
 #include <vector>
 
+namespace YanEngine {
+
 struct GameWindowCaptureResult {
     HWND window = nullptr;
     std::wstring windowTitle;
@@ -23,3 +25,5 @@ bool CaptureGameProcessWindow(
     HWND windowToHide = nullptr);
 
 std::string Base64Encode(const std::vector<unsigned char>& bytes);
+
+} // namespace YanEngine

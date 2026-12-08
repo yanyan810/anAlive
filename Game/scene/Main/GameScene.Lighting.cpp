@@ -38,7 +38,7 @@ namespace {
         return block.contains(key) ? ReadNumber(block.at(key), min, max) : fallback;
     }
 
-    Vector3 Vector(const Json& block, const char* key, const Vector3& fallback, float min, float max) {
+    YanEngine::Vector3 Vector(const Json& block, const char* key, const YanEngine::Vector3& fallback, float min, float max) {
         if (!block.contains(key)) return fallback;
         const auto& value = block.at(key);
         if (!value.is_array() || value.size() != 3) throw std::runtime_error("Expected a lighting 3-vector");
@@ -52,39 +52,30 @@ namespace {
     }
 }
 
-std::filesystem::path StageLighting::PathFor(std::filesystem::path stagePath) {
-    return stagePath.replace_extension(".lighting.json");
+std::filesystem::path StageLighting::PathFor(const std::filesystem::path& stagePath) {
+    auto path = stagePath;
+    path.replace_extension(".lighting.json");
+    return path;
 }
 
 StageLighting StageLighting::FromPreset(Preset preset) {
     StageLighting settings;
     settings.preset = preset;
-    auto& light = settings.environment;
-    switch (preset) {
-    case Preset::Hotel:
-        light.ambientColor = {0.90f, 0.94f, 1.0f};
-        light.ambientIntensity = 0.16f;
-        light.directionalColor = {1.0f, 0.97f, 0.92f};
-        light.directionalIntensity = 0.78f;
-        light.specularStrength = 0.15f;
-        break;
-    case Preset::Outdoor:
-        light.ambientColor = {0.87f, 0.94f, 1.0f};
-        light.ambientIntensity = 0.18f;
-        light.directionalColor = {1.0f, 0.97f, 0.91f};
-        light.directionalIntensity = 0.94f;
-        light.direction = {0.4f, -1.0f, 0.25f};
-        break;
-    case Preset::DarkRoom:
-        light.ambientColor = {0.79f, 0.85f, 1.0f};
-        light.ambientIntensity = 0.045f;
-        light.directionalIntensity = 0.28f;
-        light.specularStrength = 0.10f;
-        break;
-    case Preset::Standard:
-    case Preset::Custom:
-        break;
-    }
+    using Environment = YanEngine::Object3dLight::Environment;
+    static const Environment kStandard = StageLighting{}.environment;
+    static const std::array kEnvironments{
+        kStandard,
+        Environment{{0.90f, 0.94f, 1.0f}, 0.16f, {1.0f, 0.97f, 0.92f}, 0.78f,
+            kStandard.direction, kStandard.diffuseMode, 0.15f},
+        Environment{{0.87f, 0.94f, 1.0f}, 0.18f, {1.0f, 0.97f, 0.91f}, 0.94f,
+            {0.4f, -1.0f, 0.25f}, kStandard.diffuseMode, kStandard.specularStrength},
+        Environment{{0.79f, 0.85f, 1.0f}, 0.045f, kStandard.directionalColor, 0.28f,
+            kStandard.direction, kStandard.diffuseMode, 0.10f},
+        kStandard, // Custom uses standard defaults until fields are supplied.
+    };
+    static_assert(std::tuple_size_v<decltype(kEnvironments)> == kPresetIds.size());
+    const auto index = static_cast<size_t>(preset);
+    if (index < kEnvironments.size()) settings.environment = kEnvironments[index];
     return settings;
 }
 
@@ -108,7 +99,7 @@ StageLighting StageLighting::FromJson(const Json& data) {
 
     const auto material = Block(data, "material");
     if (material.contains("diffuseMode"))
-        light.diffuseMode = static_cast<Object3dLight::DiffuseMode>(1 + ReadChoice(material.at("diffuseMode"), kDiffuseIds, "diffuse mode"));
+        light.diffuseMode = static_cast<YanEngine::Object3dLight::DiffuseMode>(1 + ReadChoice(material.at("diffuseMode"), kDiffuseIds, "diffuse mode"));
     light.specularStrength = Number(material, "specularStrength", light.specularStrength, 0, 1);
 
     const auto shadow = Block(data, "shadow");
@@ -135,12 +126,12 @@ StageLighting StageLighting::Load(const std::filesystem::path& path) {
 }
 
 Json StageLighting::ToJson() const {
-    const auto vector = [](const Vector3& value) { return Json::array({value.x, value.y, value.z}); };
+    const auto vector = [](const YanEngine::Vector3& value) { return Json::array({value.x, value.y, value.z}); };
     return {{"version", 1}, {"preset", kPresetIds[static_cast<size_t>(preset)]},
         {"ambient", {{"enabled", ambientEnabled}, {"color", vector(environment.ambientColor)}, {"intensity", environment.ambientIntensity}}},
         {"directional", {{"enabled", directionalEnabled}, {"color", vector(environment.directionalColor)},
             {"intensity", environment.directionalIntensity}, {"direction", vector(environment.direction)}}},
-        {"material", {{"diffuseMode", environment.diffuseMode == Object3dLight::DiffuseMode::HalfLambert ? kDiffuseIds[1] : kDiffuseIds[0]},
+        {"material", {{"diffuseMode", environment.diffuseMode == YanEngine::Object3dLight::DiffuseMode::HalfLambert ? kDiffuseIds[1] : kDiffuseIds[0]},
             {"specularStrength", environment.specularStrength}}},
         {"shadow", {{"enabled", shadow.enabled}, {"strength", shadow.strength}, {"depthBias", shadow.depthBias},
             {"followCamera", shadow.followCamera}, {"center", vector(shadow.center)}, {"viewSize", shadow.viewSize},
@@ -148,7 +139,7 @@ Json StageLighting::ToJson() const {
             {"roomCastsShadows", shadow.roomCastsShadows}}}};
 }
 
-void StageLighting::Apply(Object3dLight& light) const {
+void StageLighting::Apply(YanEngine::Object3dLight& light) const {
     auto active = environment;
     if (!ambientEnabled) active.ambientIntensity = 0.0f;
     if (!directionalEnabled) active.directionalIntensity = 0.0f;
@@ -174,7 +165,7 @@ void GameScene::LoadStageLighting() {
     }
 }
 
-void GameScene::DrawShadow(GameApp& app) {
+void GameScene::DrawShadow(YanEngine::GameApp& app) {
     stageShadowReady_ = false;
     const auto& map = stageLighting_.shadow;
     if (!map.enabled || map.strength <= 0 || !stageLighting_.directionalEnabled ||
@@ -184,7 +175,7 @@ void GameScene::DrawShadow(GameApp& app) {
 #endif
 
     if (!stageShadowMap_) {
-        auto shadow = std::make_unique<DirectionalShadowMap>();
+        auto shadow = std::make_unique<YanEngine::DirectionalShadowMap>();
         shadow->Initialize(app.Dx(), app.Srv());
         stageShadowMap_ = std::move(shadow);
     }
@@ -216,9 +207,9 @@ void GameScene::PrepareStageLighting() {
         const auto& shadow = *stageShadowMap_;
         stageLight_.SetDirectionalShadow(shadow.ViewProjection(), {
             stageLighting_.shadow.strength, stageLighting_.shadow.depthBias,
-            1.0f / DirectionalShadowMap::kResolution, 0.0f}, shadow.Srv());
+            1.0f / YanEngine::DirectionalShadowMap::kResolution, 0.0f}, shadow.Srv());
     } else {
-        stageLight_.SetDirectionalShadow(Matrix4x4::MakeIdentity4x4(), {}, {});
+        stageLight_.SetDirectionalShadow(YanEngine::Matrix4x4::MakeIdentity4x4(), {}, {});
     }
 }
 
@@ -278,9 +269,9 @@ void GameScene::DrawLightingEditor() {
             }
         }
         if (ImGui::CollapsingHeader("Material Lighting", ImGuiTreeNodeFlags_DefaultOpen)) {
-            int mode = light.diffuseMode == Object3dLight::DiffuseMode::HalfLambert ? 1 : 0;
+            int mode = light.diffuseMode == YanEngine::Object3dLight::DiffuseMode::HalfLambert ? 1 : 0;
             if (ImGui::Combo("Diffuse Mode", &mode, "Lambert\0Half-Lambert\0")) {
-                light.diffuseMode = mode == 0 ? Object3dLight::DiffuseMode::Lambert : Object3dLight::DiffuseMode::HalfLambert;
+                light.diffuseMode = mode == 0 ? YanEngine::Object3dLight::DiffuseMode::Lambert : YanEngine::Object3dLight::DiffuseMode::HalfLambert;
                 changed = true;
             }
             changed |= ImGui::DragFloat("Specular Strength", &light.specularStrength, 0.01f, 0.0f, 1.0f, "%.2f", clamp);

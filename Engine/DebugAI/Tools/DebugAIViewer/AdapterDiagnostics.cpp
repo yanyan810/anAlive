@@ -14,6 +14,8 @@
 #include <sstream>
 #include <vector>
 
+namespace YanEngine {
+
 namespace {
 using json = nlohmann::json;
 
@@ -171,7 +173,7 @@ SourceIntegrationIndex BuildSourceIntegrationIndex(
         std::size_t lineNumber = 0;
         while (std::getline(input, line)) {
             ++lineNumber;
-            const auto found = [&](std::string_view token) {
+            const auto found = [&](const std::string_view& token) {
                 return line.find(token) != std::string::npos;
             };
             if (!adapterContract && found("CaptureDebugObservation("))
@@ -646,3 +648,5 @@ AdapterDiagnosticResult AdapterDiagnostics::Run(
         return result;
     }
 }
+
+} // namespace YanEngine

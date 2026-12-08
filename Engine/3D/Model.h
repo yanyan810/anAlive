@@ -12,6 +12,8 @@
 #include "SkinningTypes.h"
 #include "AnimationEvaluate.h"
 
+namespace YanEngine {
+
 class Model
 {
 
@@ -138,7 +140,7 @@ public:
 
 public:
 
-	void Initialize(ModelCommon* modelCommon,
+	void Initialize(const ModelCommon* modelCommon,
 		const std::string& directoryPath,
 		const std::string& filename, std::optional<ModelData> prepared = std::nullopt);
 	// CPU-only import/cache path; safe for the model preload worker.
@@ -310,7 +312,7 @@ public:
 	Matrix4x4 GetNodeWorldMatrix(int nodeIndex) const;
 
 	// ModelDataを直接入れる
-	void InitializeFromModelData(ModelCommon* modelCommon, const ModelData& modelData);
+	void InitializeFromModelData(const ModelCommon* modelCommon, const ModelData& modelData);
 	void SetOwnedTextures(std::vector<std::shared_ptr<const TextureManager::OwnedTexture>> textures) { ownedTextures_=std::move(textures); }
 
 private:
@@ -328,7 +330,6 @@ private:
 
 private:
 
-	ModelCommon* modelCommon_;
 
 	ModelData modelData_;
 	std::vector<std::shared_ptr<const TextureManager::OwnedTexture>> ownedTextures_;
@@ -380,3 +381,5 @@ private:
 	std::vector<int32_t> meshOwnerNodeIndex_;
 
 };
+
+} // namespace YanEngine

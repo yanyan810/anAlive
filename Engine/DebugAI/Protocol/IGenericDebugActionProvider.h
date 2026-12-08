@@ -4,6 +4,8 @@
 
 #include <string>
 
+namespace YanEngine {
+
 class IGenericDebugActionProvider {
 public:
     virtual ~IGenericDebugActionProvider() = default;
@@ -16,3 +18,5 @@ public:
         std::string& outReason) = 0;
     virtual const std::string& LastStatus() const = 0;
 };
+
+} // namespace YanEngine

@@ -2,6 +2,8 @@
 #include "DirectXCommon.h"
 #include <wrl.h>
 
+namespace YanEngine {
+
 class SkyboxCommon {
 public:
 	void Initialize(DirectXCommon* dx);
@@ -28,3 +30,5 @@ private:
 		inputElements_, _countof(inputElements_)
 	};
 };
+
+} // namespace YanEngine

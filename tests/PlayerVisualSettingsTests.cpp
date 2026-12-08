@@ -2,6 +2,7 @@
 #include <cassert>
 #include <iostream>
 #include <limits>
+#include <regex>
 using nlohmann::json;
 int main() {
     assert(PlayerVisualSettings::FromStage(json::object()).yawOffsetDegrees==0);
@@ -29,8 +30,11 @@ int main() {
         assert(after.at("playerVisual").at("yawOffsetDegrees")==-33.25f);
         before.erase("playerVisual"); after.erase("playerVisual"); assert(before==after);
         auto exact=original;
-        const std::string old="{\"yawOffsetDegrees\":90}";
-        exact.replace(exact.find(old),old.size(),"{\"yawOffsetDegrees\":-33.25}");
+        const std::regex visualObject(R"(\{\s*"yawOffsetDegrees"\s*:\s*90\s*\})");
+        std::smatch old;
+        assert(std::regex_search(original, old, visualObject));
+        exact.replace(static_cast<size_t>(old.position()), static_cast<size_t>(old.length()),
+            R"({"yawOffsetDegrees":-33.25})");
         assert(edited==exact); // all unrelated bytes, including camera sequences, stay identical
         const std::string fixture="player-visual-stage.json";
         { std::ofstream file(fixture,std::ios::binary); file<<original; }

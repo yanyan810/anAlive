@@ -5,6 +5,8 @@
 
 #include <random>
 
+namespace YanEngine {
+
 class RandomDebugBot : public IDebugBot {
 public:
     explicit RandomDebugBot(unsigned int seed = std::random_device{}());
@@ -15,3 +17,5 @@ public:
 private:
     std::mt19937 random_;
 };
+
+} // namespace YanEngine

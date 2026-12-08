@@ -2,6 +2,8 @@
 
 #include <string>
 
+namespace YanEngine {
+
 struct DebugAIConfig {
     std::string gameId = "UnknownGame";
     std::string gameVersion = "0.0.0";
@@ -30,3 +32,5 @@ struct DebugAIConfig {
     unsigned int idleSampleIntervalFrames = 6;
     unsigned int frameLogIntervalFrames = 30;
 };
+
+} // namespace YanEngine

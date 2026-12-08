@@ -1,7 +1,7 @@
 #pragma once
 
 #include "GameApp.h"
-#include "ImGuiManagaer.h"
+#include "ImGuiManager.h"
 #include "scene/Debug/EnemyAITestScene.h"
 #include <filesystem>
 #include <fstream>
@@ -19,7 +19,7 @@ inline std::filesystem::path EnemyAiChatTestDirectory() {
 
 #include "EnemyAiResearchTests.h"
 
-inline void RunEnemyAiChatTests(GameApp& app) {
+inline void RunEnemyAiChatTests(YanEngine::GameApp& app) {
     using Scene = EnemyAITestScene;
     using Mode = Scene::AiMode;
     using Action = LiveEnemyDiagnostics::Action;
@@ -60,7 +60,7 @@ inline void RunEnemyAiChatTests(GameApp& app) {
     enemy->RestoreLiveCheckpoint(Enemy::LiveCheckpoint(lowHp));
     const auto state = [&] {
         const auto position = enemy->GetPosition();
-        const auto coordinates = [](const Vector3& value) { return std::array{value.x, value.y, value.z}; };
+        const auto coordinates = [](const YanEngine::Vector3& value) { return std::array{value.x, value.y, value.z}; };
         const auto& player = scene->player_.GetTransform();
         return std::tuple(GetCurrentProcessId(), app.Scenes().Current(), enemy, enemy->GetSpawnId(), enemy->LiveHealth(),
             enemy->GetState(), coordinates(position), scene->nextId_, coordinates(player.translate), coordinates(player.rotate),
@@ -244,7 +244,7 @@ inline void RunEnemyAiChatTests(GameApp& app) {
     start("後発エラー");
     wait(idle);
     check(speed() == 2.5f, "late runtime error fixture failed to install");
-    scene->player_.SetStage(&scene->world_, enemy->GetPosition() + Vector3{0,0,-5}, {});
+    scene->player_.SetStage(&scene->world_, enemy->GetPosition() + YanEngine::Vector3{0,0,-5}, {});
     check(speed() == 1.5f && scene->luaOverrides_.at(enemy->GetSpawnId()).failed,
         "late runtime error did not restore previous speed policy");
     scene->player_.SetStage(&scene->world_, savedPlayer.translate, savedPlayer.rotate);

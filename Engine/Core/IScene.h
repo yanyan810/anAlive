@@ -1,6 +1,8 @@
 ﻿#pragma once
 #include <string>
 
+namespace YanEngine {
+
 class GameApp;
 
 class IScene {
@@ -63,3 +65,5 @@ public:
 private:
     std::string nextScene_;
 };
+
+} // namespace YanEngine

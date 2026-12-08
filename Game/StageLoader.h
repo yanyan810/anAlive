@@ -15,15 +15,15 @@ class StageLoader {
 public:
     struct RemovableMesh { size_t colliderIndex; std::string meshNode; bool breakOnBullet; };
     struct Transfer {
-        Vector3 position, size, arrivalPosition, arrivalRotation;
+        YanEngine::Vector3 position, size, arrivalPosition, arrivalRotation;
         std::string spawnGroup;
-        bool Contains(const Vector3& feet) const {
+        bool Contains(const YanEngine::Vector3& feet) const {
             const auto d=feet-position;
             return std::abs(d.x)<=size.x*.5f && std::abs(d.y)<=size.y*.5f && std::abs(d.z)<=size.z*.5f;
         }
     };
     std::string id, model;
-    Vector3 playerPosition{3,0,-6}, playerRotation{};
+    YanEngine::Vector3 playerPosition{3,0,-6}, playerRotation{};
     StageWorld collision;
     StageShutterSystem shutters;
     StageDoorSystem doors;
@@ -84,7 +84,7 @@ public:
             for (const auto& part : modelPath) if (part=="..") throw std::runtime_error("Model path must stay inside resources");
             const auto vector=[](const nlohmann::json& value) {
                 if (!value.is_array() || value.size()!=3) throw std::runtime_error("Expected 3-vector");
-                Vector3 p{value[0].get<float>(),value[1].get<float>(),value[2].get<float>()};
+                YanEngine::Vector3 p{value[0].get<float>(),value[1].get<float>(),value[2].get<float>()};
                 for (float n : {p.x,p.y,p.z}) if (!std::isfinite(n) || std::abs(n)>1e6f) throw std::runtime_error("Invalid stage number");
                 return p;
             };

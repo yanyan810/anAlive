@@ -8,8 +8,8 @@
 #include <numeric>
 
 // Uses the production presentation PSO, actual GPU pixels and timestamp queries.
-inline void RunGameOverPostEffectRuntimeTests(GameApp& app,const std::filesystem::path& directory,
-    const std::vector<DeathPostEffectParameters>& fpsProbes) {
+inline void RunGameOverPostEffectRuntimeTests(YanEngine::GameApp& app,const std::filesystem::path& directory,
+    const std::vector<YanEngine::DeathPostEffectParameters>& fpsProbes) {
     const auto check=[](bool ok,const char* message) { if (!ok) throw std::runtime_error(message); };
     auto* dx=app.Dx(); auto& render=*app.Render(); auto* device=dx->GetDevice();
     std::ofstream report(directory/"post-gpu.csv");
@@ -65,11 +65,11 @@ inline void RunGameOverPostEffectRuntimeTests(GameApp& app,const std::filesystem
             command->RSSetViewports(1,&viewport); command->RSSetScissorRects(1,&scissor);
         };
         const auto finish=[&] { dx->SetBackBufferRenderTarget(); dx->PostDraw(); dx->WaitForGPU(); };
-        Sprite ui; ui.Initialize(app.SpriteCom(),dx,"resources/white1x1.png");
-        const auto& white=TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
+        YanEngine::Sprite ui; ui.Initialize(app.SpriteCom(),dx,"resources/white1x1.png");
+        const auto& white=YanEngine::TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
         ui.SetPosition({.4f,.4f}); ui.SetScale({.2f/static_cast<float>(white.width),.2f/static_cast<float>(white.height),1});
-        ui.SetColor({0,1,0,1}); ui.Update(Matrix4x4::MakeIdentity4x4(),Matrix4x4::MakeOrthographicMatrix(0,0,1,1,0,100));
-        DeathPostEffectParameters combined; combined.vignette=.36f; combined.desaturation=.5f;
+        ui.SetColor({0,1,0,1}); ui.Update(YanEngine::Matrix4x4::MakeIdentity4x4(),YanEngine::Matrix4x4::MakeOrthographicMatrix(0,0,1,1,0,100));
+        YanEngine::DeathPostEffectParameters combined; combined.vignette=.36f; combined.desaturation=.5f;
         combined.blurPixels=1; combined.chromaticPixels=.75f; combined.vignetteColor={.08f,.003f,.008f,1};
         combined.mosaicStrength=postDefaults.mosaicStrength; combined.mosaicColorStrength=postDefaults.mosaicColorStrength;
         std::vector<std::vector<uint8_t>> frames;
@@ -77,7 +77,7 @@ inline void RunGameOverPostEffectRuntimeTests(GameApp& app,const std::filesystem
         const int viewProbeStart=clockProbeEnd+3;
         const int probeCount=viewProbeStart+5;
         for (int probe=0;probe<probeCount;++probe) {
-            DeathPostEffectParameters p;
+            YanEngine::DeathPostEffectParameters p;
             if (probe==1) p.desaturation=1;
             if (probe==2) p.vignette=.5f;
             if (probe==3) p.blurPixels=1.25f;
@@ -118,7 +118,7 @@ inline void RunGameOverPostEffectRuntimeTests(GameApp& app,const std::filesystem
             }
             render.SetDeathPostEffect(p); begin();
             const auto draws=render.FullscreenDrawCount(), deathDraws=render.DeathPostDrawCount();
-            render.DrawFullscreenPass(PostEffectMode::FullScreen,probe>=10 && probe<viewProbeStart && probe!=clockProbeEnd+1 ? greySrv : srv,nullptr,true);
+            render.DrawFullscreenPass(YanEngine::PostEffectMode::FullScreen,probe>=10 && probe<viewProbeStart && probe!=clockProbeEnd+1 ? greySrv : srv,nullptr,true);
             check(render.FullscreenDrawCount()-draws==1,"Death post added a fullscreen draw");
             check(render.DeathPostDrawCount()-deathDraws==(p.Active() ? 1u : 0u),"Disabled death post did GPU work");
             if (probe==11) check(render.DeathPostEffect().mosaicStrength==1 && render.deathPostData_->mosaicStrength==1 && render.deathPostData_->mosaicColorStrength==1 && render.deathPostData_->mosaicCellSize==.015f,"Forced mosaic did not reach the GPU constant buffer at 1/1/0.015");
@@ -251,13 +251,13 @@ inline void RunGameOverPostEffectRuntimeTests(GameApp& app,const std::filesystem
         std::vector<double> samples[3];
         for (int repeat=0;repeat<10;++repeat) for (int order=0;order<3;++order) {
             const int mode=(repeat+order)%3;
-            auto parameters=mode==0 ? DeathPostEffectParameters{} : combined;
+            auto parameters=mode==0 ? YanEngine::DeathPostEffectParameters{} : combined;
             if (mode==1) parameters.mosaicStrength=0;
             render.SetDeathPostEffect(parameters);
                 begin(); auto* command=dx->GetCommandList();
                 command->EndQuery(queries.Get(),D3D12_QUERY_TYPE_TIMESTAMP,0);
                 constexpr int draws=128;
-                for (int i=0;i<draws;++i) render.DrawFullscreenPass(PostEffectMode::FullScreen,srv,nullptr,true);
+                for (int i=0;i<draws;++i) render.DrawFullscreenPass(YanEngine::PostEffectMode::FullScreen,srv,nullptr,true);
                 command->EndQuery(queries.Get(),D3D12_QUERY_TYPE_TIMESTAMP,1);
                 command->ResolveQueryData(queries.Get(),D3D12_QUERY_TYPE_TIMESTAMP,0,2,readback.Get(),0);
                 finish();
@@ -276,7 +276,7 @@ inline void RunGameOverPostEffectRuntimeTests(GameApp& app,const std::filesystem
         }
         report<<width<<','<<height<<','<<times[0]<<','<<times[1]<<','<<times[2]<<','<<times[2]-times[1]<<",1,0\n";
         // Strengths all zero must select the exact same copy pipeline/pixels.
-        render.ResetDeathPostEffect(); begin(); render.DrawFullscreenPass(PostEffectMode::FullScreen,srv,nullptr,true); finish();
+        render.ResetDeathPostEffect(); begin(); render.DrawFullscreenPass(YanEngine::PostEffectMode::FullScreen,srv,nullptr,true); finish();
         DirectX::ScratchImage bypass; constexpr auto rtState=D3D12_RESOURCE_STATE_RENDER_TARGET;
         check(SUCCEEDED(DirectX::CaptureTexture(dx->GetCommandQueue(),target.Get(),false,bypass,rtState,rtState)),"Bypass readback failed");
         const auto* bypassPixels=bypass.GetImage(0,0,0);
@@ -286,20 +286,20 @@ inline void RunGameOverPostEffectRuntimeTests(GameApp& app,const std::filesystem
     }
     // Exercise the real preview chain too, not just the isolated shader. The
     // common path replaces one copy; existing Gaussian effects can coexist.
-    render.SetMode(PostEffectMode::FullScreen); render.ClearObjectPostLayer(); render.ClearParticlePostLayer();
-    DeathPostEffectParameters combined; combined.vignette=.36f; combined.desaturation=.5f; combined.blurPixels=1; combined.chromaticPixels=.75f;
+    render.SetMode(YanEngine::PostEffectMode::FullScreen); render.ClearObjectPostLayer(); render.ClearParticlePostLayer();
+    YanEngine::DeathPostEffectParameters combined; combined.vignette=.36f; combined.desaturation=.5f; combined.blurPixels=1; combined.chromaticPixels=.75f;
     for (bool enabled:{false,true}) {
-        render.SetDeathPostEffect(enabled ? combined : DeathPostEffectParameters{});
+        render.SetDeathPostEffect(enabled ? combined : YanEngine::DeathPostEffectParameters{});
         dx->PreDraw(false); const auto count=render.FullscreenDrawCount(), deaths=render.DeathPostDrawCount();
         render.RenderPostEffectsForSceneTexture();
         check(render.FullscreenDrawCount()-count==1 && render.DeathPostDrawCount()-deaths==(enabled ? 1u : 0u),"Preview chain did extra work in the common/disabled path");
         dx->PostDraw(); dx->WaitForGPU();
     }
-    render.SetMode(PostEffectMode::GaussianBlur); render.SetDeathPostEffect(combined);
+    render.SetMode(YanEngine::PostEffectMode::GaussianBlur); render.SetDeathPostEffect(combined);
     dx->PreDraw(false); const auto count=render.FullscreenDrawCount();
     render.RenderPostEffectsForSceneTexture();
     check(render.FullscreenDrawCount()-count==3,"Death post did not coexist with existing Gaussian X/Y passes");
     dx->PostDraw(); dx->WaitForGPU();
-    render.SetMode(PostEffectMode::FullScreen);
+    render.SetMode(YanEngine::PostEffectMode::FullScreen);
     render.ResetDeathPostEffect();
 }

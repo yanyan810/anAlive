@@ -10,7 +10,7 @@
 #include <stdexcept>
 #include "EncapsulationChecks.h"
 
-inline void RunEnemyPoolTests(GameApp& app) {
+inline void RunEnemyPoolTests(YanEngine::GameApp& app) {
     RunEncapsulationChecks();
     const auto check=[](bool ok,const char* message) { if (!ok) throw std::runtime_error(message); };
     std::filesystem::create_directories("generated/enemy-pool-tests");
@@ -32,7 +32,7 @@ inline void RunEnemyPoolTests(GameApp& app) {
     std::ofstream("generated/enemy-pool-tests/definitions.json")<<source;
     EnemyDefinitions definitions;
     check(definitions.Load("generated/enemy-pool-tests/definitions.json"),"definitions failed");
-    Camera camera;
+    YanEngine::Camera camera;
     EnemyPool pool;
     EnemyPoolSettings settings; settings.perDefinition=1;
     pool.Initialize(app.ObjCom(),app.Dx(),&camera,definitions,settings);
@@ -61,11 +61,11 @@ inline void RunEnemyPoolTests(GameApp& app) {
     };
     const auto verifyRenderedCollision=[&](Enemy* enemy) {
         const auto state=enemy->CaptureDebug();
-        std::vector<Matrix4x4> matrices;
+        std::vector<YanEngine::Matrix4x4> matrices;
         for (size_t i=0;i<state.parts.size();++i) {
             const auto& tr=state.visualTransforms[i];
-            matrices.push_back(Matrix4x4::Multiply(state.models[i]->GetRootLocalMatrix(),
-                Matrix4x4::MakeAffineMatrix(tr.scale,tr.rotate,tr.translate)));
+            matrices.push_back(YanEngine::Matrix4x4::Multiply(state.models[i]->GetRootLocalMatrix(),
+                YanEngine::Matrix4x4::MakeAffineMatrix(tr.scale,tr.rotate,tr.translate)));
         }
         for (size_t i=0;i<state.parts.size();++i) {
             if (state.parts[i].Destroyed() || !state.visible[i]) continue;
@@ -74,11 +74,11 @@ inline void RunEnemyPoolTests(GameApp& app) {
             const auto a=EnemyPartTransformPoint(face[0],matrices[i]);
             const auto b=EnemyPartTransformPoint(face[1],matrices[i]);
             const auto c=EnemyPartTransformPoint(face[2],matrices[i]);
-            const auto normal=Matrix4x4::Normalize(Matrix4x4::Cross(b-a,c-a));
+            const auto normal=YanEngine::Matrix4x4::Normalize(YanEngine::Matrix4x4::Cross(b-a,c-a));
             const auto origin=(a+b+c)*(1.0f/3)+normal*.001f;
             const auto direction=normal*-1;
             EnemyPartHit expected,actual;
-            check(RaycastEnemyPartsTransformed(state.parts,[&](size_t part) -> const Matrix4x4* {
+            check(RaycastEnemyPartsTransformed(state.parts,[&](size_t part) -> const YanEngine::Matrix4x4* {
                 return state.visible[part] ? &matrices[part] : nullptr;
             },origin,direction,.1f,expected),"animated surface fixture ray");
             check(enemy->Raycast(origin,direction,.1f,actual) && expected.partIndex==actual.partIndex
@@ -87,7 +87,7 @@ inline void RunEnemyPoolTests(GameApp& app) {
     };
     for (const auto& [id,definition]:definitions.All()) {
         (void)definition;
-        const auto gpuBefore=Object3d::DebugInitializationCount();
+        const auto gpuBefore=YanEngine::Object3d::DebugInitializationCount();
         auto* enemy=pool.Acquire(id,next++,"first",{0,0,12},{});
         { auto senses=enemy->Senses(); senses.detectionTime=0; senses.fieldOfView=360; enemy->ConfigureSenses(senses); }
         const auto original=enemy->CaptureDebug();
@@ -96,7 +96,7 @@ inline void RunEnemyPoolTests(GameApp& app) {
             const auto closeEnough=[](float a,float b) { return std::abs(a-b)<.001f; };
             const auto verifyCollision=[&]() { verifyRenderedCollision(enemy); };
             auto expectedAI=original.ai; auto expectedPosition=original.position; auto expectedRotation=original.rotation;
-            const Vector3 target{6,0,5};
+            const YanEngine::Vector3 target{6,0,5};
             expectedAI.Update(expectedPosition,expectedRotation,target,.125f,false);
             enemy->Update(.125f,target);
             const auto walking=enemy->CaptureDebug();
@@ -108,8 +108,8 @@ inline void RunEnemyPoolTests(GameApp& app) {
                 if (type!=EnemyPartType::LeftArm && type!=EnemyPartType::RightArm) continue;
                 const auto& arm=walking.parts[i]; const auto& render=walking.visualTransforms[i];
                 const auto center=(arm.bounds.min+arm.bounds.max)*.5f;
-                const auto drawn=EnemyPartTransformPoint(center,Matrix4x4::MakeAffineMatrix(render.scale,render.rotate,render.translate));
-                const auto bind=EnemyPartTransformPoint(center,Matrix4x4::MakeAffineMatrix(render.scale,walking.rotation,walking.position));
+                const auto drawn=EnemyPartTransformPoint(center,YanEngine::Matrix4x4::MakeAffineMatrix(render.scale,render.rotate,render.translate));
+                const auto bind=EnemyPartTransformPoint(center,YanEngine::Matrix4x4::MakeAffineMatrix(render.scale,walking.rotation,walking.position));
                 const float armSpan=(arm.bounds.max.z-arm.bounds.min.z)*render.scale.z;
                 check(drawn.y<bind.y-armSpan*.25f,"actual model arm remained horizontal");
             }
@@ -125,18 +125,18 @@ inline void RunEnemyPoolTests(GameApp& app) {
             const float modelHeight=(maxY-minY)*crawling.definition.VisualScale(crawling.scale).y;
             const auto bodyCenter=(crawling.parts[1].bounds.min+crawling.parts[1].bounds.max)*.5f;
             const auto& render=crawling.visualTransforms[1];
-            const auto renderedCenter=EnemyPartTransformPoint(bodyCenter,Matrix4x4::MakeAffineMatrix(render.scale,render.rotate,render.translate));
-            const auto bindCenter=EnemyPartTransformPoint(bodyCenter,Matrix4x4::MakeAffineMatrix(render.scale,crawling.rotation,crawling.position));
+            const auto renderedCenter=EnemyPartTransformPoint(bodyCenter,YanEngine::Matrix4x4::MakeAffineMatrix(render.scale,render.rotate,render.translate));
+            const auto bindCenter=EnemyPartTransformPoint(bodyCenter,YanEngine::Matrix4x4::MakeAffineMatrix(render.scale,crawling.rotation,crawling.position));
             check(renderedCenter.y<bindCenter.y-modelHeight*.15f,"crawl height missing");
-            const auto torsoMatrix=Matrix4x4::MakeAffineMatrix(render.scale,render.rotate,render.translate);
+            const auto torsoMatrix=YanEngine::Matrix4x4::MakeAffineMatrix(render.scale,render.rotate,render.translate);
             check(std::abs(torsoMatrix.m[1][1]/render.scale.y)<.2f,"crawl torso remained upright");
             float lowest=std::numeric_limits<float>::max();
             for (size_t i=0;i<crawling.parts.size();++i) {
                 const auto& part=crawling.parts[i]; if (part.Destroyed()) continue;
                 const auto& tr=crawling.visualTransforms[i];
-                const auto matrix=Matrix4x4::MakeAffineMatrix(tr.scale,tr.rotate,tr.translate);
+                const auto matrix=YanEngine::Matrix4x4::MakeAffineMatrix(tr.scale,tr.rotate,tr.translate);
                 for (int corner=0;corner<8;++corner) {
-                    const Vector3 p{(corner&1)?part.bounds.max.x:part.bounds.min.x,
+                    const YanEngine::Vector3 p{(corner&1)?part.bounds.max.x:part.bounds.min.x,
                         (corner&2)?part.bounds.max.y:part.bounds.min.y,(corner&4)?part.bounds.max.z:part.bounds.min.z};
                     lowest=std::min(lowest,EnemyPartTransformPoint(p,matrix).y);
                 }
@@ -149,10 +149,10 @@ inline void RunEnemyPoolTests(GameApp& app) {
                 check(!closeEnough(before.rotate.x,after.rotate.x) || !closeEnough(before.rotate.z,after.rotate.z),"crawl arm remained still");
             }
             verifyCollision();
-            const auto upright=Matrix4x4::MakeAffineMatrix(crawling.definition.VisualScale(crawling.scale),crawling.rotation,crawling.position);
+            const auto upright=YanEngine::Matrix4x4::MakeAffineMatrix(crawling.definition.VisualScale(crawling.scale),crawling.rotation,crawling.position);
             const auto oldHead=EnemyPartTransformPoint((crawling.parts[0].bounds.min+crawling.parts[0].bounds.max)*.5f,upright);
             EnemyPartHit oldHit;
-            check(!enemy->Raycast(oldHead+Vector3{0,0,-2},{0,0,1},4,oldHit),"old upright head still collides during crawl");
+            check(!enemy->Raycast(oldHead+YanEngine::Vector3{0,0,-2},{0,0,1},4,oldHit),"old upright head still collides during crawl");
             enemy->RestoreDebug(walking); enemy->UpdateVisuals(0);
             const auto restored=enemy->CaptureDebug();
             check(restored.ai.memory.count==walking.ai.memory.count && restored.ai.memory.clock==walking.ai.memory.clock &&
@@ -167,7 +167,7 @@ inline void RunEnemyPoolTests(GameApp& app) {
             const auto reset=enemy->CaptureDebug();
             check(closeEnough(reset.visualTransforms[1].translate.y,reset.position.y),"pool retained animation offset");
         }
-        check(Object3d::DebugInitializationCount()==gpuBefore,"Acquire initialized Object3d");
+        check(YanEngine::Object3d::DebugInitializationCount()==gpuBefore,"Acquire initialized Object3d");
         check(!pool.Release(enemy),"living enemy released");
         enemy->Update(.5f,{0,0,12}); enemy->ConfirmAttack(10);
         enemy->ShowHitFeedback(size_t{0});
@@ -196,12 +196,12 @@ inline void RunEnemyPoolTests(GameApp& app) {
         enemy->UpdateVisuals(10);
         check(enemy->CanReturnToPool() && pool.Release(enemy),"expired enemy not released");
         check(!pool.Release(enemy),"double release");
-        const auto gpuReuse=Object3d::DebugInitializationCount();
+        const auto gpuReuse=YanEngine::Object3d::DebugInitializationCount();
         auto* reused=pool.Acquire(id,next++,"second",{4,0,16},{0,1,0});
         check(reused==enemy && reused->GetSpawnId()==next-1 && reused->GetSpawnTriggerId()=="second","instance/identity reuse");
         check(reused->GetPosition().x==4 && reused->GetPosition().z==16,"spawn transform reset");
         verifyReset(reused,original);
-        check(Object3d::DebugInitializationCount()==gpuReuse,"reuse allocated GPU renderers");
+        check(YanEngine::Object3d::DebugInitializationCount()==gpuReuse,"reuse allocated GPU renderers");
         pool.ReleaseAll();
     }
     check(pool.RuntimeAllocations()==0,"prewarmed path overflowed");
@@ -234,9 +234,9 @@ inline void RunEnemyPoolTests(GameApp& app) {
     chunk->ApplyDamage(EnemyPartType::LeftArm,10000,{1,0,0});
     check(!chunk->CaptureDebug().detached.empty(),"chunk destruction missing");
     chunk->Die(); chunk->UpdateVisuals(10); check(pool.Release(chunk),"chunk release");
-    const auto gpuChunk=Object3d::DebugInitializationCount();
+    const auto gpuChunk=YanEngine::Object3d::DebugInitializationCount();
     verifyReset(pool.Acquire("normal",next++,"chunk reset",{},{}),chunkOriginal);
-    check(Object3d::DebugInitializationCount()==gpuChunk,"chunk respawn initialized renderer");
+    check(YanEngine::Object3d::DebugInitializationCount()==gpuChunk,"chunk respawn initialized renderer");
     pool.ReleaseAll();
 
     // Real BulletManager traces non-owning active pointers and still delivers damage.
@@ -244,11 +244,11 @@ inline void RunEnemyPoolTests(GameApp& app) {
     const auto targetState=target->CaptureDebug();
     const auto triangle=targetState.parts[0].geometry->faces[0];
     const auto local=(triangle[0]+triangle[1]+triangle[2])*(1.0f/3);
-    const auto point=EnemyPartTransformPoint(local,Matrix4x4::MakeAffineMatrix(target->Definition().VisualScale(targetState.scale),{},{}));
+    const auto point=EnemyPartTransformPoint(local,YanEngine::Matrix4x4::MakeAffineMatrix(target->Definition().VisualScale(targetState.scale),{},{}));
     BulletManager bullets; bullets.Initialize(app.ObjCom(),app.Dx(),&camera);
     WeaponDefinition weapon; weapon.damage=10; weapon.range=100; weapon.bulletSpeed=40; weapon.bulletLifeTime=3;
     std::mt19937 random(123); StageWorld world; std::vector<Enemy*> active{target};
-    const auto gun=Matrix4x4::MakeAffineMatrix({1,1,1},{0,1.57079632679f,0},point-Vector3{5,0,0});
+    const auto gun=YanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},{0,1.57079632679f,0},point-YanEngine::Vector3{5,0,0});
     bullets.Spawn(weapon,gun,0,random,world,active);
     int impacts=0;
     bullets.Update(.25f,world,active,[&](const BulletEnemyImpact& hit){check(hit.enemyIndex==0 && hit.result.damage>0,"bullet pool hit"); ++impacts;});
@@ -275,7 +275,7 @@ inline void RunEnemyPoolTests(GameApp& app) {
     std::ofstream("generated/enemy-pool-tests/spawns.json")<<spawnFixture;
     check(game.spawnSystem_.Load("generated/enemy-pool-tests/spawns.json",game.enemyDefinitions_),"spawn fixture");
     game.player_.SetStage(&game.level_.collision,{},{});
-    const auto spawnGpu=Object3d::DebugInitializationCount();
+    const auto spawnGpu=YanEngine::Object3d::DebugInitializationCount();
     game.UpdateCombat(app,0,false);
     check(game.enemies_.size()==1,"scene trigger did not spawn");
     auto* spawned=game.enemies_[0]; const auto oldId=spawned->GetSpawnId();
@@ -283,7 +283,7 @@ inline void RunEnemyPoolTests(GameApp& app) {
     game.UpdateCombat(app,0,false);
     check(game.enemies_.size()==1 && game.enemies_[0]==spawned && spawned->GetSpawnId()!=oldId,"trigger reuse/ID tracking");
     check(game.stage_.DefeatedCount()==1,"scene lost defeat on release");
-    check(game.enemyPool_.RuntimeAllocations()==0 && Object3d::DebugInitializationCount()==spawnGpu,"scene spawn allocated renderers");
+    check(game.enemyPool_.RuntimeAllocations()==0 && YanEngine::Object3d::DebugInitializationCount()==spawnGpu,"scene spawn allocated renderers");
     for (auto* enemy:game.enemies_) { enemy->Die(); enemy->UpdateVisuals(10); }
     game.RecycleEnemies();
 
@@ -302,7 +302,7 @@ inline void RunEnemyPoolTests(GameApp& app) {
     std::ofstream(groupPath)<<groupFixture;
     check(game.spawnSystem_.Load(groupPath,game.enemyDefinitions_),"group scene fixture");
     game.level_.collision.colliders.clear(); game.player_.SetStage(&game.level_.collision,{1000,0,0},{});
-    const auto beforeGroupGpu=Object3d::DebugInitializationCount();
+    const auto beforeGroupGpu=YanEngine::Object3d::DebugInitializationCount();
     game.UpdateCombat(app,2.5f,false);
     const auto beforeGroup=game.CaptureDebug();
     check(game.enemies_.empty() && game.enemyPool_.Active()==0,"group spawned before start time");
@@ -310,7 +310,7 @@ inline void RunEnemyPoolTests(GameApp& app) {
     check(game.enemies_.size()==6 && game.enemyPool_.Active()==6 && game.spawnSystem_.Groups()[0].spawned==6,
         "simultaneous group not entirely active in one scene update");
     check(game.enemyPool_.RuntimeAllocations()==1,"simultaneous overflow bypassed existing pool expansion");
-    check(Object3d::DebugInitializationCount()>beforeGroupGpu,"overflow slot was not prepared");
+    check(YanEngine::Object3d::DebugInitializationCount()>beforeGroupGpu,"overflow slot was not prepared");
     const auto groupPointers=game.enemies_;
     std::vector<Enemy::DebugState> groupOriginal;
     std::set<uint64_t> groupIds;
@@ -332,7 +332,7 @@ inline void RunEnemyPoolTests(GameApp& app) {
     check(!rangedTarget->IsDead() && broken.parts[2].Destroyed() && !broken.visible[2],"group nonfatal part destruction");
     for (auto* enemy:game.enemies_) if (!enemy->IsDead()) {
         { auto senses=enemy->Senses(); senses.detectionTime=0; senses.fieldOfView=360; enemy->ConfigureSenses(senses); }
-        enemy->Update(.125f,enemy->GetPosition()+Vector3{0,0,2});
+        enemy->Update(.125f,enemy->GetPosition()+YanEngine::Vector3{0,0,2});
         check(enemy->GetState()!=EnemyState::Idle,"group AI did not advance");
         enemy->Die();
     }
@@ -341,10 +341,10 @@ inline void RunEnemyPoolTests(GameApp& app) {
     for (auto* enemy:game.enemies_) enemy->UpdateVisuals(10);
     game.RecycleEnemies();
     check(game.enemies_.empty() && game.enemyPool_.Active()==0,"group enemies did not return to pool");
-    const auto reusedGpu=Object3d::DebugInitializationCount();
+    const auto reusedGpu=YanEngine::Object3d::DebugInitializationCount();
     game.spawnSystem_.Reset(); game.UpdateCombat(app,3,false);
     check(game.enemies_==groupPointers && game.enemyPool_.RuntimeAllocations()==1,"group slots not reused after reset");
-    check(Object3d::DebugInitializationCount()==reusedGpu,"group reuse initialized renderers");
+    check(YanEngine::Object3d::DebugInitializationCount()==reusedGpu,"group reuse initialized renderers");
     for (size_t i=0;i<game.enemies_.size();++i) {
         // UpdateCombat(3) above includes three seconds of fresh simulation after
         // acquire: the clock must advance, but hidden targets must leave no samples.
@@ -355,7 +355,7 @@ inline void RunEnemyPoolTests(GameApp& app) {
     game.RestoreDebug(app,beforeGroup);
     check(game.enemies_.empty() && game.spawnSystem_.ElapsedTime()==2.5 && game.spawnSystem_.Groups()[0].spawned==0,"group rewind state");
     game.UpdateCombat(app,.5f,false);
-    check(game.enemies_==groupPointers && Object3d::DebugInitializationCount()==reusedGpu,"group rewind refire/reuse");
+    check(game.enemies_==groupPointers && YanEngine::Object3d::DebugInitializationCount()==reusedGpu,"group rewind refire/reuse");
     game.OnExit(app);
     game.OnEnter(app); // The same scene lifecycle used by Restart Stage.
     check(game.spawnSystem_.Load(groupPath,game.enemyDefinitions_),"restart group reload");
@@ -393,7 +393,7 @@ inline void RunEnemyPoolTests(GameApp& app) {
     check(game.enemies_.size()==3 && game.spawnSystem_.Points()[1].spawned==2,"trigger linked simultaneous scene wave");
     game.UpdateEnemySpawns(1);
     check(game.enemies_.size()==4 && game.spawnSystem_.Points()[2].spawned==1,"manual delay/capacity");
-    const auto independentGpu=Object3d::DebugInitializationCount();
+    const auto independentGpu=YanEngine::Object3d::DebugInitializationCount();
     automatic->Die(); automatic->UpdateVisuals(10); game.RecycleEnemies();
     game.UpdateEnemySpawns(0);
     check(game.enemies_.size()==4 && game.enemies_.back()==automatic && automatic->GetSpawnId()!=automaticId,"independent pooled refill");
@@ -401,7 +401,7 @@ inline void RunEnemyPoolTests(GameApp& app) {
     check(manual->GetSpawnTriggerId()=="manual","manual source identity");
     manual->Die(); manual->UpdateVisuals(10); game.RecycleEnemies(); game.UpdateEnemySpawns(0);
     check(game.enemies_.size()==4 && game.spawnSystem_.Points()[2].spawned==2,"simultaneous remainder lost after death");
-    check(Object3d::DebugInitializationCount()==independentGpu,"independent refill initialized renderer");
+    check(YanEngine::Object3d::DebugInitializationCount()==independentGpu,"independent refill initialized renderer");
     game.RestoreDebug(app,preparedFrame);
     check(game.enemies_.size()==1 && game.spawnSystem_.Points()[0].spawned==1 && !game.spawnSystem_.Points()[2].activated,
         "independent rewind state");
@@ -425,14 +425,14 @@ inline void RunEnemyPoolTests(GameApp& app) {
     mixedPoint["enemyComposition"]=nlohmann::json::array({{{"enemy","normal_test"},{"count",3}},{{"enemy","fast"},{"count",2}}});
     std::ofstream(independentPath)<<mixed;
     check(game.spawnSystem_.Load(independentPath,game.enemyDefinitions_),"mixed counts scene fixture");
-    const auto mixedGpu=Object3d::DebugInitializationCount();
+    const auto mixedGpu=YanEngine::Object3d::DebugInitializationCount();
     game.UpdateEnemySpawns(0,false);
     check(game.enemies_.size()==5,"mixed counts simultaneous total");
     for (size_t i=0;i<5;++i) check(game.enemies_[i]->Definition().id==(i<3 ? "normal_test" : "fast"),"mixed counts exact definition order");
-    check(Object3d::DebugInitializationCount()==mixedGpu,"mixed counts allocated a warmed renderer");
+    check(YanEngine::Object3d::DebugInitializationCount()==mixedGpu,"mixed counts allocated a warmed renderer");
     for (auto* enemy:game.enemies_) { enemy->Die(); enemy->UpdateVisuals(10); }
     game.RecycleEnemies(); game.spawnSystem_.Reset(); game.UpdateEnemySpawns(0,false);
-    check(game.enemies_.size()==5 && Object3d::DebugInitializationCount()==mixedGpu,"mixed counts reset/reuse");
+    check(game.enemies_.size()==5 && YanEngine::Object3d::DebugInitializationCount()==mixedGpu,"mixed counts reset/reuse");
     for (size_t i=0;i<5;++i) check(game.enemies_[i]->Definition().id==(i<3 ? "normal_test" : "fast"),"mixed counts reset order");
     game.OnExit(app);
 
@@ -443,10 +443,10 @@ inline void RunEnemyPoolTests(GameApp& app) {
     check(!showroomPointers.empty(),"showroom failed to load");
     for (auto* enemy:showroom.enemies_) enemy->Die();
     const auto deadFrame=showroom.CaptureDebug();
-    const auto gpuReset=Object3d::DebugInitializationCount();
+    const auto gpuReset=YanEngine::Object3d::DebugInitializationCount();
     showroom.ResetShowroomEnemies(app);
     check(showroom.enemies_==showroomPointers,"F5 replaced instances");
-    check(Object3d::DebugInitializationCount()==gpuReset,"F5 created renderers");
+    check(YanEngine::Object3d::DebugInitializationCount()==gpuReset,"F5 created renderers");
     for (size_t i=0;i<showroom.enemies_.size();++i) verifyReset(showroom.enemies_[i],originalFrame.enemies[i]);
     showroom.RestoreDebug(app,deadFrame);
     size_t restoredFaces=0;
@@ -490,7 +490,7 @@ inline void RunEnemyPoolTests(GameApp& app) {
         editor.selectionSlots_.assign(4,EnemyEditor::noSelection);
         editor.partFaceCounts_={1,1};
         editor.assignedFaceCount_=2;
-        const auto viewport=Matrix4x4::Scale({.5f,.5f,.5f})*Matrix4x4::Translation({0,0,.5f});
+        const auto viewport=YanEngine::Matrix4x4::Scale({.5f,.5f,.5f})*YanEngine::Matrix4x4::Translation({0,0,.5f});
         const ImVec2 lo{0,0},hi{100,100};
         const auto selected=[&](uint32_t face) { return editor.selectionSlots_[face]!=EnemyEditor::noSelection; };
         const auto hit=editor.PickFace(editor.facePicking_.Fit({0,.2f,-1}),{0,0,1},10);
@@ -658,9 +658,9 @@ inline void RunEnemyPoolTests(GameApp& app) {
         const auto shotView=[&](const Enemy& enemy,float x) {
             const auto pose=enemy.CaptureDebug();
             const auto local=surface->Fit({x,.5f,-3});
-            const auto transform=Matrix4x4::MakeAffineMatrix(enemy.Definition().VisualScale(pose.scale),pose.rotation,pose.position);
+            const auto transform=YanEngine::Matrix4x4::MakeAffineMatrix(enemy.Definition().VisualScale(pose.scale),pose.rotation,pose.position);
             const auto origin=EnemyPartTransformPoint(local,transform);
-            return Matrix4x4::MakeAffineMatrix({1,1,1},pose.rotation,origin);
+            return YanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},pose.rotation,origin);
         };
         const auto fire=[&](Enemy& enemy,float x) -> std::optional<BulletEnemyImpact> {
             auto testWeapon=weapon;
@@ -690,8 +690,8 @@ inline void RunEnemyPoolTests(GameApp& app) {
         document["unassignedFacesBlockBullets"]=false;
         auto& passThrough=replace();
         const auto isolated=shotView(passThrough,3);
-        const Vector3 origin{isolated.m[3][0],isolated.m[3][1],isolated.m[3][2]};
-        const Vector3 direction{isolated.m[2][0],isolated.m[2][1],isolated.m[2][2]};
+        const YanEngine::Vector3 origin{isolated.m[3][0],isolated.m[3][1],isolated.m[3][2]};
+        const YanEngine::Vector3 direction{isolated.m[2][0],isolated.m[2][1],isolated.m[2][2]};
         EnemyPartHit hit;
         check(passThrough.Raycast(origin,direction,10,hit) && hit.partIndex==0 &&
             !passThrough.RaycastBullet(origin,direction,10,hit) && !fire(passThrough,3),
@@ -728,7 +728,7 @@ inline void RunEnemyPoolTests(GameApp& app) {
         const auto bodySample=editor.facePicking_.materials[body].faces.at(142);
         auto eye=editor.facePicking_.centroids[bodySample];
         eye.z=-4;
-        const Vector3 direction{0,0,1};
+        const YanEngine::Vector3 direction{0,0,1};
         start=Clock::now();
         const auto clothing=editor.PickFace(eye,direction,8);
         check(clothing!=kNoEnemyPart && isClothing(model.faces[clothing].id.material),"EMA clothing did not occlude the body");
@@ -801,7 +801,7 @@ inline void RunEnemyPoolTests(GameApp& app) {
         editor.ApplyPickedFace(static_cast<uint32_t>(inner));
         check(editor.selectedFaces_==std::vector<uint32_t>{static_cast<uint32_t>(inner)},"EMA body face was not selectable");
         editor.ClearFaceSelection();
-        const auto viewport=Matrix4x4::Scale({.25f,.25f,.25f})*Matrix4x4::Translation({0,0,.5f});
+        const auto viewport=YanEngine::Matrix4x4::Scale({.25f,.25f,.25f})*YanEngine::Matrix4x4::Translation({0,0,.5f});
         const ImVec2 lo{0,0},hi{1280,720};
         editor.faceScope_=EnemyEditor::FaceScope::Material;
         start=Clock::now();
@@ -837,9 +837,9 @@ inline void RunEnemyPoolTests(GameApp& app) {
         showroom.ReplaceShowroomTest(app,emaAsset,"normal");
         auto& enemy=testEnemy();
         const auto pose=enemy.CaptureDebug();
-        const auto worldMat=Matrix4x4::MakeAffineMatrix(enemy.Definition().VisualScale(pose.scale),pose.rotation,pose.position);
+        const auto worldMat=YanEngine::Matrix4x4::MakeAffineMatrix(enemy.Definition().VisualScale(pose.scale),pose.rotation,pose.position);
         const auto origin=EnemyPartTransformPoint(eye,worldMat);
-        const auto shot=Matrix4x4::Normalize(EnemyPartTransformPoint(eye+direction,worldMat)-origin);
+        const auto shot=YanEngine::Matrix4x4::Normalize(EnemyPartTransformPoint(eye+direction,worldMat)-origin);
         EnemyPartHit hit;
         check(enemy.Raycast(origin,shot,20,hit) && hit.partIndex==0,"EMA hidden editor clothing lost the Showroom collider");
         EnemyPartHit bulletHit;
@@ -865,7 +865,7 @@ inline void RunEnemyPoolTests(GameApp& app) {
         editor.draft_.owners.resize(pmx->faces.size(),kNoEnemyPart);
         editor.facePicking_=EnemyEditor::FacePicking(pmx.get());
         editor.selectionSlots_.resize(pmx->faces.size(),EnemyEditor::noSelection);
-        const auto viewport=Matrix4x4::Scale({.25f,.25f,.25f})*Matrix4x4::Translation({0,0,.5f});
+        const auto viewport=YanEngine::Matrix4x4::Scale({.25f,.25f,.25f})*YanEngine::Matrix4x4::Translation({0,0,.5f});
         const ImVec2 lo{0,0},hi{1280,720};
         editor.ApplyPickedRectangle(viewport,lo,hi,lo,hi);
         check(editor.selectedFaces_.size()==pmx->faces.size(),"PMX rectangle did not select all visible centroids");
@@ -906,19 +906,19 @@ inline void RunEnemyPoolTests(GameApp& app) {
         check(testEnemy().Definition().partAsset->modelPath==gltfPath,"glTF draft model switch");
         const auto partGeometry=gltfAsset->defaults.front().geometry;
         const auto pose=testEnemy().CaptureDebug();
-        const auto transform=Matrix4x4::MakeAffineMatrix(testEnemy().Definition().VisualScale(pose.scale),pose.rotation,pose.position);
-        Matrix4x4 view;
+        const auto transform=YanEngine::Matrix4x4::MakeAffineMatrix(testEnemy().Definition().VisualScale(pose.scale),pose.rotation,pose.position);
+        YanEngine::Matrix4x4 view;
         bool aimed=false;
         for (const auto& tri:partGeometry->faces) {
             const auto a=EnemyPartTransformPoint(tri[0],transform);
             const auto b=EnemyPartTransformPoint(tri[1],transform);
             const auto c=EnemyPartTransformPoint(tri[2],transform);
-            const auto n=Matrix4x4::Normalize(Matrix4x4::Cross(b-a,c-a));
+            const auto n=YanEngine::Matrix4x4::Normalize(YanEngine::Matrix4x4::Cross(b-a,c-a));
             const auto eye=(a+b+c)*(1.f/3)+n*4;
             const auto direction=n*(-1.f);
             EnemyPartHit hit;
             if (!testEnemy().Raycast(eye,direction,10,hit)) continue;
-            view=Matrix4x4::MakeAffineMatrix({1,1,1},{-std::asin(direction.y),std::atan2(direction.x,direction.z),0},eye);
+            view=YanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},{-std::asin(direction.y),std::atan2(direction.x,direction.z),0},eye);
             aimed=true;
             break;
         }

@@ -1,6 +1,8 @@
 #include "ModelManager.h"
 #include "../Utility/AssetCache.h"
 
+namespace YanEngine {
+
 namespace {
 std::string ModelPath(const std::string& name) {
     auto path=AssetLoading::Path(name);
@@ -9,42 +11,26 @@ std::string ModelPath(const std::string& name) {
 }
 }
 
-ModelManager* ModelManager::instance = nullptr;
-
 ModelManager* ModelManager::GetInstance() {
-
-	if (instance == nullptr) {
-		instance = new ModelManager();
-	}
-	return instance;
+    static ModelManager instance;
+    return &instance;
 }
 
 void ModelManager::Finalize() {
-	if (!instance) return;
-
-	pending_.clear(); // Future destruction joins CPU import workers before engine shutdown.
-	// モデルを片付け
-	instance->models.clear();
-
-	// ModelCommon を delete
-	delete instance->modelCommon;
-	instance->modelCommon = nullptr;
-
-	delete instance;
-	instance = nullptr;
+    // Join CPU import workers before releasing models and their shared context.
+    pending_.clear();
+    models_.clear();
+    decltype(aliases_){}.swap(aliases_);
+    modelCommon_ = {};
 }
 
-
 void ModelManager::Initialize(DirectXCommon* dxCommon) {
-	modelCommon = new ModelCommon;
-	modelCommon->Initialize(dxCommon);
-
-
+    modelCommon_.Initialize(dxCommon);
 }
 
 void ModelManager::LoadModel(const std::string& filePath) {
     const auto key=ResolveKey_(filePath);
-    if(models.contains(key)) return;
+    if(models_.contains(key)) return;
     const auto path=AssetLoading::Path(key);
     std::optional<Model::ModelData> prepared;
     if(auto it=pending_.find(key);it!=pending_.end()) {
@@ -52,13 +38,13 @@ void ModelManager::LoadModel(const std::string& filePath) {
         auto future=std::move(it->second); pending_.erase(it); prepared=future.get();
     }
     auto model=std::make_unique<Model>();
-    model->Initialize(modelCommon,StringUtility::ConvertString(path.parent_path().wstring()),StringUtility::ConvertString(path.filename().wstring()),std::move(prepared));
-    models.emplace(key,std::move(model));
+    model->Initialize(&modelCommon_,StringUtility::ConvertString(path.parent_path().wstring()),StringUtility::ConvertString(path.filename().wstring()),std::move(prepared));
+    models_.emplace(key,std::move(model));
 }
 
 bool ModelManager::PreloadModel(const std::string& filePath) {
     const auto key=ResolveKey_(filePath);
-    if(models.contains(key) || pending_.contains(key)) return true;
+    if(models_.contains(key) || pending_.contains(key)) return true;
     if(pending_.size()>=2) return false; // Bound CPU workers and pending model memory.
     const auto path=AssetLoading::Path(key);
     const auto directory=StringUtility::ConvertString(path.parent_path().wstring()),filename=StringUtility::ConvertString(path.filename().wstring());
@@ -90,14 +76,14 @@ bool ModelManager::PreloadModel(const std::string& filePath) {
 }
 bool ModelManager::IsModelPrepared(const std::string& filePath) const {
     const auto key=ResolveKey_(filePath);
-    if(models.contains(key)) return true;
+    if(models_.contains(key)) return true;
     const auto it=pending_.find(key);
     return it!=pending_.end() && it->second.wait_for(std::chrono::seconds(0))==std::future_status::ready;
 }
 Model* ModelManager::FindModel(const std::string& filePath) {
-    // Procedural models retain their explicit keys.
-    if(auto it=models.find(filePath);it!=models.end()) return it->second.get();
-    try { const auto it=models.find(ResolveKey_(filePath)); return it!=models.end() ? it->second.get() : nullptr; }
+    // Procedural models_ retain their explicit keys.
+    if(auto it=models_.find(filePath);it!=models_.end()) return it->second.get();
+    try { const auto it=models_.find(ResolveKey_(filePath)); return it!=models_.end() ? it->second.get() : nullptr; }
     catch(const std::exception&) { return nullptr; }
 }
 
@@ -109,20 +95,22 @@ std::string ModelManager::ResolveKey_(const std::string& path) const {
 Model* ModelManager::CreatePrimitiveModel(const std::string& key, const Model::ModelData& modelData) {
 
 	// すでにあるなら再利用
-	if (models.contains(key)) {
-		return models.at(key).get();
+	if (models_.contains(key)) {
+		return models_.at(key).get();
 	}
 
 	// 新規作成
 	auto model = CreateOwnedPrimitiveModel(modelData);
 
 	Model* result = model.get();
-	models.insert(std::make_pair(key, std::move(model)));
+	models_.insert(std::make_pair(key, std::move(model)));
 	return result;
 }
 
 std::unique_ptr<Model> ModelManager::CreateOwnedPrimitiveModel(const Model::ModelData& modelData) const {
 	auto model = std::make_unique<Model>();
-	model->InitializeFromModelData(modelCommon, modelData);
+	model->InitializeFromModelData(&modelCommon_, modelData);
 	return model;
 }
+
+} // namespace YanEngine

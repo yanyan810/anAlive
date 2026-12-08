@@ -4,6 +4,8 @@
 
 #include <string>
 
+namespace YanEngine {
+
 namespace DebugJson {
 
 std::string ToJsonString(const DebugAction& action);
@@ -14,3 +16,5 @@ bool TryParseActionJson(const std::string& jsonText, DebugAction& outAction);
 bool TryParseActionResponseJson(const std::string& jsonText, DebugAction& outAction, std::string* outReason = nullptr);
 
 }
+
+} // namespace YanEngine

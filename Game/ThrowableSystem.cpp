@@ -56,9 +56,9 @@ int Integer(const Json& json,const char* key,int fallback,int min,int max) {
     return static_cast<int>(Number(json,key,static_cast<float>(fallback),static_cast<float>(min),static_cast<float>(max)));
 }
 
-Vector3 ReadVector(const Json& value,float min,float max) {
+YanEngine::Vector3 ReadVector(const Json& value,float min,float max) {
     if (!value.is_array() || value.size()!=3) throw std::runtime_error("Expected 3-vector");
-    Vector3 result{value.at(0).get<float>(),value.at(1).get<float>(),value.at(2).get<float>()};
+    YanEngine::Vector3 result{value.at(0).get<float>(),value.at(1).get<float>(),value.at(2).get<float>()};
     for (float n:{result.x,result.y,result.z})
         if (!std::isfinite(n) || n<min || n>max) throw std::runtime_error("Invalid vector component");
     return result;
@@ -175,7 +175,7 @@ void ThrowableSystem::Reset() {
     state_.consumed.resize(pickups_.size());
 }
 
-static Vector3 ThrowableMarkerScale(const ThrowableDefinition& definition) {
+static YanEngine::Vector3 ThrowableMarkerScale(const ThrowableDefinition& definition) {
     const float size=definition.visualSize;
     return {size, definition.type==ThrowableType::Dart ? size*1.8f : size, size};
 }
@@ -191,7 +191,7 @@ void ThrowableSystem::AddPickupTargets(PickupAim& aim) const {
     for (size_t i=0;i<pickups_.size();++i) {
         if (const auto* definition=AvailablePickup(i)) {
             const auto halfSize=ThrowableMarkerScale(*definition);
-            aim.Consider({PickupKind::Throwable,i},{halfSize*-1,halfSize},Matrix4x4::Translation(pickups_[i].position));
+            aim.Consider({PickupKind::Throwable,i},{halfSize*-1,halfSize},YanEngine::Matrix4x4::Translation(pickups_[i].position));
         }
     }
 }
@@ -205,19 +205,19 @@ bool ThrowableSystem::TryPickupAt(size_t index) {
     return true;
 }
 
-bool ThrowableSystem::Throw(const Matrix4x4& cameraWorld) {
+bool ThrowableSystem::Throw(const YanEngine::Matrix4x4& cameraWorld) {
     if (state_.count<=0 || state_.flights.size()+state_.effects.size()>=kMaxActiveThrowables) return false;
     const auto& d=*Equipped();
-    const Vector3 origin{cameraWorld.m[3][0],cameraWorld.m[3][1],cameraWorld.m[3][2]};
-    const Vector3 direction{cameraWorld.m[2][0],cameraWorld.m[2][1],cameraWorld.m[2][2]};
-    state_.flights.push_back({*state_.equipped,origin,direction*d.speed+Vector3{0,d.lift,0},d.flightLifetime});
+    const YanEngine::Vector3 origin{cameraWorld.m[3][0],cameraWorld.m[3][1],cameraWorld.m[3][2]};
+    const YanEngine::Vector3 direction{cameraWorld.m[2][0],cameraWorld.m[2][1],cameraWorld.m[2][2]};
+    state_.flights.push_back({*state_.equipped,origin,direction*d.speed+YanEngine::Vector3{0,d.lift,0},d.flightLifetime});
     --state_.count;
     return true;
 }
 
-bool ThrowableSystem::Advance(Flight& f,float dt,const StageWorld& world,std::span<Enemy* const> enemies) {
+bool ThrowableSystem::Advance(Flight& f,float dt,const StageWorld& world,const std::span<Enemy* const>& enemies) {
     const auto& d=definitions_[f.item];
-    const Vector3 gravity{0,-9.81f*d.gravityMultiplier,0};
+    const YanEngine::Vector3 gravity{0,-9.81f*d.gravityMultiplier,0};
     float remaining=std::min(dt,f.remaining);
     f.remaining-=remaining;
     while (remaining>0) {
@@ -246,10 +246,10 @@ bool ThrowableSystem::Advance(Flight& f,float dt,const StageWorld& world,std::sp
         if (directEnemy) {
             if (d.type==ThrowableType::Dart) Explode(f.item,f.position,enemies,directEnemy,part.partIndex);
             else {
-                const auto origin=directEnemy->GetPosition()+Vector3{0,.35f,0};
+                const auto origin=directEnemy->GetPosition()+YanEngine::Vector3{0,.35f,0};
                 StageHit floor;
                 if (world.Raycast(origin,{0,-1,0},1.5f,floor) && floor.normal.y>=kGroundNormal)
-                    state_.effects.push_back({f.item,origin-Vector3{0,floor.distance,0},d.effectDuration});
+                    state_.effects.push_back({f.item,origin-YanEngine::Vector3{0,floor.distance,0},d.effectDuration});
             }
             return false;
         }
@@ -275,12 +275,12 @@ bool ThrowableSystem::Advance(Flight& f,float dt,const StageWorld& world,std::sp
     return f.remaining>0;
 }
 
-bool ThrowableSystem::InCorrosion(const Vector3& feet,const Vector3& position,float radius) {
+bool ThrowableSystem::InCorrosion(const YanEngine::Vector3& feet,const YanEngine::Vector3& position,float radius) {
     const auto delta=feet-position;
     return std::abs(delta.y)<=kCorrosionHeight && std::hypot(delta.x,delta.z)<=radius;
 }
 
-void ThrowableSystem::Explode(size_t item,const Vector3& position,std::span<Enemy* const> enemies,
+void ThrowableSystem::Explode(size_t item,const YanEngine::Vector3& position,const std::span<Enemy* const>& enemies,
     Enemy* directEnemy,size_t directPart) {
     const auto& d=definitions_[item];
     if (state_.flashes.size()<kMaxActiveThrowables) state_.flashes.push_back({item,position,d.blastVisualSeconds});
@@ -292,7 +292,7 @@ void ThrowableSystem::Explode(size_t item,const Vector3& position,std::span<Enem
     }
 }
 
-void ThrowableSystem::Update(float dt,const StageWorld& world,std::span<Enemy* const> enemies) {
+void ThrowableSystem::Update(float dt,const StageWorld& world,const std::span<Enemy* const>& enemies) {
     if (dt<=0 || !std::isfinite(dt)) return;
     for (auto& flash:state_.flashes) flash.remaining-=dt;
     std::erase_if(state_.flashes,[](const Effect& flash) { return flash.remaining<=0; });
@@ -337,7 +337,7 @@ ThrowableSystem::EnemyEffect ThrowableSystem::EffectFor(const Enemy& enemy) cons
 
 void ThrowableSystem::CollectVisuals(std::vector<Visual>& visuals) const {
     visuals.clear();
-    const auto marker=[&](size_t item,const Vector3& point,float brightness=1) {
+    const auto marker=[&](size_t item,const YanEngine::Vector3& point,float brightness=1) {
         const auto& d=definitions_[item];
         visuals.push_back({point,ThrowableMarkerScale(d),d.color*brightness});
     };
@@ -348,10 +348,10 @@ void ThrowableSystem::CollectVisuals(std::vector<Visual>& visuals) const {
         const auto& d=definitions_[effect.item];
         if (d.type==ThrowableType::Corrosive) {
             const float r=d.effectRadius;
-            visuals.push_back({effect.position+Vector3{0,.035f,0},{r,.025f,r},d.color,.55f});
+            visuals.push_back({effect.position+YanEngine::Vector3{0,.035f,0},{r,.025f,r},d.color,.55f});
         } else {
             const auto phase=std::fmod((d.fuseSeconds-effect.remaining)*d.flashHz,1.0f);
-            marker(effect.item,effect.position+Vector3{0,d.visualSize,0},phase<.5f ? 1.0f : .25f);
+            marker(effect.item,effect.position+YanEngine::Vector3{0,d.visualSize,0},phase<.5f ? 1.0f : .25f);
         }
     }
     for (const auto& flash:state_.flashes) {

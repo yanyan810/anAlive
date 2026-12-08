@@ -10,8 +10,13 @@ bpy.ops.wm.open_mainfile(filepath=str(root/'resources/levels/showroom/showroom.b
 bpy.context.scene.yan_level.project_root=str(root)
 bpy.context.view_layer.update()
 data, geometry=e.build_level(bpy.context.scene,bpy.context.evaluated_depsgraph_get())
-saved=json.loads((root/'resources/levels/showroom/showroom.json').read_text(encoding='utf-8'))
-assert data==saved
+stage_dir = root/'resources/levels/showroom'
+saved=json.loads((stage_dir/'showroom.json').read_text(encoding='utf-8'))
+assert 'throwables' not in data and saved['throwables']['pickups']
+e.preserve_game_tuning(data, stage_dir)
+assert data['throwables'] == saved['throwables']
+saved.setdefault('spawnGroups', [])
+assert data == saved
 assert not data['spawnTriggers'] and not data['goalTriggers']
 assert len(data['spawnPoints'])==6 and len(data['weaponSpawnPoints'])==7
 test_enemy=data['spawnPoints'][-1]

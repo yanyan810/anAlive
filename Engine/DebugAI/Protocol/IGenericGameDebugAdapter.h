@@ -2,6 +2,8 @@
 
 #include "DebugGenericTypes.h"
 
+namespace YanEngine {
+
 class IGenericGameDebugAdapter {
 public:
     virtual ~IGenericGameDebugAdapter() = default;
@@ -13,3 +15,5 @@ public:
     virtual bool RestoreDebugObservation(const DebugObservation&) { return false; }
     virtual bool SetDebugSimulationPaused(bool) { return false; }
 };
+
+} // namespace YanEngine

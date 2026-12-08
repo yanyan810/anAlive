@@ -3,6 +3,8 @@
 #include <filesystem>
 #include <fstream>
 
+namespace YanEngine {
+
 bool DebugReplayPlayer::Load(const std::string& replayPath) {
     std::ifstream in(replayPath);
     if (!in.is_open()) {
@@ -569,3 +571,5 @@ std::string DebugReplayPlayer::UnescapeJson_(const std::string& text) const {
     }
     return result;
 }
+
+} // namespace YanEngine

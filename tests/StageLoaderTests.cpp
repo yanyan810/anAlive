@@ -11,9 +11,9 @@
 using nlohmann::json;
 static bool Near(float a,float b) { return std::abs(a-b)<.002f; }
 static void Save(const json& data) { std::ofstream("stage-loader-test.json")<<data; }
-static StageCollider Box(Vector3 position,Vector3 scale={1,3,10},Vector3 rotation={}) {
+static StageCollider Box(const YanEngine::Vector3& position,const YanEngine::Vector3& scale={1,3,10},const YanEngine::Vector3& rotation={}) {
     StageCollider c; c.id="wall"; c.position=position; c.scale=scale; c.rotation=rotation;
-    c.local={{-1,-1,-1},{1,1,1}}; c.world=Matrix4x4::MakeAffineMatrix(scale,rotation,position); c.inverse=Matrix4x4::Inverse(c.world); return c;
+    c.local={{-1,-1,-1},{1,1,1}}; c.world=YanEngine::Matrix4x4::MakeAffineMatrix(scale,rotation,position); c.inverse=YanEngine::Matrix4x4::Inverse(c.world); return c;
 }
 int main() try {
     const std::string path="../../resources/levels/stage01/stage01.json";
@@ -25,22 +25,22 @@ int main() try {
         StageLoader upper;
         StageProgress progress;
         assert(upper.Load(upperPath) && upper.ValidateAssets("../../resources") && progress.LoadGoals(upperPath));
-        UpperHotelChecks::WalkRoute(upper,progress,[&](const Vector3& feet,const std::string& name) {
+        UpperHotelChecks::WalkRoute(upper,progress,[&](const YanEngine::Vector3& feet,const std::string& name) {
             const auto selected=upper.doors.Nearest(upper.collision,feet);
             UpperHotelChecks::Require(selected && upper.doors.doors[*selected].closed.id==name,"select "+name);
             assert(upper.doors.TryInteract(upper.collision,feet));
             upper.doors.Update(1,upper.collision,[&](const auto& box) {return StageDoor::Occupied(box,feet,.4f,1.8f);});
             assert(upper.doors.doors[*selected].angle==upper.doors.doors[*selected].openAngle);
-        },[&](std::string_view part,const Vector3& feet) {
+        },[&](const std::string_view& part,const YanEngine::Vector3& feet) {
             if (part=="goal") assert(progress.Update(0,feet) && progress.State()==StageState::Cleared);
             if (!part.starts_with("window")) return;
             StageHit hit;
-            assert(upper.collision.Raycast(feet+Vector3{0,1.5f,0},{0,0,1},2,hit));
+            assert(upper.collision.Raycast(feet+YanEngine::Vector3{0,1.5f,0},{0,0,1},2,hit));
             const auto& window=upper.collision.colliders.at(hit.colliderIndex);
             assert(window.id=="F4_Room"+std::string(part.substr(6))+"_WindowGlass");
             upper.collision.colliders[hit.colliderIndex].enabled=false;
-        },[&](const Vector3& feet) { assert(upper.shutters.TryInteract(feet)); },[] {});
-        const Vector3 feet{6.35f,UpperHotelChecks::Upper,36.5f}, corridor{9.5f,UpperHotelChecks::Upper,36.5f};
+        },[&](const YanEngine::Vector3& feet) { assert(upper.shutters.TryInteract(feet)); },[] {});
+        const YanEngine::Vector3 feet{6.35f,UpperHotelChecks::Upper,36.5f}, corridor{9.5f,UpperHotelChecks::Upper,36.5f};
         assert(upper.doors.TryInteract(upper.collision,feet));
         upper.doors.Update(1,upper.collision,[](const auto&) {return false;});
         assert(!EnemyNavigation::Clear(&upper.collision,feet,corridor,.4f,1.8f));
@@ -48,7 +48,7 @@ int main() try {
         upper.doors.Update(1,upper.collision,[](const auto&) {return false;});
         assert(EnemyNavigation::Clear(&upper.collision,feet,corridor,.4f,1.8f));
         assert(upper.doors.TryInteract(upper.collision,feet));
-        const Vector3 occupant{8.24f,UpperHotelChecks::Upper,36.56f};
+        const YanEngine::Vector3 occupant{8.24f,UpperHotelChecks::Upper,36.56f};
         upper.doors.Update(1,upper.collision,[&](const auto& box) {return StageDoor::Occupied(box,occupant,.4f,1.8f);});
         assert(EnemyNavigation::Clear(&upper.collision,occupant,occupant,.399f,1.8f));
         upper.doors.Reset(upper.collision);
@@ -66,7 +66,7 @@ int main() try {
         for (int fps:{30,60,144}) {
             auto timed=shutterLoader;
             const auto& def=timed.shutters.shutters[0].definition;
-            assert(timed.shutters.TryInteract(def.buttonPosition-Vector3{0,1.25f,0})); timed.shutters.TakeEvents();
+            assert(timed.shutters.TryInteract(def.buttonPosition-YanEngine::Vector3{0,1.25f,0})); timed.shutters.TakeEvents();
             int waves=0,completed=0;
             const int frames=static_cast<int>(def.openDuration)*fps;
             for (int frame=1;frame<=frames;++frame) {
@@ -167,13 +167,13 @@ int main() try {
     const auto origin=StagePoint({-4,0,0},rotated.world), end=StagePoint({0,0,0},rotated.world);
     assert(world.Raycast(origin,end-origin,20,hit) && Near(hit.distance,3));
     const auto normal=hit.normal; assert(Near(StageLength(normal),1));
-    Vector3 feet=origin; feet.y=0; Vector3 destination=end; destination.y=0;
+    YanEngine::Vector3 feet=origin; feet.y=0; YanEngine::Vector3 destination=end; destination.y=0;
     const auto rotatedStop=world.Move(feet,destination);
     assert(StageLength(rotatedStop-destination)>1);
 
     world.colliders={Box({5,3,0})};
     const auto parts=MakeEnemyParts({{-.5f,0,-.5f},{.5f,2,.5f}});
-    const auto enemy=Matrix4x4::MakeAffineMatrix({1,1,1},{},{10,0,0});
+    const auto enemy=YanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},{},{10,0,0});
     EnemyPartHit enemyHit;
     assert(RaycastEnemyParts(parts,enemy,{0,1.2f,0},{1,0,0},30,enemyHit));
     assert(world.Raycast({0,1.2f,0},{1,0,0},30,hit));
@@ -206,7 +206,7 @@ int main() try {
         const auto mesh=gltf["meshes"][node["mesh"].get<size_t>()];
         const auto accessor=gltf["accessors"][mesh["primitives"][0]["attributes"]["POSITION"].get<size_t>()];
         const auto low=accessor["min"],high=accessor["max"];
-        const auto box=TransformAABB(c.local,c.world);
+        const auto box=YanEngine::TransformAABB(c.local,c.world);
         assert(Near(box.min.x,-high[0].get<float>()) && Near(box.max.x,-low[0].get<float>()));
         assert(Near(box.min.y,low[1].get<float>()) && Near(box.max.y,high[1].get<float>()));
         assert(Near(box.min.z,low[2].get<float>()) && Near(box.max.z,high[2].get<float>()));

@@ -3,6 +3,8 @@
 #include <wrl.h>
 #include "MathStruct.h"
 
+namespace YanEngine {
+
 class DirectXCommon;
 class SrvManager;
 
@@ -48,3 +50,5 @@ private:
     Vector4 clearColor_{ 0.0f, 0.0f, 0.0f, 1.0f };
     D3D12_RESOURCE_STATES currentState_ = D3D12_RESOURCE_STATE_RENDER_TARGET;
 };
+
+} // namespace YanEngine

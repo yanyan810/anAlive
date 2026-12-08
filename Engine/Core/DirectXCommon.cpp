@@ -13,6 +13,7 @@
 #pragma comment(lib, "dxgi.lib")
 #pragma comment(lib, "dxcompiler.lib")
 
+namespace YanEngine {
 
 using namespace Logger;
 using namespace StringUtility;
@@ -199,7 +200,7 @@ D3D12_GPU_DESCRIPTOR_HANDLE DirectXCommon::GetDSVGPUDescriptorHandle(uint32_t in
 	return GetGPUDescriptorHandle(dsvDescriptorHeap_.Get(), descriptorSizeDSV, index);
 }
 
-Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::CompilesSharder(
+Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::CompileShader(
 	const std::wstring& filePath,
 	const wchar_t* profile) {
 	Log(ConvertString(std::format(L"Compile Shader: {}\n", filePath)));
@@ -915,13 +916,6 @@ D3D12_DEPTH_STENCIL_DESC DirectXCommon::GetDepthStencilDesc() const {
 	return desc;
 }
 
-Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::CompileShader(
-	const std::wstring& filePath,
-	const wchar_t* profile
-) {
-	return CompilesSharder(filePath, profile);
-}
-
 //=======================
 //=======================
 
@@ -1096,3 +1090,5 @@ void DirectXCommon::TransitionResource(
 
 	commandList->ResourceBarrier(1, &barrier);
 }
+
+} // namespace YanEngine

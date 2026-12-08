@@ -547,28 +547,29 @@ def publish_level(scratch, target):
             os.chdir(previous_directory)
 
 
-def preserve_player_visual(data, target):
-    """F7 owns this stage-JSON section; Blender owns layout and camera points.
-
-    Keep the existing target's complete Player Visual block (including future
-    model settings). Never import enemy placements or arbitrary old stage fields.
-    Invalid files abort before publication so a re-export cannot erase tuning.
-    """
+def preserve_game_tuning(data, target):
+    """Keep the stage settings authored outside Blender's layout editor."""
     previous = target / f"{data['stage']['id']}.json"
     if not previous.exists():
         return
     stored = json.loads(previous.read_text(encoding='utf-8-sig'))
-    if 'playerVisual' not in stored:
-        return
-    if stored.get('stage', {}).get('id') != data['stage']['id']:
-        raise ValueError('Player Visual: existing stage ID does not match Export target')
-    visual = stored['playerVisual']
-    if not isinstance(visual, dict):
-        raise ValueError('playerVisual must be an object; repair the existing JSON before Export')
-    yaw = visual.get('yawOffsetDegrees', 0)
-    if type(yaw) not in (int, float) or not math.isfinite(yaw) or not -180 <= yaw <= 180:
-        raise ValueError('playerVisual.yawOffsetDegrees must be between -180 and 180 degrees')
-    data['playerVisual'] = visual
+    if not isinstance(stored, dict):
+        raise ValueError('Existing stage JSON must be an object')
+    if ('playerVisual' in stored or 'throwables' in stored) and stored.get('stage', {}).get('id') != data['stage']['id']:
+        raise ValueError('Existing stage ID does not match Export target')
+    if 'playerVisual' in stored:
+        visual = stored['playerVisual']
+        if not isinstance(visual, dict):
+            raise ValueError('playerVisual must be an object; repair the existing JSON before Export')
+        yaw = visual.get('yawOffsetDegrees', 0)
+        if type(yaw) not in (int, float) or not math.isfinite(yaw) or not -180 <= yaw <= 180:
+            raise ValueError('playerVisual.yawOffsetDegrees must be between -180 and 180 degrees')
+        data['playerVisual'] = visual
+    if 'throwables' in stored:
+        throwables = stored['throwables']
+        if not isinstance(throwables, dict):
+            raise ValueError('throwables must be an object; repair the existing JSON before Export')
+        data['throwables'] = throwables
 
 
 def export_level(context):
@@ -578,7 +579,7 @@ def export_level(context):
     depsgraph = context.evaluated_depsgraph_get()
     data, geometry = build_level(context.scene, depsgraph)
     target = output_path(context.scene)
-    preserve_player_visual(data, target)
+    preserve_game_tuning(data, target)
     target.parent.mkdir(parents=True, exist_ok=True)
     scratch = target.with_name(f'.{target.name}-export-{uuid.uuid4().hex}')
     scratch.mkdir()

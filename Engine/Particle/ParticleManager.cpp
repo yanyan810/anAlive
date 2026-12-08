@@ -16,6 +16,8 @@
 #include <Windows.h>
 #include <commdlg.h>
 
+namespace YanEngine {
+
 using json = nlohmann::json;
 
 ParticleManager* ParticleManager::GetInstance() {
@@ -1215,7 +1217,7 @@ void ParticleManager::Draw(ID3D12GraphicsCommandList* cmd) {
     Draw(cmd, false);
 }
 
-void ParticleManager::DrawWorldStreaks(ID3D12GraphicsCommandList* cmd, std::span<const Particles> streaks) {
+void ParticleManager::DrawWorldStreaks(ID3D12GraphicsCommandList* cmd, const std::span<const Particles>& streaks) {
     if (streaks.empty()) return;
     if (!worldStreakBuffer_) {
         worldStreakBuffer_ = dxCommon_->CreateBufferResource(kMaxStreakInstances * sizeof(Particles));
@@ -2113,5 +2115,4 @@ bool ParticleManager::OpenModelFileDialog_(std::string& outModelPath)
     return true;
 }
 
-
-
+} // namespace YanEngine

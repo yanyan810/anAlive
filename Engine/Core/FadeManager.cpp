@@ -3,6 +3,8 @@
 #include <cmath>
 #include <stdexcept>
 
+namespace YanEngine {
+
 void FadeManager::Initialize(SpriteCommon* sprites, DirectXCommon* dx) {
     overlay_.Initialize(sprites, dx, "resources/white1x1.png");
     const auto& texture = TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
@@ -80,3 +82,5 @@ void FadeManager::Draw() {
     overlay_.SetColor({color.x, color.y, color.z, alpha_});
     overlay_.Draw();
 }
+
+} // namespace YanEngine

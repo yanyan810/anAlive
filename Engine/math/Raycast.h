@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+namespace YanEngine {
+
 // Direction need not be normalized. Distance is in world units; inside starts hit at zero.
 // On a miss, distance is unchanged.
 inline bool RaycastAABB(const Vector3& origin, const Vector3& direction,
@@ -48,3 +50,5 @@ inline AABB TransformAABB(const AABB& box, const Matrix4x4& world) {
     }
     return result;
 }
+
+} // namespace YanEngine

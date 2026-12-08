@@ -6,6 +6,8 @@
 #include <nlohmann/json.hpp>
 #include <utility>
 
+namespace YanEngine {
+
 namespace {
 
 float Abs(float value) {
@@ -266,3 +268,5 @@ bool BasicCombatDebugBot::TryChooseEnemyAction_(const DebugGameState& state, Deb
 
     return false;
 }
+
+} // namespace YanEngine

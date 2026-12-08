@@ -2,12 +2,14 @@
 #include <algorithm>
 #include <cmath>
 
+namespace YanEngine {
+
 namespace {
 float Dot(const Vector3& a,const Vector3& b) { return a.x*b.x+a.y*b.y+a.z*b.z; }
 Vector3 Cross(const Vector3& a,const Vector3& b) { return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x}; }
 float Length(const Vector3& a) { return std::sqrt(Dot(a,a)); }
 Vector3 Lerp(const Vector3& a,const Vector3& b,float t) { return a+(b-a)*t; }
-bool OutsideBounds(const PhysicsCollider& c,Vector3 point,float limit) {
+bool OutsideBounds(const PhysicsCollider& c,const Vector3& point,float limit) {
     return point.x<std::min(c.a.x,c.b.x)-limit || point.x>std::max(c.a.x,c.b.x)+limit ||
            point.y<std::min(c.a.y,c.b.y)-limit || point.y>std::max(c.a.y,c.b.y)+limit ||
            point.z<std::min(c.a.z,c.b.z)-limit || point.z>std::max(c.a.z,c.b.z)+limit;
@@ -226,3 +228,5 @@ void ClothSolver::Update(float dt,const std::vector<PhysicsCollider>& colliders)
     if (steps>0) for (auto& p:particles) p.frameTarget=p.target;
     RefreshCollisionSamples();
 }
+
+} // namespace YanEngine

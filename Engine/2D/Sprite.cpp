@@ -3,7 +3,9 @@
 #include "DirectXCommon.h"
 #include <cassert>
 
-void Sprite::Initialize(SpriteCommon* spriteCommon, DirectXCommon* dx, std::string textureFilePath) {
+namespace YanEngine {
+
+void Sprite::Initialize(SpriteCommon* spriteCommon, DirectXCommon* dx, const std::string& textureFilePath) {
     spriteCommon_ = spriteCommon;
     dx_ = dx;
 
@@ -150,3 +152,5 @@ void Sprite::SetTextureFilePath(const std::string& filePath) {
     // 画像サイズに合わせたいならこれ（数字は小さいのでON推奨）
     AdjustTextureSize();
 }
+
+} // namespace YanEngine

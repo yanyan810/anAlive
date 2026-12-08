@@ -8,6 +8,8 @@
 #include "imgui.h"
 #endif
 
+namespace YanEngine {
+
 namespace {
 Vector3 Point(const Vector3& p,const Matrix4x4& m) {
     return {p.x*m.m[0][0]+p.y*m.m[1][0]+p.z*m.m[2][0]+m.m[3][0],
@@ -16,7 +18,9 @@ Vector3 Point(const Vector3& p,const Matrix4x4& m) {
 }
 float Length(const Vector3& v) { return std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z); }
 Vector3 ReadVec(const nlohmann::json& j) { return {j.at(0).get<float>(),j.at(1).get<float>(),j.at(2).get<float>()}; }
-Matrix4x4 Swing(Vector3 a,Vector3 b) {
+Matrix4x4 Swing(const Vector3& from,const Vector3& to) {
+    auto a = from;
+    auto b = to;
     const float la=Length(a),lb=Length(b);
     if (la<1e-6f || lb<1e-6f) return Matrix4x4::MakeIdentity4x4();
     a*=1/la; b*=1/lb;
@@ -226,14 +230,14 @@ void ClothComponent::DrawImGui(const Matrix4x4& vp,const Vector2& lo,const Vecto
     if (hi.x<=lo.x || hi.y<=lo.y) return;
     auto* draw=ImGui::GetForegroundDrawList();
     draw->PushClipRect({lo.x,lo.y},{hi.x,hi.y},true);
-    const auto project=[&](Vector3 p,ImVec2& out) {
+    const auto project=[&](const Vector3& p,ImVec2& out) {
         const float w=p.x*vp.m[0][3]+p.y*vp.m[1][3]+p.z*vp.m[2][3]+vp.m[3][3];
         const auto clip=Point(p,vp);
         if (w<=.001f || clip.z<0) return false;
         out={lo.x+(clip.x/w*.5f+.5f)*(hi.x-lo.x),lo.y+(-clip.y/w*.5f+.5f)*(hi.y-lo.y)}; return true;
     };
-    const auto line=[&](Vector3 a,Vector3 b,ImU32 color) { ImVec2 pa,pb; if(project(a,pa)&&project(b,pb)) draw->AddLine(pa,pb,color,1.5f); };
-    const auto sphere=[&](Vector3 center,float radius,ImU32 color) {
+    const auto line=[&](const Vector3& a,const Vector3& b,ImU32 color) { ImVec2 pa,pb; if(project(a,pa)&&project(b,pb)) draw->AddLine(pa,pb,color,1.5f); };
+    const auto sphere=[&](const Vector3& center,float radius,ImU32 color) {
         for(int plane=0;plane<3;++plane) for(int i=0;i<24;++i) {
             const auto offset=[&](int index) { const float a=static_cast<float>(index)*6.2831853f/24; const float x=std::cos(a)*radius,y=std::sin(a)*radius;
                 return plane==0 ? Vector3{x,y,0} : plane==1 ? Vector3{x,0,y} : Vector3{0,x,y}; };
@@ -270,3 +274,5 @@ void ClothComponent::DrawImGui(const Matrix4x4& vp,const Vector2& lo,const Vecto
     (void)vp; (void)lo; (void)hi;
 #endif
 }
+
+} // namespace YanEngine

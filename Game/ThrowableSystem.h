@@ -24,15 +24,15 @@ struct ThrowableDefinition {
     float blastRadius=0, blastDamage=0, blastPartMultiplier=1, blastSharedMultiplier=1;
     float directPartDamage=0, directSharedDamage=0;
     EnemyPartDamageMultipliers directPartMultipliers, blastPartMultipliers, corrosionPartMultipliers;
-    Vector3 color{1,1,1};
+    YanEngine::Vector3 color{1,1,1};
     float visualSize=.15f, flashHz=4, blastVisualSeconds=.3f;
 };
 
 class ThrowableSystem {
 public:
-    struct Pickup { size_t item; Vector3 position; };
-    struct Flight { size_t item; Vector3 position, velocity; float remaining; int bounces=0; };
-    struct Effect { size_t item; Vector3 position; float remaining; };
+    struct Pickup { size_t item; YanEngine::Vector3 position; };
+    struct Flight { size_t item; YanEngine::Vector3 position, velocity; float remaining; int bounces=0; };
+    struct Effect { size_t item; YanEngine::Vector3 position; float remaining; };
     struct State {
         std::optional<size_t> equipped;
         int count=0;
@@ -40,8 +40,8 @@ public:
         std::vector<Flight> flights;
         std::vector<Effect> effects, flashes;
     };
-    struct EnemyEffect { float speedMultiplier=1; std::optional<Vector3> attraction; };
-    struct Visual { Vector3 position, scale, color; float opacity=1; };
+    struct EnemyEffect { float speedMultiplier=1; std::optional<YanEngine::Vector3> attraction; };
+    struct Visual { YanEngine::Vector3 position, scale, color; float opacity=1; };
 
     bool Load(const std::string& definitionsPath,const std::string& stagePath,
         const nlohmann::json* draft=nullptr);
@@ -56,18 +56,18 @@ public:
     const ThrowableDefinition* AvailablePickup(size_t index) const;
     void AddPickupTargets(PickupAim& aim) const;
     bool TryPickupAt(size_t index);
-    bool Throw(const Matrix4x4& cameraWorld);
-    void Update(float dt,const StageWorld& world,std::span<Enemy* const> enemies);
+    bool Throw(const YanEngine::Matrix4x4& cameraWorld);
+    void Update(float dt,const StageWorld& world,const std::span<Enemy* const>& enemies);
     EnemyEffect EffectFor(const Enemy& enemy) const;
     void CollectVisuals(std::vector<Visual>& visuals) const;
     const State& GetState() const { return state_; }
     void Restore(const State& state) { state_=state; }
 
 private:
-    bool Advance(Flight& flight,float dt,const StageWorld& world,std::span<Enemy* const> enemies);
-    void Explode(size_t item,const Vector3& position,std::span<Enemy* const> enemies,
+    bool Advance(Flight& flight,float dt,const StageWorld& world,const std::span<Enemy* const>& enemies);
+    void Explode(size_t item,const YanEngine::Vector3& position,const std::span<Enemy* const>& enemies,
         Enemy* directEnemy=nullptr,size_t directPart=0);
-    static bool InCorrosion(const Vector3& feet,const Vector3& position,float radius);
+    static bool InCorrosion(const YanEngine::Vector3& feet,const YanEngine::Vector3& position,float radius);
 
     std::vector<ThrowableDefinition> definitions_;
     std::vector<Pickup> pickups_;

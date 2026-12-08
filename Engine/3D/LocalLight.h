@@ -6,6 +6,8 @@
 #include <cstdint>
 #include <stdexcept>
 
+namespace YanEngine {
+
 // Pixel shader b6. Static and compute-skinned Object3d use the same layout.
 namespace LocalLighting {
     inline constexpr UINT kObjectRootIndex = 11;
@@ -89,3 +91,5 @@ namespace LocalLighting {
         Parameters* mapped_ = nullptr;
     };
 }
+
+} // namespace YanEngine

@@ -12,6 +12,8 @@
 #include <unordered_set>
 #include <nlohmann/json.hpp>
 
+namespace YanEngine {
+
 namespace Storage {
 namespace {
 namespace fs = std::filesystem;
@@ -134,7 +136,7 @@ std::optional<std::string> GitLegacyStatus(const fs::path& root, const std::vect
     return status;
 }
 
-std::string GitPathKey(std::string_view name) {
+std::string GitPathKey(const std::string_view& name) {
     std::string key(name);
     for (auto& c : key) {
         if (c >= 'A' && c <= 'Z') c = static_cast<char>(c + ('a' - 'A'));
@@ -214,7 +216,7 @@ bool CanDelete(const File& file, bool remove) {
 }
 
 template<class Visitor>
-void List(const fs::path& root, const fs::path& dir, Visitor visit) {
+void List(const fs::path& root, const fs::path& dir, Visitor&& visit) {
     if (!PlainDirectories(root, dir)) return;
     std::error_code error;
     for (fs::directory_iterator it(dir, error), end; it != end && !error; it.increment(error)) visit(*it);
@@ -431,7 +433,7 @@ bool SaveSettings(const fs::path& root, const Settings& settings) {
     return false;
 }
 
-Preview Plan(std::vector<File> files, Limits limits) {
+Preview Plan(std::vector<File> files, const Limits& limits) {
     Preview result;
     result.count = files.size();
     FILETIME current{};
@@ -471,7 +473,7 @@ Preview Plan(std::vector<File> files, Limits limits) {
     return result;
 }
 
-Preview Scan(const fs::path& root, Group group, Limits limits) {
+Preview Scan(const fs::path& root, Group group, const Limits& limits) {
     const auto base = Absolute(root);
     if (group == Group::LegacyLogs) {
         if (auto files = LegacyFiles(base)) return Plan(std::move(*files), legacyLimits);
@@ -541,3 +543,5 @@ void RunAutomatic(const fs::path& root) {
 }
 
 }
+
+} // namespace YanEngine

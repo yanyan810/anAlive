@@ -6,8 +6,8 @@
 #include <stdexcept>
 #include <assimp/Importer.hpp>
 
-inline void RunAssetLoadingTests(GameApp& app) {
-    using namespace AssetLoading;
+inline void RunAssetLoadingTests(YanEngine::GameApp& app) {
+    using namespace YanEngine::AssetLoading;
     const auto check=[](bool ok,const char* message) { if(!ok) throw std::runtime_error(message); };
     std::filesystem::create_directories("generated/loading-tests");
     Assimp::Importer formats;
@@ -15,9 +15,9 @@ inline void RunAssetLoadingTests(GameApp& app) {
     std::ofstream metrics("generated/loading-tests/models.csv");
     metrics<<"model,milliseconds,upload_submissions,debug_objects,vertices,bones,clips,default_clip,model_digest\n";
     std::vector<std::string> paths{"MyGtYUhe6t/安比.pmx","ema/SakurabaEma_ByPOWER.pmx","CGTest/RobotExpressive.glb","gltf/test.gltf"};
-    wchar_t single[512]{}; if(GetEnvironmentVariableW(L"YAN_LOAD_TEST_MODEL",single,512)) paths={StringUtility::ConvertString(single)};
+    wchar_t single[512]{}; if(GetEnvironmentVariableW(L"YAN_LOAD_TEST_MODEL",single,512)) paths={YanEngine::StringUtility::ConvertString(single)};
     for(const auto& path:paths) {
-        Object3d object;
+        YanEngine::Object3d object;
         object.Initialize(app.ObjCom(),app.Dx(),app.Srv(),app.SkinCom());
         const auto submissions=app.Dx()->GetTextureUploadSubmissions();
         const auto start=std::chrono::steady_clock::now();
@@ -26,7 +26,7 @@ inline void RunAssetLoadingTests(GameApp& app) {
         auto* model=object.GetModel();
         check(model && model->GetVertexCount()>0,"Model failed to load");
         check(object.GetBoneDebugObjectCount()==0 || Option("YAN_EAGER_BONE_DEBUG",false),"Hidden bone debug objects were eagerly created");
-        ModelCache::Writer writer; writer.Data(model->GetModelData());
+        YanEngine::ModelCache::Writer writer; writer.Data(model->GetModelData());
         metrics<<path<<','<<milliseconds<<','<<app.Dx()->GetTextureUploadSubmissions()-submissions<<','<<object.GetBoneDebugObjectCount()<<','
             <<model->GetVertexCount()<<','<<model->GetSkeleton().joints.size()<<','<<model->GetAnimations().size()<<','<<model->GetDefaultAnimationName()<<','<<Hash(writer.bytes)<<std::endl;
         if(!model->GetAnimations().empty()) {
@@ -36,9 +36,9 @@ inline void RunAssetLoadingTests(GameApp& app) {
         if(model->HasSkinning()) {
             // The optimized Animator restores mutable pose data while retaining
             // immutable topology. A modifier must never leak into the next pose.
-            Animator animator;
+            YanEngine::Animator animator;
             animator.Initialize(model);
-            const auto compare=[&](const Model::Skeleton& expected) {
+            const auto compare=[&](const YanEngine::Model::Skeleton& expected) {
                 const auto& actual=animator.GetPoseSkeleton();
                 check(actual.joints.size()==expected.joints.size() && actual.jointMap==expected.jointMap,"Animator topology changed");
                 for(size_t i=0;i<actual.joints.size();++i) {
@@ -47,9 +47,9 @@ inline void RunAssetLoadingTests(GameApp& app) {
                         check(std::abs(actual.joints[i].skeletonSpaceMatrix.m[row][column]-expected.joints[i].skeletonSpaceMatrix.m[row][column])<.0001f,"Animator pose failed to reset");
                 }
             };
-            for(auto& joint:animator.GetPoseSkeleton().joints) { joint.transform.translate={30,40,50}; joint.localMatrix=Matrix4x4{}; }
+            for(auto& joint:animator.GetPoseSkeleton().joints) { joint.transform.translate={30,40,50}; joint.localMatrix=YanEngine::Matrix4x4{}; }
             animator.Update(0); compare(model->GetSkeleton());
-            Animator::ManualJointTransform manual; manual.rotate={.2f,0,0}; manual.translate={.3f,0,0};
+            YanEngine::Animator::ManualJointTransform manual; manual.rotate={.2f,0,0}; manual.translate={.3f,0,0};
             animator.SetManualJointTransform(0,manual); animator.Update(0);
             const auto manualPose=animator.GetPoseSkeleton();
             animator.Update(0); compare(manualPose);
@@ -67,16 +67,16 @@ inline void RunAssetLoadingTests(GameApp& app) {
             object.Update(0); check(object.GetBoneDebugObjectCount()==count,"Bone debug objects were recreated each update");
             object.SetDebugDrawBones(false);
         }
-        Model* shared=ModelManager::GetInstance()->FindModel("resources/"+path);
+        YanEngine::Model* shared=YanEngine::ModelManager::GetInstance()->FindModel("resources/"+path);
         check(shared==model,"Normalized model path alias loaded another model");
         for(const auto& t:model->GetModelData().embeddedTextures)
-            check(TextureManager::GetInstance()->HasTexture(t.key),"Embedded texture lost on model cache path");
+            check(YanEngine::TextureManager::GetInstance()->HasTexture(t.key),"Embedded texture lost on model cache path");
         const auto& mats=model->GetMaterials();
         for(const auto& m:mats) if(!m.textureFilePath.empty() && std::filesystem::is_regular_file(Path(m.textureFilePath))) {
             const auto before=app.Dx()->GetTextureUploadSubmissions();
             const auto canonical=Canonical(m.textureFilePath);
-            TextureManager::GetInstance()->LoadTexture(canonical);
-            check(TextureManager::GetInstance()->GetSrvIndex(canonical)==TextureManager::GetInstance()->GetSrvIndex(m.textureFilePath) &&
+            YanEngine::TextureManager::GetInstance()->LoadTexture(canonical);
+            check(YanEngine::TextureManager::GetInstance()->GetSrvIndex(canonical)==YanEngine::TextureManager::GetInstance()->GetSrvIndex(m.textureFilePath) &&
                 app.Dx()->GetTextureUploadSubmissions()==before,"Texture alias was uploaded twice");
         }
     }
@@ -87,32 +87,32 @@ inline void RunAssetLoadingTests(GameApp& app) {
         const auto obj=dir+"/triangle.obj",mtl=dir+"/triangle.mtl";
         { std::ofstream file(Path(obj)); file<<"mtllib triangle.mtl\no triangle\nv 0 0 0\nv 1 0 0\nv 0 1 0\nusemtl cloth\nf 1 2 3\n"; }
         { std::ofstream file(Path(mtl)); file<<"newmtl cloth\nKd 1 0 0\n"; }
-        auto source=Model::ReadSourceData(dir,"triangle.obj");
-        Model::ModelData cached;
-        check(ModelCache::Load(obj,cached),"Fresh model cache was not reusable");
-        ModelCache::Writer a,b; a.Data(source); b.Data(cached);
+        auto source=YanEngine::Model::ReadSourceData(dir,"triangle.obj");
+        YanEngine::Model::ModelData cached;
+        check(YanEngine::ModelCache::Load(obj,cached),"Fresh model cache was not reusable");
+        YanEngine::ModelCache::Writer a,b; a.Data(source); b.Data(cached);
         check(a.bytes==b.bytes,"Model cache changed geometry/material/node data");
         const auto stamp=std::filesystem::last_write_time(Path(mtl));
         std::filesystem::last_write_time(Path(mtl),stamp+std::chrono::seconds(2));
-        check(!ModelCache::Load(obj,cached),"Updated MTL did not invalidate the model cache");
-        source=Model::ReadSourceData(dir,"triangle.obj");
+        check(!YanEngine::ModelCache::Load(obj,cached),"Updated MTL did not invalidate the model cache");
+        source=YanEngine::Model::ReadSourceData(dir,"triangle.obj");
         { std::ofstream file(CachePath("models",Canonical(obj),".ymodel"),std::ios::binary|std::ios::trunc); file<<"corrupt"; }
-        check(!ModelCache::Load(obj,cached),"Corrupt model cache was accepted");
-        check(!Model::ReadSourceData(dir,"triangle.obj").meshes.empty() && ModelCache::Load(obj,cached),"Corrupt model cache did not recover");
+        check(!YanEngine::ModelCache::Load(obj,cached),"Corrupt model cache was accepted");
+        check(!YanEngine::Model::ReadSourceData(dir,"triangle.obj").meshes.empty() && YanEngine::ModelCache::Load(obj,cached),"Corrupt model cache did not recover");
         const auto blocked=dir+"/blocked.obj";
         std::filesystem::copy_file(Path(obj),Path(blocked),std::filesystem::copy_options::overwrite_existing);
         const auto blockedTarget=CachePath("models",Canonical(blocked),".ymodel");
         std::filesystem::create_directory(blockedTarget);
-        check(!Model::ReadSourceData(dir,"blocked.obj").meshes.empty(),"Unwritable model cache prevented normal import");
+        check(!YanEngine::Model::ReadSourceData(dir,"blocked.obj").meshes.empty(),"Unwritable model cache prevented normal import");
         std::filesystem::remove(blockedTarget); // Only the empty fixture directory created above.
         std::filesystem::last_write_time(Path(obj),std::filesystem::last_write_time(Path(obj))+std::chrono::seconds(2));
-        check(!ModelCache::Load(obj,cached),"Updated model did not invalidate the cache");
+        check(!YanEngine::ModelCache::Load(obj,cached),"Updated model did not invalidate the cache");
         const auto buffer=dir+"/outside.bin",gltf=dir+"/dependencies.gltf";
         { std::ofstream file(Path(buffer)); file<<"buffer"; }
         { std::ofstream file(Path(gltf)); file<<R"({"buffers":[{"uri":"outside.bin","byteLength":6}]})"; }
-        const auto signature=ModelCache::Signature(gltf);
+        const auto signature=YanEngine::ModelCache::Signature(gltf);
         std::filesystem::last_write_time(Path(buffer),std::filesystem::last_write_time(Path(buffer))+std::chrono::seconds(2));
-        check(ModelCache::Signature(gltf)!=signature,"External GLTF buffer change was missed");
+        check(YanEngine::ModelCache::Signature(gltf)!=signature,"External GLTF buffer change was missed");
         DirectX::ScratchImage image;
         check(SUCCEEDED(image.Initialize2D(DXGI_FORMAT_R8G8B8A8_UNORM_SRGB,8,8,1,1)),"Texture fixture allocation failed");
         std::memset(image.GetPixels(),127,image.GetPixelsSize());
@@ -130,18 +130,18 @@ inline void RunAssetLoadingTests(GameApp& app) {
         check(!LoadBlob(target,1,bytes),"Damaged DDS payload checksum was accepted");
         const std::string texture=dir+"/texture.png";
         check(SUCCEEDED(DirectX::SaveToWICFile(*image.GetImage(0,0,0),DirectX::WIC_FLAGS_NONE,DirectX::GetWICCodec(DirectX::WIC_CODEC_PNG),Path(texture).c_str())),"Texture fixture save failed");
-        const auto first=TextureManager::PrepareFile(texture);
+        const auto first=YanEngine::TextureManager::PrepareFile(texture);
         check(first.image && first.image->GetMetadata().mipLevels==4,"Derived DDS omitted the full mip chain");
         const auto derived=CachePath("textures","file:"+Canonical(texture),".ytex");
         { std::ofstream file(derived,std::ios::binary|std::ios::trunc); file<<"damaged DDS"; }
-        const auto recovered=TextureManager::PrepareFile(texture);
+        const auto recovered=YanEngine::TextureManager::PrepareFile(texture);
         check(recovered.image && first.image->GetPixelsSize()==recovered.image->GetPixelsSize() &&
             std::memcmp(first.image->GetPixels(),recovered.image->GetPixels(),first.image->GetPixelsSize())==0,"Damaged DDS cache did not recover unchanged mip pixels");
         const auto originalStamp=std::filesystem::last_write_time(Path(texture));
         std::memset(image.GetPixels(),63,image.GetPixelsSize());
         check(SUCCEEDED(DirectX::SaveToWICFile(*image.GetImage(0,0,0),DirectX::WIC_FLAGS_NONE,DirectX::GetWICCodec(DirectX::WIC_CODEC_PNG),Path(texture).c_str())),"Updated texture fixture save failed");
         std::filesystem::last_write_time(Path(texture),originalStamp+std::chrono::seconds(2));
-        const auto updated=TextureManager::PrepareFile(texture);
+        const auto updated=YanEngine::TextureManager::PrepareFile(texture);
         check(updated.image && updated.image->GetPixels()[0]==63 && first.image->GetPixels()[0]==127,
             "Changed source texture loaded stale pixels");
         const auto updatedStamp=FileStamp(texture);
@@ -169,7 +169,7 @@ inline void RunAssetLoadingTests(GameApp& app) {
         for (const auto& file : {recentCache,freshTemporary,unrelated}) std::filesystem::remove(file);
     }
     // Worker imports an embedded-texture GLB; joining/finalizing on the main thread preserves all textures.
-    auto* manager=ModelManager::GetInstance();
+    auto* manager=YanEngine::ModelManager::GetInstance();
     check(manager->PreloadModel("gltf/plane.glb"),"CPU preload request failed");
     const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(60);
     while(!manager->IsModelPrepared("gltf/plane.glb") && std::chrono::steady_clock::now()<deadline) std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -184,7 +184,7 @@ inline void RunAssetLoadingTests(GameApp& app) {
     check(preloaded && preloaded->GetVertexCount()>0,"CPU preload/GPU finalize failed");
     check(!preloaded->GetModelData().embeddedTextures.empty(),"Embedded texture preload fixture is empty");
     for(const auto& t:preloaded->GetModelData().embeddedTextures)
-        check(TextureManager::GetInstance()->HasTexture(t.key),"Preload omitted an embedded texture");
+        check(YanEngine::TextureManager::GetInstance()->HasTexture(t.key),"Preload omitted an embedded texture");
     SaveProfile("generated/loading-tests/stages.csv");
     std::ofstream("generated/loading-tests/result.txt")<<"PASS: PMX/GLB/GLTF/OBJ, lazy bones, path aliases, binary model/DDS caches, invalidation/corruption, CPU preload and main-thread GPU finalize\n";
 }

@@ -2,16 +2,16 @@
 #include "GameApp.h"
 #include "scene/Flow/TitleScene.h"
 #include "scene/Main/GameScene.h"
-#include "ImGuiManagaer.h"
+#include "ImGuiManager.h"
 #include "DirectXTex.h"
 #include "DebugJsonEditor.h"
 #include <fstream>
 #include <cstring>
 #include <stdexcept>
 
-inline void RunTitleSceneTests(GameApp& app) {
+inline void RunTitleSceneTests(YanEngine::GameApp& app) {
     const auto check=[](bool ok,const char* message) { if (!ok) throw std::runtime_error(message); };
-    FadeManager fade;
+    YanEngine::FadeManager fade;
     fade.FadeOut(.75f); fade.Update(.375f);
     check(fade.Alpha()==.5f && !fade.IsFinished(),"FadeOut midpoint");
     fade.Update(-1); fade.Update(std::numeric_limits<float>::quiet_NaN());
@@ -28,10 +28,10 @@ inline void RunTitleSceneTests(GameApp& app) {
     check(title->player_.CurrentWeapon().InfiniteAmmo(), "Title weapon must have unlimited ammunition");
     const auto spotIntensity=[&](size_t index) {
         void* mapped=nullptr;
-        const D3D12_RANGE readRange{0,sizeof(Object3dLight::SpotLights)};
+        const D3D12_RANGE readRange{0,sizeof(YanEngine::Object3dLight::SpotLights)};
         auto* resource=title->sceneLight_.GetSpotLightResource();
         check(SUCCEEDED(resource->Map(0,&readRange,&mapped)),"Spot light constant buffer read failed");
-        const float intensity=static_cast<const Object3dLight::SpotLights*>(mapped)->at(index).intensity;
+        const float intensity=static_cast<const YanEngine::Object3dLight::SpotLights*>(mapped)->at(index).intensity;
         const D3D12_RANGE writtenRange{0,0};
         resource->Unmap(0,&writtenRange);
         return intensity;
@@ -186,7 +186,7 @@ inline void RunTitleSceneTests(GameApp& app) {
     check(SUCCEEDED(DirectX::CaptureTexture(app.Dx()->GetCommandQueue(),title->shadowMap_.Resource(),false,
         depth,depthState,depthState)),"Shadow depth readback failed");
     const auto* pixels=depth.GetImage(0,0,0);
-    check(pixels->width==DirectionalShadowMap::kResolution && pixels->height==DirectionalShadowMap::kResolution,
+    check(pixels->width==YanEngine::DirectionalShadowMap::kResolution && pixels->height==YanEngine::DirectionalShadowMap::kResolution,
         "Shadow texture size");
     size_t writtenDepth=0;
     DirectX::ScratchImage preview;
@@ -285,10 +285,10 @@ inline void RunTitleSceneTests(GameApp& app) {
     const auto& part = state.parts[0];
     const auto tri = part.geometry->faces[0];
     const auto local = (tri[0]+tri[1]+tri[2])*(1.0f/3);
-    const auto point = StagePoint(local,Matrix4x4::MakeAffineMatrix(enemy->Definition().VisualScale(state.scale),state.rotation,state.position));
+    const auto point = StagePoint(local,YanEngine::Matrix4x4::MakeAffineMatrix(enemy->Definition().VisualScale(state.scale),state.rotation,state.position));
     auto weapon = *title->weapons_.Find(title->weaponId_);
     weapon.damage = 10;
-    const auto gun = Matrix4x4::MakeAffineMatrix({1,1,1},{0,1.57079632679f,0},point-Vector3{5,0,0});
+    const auto gun = YanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},{0,1.57079632679f,0},point-YanEngine::Vector3{5,0,0});
     StageWorld empty;
     int enemyHits = 0;
     title->bullets_.Spawn(weapon,gun,0,title->random_,empty,title->enemies_);
@@ -304,21 +304,21 @@ inline void RunTitleSceneTests(GameApp& app) {
     title->UpdateWorld(app,0,false);
     check(spotIntensity(1)==0 && spotIntensity(0)==steadyLighting.spots[0].intensity &&
         spotIntensity(2)==steadyLighting.spots[2].intensity,"Enemy death failed to extinguish only its spotlight");
-    const auto allocations = Object3d::DebugInitializationCount();
+    const auto allocations = YanEngine::Object3d::DebugInitializationCount();
     for (int i=0; i<80; ++i) title->UpdateWorld(app,.1f,false);
     check(title->enemies_.size()==2 && title->enemies_[0]==enemy && !enemy->IsDead(),"Title pool respawn");
-    check(Object3d::DebugInitializationCount()==allocations,"Title respawn allocated renderers");
+    check(YanEngine::Object3d::DebugInitializationCount()==allocations,"Title respawn allocated renderers");
     check(spotIntensity(1)==steadyLighting.spots[1].intensity,"Enemy respawn failed to restore its spotlight");
     check(title->player_.GetHP()==hp,"Title death explosion damaged player");
 
     check(title->unaliveExplosion_.letters.size()==7 && title->unaliveExplosion_.fragments.size()==40,
         "UNALIVE glyph/fragment renderers were not prepared");
-    Vector3 unaliveFirePosition{};
+    YanEngine::Vector3 unaliveFirePosition{};
     bool foundUnaliveFace=false;
     for (const auto& face : title->unaliveExplosion_.source.geometry->faces) {
         const auto a=face[1]-face[0], b=face[2]-face[0];
         if (std::abs(a.x*b.y-a.y*b.x)<.0001f) continue;
-        const auto origin=(face[0]+face[1]+face[2])*(1.0f/3)-Vector3{0,0,3};
+        const auto origin=(face[0]+face[1]+face[2])*(1.0f/3)-YanEngine::Vector3{0,0,3};
         if (title->TraceUnalive(origin,{0,0,1},5)) {
             unaliveFirePosition=origin; foundUnaliveFace=true; break;
         }
@@ -327,22 +327,22 @@ inline void RunTitleSceneTests(GameApp& app) {
     // A ray through a gap between letters must continue to the background.
     const auto& firstBounds=title->unaliveExplosion_.letters[0].motion.bounds;
     const auto& nextBounds=title->unaliveExplosion_.letters[1].motion.bounds;
-    const Vector3 gap{(firstBounds.max.x+nextBounds.min.x)*.5f,
+    const YanEngine::Vector3 gap{(firstBounds.max.x+nextBounds.min.x)*.5f,
         (firstBounds.min.y+firstBounds.max.y)*.5f,firstBounds.min.z-3};
     check(!title->TraceUnalive(gap,{0,0,1},5),"UNALIVE hitbox filled the gap between glyphs");
-    const BulletTrace unaliveTrace=[&](const Vector3& origin,const Vector3& direction,float distance) {
+    const BulletTrace unaliveTrace=[&](const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float distance) {
         return title->TraceUnalive(origin,direction,distance);
     };
     StageWorld unaliveBlocked;
     StageCollider unaliveWall;
-    unaliveWall.local={unaliveFirePosition+Vector3{-2,-2,1},unaliveFirePosition+Vector3{2,2,1.01f}};
+    unaliveWall.local={unaliveFirePosition+YanEngine::Vector3{-2,-2,1},unaliveFirePosition+YanEngine::Vector3{2,2,1.01f}};
     unaliveBlocked.colliders.push_back(unaliveWall);
-    title->bullets_.Spawn(weapon,Matrix4x4::Translation(unaliveFirePosition),0,title->random_,unaliveBlocked,title->enemies_,unaliveTrace);
+    title->bullets_.Spawn(weapon,YanEngine::Matrix4x4::Translation(unaliveFirePosition),0,title->random_,unaliveBlocked,title->enemies_,unaliveTrace);
     title->bullets_.Update(.1f,unaliveBlocked,title->enemies_,{},unaliveTrace,
         [&](const Bullet&,const BulletHit&) { title->BeginUnaliveExplosion(); });
     check(!title->unaliveExplosion_.destroyed,"UNALIVE exploded through an occluding wall");
-    const auto unaliveAllocations=Object3d::DebugInitializationCount();
-    title->bullets_.Spawn(weapon,Matrix4x4::Translation(unaliveFirePosition),0,title->random_,empty,title->enemies_,unaliveTrace);
+    const auto unaliveAllocations=YanEngine::Object3d::DebugInitializationCount();
+    title->bullets_.Spawn(weapon,YanEngine::Matrix4x4::Translation(unaliveFirePosition),0,title->random_,empty,title->enemies_,unaliveTrace);
     check(!title->unaliveExplosion_.destroyed,"UNALIVE exploded before bullet flight");
     title->UpdateWorld(app,.1f,false);
     check(title->unaliveExplosion_.destroyed && title->unaliveExplosion_.active && title->unaliveExplosion_.elapsed==0 &&
@@ -362,7 +362,7 @@ inline void RunTitleSceneTests(GameApp& app) {
             letter.object->GetEnableLighting()==0,"UNALIVE glyph launch/spin/impact flash failed");
     }
     title->BeginUnaliveExplosion();
-    check(title->unaliveExplosion_.elapsed==0 && Object3d::DebugInitializationCount()==unaliveAllocations,
+    check(title->unaliveExplosion_.elapsed==0 && YanEngine::Object3d::DebugInitializationCount()==unaliveAllocations,
         "UNALIVE impact allocated renderers");
     capture(L"generated/title-tests/unalive-flash.png");
     title->UpdateWorld(app,.3f,false);
@@ -396,15 +396,15 @@ inline void RunTitleSceneTests(GameApp& app) {
     for (const auto& letter : instruction.letters) instructionVertices+=letter.object->GetModel()->GetSourceVertexCount();
     check(instructionVertices==instruction.source.geometry->triangles.size()*3,
         "SHOOT TO START extraction lost or duplicated original geometry");
-    const BulletTrace textTrace=[&](const Vector3& origin,const Vector3& direction,float distance) {
+    const BulletTrace textTrace=[&](const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float distance) {
         return title->TraceTitleText(origin,direction,distance);
     };
-    Vector3 instructionFirePosition{};
+    YanEngine::Vector3 instructionFirePosition{};
     bool foundInstructionFace=false;
     for (const auto& face : instruction.source.geometry->faces) {
         const auto a=face[1]-face[0], b=face[2]-face[0];
         if (std::abs(a.x*b.y-a.y*b.x)<.0001f) continue;
-        const auto origin=(face[0]+face[1]+face[2])*(1.0f/3)-Vector3{0,0,3};
+        const auto origin=(face[0]+face[1]+face[2])*(1.0f/3)-YanEngine::Vector3{0,0,3};
         const auto hit=TraceBulletPath(origin,{0,0,1},5,title->level_.collision,0,{},textTrace);
         if (hit && hit->targetIndex==1) {
             instructionFirePosition=origin; foundInstructionFace=true; break;
@@ -413,19 +413,19 @@ inline void RunTitleSceneTests(GameApp& app) {
     check(foundInstructionFace && !instruction.destroyed,"SHOOT TO START raycast was blocked by its plinth or aiming destroyed it");
     const auto& instructionFirst=instruction.letters[0].motion.bounds;
     const auto& instructionNext=instruction.letters[1].motion.bounds;
-    const Vector3 instructionGap{(instructionFirst.max.x+instructionNext.min.x)*.5f,
+    const YanEngine::Vector3 instructionGap{(instructionFirst.max.x+instructionNext.min.x)*.5f,
         (instructionFirst.min.y+instructionFirst.max.y)*.5f,instructionFirst.min.z-3};
     check(!title->TraceInstruction(instructionGap,{0,0,1},5),"SHOOT TO START hitbox filled the gap between glyphs");
     StageWorld instructionBlocked;
     StageCollider instructionWall;
-    instructionWall.local={instructionFirePosition+Vector3{-2,-2,1},instructionFirePosition+Vector3{2,2,1.01f}};
+    instructionWall.local={instructionFirePosition+YanEngine::Vector3{-2,-2,1},instructionFirePosition+YanEngine::Vector3{2,2,1.01f}};
     instructionBlocked.colliders.push_back(instructionWall);
-    title->bullets_.Spawn(weapon,Matrix4x4::Translation(instructionFirePosition),0,title->random_,instructionBlocked,title->enemies_,textTrace);
+    title->bullets_.Spawn(weapon,YanEngine::Matrix4x4::Translation(instructionFirePosition),0,title->random_,instructionBlocked,title->enemies_,textTrace);
     title->bullets_.Update(.1f,instructionBlocked,title->enemies_,{},textTrace,
         [&](const Bullet&,const BulletHit&) { title->BeginInstructionExplosion(); });
     check(!instruction.destroyed,"SHOOT TO START exploded through an occluding wall");
-    const auto instructionAllocations=Object3d::DebugInitializationCount();
-    title->bullets_.Spawn(weapon,Matrix4x4::Translation(instructionFirePosition),0,title->random_,title->level_.collision,title->enemies_,textTrace);
+    const auto instructionAllocations=YanEngine::Object3d::DebugInitializationCount();
+    title->bullets_.Spawn(weapon,YanEngine::Matrix4x4::Translation(instructionFirePosition),0,title->random_,title->level_.collision,title->enemies_,textTrace);
     check(!instruction.destroyed,"SHOOT TO START exploded before bullet flight");
     title->UpdateWorld(app,.1f,false);
     check(instruction.destroyed && instruction.active && instruction.elapsed==0 && instruction.fragmentCount==30 &&
@@ -438,7 +438,7 @@ inline void RunTitleSceneTests(GameApp& app) {
         check(StageLength(letter.motion.velocity)>0 && StageLength(letter.motion.angularVelocity)>0 && letter.motion.age==0 &&
             letter.object->GetEnableLighting()==0,"SHOOT TO START launch/spin/impact flash failed");
     }
-    check(Object3d::DebugInitializationCount()==instructionAllocations,"SHOOT TO START impact allocated renderers");
+    check(YanEngine::Object3d::DebugInitializationCount()==instructionAllocations,"SHOOT TO START impact allocated renderers");
     capture(L"generated/title-tests/instruction-flash.png");
     title->UpdateWorld(app,.3f,false);
     capture(L"generated/title-tests/instruction-explosion.png");
@@ -481,7 +481,7 @@ inline void RunTitleSceneTests(GameApp& app) {
     for (const auto& letter : title->startExplosion_.letters) letterVertices+=letter.object->GetModel()->GetSourceVertexCount();
     check(letterVertices==title->startDefinition_.partAsset->defaults[0].geometry->triangles.size()*3,
         "Whole-letter extraction lost or duplicated GAME START geometry");
-    const auto previewAllocations=Object3d::DebugInitializationCount();
+    const auto previewAllocations=YanEngine::Object3d::DebugInitializationCount();
     title->BeginStartExplosion(true);
     title->UpdateWorld(app,0,false);
     check(title->explosionPreview_ && !title->start_.Starting() && !title->startTarget_->IsDead() &&
@@ -490,7 +490,7 @@ inline void RunTitleSceneTests(GameApp& app) {
     capture(L"generated/title-tests/explosion-preview-flash.png");
     title->UpdateWorld(app,2,false);
     check(!title->explosionPreview_ && !title->startTarget_->IsDead() && !app.Scenes().IsTransitioning() &&
-        Object3d::DebugInitializationCount()==previewAllocations,"Preview failed to restore title or allocated renderers");
+        YanEngine::Object3d::DebugInitializationCount()==previewAllocations,"Preview failed to restore title or allocated renderers");
     check(spotIntensity(2)==steadyLighting.spots[2].intensity,"GAME START preview failed to restore its spotlight");
     const auto settings=title->explosionSettings_;
     title->explosionSettings_.fragmentCount=40;
@@ -507,7 +507,7 @@ inline void RunTitleSceneTests(GameApp& app) {
     check(startState.parts[0].role==EnemyPartRole::Head && startState.parts[0].type==EnemyPartType::Head &&
         startState.parts[0].hp==1 && startState.models.size()==1,"GAME START must be one Head model");
     const auto& geometry = *startState.parts[0].geometry;
-    Vector3 firePosition{};
+    YanEngine::Vector3 firePosition{};
     const std::array<float,9> columns{1,1.7f,2.4f,3.2f,4.4f,5.1f,5.8f,6.5f,7.2f};
     for (size_t i=0; i<columns.size(); ++i) {
         bool tested=false;
@@ -517,7 +517,7 @@ inline void RunTitleSceneTests(GameApp& app) {
             const auto center=(face[0]+face[1]+face[2])*(1.0f/3);
             const float right=i+1<columns.size()?columns[i+1]:startState.parts[0].bounds.max.x+.01f;
             if (center.x<columns[i] || center.x>=right) continue;
-            const auto origin=center-Vector3{0,0,3};
+            const auto origin=center-YanEngine::Vector3{0,0,3};
             EnemyPartHit hit;
             if (!title->startTarget_->Raycast(origin,{0,0,1},5,hit)) continue;
             check(hit.part==EnemyPartType::Head && hit.partIndex==0,"Letter is not Head");
@@ -531,18 +531,18 @@ inline void RunTitleSceneTests(GameApp& app) {
     wall.local={{firePosition.x-2,firePosition.y-2,firePosition.z+1},
                 {firePosition.x+2,firePosition.y+2,firePosition.z+1.01f}};
     blocked.colliders.push_back(wall);
-    title->bullets_.Spawn(weapon,Matrix4x4::Translation(firePosition),0,title->random_,blocked,title->enemies_);
+    title->bullets_.Spawn(weapon,YanEngine::Matrix4x4::Translation(firePosition),0,title->random_,blocked,title->enemies_);
     title->bullets_.Update(.1f,blocked,title->enemies_,[&](const BulletEnemyImpact& impact) {title->OnBulletImpact(impact);});
     check(!title->start_.Starting() && !title->startTarget_->IsDead(),"Shot passed wall to GAME START");
-    const auto gpuCount=Object3d::DebugInitializationCount();
-    title->bullets_.Spawn(weapon,Matrix4x4::Translation(firePosition),0,title->random_,empty,title->enemies_);
+    const auto gpuCount=YanEngine::Object3d::DebugInitializationCount();
+    title->bullets_.Spawn(weapon,YanEngine::Matrix4x4::Translation(firePosition),0,title->random_,empty,title->enemies_);
     check(!title->start_.Starting(),"Shot spawned start without flight");
     title->UpdateWorld(app,.1f,false);
     check(title->start_.Starting() && title->start_.Elapsed()==0 && title->NextScene().empty(),"Actual Head impact did not begin delayed start");
     const auto dead=title->startTarget_->CaptureDebug();
     check(title->startTarget_->IsDead() && dead.faces.empty() && !dead.visible[0] && title->startExplosion_.fragmentCount==30,
         "GAME START failed to replace hidden generic shards with title burst");
-    check(Object3d::DebugInitializationCount()==gpuCount,"GAME START impact allocated renderers");
+    check(YanEngine::Object3d::DebugInitializationCount()==gpuCount,"GAME START impact allocated renderers");
     check(spotIntensity(2)==0 && spotIntensity(1)==steadyLighting.spots[1].intensity,
         "GAME START impact failed to extinguish its spotlight on the impact frame");
     check(title->lighting_.ToJson()==steadyLighting.ToJson(),"Destruction modified saved lighting settings");
@@ -554,7 +554,7 @@ inline void RunTitleSceneTests(GameApp& app) {
         check(letter.object->GetEnableLighting()==0 && letter.object->GetMaterialColor().x>1,"Impact flash missing");
         check(StageLength(letter.motion.Translation())<1e-5f,"Impact moved whole letters before the first simulation frame");
     }
-    const auto baseCamera=title->player_.GetTransform().translate+Vector3{0,title->player_.Settings().cameraHeight,0};
+    const auto baseCamera=title->player_.GetTransform().translate+YanEngine::Vector3{0,title->player_.Settings().cameraHeight,0};
     check(StageLength(title->camera_.GetTranslate()-baseCamera)>0 &&
         StageLength(title->camera_.GetTranslate()-baseCamera)<.06f,"Short camera shake missing or too strong");
     capture(L"generated/title-tests/explosion-flash.png");
@@ -613,7 +613,7 @@ inline void RunTitleSceneTests(GameApp& app) {
     app.Scenes().Update(app,1); // Simulate the host delta containing the stage load.
     check(app.Scenes().Fade().Alpha()==1,"Stage loading time advanced FadeIn");
     const auto initial=game->player_.GetTransform();
-    std::vector<Vector3> initialEnemyPositions;
+    std::vector<YanEngine::Vector3> initialEnemyPositions;
     for (auto* enemy : game->enemies_) initialEnemyPositions.push_back(enemy->GetPosition());
     check(game->stage_.Time()==0 && game->bullets_.Count()==0,"Gameplay ran during black initialization");
     app.Scenes().Update(app,.375f);
@@ -652,7 +652,7 @@ inline void RunTitleSceneTests(GameApp& app) {
     // Keep the regression where both decorative words are destroyed before starting.
     title->BeginUnaliveExplosion(); title->BeginInstructionExplosion();
     title->UpdateWorld(app,2,false);
-    title->bullets_.Spawn(weapon,Matrix4x4::Translation(firePosition),0,title->random_,empty,title->enemies_);
+    title->bullets_.Spawn(weapon,YanEngine::Matrix4x4::Translation(firePosition),0,title->random_,empty,title->enemies_);
     title->UpdateWorld(app,.1f,false);
     check(title->start_.Starting() && spotIntensity(0)==0 && spotIntensity(2)==0,
         "GAME START failed after both decorative words were destroyed");

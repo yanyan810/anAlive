@@ -34,8 +34,14 @@ for stage in ('stage01', 'stage02', 'stage03'):
     scene = bpy.context.scene
     scene.yan_level.project_root = str(root)
     baseline, _ = e.build_level(scene, bpy.context.evaluated_depsgraph_get())
-    assert all('activation' not in p for p in baseline['spawnPoints'])
-    assert all('groupId' not in t for t in baseline['spawnTriggers'])
+    if stage in ('stage01', 'stage02'):
+        assert all('activation' not in p for p in baseline['spawnPoints'])
+        assert all('groupId' not in t for t in baseline['spawnTriggers'])
+    else:
+        # The committed hotel Blender scene contains both authored StageStart
+        # points and legacy points. Check their exported modes on round trip.
+        modes = {p.get('activation') for p in baseline['spawnPoints']}
+        assert {'StageStart', None}.issubset(modes)
     project = test_root / 'compatibility' / stage
     (project / 'resources/Data').mkdir(parents=True, exist_ok=True)
     for name in ('enemies.json', 'weapons.json'):
@@ -140,4 +146,4 @@ assert json.loads((output / 'stage01.json').read_text(encoding='utf-8')) == data
 assert fingerprints() == before, 'Original stage assets were modified'
 assert e.YAN_ObjectSettings.bl_rna.properties['spawn_count'].name == '総出現数'
 assert e.YAN_ObjectSettings.bl_rna.properties['spawn_activation'].name == '起動方法'
-print('PASS: Stage01-03 legacy export unchanged, Japanese RNA, independent activation, validation, menu, save/reload, export rollback-safe directory, original files untouched')
+print('PASS: Stage01-02 legacy export and Stage03 authored activation unchanged, Japanese RNA, independent activation, validation, menu, save/reload, export rollback-safe directory, original files untouched')

@@ -41,6 +41,8 @@
 #include <type_traits>
 #include <vector>
 
+namespace YanEngine {
+
 namespace {
 
 constexpr wchar_t kWindowClass[] = L"DebugAIViewerWindow";
@@ -648,7 +650,7 @@ bool IsSemanticRuntimeProperty(const std::string& property) {
         "enemy.attackrange", "enemy.distancetoplayer",
     };
     if (exact.contains(name)) return true;
-    const auto semanticSuffix = [&](std::string_view suffix) {
+    const auto semanticSuffix = [&](const std::string_view& suffix) {
         return name.size() > suffix.size() && name.ends_with(suffix);
     };
     return semanticSuffix(".hp") || semanticSuffix(".health") ||
@@ -1545,8 +1547,8 @@ std::string GuessActionCategory(const std::string& actionId) {
     std::string value = actionId;
     std::transform(value.begin(), value.end(), value.begin(),
         [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    const auto containsAny = [&](std::initializer_list<std::string_view> terms) {
-        return std::any_of(terms.begin(), terms.end(), [&](std::string_view term) {
+    const auto containsAny = [&](const std::initializer_list<std::string_view>& terms) {
+        return std::any_of(terms.begin(), terms.end(), [&](const std::string_view& term) {
             return value.find(term) != std::string::npos;
         });
     };
@@ -1587,7 +1589,7 @@ ActionSemanticInference InferActionSemantics(
     const auto scoreTerms = [&](
         const std::string& text,
         const std::string& category,
-        std::initializer_list<std::string_view> terms,
+        const std::initializer_list<std::string_view>& terms,
         int score,
         const char* origin) {
         for (const std::string_view term : terms) {
@@ -1787,7 +1789,7 @@ std::wstring FormatReplaySessionTime(const std::string& sessionId) {
     if (sessionId.size() < 15 || sessionId[8] != '_') {
         return Utf8ToWide(sessionId);
     }
-    const auto digits = [](std::string_view value) {
+    const auto digits = [](const std::string_view& value) {
         return std::all_of(value.begin(), value.end(), [](unsigned char c) {
             return c >= '0' && c <= '9';
         });
@@ -4169,7 +4171,7 @@ std::string ExecuteLocalContinuousStep(LocalPolicyState& policy, unsigned int in
             [&](const DebugGenericAction& action) { return action.actionId == id; });
         return found == actions.end() ? nullptr : &*found;
     };
-    const auto firstAvailable = [&](std::initializer_list<const char*> ids) -> const DebugGenericAction* {
+    const auto firstAvailable = [&](const std::initializer_list<const char*>& ids) -> const DebugGenericAction* {
         for (const char* id : ids) if (const auto* action = findAction(id)) return action;
         return nullptr;
     };
@@ -6126,7 +6128,7 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
 
 }
 
-int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR commandLine, int showCommand) {
+static int RunDebugAIViewer(HINSTANCE instance, PWSTR commandLine, int showCommand) {
     INITCOMMONCONTROLSEX commonControls{};
     commonControls.dwSize = sizeof(commonControls);
     commonControls.dwICC = ICC_WIN95_CLASSES;
@@ -6211,4 +6213,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR commandLine, int showCo
     }
     if (SUCCEEDED(comResult)) CoUninitialize();
     return static_cast<int>(message.wParam);
+}
+
+} // namespace YanEngine
+
+int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR commandLine, int showCommand) {
+    return YanEngine::RunDebugAIViewer(instance, commandLine, showCommand);
 }

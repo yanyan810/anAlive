@@ -7,6 +7,8 @@
 #include <type_traits>
 #include <vector>
 
+namespace YanEngine {
+
 class DebugInputReplay {
 public:
     bool Open(const std::string& directoryPath);
@@ -59,3 +61,5 @@ private:
     bool recording_ = false;
     bool playing_ = false;
 };
+
+} // namespace YanEngine

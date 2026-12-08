@@ -16,6 +16,8 @@
 #include "ParticleCommon.h"
 #include "RenderManager.h"
 
+namespace YanEngine {
+
 class Model;
 
 // GPU Particle用構造体
@@ -228,7 +230,7 @@ public:
     void SetMuzzleFlashAttachment(const Vector3& position, const Vector3& direction, bool visible);
     static constexpr size_t kMaxStreakInstances = 512;
     // The world streak batch is recorded once per frame into a depth-tested render layer.
-    void DrawWorldStreaks(ID3D12GraphicsCommandList* cmd, std::span<const Particles> streaks);
+    void DrawWorldStreaks(ID3D12GraphicsCommandList* cmd, const std::span<const Particles>& streaks);
 
 private:
     void ClearGPUBuffers_(ParticleGroup& group);
@@ -323,3 +325,5 @@ private:
     bool OpenTextureFileDialog_(std::string& outTexturePath);
     bool OpenModelFileDialog_(std::string& outModelPath);
 };
+
+} // namespace YanEngine

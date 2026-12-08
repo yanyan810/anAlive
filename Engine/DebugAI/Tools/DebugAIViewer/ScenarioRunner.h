@@ -9,6 +9,8 @@
 #include <string>
 #include <vector>
 
+namespace YanEngine {
+
 class ScenarioRunner {
 public:
     enum class Status { Idle, Ready, Running, Passed, Failed, Stopped };
@@ -124,3 +126,5 @@ private:
     std::vector<Evidence> evidence_;
     std::chrono::steady_clock::time_point startedAt_{};
 };
+
+} // namespace YanEngine

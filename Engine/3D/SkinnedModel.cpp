@@ -4,6 +4,8 @@
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
 
+namespace YanEngine {
+
 Microsoft::WRL::ComPtr<ID3D12RootSignature> SkinnedModel::sRootSignature_;
 Microsoft::WRL::ComPtr<ID3D12PipelineState> SkinnedModel::sPipelineState_;
 
@@ -652,9 +654,9 @@ void SkinnedModel::CreatePipelineIfNeeded_()
 	assert(SUCCEEDED(hr));
 
 	// ==== PSO ====
-	ComPtr<IDxcBlob> vsBlob = dx_->CompilesSharder(
+	ComPtr<IDxcBlob> vsBlob = dx_->CompileShader(
 		L"resources/shaders/Skinned.VS.hlsl", L"vs_6_0");
-	ComPtr<IDxcBlob> psBlob = dx_->CompilesSharder(
+	ComPtr<IDxcBlob> psBlob = dx_->CompileShader(
 		L"resources/shaders/Skinned.PS.hlsl", L"ps_6_0");
 
 	D3D12_INPUT_ELEMENT_DESC inputElements[] = {
@@ -787,3 +789,5 @@ void SkinnedModel::Draw()
 	cmd->DrawInstanced(
 		static_cast<UINT>(vertices_.size()), 1, 0, 0);
 }
+
+} // namespace YanEngine

@@ -6,6 +6,8 @@
 #include "DirectXCommon.h"
 #include <future>
 
+namespace YanEngine {
+
 class ModelManager
 {
 
@@ -46,21 +48,19 @@ public:
 	std::unique_ptr<Model> CreateOwnedPrimitiveModel(const Model::ModelData& modelData) const;
 
 private:
-	static ModelManager* instance;
-
-
 	ModelManager() = default;
 	~ModelManager() = default;
-	ModelManager(ModelManager&) = delete;
-	ModelManager& operator=(ModelManager&) = delete;
+	ModelManager(const ModelManager&) = delete;
+	ModelManager& operator=(const ModelManager&) = delete;
 
 	//モデルデータ
-	std::map<std::string, std::unique_ptr<Model>> models;
+	std::map<std::string, std::unique_ptr<Model>> models_;
 	std::map<std::string, std::future<Model::ModelData>> pending_;
 	mutable std::unordered_map<std::string,std::string> aliases_;
 	std::string ResolveKey_(const std::string& path) const;
 
-	ModelCommon* modelCommon = nullptr;
+	ModelCommon modelCommon_{};
 
 };
 
+} // namespace YanEngine

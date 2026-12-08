@@ -1,10 +1,10 @@
 #pragma once
 #include "GameApp.h"
 #include "scene/Debug/EnemyPlacementEditorScene.h"
-#include "ImGuiManagaer.h"
+#include "ImGuiManager.h"
 #include <fstream>
 
-inline void RunCameraPathEditorTests(GameApp& app,const std::function<void(const wchar_t*)>& capture) {
+inline void RunCameraPathEditorTests(YanEngine::GameApp& app,const std::function<void(const wchar_t*)>& capture) {
     const auto check=[](bool ok,const char* message) { if (!ok) throw std::runtime_error(message); };
     auto* editor=dynamic_cast<EnemyPlacementEditorScene*>(app.Scenes().Current()); check(editor && editor->ready_,"path editor not active");
     const auto frame=[&] { app.ImGui()->Begin(); app.Update(0,0); app.Draw(); };
@@ -15,7 +15,7 @@ inline void RunCameraPathEditorTests(GameApp& app,const std::function<void(const
     editor->cameraDrafts_=editor->blenderCameraDrafts_;
     editor->SetCameraSequenceMode(true); editor->SetPathTool(EnemyPlacementEditorScene::PathTool::Draw);
     editor->drawHeight_=14; editor->zoom_=18; editor->camera_.SetOrthographic(true,18); editor->camera_.SetTranslate({31,42,17}); editor->camera_.Update(); frame();
-    const auto pixel=[&](Vector3 position) {
+    const auto pixel=[&](const YanEngine::Vector3& position) {
         RECT rect{}; check(app.ImGui()->GetSceneImageRect(rect),"path viewport missing");
         const auto vp=editor->camera_.GetViewProjectionMatrix(); const auto p=StagePoint(position,vp);
         const float w=position.x*vp.m[0][3]+position.y*vp.m[1][3]+position.z*vp.m[2][3]+vp.m[3][3];
@@ -30,7 +30,7 @@ inline void RunCameraPathEditorTests(GameApp& app,const std::function<void(const
     editor->selectedCameraPoint_=editor->SelectedCameraSequence()->points[1].id;
     editor->cameraGizmo_=0; editor->selectedCameraHandle_=-1;
     const auto holdStart=editor->SelectedCameraSequence()->points[0].position;
-    const auto moveHandle=pixel(editor->SelectedCameraPoint()->position+Vector3{1,0,0});
+    const auto moveHandle=pixel(editor->SelectedCameraPoint()->position+YanEngine::Vector3{1,0,0});
     mouse(moveHandle,false); mouse(moveHandle,true); mouse({moveHandle.x+25,moveHandle.y},true); mouse({moveHandle.x+25,moveHandle.y},false);
     check(StageLength(editor->SelectedCameraPoint()->position-holdStart)>.1f,"Hold endpoint drag did not move independently");
     CameraSequence invalid,guide; std::string holdError;
@@ -54,7 +54,7 @@ inline void RunCameraPathEditorTests(GameApp& app,const std::function<void(const
     const auto beforeDraw=CameraSequence::ToJson(editor->cameraDrafts_);
     click(pixel({29,14,16})); check(editor->drawPathPoints_.size()==1,"Top click did not add a draw point");
     key(ImGuiKey_Escape); check(editor->drawPathPoints_.empty() && CameraSequence::ToJson(editor->cameraDrafts_)==beforeDraw,"Draw cancel changed existing path");
-    for (auto p:{Vector3{29,14,16},Vector3{31,14,18},Vector3{34,14,17}}) click(pixel(p));
+    for (auto p:{YanEngine::Vector3{29,14,16},YanEngine::Vector3{31,14,18},YanEngine::Vector3{34,14,17}}) click(pixel(p));
     check(editor->drawPathPoints_.size()==3,"Top draw clicks failed");
     key(ImGuiKey_Backspace); check(editor->drawPathPoints_.size()==2,"draw Backspace failed");
     click(pixel({34,14,17})); key(ImGuiKey_Enter);

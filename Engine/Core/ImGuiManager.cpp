@@ -1,4 +1,4 @@
-#include "ImGuiManagaer.h"
+#include "ImGuiManager.h"
 #include "WinApp.h"
 #include "DirectXCommon.h"
 #include "SrvManager.h"
@@ -12,6 +12,8 @@
 #include <filesystem>
 #include <string>
 #include <vector>
+
+namespace YanEngine {
 
 #ifdef USE_IMGUI
 ImVec2 gSceneImageMin = ImVec2(0.0f, 0.0f);
@@ -27,7 +29,7 @@ bool gParticleTestAnimationCameraPreviewSwapped = false;
 #endif
 
 
-void ImGuiManagaer::Initialize([[maybe_unused]]WinApp* winApp, [[maybe_unused]] DirectXCommon* dxCommon, [[maybe_unused]] SrvManager* srvManager)
+void ImGuiManager::Initialize([[maybe_unused]]WinApp* winApp, [[maybe_unused]] DirectXCommon* dxCommon, [[maybe_unused]] SrvManager* srvManager)
 {
 #ifdef USE_IMGUI
 
@@ -100,19 +102,19 @@ void ImGuiManagaer::Initialize([[maybe_unused]]WinApp* winApp, [[maybe_unused]] 
 
 }
 
-void ImGuiManagaer::SetSceneTexture(uint32_t srvIndex)
+void ImGuiManager::SetSceneTexture(uint32_t srvIndex)
 {
     sceneSrvIndex_ = srvIndex;
     hasSceneTexture_ = true;
 }
 
-void ImGuiManagaer::SetPreviewTexture(uint32_t srvIndex)
+void ImGuiManager::SetPreviewTexture(uint32_t srvIndex)
 {
     previewSrvIndex_ = srvIndex;
     hasPreviewTexture_ = true;
 }
 
-void ImGuiManagaer::Begin([[maybe_unused]] bool showEditorPanels)
+void ImGuiManager::Begin([[maybe_unused]] bool showEditorPanels)
 {
 #ifdef USE_IMGUI
 
@@ -150,7 +152,7 @@ void ImGuiManagaer::Begin([[maybe_unused]] bool showEditorPanels)
 
 }
 
-void ImGuiManagaer::BeginDockSpace_()
+void ImGuiManager::BeginDockSpace_()
 {
 #ifdef USE_IMGUI
     ImGuiViewport* viewport = ImGui::GetMainViewport();
@@ -182,7 +184,7 @@ void ImGuiManagaer::BeginDockSpace_()
 }
 
 #ifdef USE_IMGUI
-void ImGuiManagaer::BuildDefaultDockLayout_(ImGuiID dockspaceId)
+void ImGuiManager::BuildDefaultDockLayout_(ImGuiID dockspaceId)
 {
     static bool built = false;
     if (built) {
@@ -233,7 +235,7 @@ void ImGuiManagaer::BuildDefaultDockLayout_(ImGuiID dockspaceId)
 }
 #endif // USE_IMGUI
 
-void ImGuiManagaer::DrawEditorPanels_()
+void ImGuiManager::DrawEditorPanels_()
 {
 #ifdef USE_IMGUI
     auto* particleManager = ParticleManager::GetInstance();
@@ -423,7 +425,7 @@ void ImGuiManagaer::DrawEditorPanels_()
 #endif // USE_IMGUI
 }
 
-void ImGuiManagaer::DrawScenePreview(bool fillRegion) {
+void ImGuiManager::DrawScenePreview(bool fillRegion) {
 #ifdef USE_IMGUI
     if (hasSceneTexture_ && srvManager_) {
         ImVec2 avail = ImGui::GetContentRegionAvail();
@@ -461,7 +463,7 @@ void ImGuiManagaer::DrawScenePreview(bool fillRegion) {
 #endif
 }
 
-void ImGuiManagaer::End(ID3D12GraphicsCommandList* cmd)
+void ImGuiManager::End(ID3D12GraphicsCommandList* cmd)
 {
 #ifdef USE_IMGUI
 
@@ -479,7 +481,7 @@ void ImGuiManagaer::End(ID3D12GraphicsCommandList* cmd)
 
 }
 
-void ImGuiManagaer::Shutdown()
+void ImGuiManager::Shutdown()
 {
 
 #ifdef USE_IMGUI
@@ -497,7 +499,7 @@ void ImGuiManagaer::Shutdown()
 }
 
 
-bool ImGuiManagaer::GetSceneImageRect(RECT& rect) const {
+bool ImGuiManager::GetSceneImageRect(RECT& rect) const {
 #ifdef USE_IMGUI
     if (!gHasSceneImageRect) return false;
     rect = {static_cast<LONG>(gSceneImageMin.x), static_cast<LONG>(gSceneImageMin.y),
@@ -509,3 +511,4 @@ bool ImGuiManagaer::GetSceneImageRect(RECT& rect) const {
 #endif
 }
 
+} // namespace YanEngine

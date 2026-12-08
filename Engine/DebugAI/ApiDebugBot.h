@@ -5,6 +5,8 @@
 #include <functional>
 #include <string>
 
+namespace YanEngine {
+
 class ApiDebugBot : public IDebugBot {
 public:
     using ActionProvider = std::function<bool(const DebugGameState& state, DebugAction& outAction)>;
@@ -36,3 +38,5 @@ private:
     std::string lastStatus_;
     std::string lastReason_;
 };
+
+} // namespace YanEngine

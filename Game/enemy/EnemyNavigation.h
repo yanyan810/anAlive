@@ -13,9 +13,9 @@ enum class EnemyPathFailure { None, StartOccupied, GoalOccupied, HeightDifferenc
 struct EnemyNavigation {
     EnemyPathState state=EnemyPathState::None;
     EnemyPathFailure failure=EnemyPathFailure::None;
-    std::vector<Vector3> path;
+    std::vector<YanEngine::Vector3> path;
     size_t next=0;
-    Vector3 goal{};
+    YanEngine::Vector3 goal{};
     float retry=0;
     unsigned int planAttempts=0;
 
@@ -35,9 +35,9 @@ struct EnemyNavigation {
 
 private:
     struct GridSearch {
-        struct Node { Vector3 point{}; float cost=0; int cell=0,parent=-1; bool closed=false; };
+        struct Node { YanEngine::Vector3 point{}; float cost=0; int cell=0,parent=-1; bool closed=false; };
         using Entry=std::pair<float,int>;
-        Vector3 start{},target{};
+        YanEngine::Vector3 start{},target{};
         float cell=0;
         int side=0,limit=0,visited=0;
         bool fine=false;
@@ -55,9 +55,9 @@ private:
         const StageCollider* data=nullptr;
         float margin=0;
         struct Cached {
-            Matrix4x4 matrix{};
-            AABB local{},bounds{};
-            Vector3 horizontalProjection{},verticalProjection{};
+            YanEngine::Matrix4x4 matrix{};
+            YanEngine::AABB local{},bounds{};
+            YanEngine::Vector3 horizontalProjection{},verticalProjection{};
             bool playerOnly=false;
             int firstX=0,firstZ=0;
         };
@@ -74,7 +74,7 @@ private:
             for (size_t i=0;i<boxes.size();++i) {
                 const auto& c=value->colliders[i]; auto& b=boxes[i];
                 if (fresh || rebuild || std::memcmp(&c.world,&b.matrix,sizeof(c.world)) || std::memcmp(&c.local,&b.local,sizeof(c.local)) || c.playerOnly!=b.playerOnly) {
-                    const auto bounds=TransformAABB(c.local,c.world);
+                    const auto bounds=YanEngine::TransformAABB(c.local,c.world);
                     if (bounds.min.x!=b.bounds.min.x || bounds.max.x!=b.bounds.max.x || bounds.min.z!=b.bounds.min.z || bounds.max.z!=b.bounds.max.z || c.playerOnly!=b.playerOnly) rebuild=true;
                     b.matrix=c.world; b.local=c.local; b.bounds=bounds; b.playerOnly=c.playerOnly;
                     const auto& inverse=c.inverse.m;
@@ -93,7 +93,7 @@ private:
                 for (int z=z0;z<=z1;++z) for (int x=x0;x<=x1;++x) cells[Key(x,z)].push_back(i);
             }
         }
-        template<class F> bool Each(const Vector3& a,const Vector3& b,F visit) const {
+        template<class F> bool Each(const YanEngine::Vector3& a,const YanEngine::Vector3& b,F visit) const {
             const int x0=Cell(std::min(a.x,b.x)),x1=Cell(std::max(a.x,b.x)),z0=Cell(std::min(a.z,b.z)),z1=Cell(std::max(a.z,b.z));
             if (int64_t{x1-x0+1}*(z1-z0+1)>128) {
                 for (size_t i=0;i<boxes.size();++i) if (!boxes[i].playerOnly && !visit(i)) return false;
@@ -116,9 +116,9 @@ private:
         static thread_local Geometry cache;
         cache.Refresh(world,radius); return cache;
     }
-    static bool Ground(const Geometry& g,const Vector3& sample,float reference,float& y) {
+    static bool Ground(const Geometry& g,const YanEngine::Vector3& sample,float reference,float& y) {
         constexpr float rise=.35f,drop=.5f;
-        const Vector3 origin{sample.x,reference+rise,sample.z};
+        const YanEngine::Vector3 origin{sample.x,reference+rise,sample.z};
         bool found=false; y=-std::numeric_limits<float>::infinity();
         g.Each(sample,sample,[&](size_t i) {
             const auto& bounds=g.boxes[i].bounds;
@@ -135,11 +135,11 @@ private:
         });
         return found;
     }
-    static bool Sweep(const Geometry& g,const Vector3& a,const Vector3& b,float radius,float height) {
+    static bool Sweep(const Geometry& g,const YanEngine::Vector3& a,const YanEngine::Vector3& b,float radius,float height) {
         const auto delta=b-a; const float length=StageLength(delta);
-        const auto direction=length>1e-6f ? delta*(1/length) : Vector3{1,0,0};
-        const Vector3 low{std::min(a.x,b.x)-radius,std::min(a.y,b.y)+.01f,std::min(a.z,b.z)-radius};
-        const Vector3 high{std::max(a.x,b.x)+radius,std::max(a.y,b.y)+height-.01f,std::max(a.z,b.z)+radius};
+        const auto direction=length>1e-6f ? delta*(1/length) : YanEngine::Vector3{1,0,0};
+        const YanEngine::Vector3 low{std::min(a.x,b.x)-radius,std::min(a.y,b.y)+.01f,std::min(a.z,b.z)-radius};
+        const YanEngine::Vector3 high{std::max(a.x,b.x)+radius,std::max(a.y,b.y)+height-.01f,std::max(a.z,b.z)+radius};
         const float bodyRadius=std::max(0.0f,radius-.0001f);
         return g.Each(a,b,[&](size_t i) {
             const auto& box=g.boxes[i];
@@ -155,15 +155,15 @@ private:
             // Float transforms can put a tangential body a few microns inside a wall.
             // Keep the navigation contact tolerance below the physical sweep stand-off.
             const auto extent=box.horizontalProjection*bodyRadius+box.verticalProjection*(body*.5f);
-            return !StageWorld::IntersectsBox(c,a+Vector3{0,bottom+body*.5f,0},direction,length,extent);
+            return !StageWorld::IntersectsBox(c,a+YanEngine::Vector3{0,bottom+body*.5f,0},direction,length,extent);
         });
     }
-    static bool CanStartTrace(const Geometry& g,const Vector3& start,float radius,float height,float& floor) {
+    static bool CanStartTrace(const Geometry& g,const YanEngine::Vector3& start,float radius,float height,float& floor) {
         return !g.world->playerGravity ||
             (Ground(g,start,start.y,floor) && std::abs(floor-start.y)<=.08f && Sweep(g,start,start,radius,height));
     }
-    static bool TraceFromStart(const Geometry& g,const Vector3& start,const Vector3& desired,
-        float radius,float height,float floor,Vector3& result) {
+    static bool TraceFromStart(const Geometry& g,const YanEngine::Vector3& start,const YanEngine::Vector3& desired,
+        float radius,float height,float floor,YanEngine::Vector3& result) {
         if (!g.world->playerGravity) { result=desired; return Sweep(g,start,desired,radius,height); }
         auto previous=start;
         const float horizontal=std::hypot(desired.x-start.x,desired.z-start.z);
@@ -171,43 +171,43 @@ private:
         const int steps=std::max(1,static_cast<int>(std::ceil(horizontal/.18f)));
         for (int i=1;i<=steps;++i) {
             const float t=static_cast<float>(i)/steps;
-            Vector3 p{start.x+(desired.x-start.x)*t,previous.y,start.z+(desired.z-start.z)*t};
+            YanEngine::Vector3 p{start.x+(desired.x-start.x)*t,previous.y,start.z+(desired.z-start.z)*t};
             if (!Ground(g,p,previous.y,floor)) return false;
             p.y=floor; if (!Sweep(g,previous,p,radius,height)) return false;
             previous=p;
         }
         result=previous; return true;
     }
-    static bool Trace(const Geometry& g,const Vector3& start,const Vector3& desired,float radius,float height,Vector3& result) {
+    static bool Trace(const Geometry& g,const YanEngine::Vector3& start,const YanEngine::Vector3& desired,float radius,float height,YanEngine::Vector3& result) {
         float floor=0;
         return CanStartTrace(g,start,radius,height,floor) && TraceFromStart(g,start,desired,radius,height,floor,result);
     }
-    static bool ClearWith(const Geometry& g,const Vector3& a,const Vector3& b,float radius,float height) {
-        Vector3 projected;
+    static bool ClearWith(const Geometry& g,const YanEngine::Vector3& a,const YanEngine::Vector3& b,float radius,float height) {
+        YanEngine::Vector3 projected;
         return Trace(g,a,b,radius,height,projected) && std::abs(projected.y-b.y)<=.25f;
     }
 public:
-    static bool Supported(const StageWorld* world,const Vector3& p) {
+    static bool Supported(const StageWorld* world,const YanEngine::Vector3& p) {
         if (!world || !world->playerGravity) return true;
         float y=0; return Ground(CachedGeometry(world,0),p,p.y,y) && std::abs(y-p.y)<=.25f;
     }
-    static bool Clear(const StageWorld* world,const Vector3& a,const Vector3& b,float radius,float height) {
+    static bool Clear(const StageWorld* world,const YanEngine::Vector3& a,const YanEngine::Vector3& b,float radius,float height) {
         if (!world) return true;
         return ClearWith(CachedGeometry(world,radius),a,b,radius,height);
     }
-    static bool FollowSurface(const StageWorld* world,const Vector3& a,const Vector3& desired,float radius,float height,Vector3& result) {
+    static bool FollowSurface(const StageWorld* world,const YanEngine::Vector3& a,const YanEngine::Vector3& desired,float radius,float height,YanEngine::Vector3& result) {
         if (!world) { result=desired; return true; }
         return Trace(CachedGeometry(world,radius),a,desired,radius,height,result);
     }
-    static Vector3 ConstrainMotion(const StageWorld& world,const Vector3& a,const Vector3& desired,float radius,float height) {
+    static YanEngine::Vector3 ConstrainMotion(const StageWorld& world,const YanEngine::Vector3& a,const YanEngine::Vector3& desired,float radius,float height) {
         if (!world.playerGravity) return world.Move(a,desired,radius,height);
         const auto clipped=world.Move(a,desired,radius,height,false,true);
-        Vector3 projected;
+        YanEngine::Vector3 projected;
         return FollowSurface(&world,a,clipped,radius,height,projected) ? projected : a;
     }
     void CancelPlan() { search_.reset(); }
 private:
-    void BeginPlan(const StageWorld* world,const Vector3& start,const Vector3& physicalTarget,float radius,float height) {
+    void BeginPlan(const StageWorld* world,const YanEngine::Vector3& start,const YanEngine::Vector3& physicalTarget,float radius,float height) {
         CancelPlan();
         ++planAttempts; state=EnemyPathState::None; failure=EnemyPathFailure::None;
         goal=physicalTarget; path.clear(); next=0; retry=1;
@@ -228,7 +228,7 @@ private:
         if (!Clear(world,target,target,radius,height)) { state=EnemyPathState::NoPath; failure=EnemyPathFailure::GoalOccupied; return; }
         BeginGrid(world,start,target,std::max(.75f,radius*2+.1f),false);
     }
-    void BeginGrid(const StageWorld* world,const Vector3& start,const Vector3& target,float cell,bool fine) {
+    void BeginGrid(const StageWorld* world,const YanEngine::Vector3& start,const YanEngine::Vector3& target,float cell,bool fine) {
         const bool terrain=world && world->playerGravity,levels=terrain && std::abs(start.y-target.y)>.3f;
         const int side=terrain && (levels || fine) ? (fine ? 193 : 129) : 65,center=side/2;
         const int gx=static_cast<int>(std::round((target.x-start.x)/cell))+center,gz=static_cast<int>(std::round((target.z-start.z)/cell))+center;
@@ -271,7 +271,7 @@ private:
             float floor=0;
             if (geometry && !CanStartTrace(*geometry,p,radius,height,floor)) continue;
             if (StageLength(p-target)<=cell*1.5f) {
-                Vector3 projected;
+                YanEngine::Vector3 projected;
                 if (!geometry || (TraceFromStart(*geometry,p,target,radius,height,floor,projected) &&
                     std::abs(projected.y-target.y)<=.25f)) { found=id; break; }
             }
@@ -279,7 +279,7 @@ private:
                 if (!x && !z) continue;
                 const int nx=xy%side+x,nz=xy/side+z; if (nx<0 || nz<0 || nx>=side || nz>=side) continue;
                 const int nextCell=nz*side+nx;
-                const Vector3 desired{start.x+(nx-center)*cell,p.y,start.z+(nz-center)*cell}; Vector3 q=desired;
+                const YanEngine::Vector3 desired{start.x+(nx-center)*cell,p.y,start.z+(nz-center)*cell}; YanEngine::Vector3 q=desired;
                 if (geometry && !TraceFromStart(*geometry,p,desired,radius,height,floor,q)) continue;
                 const auto k=search.Key(nextCell,q.y); auto existing=index.find(k); int neighbor=0;
                 if (existing==index.end()) { neighbor=static_cast<int>(nodes.size()); index[k]=neighbor; nodes.push_back({q,std::numeric_limits<float>::infinity(),nextCell,-1,false}); }
@@ -302,12 +302,12 @@ private:
         std::reverse(path.begin(),path.end()); state=EnemyPathState::Following; failure=EnemyPathFailure::None;
     }
 public:
-    bool Plan(const StageWorld* world,const Vector3& start,const Vector3& target,float radius,float height) {
+    bool Plan(const StageWorld* world,const YanEngine::Vector3& start,const YanEngine::Vector3& target,float radius,float height) {
         BeginPlan(world,start,target,radius,height);
         ContinuePlan(world,radius,height,std::numeric_limits<int>::max());
         return !path.empty();
     }
-    bool Move(Vector3& position,Vector3& rotation,const Vector3& target,float speed,float dt,const StageWorld* world,float radius,float height,
+    bool Move(YanEngine::Vector3& position,YanEngine::Vector3& rotation,const YanEngine::Vector3& target,float speed,float dt,const StageWorld* world,float radius,float height,
         int nodeBudget=std::numeric_limits<int>::max()) {
         retry=std::max(0.0f,retry-dt); const bool changed=StageLength(target-goal)>.75f;
         // Finish the current detour even if its target moves. Restarting every
@@ -321,7 +321,7 @@ public:
             directCheck_-=dt;
             if (directCheck_<=0) {
                 directCheck_=.2f;
-                Vector3 projected;
+                YanEngine::Vector3 projected;
                 if ((std::abs(position.y-target.y)<=.3f || (world && world->playerGravity)) &&
                     FollowSurface(world,position,target,radius,height,projected) && std::abs(projected.y-target.y)<=.25f) {
                     CancelPlan();
@@ -342,7 +342,7 @@ public:
             const auto delta=path[next]-position; const float length=StageLength(delta);
             if (length<=1e-5f) { ++next; continue; } if (remaining<=0) break;
             rotation={0,std::atan2(delta.x,delta.z)+1.57079632679f,0}; const float travel=std::min(remaining,length);
-            const auto desired=position+delta*(travel/length); Vector3 projected=desired;
+            const auto desired=position+delta*(travel/length); YanEngine::Vector3 projected=desired;
             if (geometry && !Trace(*geometry,position,desired,radius,height,projected)) { path.clear(); next=0; state=EnemyPathState::NoPath; failure=EnemyPathFailure::BlockedSegment; return moved; }
             remaining-=std::max(travel,StageLength(projected-position)); position=projected; moved=true;
             if (travel>=length || StageLength(position-path[next])<1e-4f) ++next; else break;

@@ -1,14 +1,14 @@
 #pragma once
 #include "GameApp.h"
 #include "GameOverOverlay.h"
-#include "ImGuiManagaer.h"
+#include "ImGuiManager.h"
 #include "WinApp.h"
 #include <optional>
 #ifdef USE_IMGUI
 #include "imgui.h"
 #endif
 
-inline std::optional<Vector2> SceneMenuPointer(GameApp& app) {
+inline std::optional<YanEngine::Vector2> SceneMenuPointer(YanEngine::GameApp& app) {
     RECT rect{};
 #ifdef USE_IMGUI
     if (!app.ImGui()->IsSceneImageHovered() || !app.ImGui()->GetSceneImageRect(rect)) return {};
@@ -18,12 +18,12 @@ inline std::optional<Vector2> SceneMenuPointer(GameApp& app) {
 #endif
     POINT cursor{};
     if (rect.right<=rect.left || rect.bottom<=rect.top || !GetCursorPos(&cursor) || !PtInRect(&rect,cursor)) return {};
-    return Vector2{static_cast<float>(cursor.x-rect.left)*WinApp::kClientWidth/(rect.right-rect.left),
-        static_cast<float>(cursor.y-rect.top)*WinApp::kClientHeight/(rect.bottom-rect.top)};
+    return YanEngine::Vector2{static_cast<float>(cursor.x-rect.left)*YanEngine::WinApp::kClientWidth/(rect.right-rect.left),
+        static_cast<float>(cursor.y-rect.top)*YanEngine::WinApp::kClientHeight/(rect.bottom-rect.top)};
 }
 
 // Shared by stage death and title demos. Returns 0=Retry / 1=Title only after release.
-inline std::optional<int> UpdateGameOverMenuInput(GameApp& app,GameOverOverlay& overlay) {
+inline std::optional<int> UpdateGameOverMenuInput(YanEngine::GameApp& app,GameOverOverlay& overlay) {
     auto& input=*app.GetInput();
     if (!overlay.Armed()) {
         if (!input.IsLeftMousePressed() && !input.IsKeyPressed(DIK_RETURN) && !input.IsKeyPressed(DIK_NUMPADENTER) && !input.IsKeyPressed(DIK_SPACE)) overlay.Arm();

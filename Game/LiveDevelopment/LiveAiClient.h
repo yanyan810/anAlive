@@ -31,7 +31,7 @@ public:
     ~LiveAiClient();
     void Start(const Settings& settings, const nlohmann::json& context, const std::string& prompt,
         const std::optional<Repair>& repair = std::nullopt);
-    void StartResearch(Settings settings, std::filesystem::path root, ProjectResearch::Limits limits,
+    void StartResearch(Settings settings, std::filesystem::path root, const ProjectResearch::Limits& limits,
         std::string question, std::vector<ProjectResearch::Turn> history);
     ProjectResearch::Progress ResearchProgress() const;
     void Cancel() noexcept;

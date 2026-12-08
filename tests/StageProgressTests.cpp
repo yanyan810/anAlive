@@ -59,10 +59,10 @@ int main() {
         Save(config); assert(stage.LoadGoals("stage-test.json")); assert(spawns.Load("stage-test.json", definitions));
         uint64_t generated = 0;
         EnemyAI ai;
-        Vector3 enemyPosition{3,0,8}, enemyRotation{};
+        YanEngine::Vector3 enemyPosition{3,0,8}, enemyRotation{};
         float hp = 100;
         int shots = 0;
-        const auto tick = [&](float dt, Vector3 player, bool fire = false) {
+        const auto tick = [&](float dt, const YanEngine::Vector3& player, bool fire = false) {
             stage.Update(dt,player);
             if (!stage.IsPlaying()) return;
             spawns.Update(dt,player,[&](const EnemySpawnPoint&,const std::string&){ return generated++; },[](uint64_t){return true;});

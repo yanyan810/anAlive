@@ -1,6 +1,6 @@
 #pragma once
 #include "GameApp.h"
-#include "ImGuiManagaer.h"
+#include "ImGuiManager.h"
 #include "Object3dCommon.h"
 #include "RenderManager.h"
 #include "SceneManager.h"
@@ -12,8 +12,8 @@
 #include <fstream>
 #include <numbers>
 
-inline void RunMuzzleLightRuntimeTests(GameApp& app) {
-    using Mode = LocalLighting::Mode;
+inline void RunMuzzleLightRuntimeTests(YanEngine::GameApp& app) {
+    using Mode = YanEngine::LocalLighting::Mode;
     const auto check = [](bool ok, const char* message) {
         if (!ok) throw std::runtime_error(message);
     };
@@ -56,7 +56,7 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
         cmd->ResolveQueryData(queries.Get(), D3D12_QUERY_TYPE_TIMESTAMP, 0, 2, readback.Get(), 0);
         app.Render()->EndOffscreen();
         dx->PreDraw(false);
-        if (updateParticles) ParticleManager::GetInstance()->UpdateCompute(dx->GetComputeCommandList());
+        if (updateParticles) YanEngine::ParticleManager::GetInstance()->UpdateCompute(dx->GetComputeCommandList());
         dx->PostDraw();
         check(app.ObjCom()->GetLocalLightAddress() == disabledAddress, "Scene light scope leaked after rendering");
         UINT64* ticks = nullptr;
@@ -105,7 +105,7 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
     enum class Location { Hotel, Showroom, Doors };
     struct View {
         const char* id;
-        Vector3 feet, rotation;
+        YanEngine::Vector3 feet, rotation;
         float ads = 0.0f;
         Location location = Location::Hotel;
         bool variant = false;
@@ -181,7 +181,7 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
             const auto& door = doors.doors[*doorIndex];
             check(door.angle == (view.variant ? door.openAngle : 0.0f), "Door did not reach test pose");
             StageHit hit;
-            const bool blocked = game->level_.collision.Raycast(view.feet + Vector3{0, 1.6f, 0},
+            const bool blocked = game->level_.collision.Raycast(view.feet + YanEngine::Vector3{0, 1.6f, 0},
                 {1, 0, 0}, 3.1f, hit, 0.0f, true);
             check(view.variant ? !blocked : blocked && hit.colliderIndex == door.colliderIndex,
                 "Optical ray did not follow the actual door");
@@ -211,7 +211,7 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
                 for (auto& time : search) {
                     const auto sample = game->FindMuzzleBouncePoints();
                     time = sample.calculationMs * 1000.0f;
-                    check(sample.count > 0 && sample.count <= LocalLighting::kMaxBounceLights,
+                    check(sample.count > 0 && sample.count <= YanEngine::LocalLighting::kMaxBounceLights,
                         "Invalid bounce light count");
                 }
             }
@@ -291,8 +291,8 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
     const auto drawEnemy = [&] {
         render([&] {
             game->PrepareStageLighting();
-            const Object3dCommon::ScopedLightingEnvironment environment(*app.ObjCom(), game->stageLight_);
-            const Object3dCommon::ScopedLocalLight local(*app.ObjCom(), game->PrepareMuzzleLight());
+            const YanEngine::Object3dCommon::ScopedLightingEnvironment environment(*app.ObjCom(), game->stageLight_);
+            const YanEngine::Object3dCommon::ScopedLocalLight local(*app.ObjCom(), game->PrepareMuzzleLight());
             game->enemies_.front()->Draw(false);
         });
     };
@@ -378,7 +378,7 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
         check(delta.brighter+delta.darker>100, "Assault Rifle scale did not visibly change rendered pixels");
 
         auto& effects=*draft.shotEffects;
-        effects.viewOffset=effects.viewOffset+Vector3{.025f,.015f,.02f};
+        effects.viewOffset=effects.viewOffset+YanEngine::Vector3{.025f,.015f,.02f};
         effects.modelRotationDegrees={4,-5,7};
         check(game->player_.EquipWeapon(draft) && effects.casing.enabled, "Edited view model effect fixture failed");
         game->player_.RefreshVisuals();
@@ -386,7 +386,7 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
         const auto aim=game->player_.GetTransform().rotate;
         WeaponShotTimes event;
         event.Add(0);
-        std::array<Vector3,1> tracerMuzzle;
+        std::array<YanEngine::Vector3,1> tracerMuzzle;
         game->UpdateWeaponEffects(0,event,tracerMuzzle);
         renderWeapon();
         const auto& drawn=game->heldWeaponVisual_->GetWorldMatrix();
@@ -455,7 +455,7 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
         check(!game->muzzleLightPulse_ && game->weaponRecoilCount_ == 0, "Reequip retained previous shot effects");
     }
     const auto captureTracer = [&](const std::string& name, bool showTracer,
-        std::span<const Particles> fixture = {}, bool showDebug = false) {
+        const std::span<const YanEngine::Particles>& fixture = {}, bool showDebug = false) {
         auto* renderer = app.Render();
         app.Srv()->PreDraw();
         renderer->BeginOffscreen();
@@ -466,7 +466,7 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
                 check(game->HasObjectBloomTargets(), "Tracer did not request the scene Bloom layer");
                 game->DrawPostEffectTargets(app);
             } else {
-                ParticleManager::GetInstance()->DrawWorldStreaks(cmd, fixture);
+                YanEngine::ParticleManager::GetInstance()->DrawWorldStreaks(cmd, fixture);
             }
             renderer->EndObjectPostLayer();
         } else renderer->ClearObjectPostLayer();
@@ -478,16 +478,16 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
             check(renderer->BeginSceneTextureOverlay(), "Tracer debug render target unavailable");
             ImGui_ImplDX12_NewFrame();
             auto& io = ImGui::GetIO();
-            io.DisplaySize = {static_cast<float>(WinApp::kClientWidth), static_cast<float>(WinApp::kClientHeight)};
+            io.DisplaySize = {static_cast<float>(YanEngine::WinApp::kClientWidth), static_cast<float>(YanEngine::WinApp::kClientHeight)};
             io.DisplayFramebufferScale = {1, 1};
             ImGui::NewFrame();
             game->showBulletTracerDebug_ = true;
-            game->DrawMuzzleLightingDebug(RECT{0, 0, WinApp::kClientWidth, WinApp::kClientHeight});
+            game->DrawMuzzleLightingDebug(RECT{0, 0, YanEngine::WinApp::kClientWidth, YanEngine::WinApp::kClientHeight});
             game->showBulletTracerDebug_ = false;
             app.ImGui()->End(cmd);
             renderer->EndSceneTextureOverlay();
         }
-        ParticleManager::GetInstance()->UpdateCompute(dx->GetComputeCommandList());
+        YanEngine::ParticleManager::GetInstance()->UpdateCompute(dx->GetComputeCommandList());
         dx->PostDraw();
         DirectX::ScratchImage pixels;
         constexpr auto state = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
@@ -514,7 +514,7 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
         trigger.leftMouseDown_ = false;
         check(fired == 1 && shots.count == 1 && game->player_.CurrentWeapon().Magazine() == ammo - weapon->ammoPerShot,
             "Player trigger did not fire one tracer round");
-        std::array<Vector3, 1> muzzle;
+        std::array<YanEngine::Vector3, 1> muzzle;
         game->UpdateWeaponEffects(0, shots, muzzle);
         game->ClearMuzzleSmoke();
         game->ClearMuzzleLight();
@@ -537,7 +537,7 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
             const auto bullet = active.front();
             check(StageLength(bullet.tracer->origin - muzzle[0]) > .001f, "Rifle fixture had no model socket offset");
             check(bullet.tracer->visualTarget.has_value(), "Rifle tracer has no fixed visual target");
-            const auto visualRay=Matrix4x4::Normalize(*bullet.tracer->visualTarget-muzzle[0]);
+            const auto visualRay=YanEngine::Matrix4x4::Normalize(*bullet.tracer->visualTarget-muzzle[0]);
             const auto& effects = *weapon->shotEffects;
             const auto modelMuzzle = [&] {
                 return StagePoint(effects.muzzle.position, game->WeaponViewWorld(effects,
@@ -546,21 +546,21 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
             check(StageLength(modelMuzzle() - muzzle[0]) < .001f, "Stored rifle launch did not match the rendered barrel");
 
             std::ofstream trajectory(dir / "tracer-rifle-direction.csv");
-            const auto offRay = [](const Vector3& point, const Vector3& origin, const Vector3& direction) {
+            const auto offRay = [](const YanEngine::Vector3& point, const YanEngine::Vector3& origin, const YanEngine::Vector3& direction) {
                 const auto delta = point - origin;
                 return StageLength(delta - direction * StageDot(delta, direction));
             };
-            const auto offVisualRay = [&](const Vector3& point) {
+            const auto offVisualRay = [&](const YanEngine::Vector3& point) {
                 return offRay(point, muzzle[0], visualRay);
             };
             trajectory << "frame,muzzle_x,muzzle_y,origin_x,origin_y,tail_x,tail_y,head_x,head_y,heading_error_deg,head_off_gameplay_ray,tail_off_gameplay_ray\n";
             const auto recordTrajectory = [&](const char* frame, const BulletTracerSegment& segment) {
                 const auto& vp = game->camera_.GetViewProjectionMatrix();
-                const auto pixel = [&](const Vector3& point) {
+                const auto pixel = [&](const YanEngine::Vector3& point) {
                     const auto clip = StagePoint(point, vp);
                     const float w = point.x * vp.m[0][3] + point.y * vp.m[1][3] + point.z * vp.m[2][3] + vp.m[3][3];
-                    trajectory << ',' << (.5f + .5f * clip.x / w) * WinApp::kClientWidth
-                        << ',' << (.5f - .5f * clip.y / w) * WinApp::kClientHeight;
+                    trajectory << ',' << (.5f + .5f * clip.x / w) * YanEngine::WinApp::kClientWidth
+                        << ',' << (.5f - .5f * clip.y / w) * YanEngine::WinApp::kClientHeight;
                 };
                 trajectory << frame;
                 pixel(muzzle[0]);
@@ -577,12 +577,12 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
             captureTracer("tracer-rifle-launch-debug", true, {}, true);
 
             const auto originalRotation = game->camera_.GetRotate();
-            game->camera_.SetRotate(originalRotation + Vector3{0, .22f, 0});
+            game->camera_.SetRotate(originalRotation + YanEngine::Vector3{0, .22f, 0});
             game->camera_.Update();
             const auto turnedOff = captureTracer("tracer-rifle-turned-off", false);
             const auto turnedOn = captureTracer("tracer-rifle-turned", true);
             const auto width = turnedOn.GetMetadata().width;
-            const auto projectX = [&](const Vector3& point) {
+            const auto projectX = [&](const YanEngine::Vector3& point) {
                 const auto& vp = game->camera_.GetViewProjectionMatrix();
                 const float w = point.x * vp.m[0][3] + point.y * vp.m[1][3] + point.z * vp.m[2][3] + vp.m[3][3];
                 return (.5f + .5f * StagePoint(point, vp).x / w) * static_cast<float>(width);
@@ -644,10 +644,10 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
     // Feed the real particle draw with fixed endpoints. This isolates GPU
     // projection and post effects from muzzle placement and collision on the CPU.
     const auto cameraWorld = game->camera_.GetWorldMatrix();
-    const auto streak = [&](const Vector3& viewTail, const Vector3& viewHead) {
+    const auto streak = [&](const YanEngine::Vector3& viewTail, const YanEngine::Vector3& viewHead) {
         const auto tail = StagePoint(viewTail, cameraWorld);
         const auto head = StagePoint(viewHead, cameraWorld);
-        Particles instance{};
+        YanEngine::Particles instance{};
         instance.translate = (tail + head) * .5f;
         instance.velocity = head - tail;
         instance.scale = {.006f, StageLength(instance.velocity), 1};
@@ -657,7 +657,7 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
         return std::array{instance};
     };
     const auto nearOff = captureTracer("tracer-near-off", false);
-    const Vector3 nearTail{-.014f, .012f, .035f};
+    const YanEngine::Vector3 nearTail{-.014f, .012f, .035f};
     const auto hidden = compare(nearOff, captureTracer("tracer-inside-near-plane", false,
         streak(nearTail, {.032f, .012f, .075f})));
     const auto crossing = compare(nearOff, captureTracer("tracer-crossing-near-plane", false,
@@ -698,7 +698,7 @@ inline void RunMuzzleLightRuntimeTests(GameApp& app) {
             peak = std::max(peak, game->activeMuzzleBounceLights_);
         }
         const auto rounds = game->shotCount_ - before - 1;
-        check(rounds >= 3 && peak > 0 && peak <= LocalLighting::kMaxBounceLights,
+        check(rounds >= 3 && peak > 0 && peak <= YanEngine::LocalLighting::kMaxBounceLights,
             "Automatic fire did not generate capped bounce lighting");
         shots << "Single shot: 1\nAutomatic fire: " << rounds << " shots\nPeak active bounces: " << peak << '\n';
         input.leftMouseDown_ = input.prevLeftMouseDown_ = false;

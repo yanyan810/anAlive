@@ -17,6 +17,8 @@
 #pragma comment(lib, "mfreadwrite.lib")
 #pragma comment(lib, "mfuuid.lib")
 
+namespace YanEngine {
+
 class AudioSystem {
 public:
     using SoundHandle = int;
@@ -93,3 +95,5 @@ private:
     static void DebugMsg(const char* s) { OutputDebugStringA(s); }
 
 };
+
+} // namespace YanEngine

@@ -1,6 +1,8 @@
 ﻿#include "ParticleCommon.h"
 #include <cassert>
 
+namespace YanEngine {
+
 void ParticleCommon::Initialize(DirectXCommon* dxCommon)
 {
     dx_ = dxCommon;
@@ -181,7 +183,7 @@ void ParticleCommon::CreateComputeRootSignature()
 void ParticleCommon::CreateComputePipelineState()
 {
     Microsoft::WRL::ComPtr<IDxcBlob> cs =
-        dx_->CompilesSharder(L"resources/shaders/InitializeParticle.CS.hlsl", L"cs_6_0");
+        dx_->CompileShader(L"resources/shaders/InitializeParticle.CS.hlsl", L"cs_6_0");
 
     D3D12_COMPUTE_PIPELINE_STATE_DESC psoDesc{};
     psoDesc.pRootSignature = computeRootSignature_.Get();
@@ -194,7 +196,7 @@ void ParticleCommon::CreateComputePipelineState()
 void ParticleCommon::CreateEmitComputePipelineState()
 {
     Microsoft::WRL::ComPtr<IDxcBlob> cs =
-        dx_->CompilesSharder(L"resources/shaders/EmitParticle.CS.hlsl", L"cs_6_0");
+        dx_->CompileShader(L"resources/shaders/EmitParticle.CS.hlsl", L"cs_6_0");
 
     D3D12_COMPUTE_PIPELINE_STATE_DESC psoDesc{};
     psoDesc.pRootSignature = computeRootSignature_.Get();
@@ -207,7 +209,7 @@ void ParticleCommon::CreateEmitComputePipelineState()
 void ParticleCommon::CreateUpdateComputePipelineState()
 {
     Microsoft::WRL::ComPtr<IDxcBlob> cs =
-        dx_->CompilesSharder(L"resources/shaders/UpdateParticle.CS.hlsl", L"cs_6_0");
+        dx_->CompileShader(L"resources/shaders/UpdateParticle.CS.hlsl", L"cs_6_0");
 
     D3D12_COMPUTE_PIPELINE_STATE_DESC psoDesc{};
     psoDesc.pRootSignature = computeRootSignature_.Get();
@@ -222,9 +224,9 @@ void ParticleCommon::CreateGraphicsPipelineState(BlendMode mode, bool depthTestE
     // === Shaders ===
     // ※ ここは “初期化時に一回だけ” 呼ばれるので、都度コンパイルでもOK
     Microsoft::WRL::ComPtr<IDxcBlob> vs =
-        dx_->CompilesSharder(muzzleSmoke ? L"resources/shaders/MuzzleSmoke.VS.hlsl" : L"resources/shaders/Particle.VS.hlsl", L"vs_6_0");
+        dx_->CompileShader(muzzleSmoke ? L"resources/shaders/MuzzleSmoke.VS.hlsl" : L"resources/shaders/Particle.VS.hlsl", L"vs_6_0");
     Microsoft::WRL::ComPtr<IDxcBlob> ps =
-        dx_->CompilesSharder(muzzleGlow ? L"resources/shaders/MuzzleGlow.PS.hlsl" : (muzzleSmoke ? L"resources/shaders/MuzzleSmoke.PS.hlsl" : L"resources/shaders/Particle.PS.hlsl"), L"ps_6_0");
+        dx_->CompileShader(muzzleGlow ? L"resources/shaders/MuzzleGlow.PS.hlsl" : (muzzleSmoke ? L"resources/shaders/MuzzleSmoke.PS.hlsl" : L"resources/shaders/Particle.PS.hlsl"), L"ps_6_0");
 
     // === Blend ===
     D3D12_BLEND_DESC blend{};
@@ -266,7 +268,7 @@ void ParticleCommon::CreateGraphicsPipelineState(BlendMode mode, bool depthTestE
         blend.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
         break;
 
-    case BlendMode::kBlendModeMultily:
+    case BlendMode::kBlendModeMultiply:
         blend.RenderTarget[0].BlendEnable = TRUE;
         blend.RenderTarget[0].SrcBlend = D3D12_BLEND_ZERO;
         blend.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
@@ -382,3 +384,5 @@ void ParticleCommon::SetUpdateComputePipelineState(ID3D12GraphicsCommandList* cm
     cmd->SetComputeRootSignature(computeRootSignature_.Get());
     cmd->SetPipelineState(updateComputePipelineState_.Get());
 }
+
+} // namespace YanEngine

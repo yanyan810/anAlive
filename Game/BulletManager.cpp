@@ -4,26 +4,26 @@
 namespace {
     BulletTrace MakeTrace(const StageWorld& world, const std::vector<Enemy*>& enemies,
         const BulletTrace& raycastTarget) {
-        return [&world, &enemies, &raycastTarget](const Vector3& origin, const Vector3& direction, float distance) {
+        return [&world, &enemies, &raycastTarget](const YanEngine::Vector3& origin, const YanEngine::Vector3& direction, float distance) {
             return TraceBulletPath(origin, direction, distance, world, enemies.size(),
-                [&enemies](size_t i, const Vector3& start, const Vector3& unit, float range, EnemyPartHit& hit) {
+                [&enemies](size_t i, const YanEngine::Vector3& start, const YanEngine::Vector3& unit, float range, EnemyPartHit& hit) {
                     return enemies[i]->RaycastBullet(start, unit, range, hit);
                 }, raycastTarget);
         };
     }
 }
 
-void BulletManager::Initialize(Object3dCommon* common, DirectXCommon* dx, Camera* camera) {
+void BulletManager::Initialize(YanEngine::Object3dCommon* common, YanEngine::DirectXCommon* dx, YanEngine::Camera* camera) {
     common_ = common; dx_ = dx; camera_ = camera;
     Clear();
     finishedTracers_.reserve(kMaxFinishedTracers);
     EnsureVisuals(32); // Prepare common firing loads before the first shot.
 }
 
-void BulletManager::Spawn(const WeaponDefinition& weapon, const Matrix4x4& cameraWorld,
+void BulletManager::Spawn(const WeaponDefinition& weapon, const YanEngine::Matrix4x4& cameraWorld,
     float adsBlend, std::mt19937& random, const StageWorld& world,
     const std::vector<Enemy*>& enemies, const BulletTrace& raycastTarget, BulletShotPose* shotPose,
-    std::optional<Vector3> visualMuzzle) {
+    const std::optional<YanEngine::Vector3>& visualMuzzle) {
     simulation_.SpawnShot(weapon, cameraWorld, adsBlend, random, MakeTrace(world, enemies, raycastTarget),
         shotPose, visualMuzzle);
 }
@@ -61,7 +61,7 @@ void BulletManager::Update(float dt, const StageWorld& world,
 void BulletManager::EnsureVisuals(size_t count) {
     // 描画オブジェクトは不足分だけ追加し、弾が消えた後も保持して連射時のGPUリソース生成を減らす。
     while (visuals_.size() < count) {
-        auto visual = std::make_unique<Object3d>();
+        auto visual = std::make_unique<YanEngine::Object3d>();
         visual->Initialize(common_, dx_);
         visual->SetCamera(camera_);
         visual->SetModel("cube/cube.obj");
@@ -86,8 +86,8 @@ void BulletManager::Draw(VisualStyle style) {
         visual.SetTranslate(bullet.position);
         visual.SetRotate({-std::asin(std::clamp(bullet.direction.y,-1.0f,1.0f)),
             std::atan2(bullet.direction.x,bullet.direction.z),0});
-        visual.SetScale(firstPerson ? Vector3{.0022f,.0022f,.085f} : Vector3{.035f,.035f,.12f});
-        visual.SetMaterialColor(firstPerson ? Vector4{1,.83f,.36f,1} : Vector4{1,1,0,1});
+        visual.SetScale(firstPerson ? YanEngine::Vector3{.0022f,.0022f,.085f} : YanEngine::Vector3{.035f,.035f,.12f});
+        visual.SetMaterialColor(firstPerson ? YanEngine::Vector4{1,.83f,.36f,1} : YanEngine::Vector4{1,1,0,1});
         visual.Update(0);
         visual.Draw();
     }
@@ -100,14 +100,14 @@ bool BulletManager::HasTracers() const {
 }
 
 void BulletManager::DrawTracers(const StageWorld& world) {
-    std::array<Particles, ParticleManager::kMaxStreakInstances> instances;
+    std::array<YanEngine::Particles, YanEngine::ParticleManager::kMaxStreakInstances> instances;
     size_t count = 0;
     const auto append = [&](const Bullet& bullet, float elapsed) {
         BulletTracerSegment segment;
         if (!BuildBulletTracerSegments(bullet, elapsed, world, std::span{&segment, 1})) return;
         const auto& style = bullet.tracer->settings;
         const auto axis = segment.head - segment.tail;
-        Particles instance{};
+        YanEngine::Particles instance{};
         instance.translate = segment.tail + axis * .5f;
         instance.velocity = axis;
         instance.scale = {style.glowWidth, StageLength(axis), 1};
@@ -123,5 +123,5 @@ void BulletManager::DrawTracers(const StageWorld& world) {
     const auto& active = simulation_.Bullets();
     for (auto it = active.rbegin(); it != active.rend() && count < instances.size(); ++it)
         append(*it, 0);
-    ParticleManager::GetInstance()->DrawWorldStreaks(dx_->GetCommandList(), std::span(instances).first(count));
+    YanEngine::ParticleManager::GetInstance()->DrawWorldStreaks(dx_->GetCommandList(), std::span(instances).first(count));
 }

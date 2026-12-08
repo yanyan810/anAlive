@@ -3,6 +3,8 @@
 #include <cassert>
 #include <nlohmann/json.hpp>
 
+namespace YanEngine {
+
 // ベースディレクトリ（resourcesフォルダ以下に置く想定）
 const std::string LevelLoader::kDefaultBaseDirectory = "resources/levels/";
 const std::string LevelLoader::kExtension = ".json";
@@ -161,3 +163,5 @@ void LevelLoader::TraverseObjects(nlohmann::json& objects, LevelData& levelData)
 		}
 	}
 }
+
+} // namespace YanEngine

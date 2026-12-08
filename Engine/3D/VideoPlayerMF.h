@@ -6,33 +6,22 @@
 #include <vector>
 #include <string>
 #include <cstdint>
+#include <array>
+#include <memory>
+#include <mutex>
 #include <xaudio2.h> 
 
 #include <d3d12.h>
 #include <dxgi1_6.h>
 #include <mferror.h>
 
-struct XAudio2VoiceCallback : public IXAudio2VoiceCallback {
-    void STDMETHODCALLTYPE OnStreamEnd() override {}
-    void STDMETHODCALLTYPE OnVoiceProcessingPassEnd() override {}
-    void STDMETHODCALLTYPE OnVoiceProcessingPassStart(UINT32) override {}
-    void STDMETHODCALLTYPE OnBufferStart(void*) override {}
-
-    // ★再生し終わったバッファを解放
-    void STDMETHODCALLTYPE OnBufferEnd(void* pContext) override {
-        auto* p = reinterpret_cast<uint8_t*>(pContext);
-        delete[] p;
-    }
-
-    void STDMETHODCALLTYPE OnLoopEnd(void*) override {}
-    void STDMETHODCALLTYPE OnVoiceError(void*, HRESULT) override {}
-};
-
+namespace YanEngine {
 
 class SrvManager;
 
 class VideoPlayerMF {
 public:
+    ~VideoPlayerMF();
 
     bool Open(const std::wstring& path, bool loop);
     bool Open(const std::string& pathUtf8, bool loop);
@@ -78,8 +67,29 @@ public:
     bool HasDuration() const { return duration100ns_ > 0; }
 
 private:
+    static constexpr UINT32 kMixedAudioQueueLimit = 8;
+    static constexpr UINT32 kPumpAudioQueueTarget = 6;
+    static constexpr int kPumpAudioReadsPerCall = 4;
 
+    class VoiceCallback final : public IXAudio2VoiceCallback {
+    public:
+        HRESULT Submit(IXAudio2SourceVoice& voice, std::unique_ptr<uint8_t[]> samples, UINT32 byteCount);
+        void Clear() noexcept;
+        void STDMETHODCALLTYPE OnStreamEnd() override {}
+        void STDMETHODCALLTYPE OnVoiceProcessingPassEnd() override {}
+        void STDMETHODCALLTYPE OnVoiceProcessingPassStart(UINT32) override {}
+        void STDMETHODCALLTYPE OnBufferStart(void*) override {}
+        void STDMETHODCALLTYPE OnBufferEnd(void* context) override;
+        void STDMETHODCALLTYPE OnLoopEnd(void*) override {}
+        void STDMETHODCALLTYPE OnVoiceError(void*, HRESULT) override {}
 
+    private:
+        std::mutex mutex_;
+        std::array<std::unique_ptr<uint8_t[]>, kMixedAudioQueueLimit> buffers_{};
+    };
+
+    HRESULT SubmitAudioSample_(IMFSample& sample, UINT32 queueLimit);
+    void DestroyAudioVoices_() noexcept;
     void EnumerateAudioStreams_();
     bool SetupAudioForStream_(DWORD streamId);
 
@@ -109,7 +119,7 @@ private:
     IXAudio2MasteringVoice* master_ = nullptr;
     IXAudio2SourceVoice* source_ = nullptr;
 
-    XAudio2VoiceCallback voiceCb_{};
+    VoiceCallback voiceCb_{};
     bool audioEos_ = false;
 
     float volume_ = 1.0f;
@@ -120,3 +130,5 @@ private:
 
 
 };
+
+} // namespace YanEngine

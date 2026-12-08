@@ -6,6 +6,8 @@
 #include "TextureManager.h"
 #include <array>
 
+namespace YanEngine {
+
 class SpriteCommon;
 class DirectXCommon;
 
@@ -23,7 +25,7 @@ class Sprite {
 
 
 public:
-	void Initialize(SpriteCommon* spriteCommon, DirectXCommon* dx,std::string textureFilePath);
+	void Initialize(SpriteCommon* spriteCommon, DirectXCommon* dx,const std::string& textureFilePath);
 
 	// === New: 位置と色（スライド準拠） ===
 	const Vector2& GetPosition() const { return position_; }
@@ -145,3 +147,5 @@ private:
 
 
 };
+
+} // namespace YanEngine

@@ -26,13 +26,13 @@ struct Harness {
     std::vector<std::string> points;
     uint64_t next = 0;
     size_t frame = 0;
-    struct Event { size_t frame; std::string enemy, source; Vector3 position, rotation; };
+    struct Event { size_t frame; std::string enemy, source; YanEngine::Vector3 position, rotation; };
     std::vector<Event> events;
     void Load(const json& config) {
         { std::ofstream file("spawn-test.json"); file << config; }
         assert(system.Load("spawn-test.json", definitions));
     }
-    void Tick(float dt, Vector3 position = {}) {
+    void Tick(float dt, const YanEngine::Vector3& position = {}) {
         ++frame;
         system.Update(dt, position, [&](const EnemySpawnPoint& point, const std::string& trigger, const std::string& enemyId) {
             assert(!trigger.empty());

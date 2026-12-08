@@ -4,15 +4,15 @@
 #include "PlayerHitReaction.h"
 #include "WeaponSystem.h"
 #include "StageWorld.h"
-class Input;
+namespace YanEngine { class Input; }
 class GameSettings;
 
 class Player {
 public:
-    void Initialize(Object3dCommon* common, DirectXCommon* dx, Camera* camera,
+    void Initialize(YanEngine::Object3dCommon* common, YanEngine::DirectXCommon* dx, YanEngine::Camera* camera,
         const GameSettings* gameSettings = nullptr);
-    void PrepareStance(const Input& input,float dt);
-    void Update(const Input& input, float dt, bool stancePrepared=false);
+    void PrepareStance(const YanEngine::Input& input,float dt);
+    void Update(const YanEngine::Input& input, float dt, bool stancePrepared=false);
     bool IsCrouched() const { return motion_.crouched; }
     float CrouchBlend() const { return motion_.crouchBlend; }
     bool IsGrounded() const { return motion_.grounded; }
@@ -23,14 +23,14 @@ public:
     void RefreshVisuals() { SyncVisuals(0); }
     void SetMovementEnabled(bool enabled) { movementEnabled_ = enabled; }
     bool IsMovementEnabled() const { return movementEnabled_; }
-    int UpdateShooting(const Input& input, float dt, bool allowFire, bool allowReload,
+    int UpdateShooting(const YanEngine::Input& input, float dt, bool allowFire, bool allowReload,
         bool cancelBurst = true, WeaponShotTimes* times = nullptr);
-    void SetStage(const StageWorld* world,const Vector3& position,const Vector3& rotation) {
+    void SetStage(const StageWorld* world,const YanEngine::Vector3& position,const YanEngine::Vector3& rotation) {
         stageWorld_=world; transform_.translate=position; transform_.rotate=rotation;
         motion_={}; motion_.legacyFloorY=position.y;
     }
-    const Transform& GetTransform() const { return transform_; }
-    Vector3 EyePosition() const { return transform_.translate+Vector3{0,CurrentEyeHeight(),0}; }
+    const YanEngine::Transform& GetTransform() const { return transform_; }
+    YanEngine::Vector3 EyePosition() const { return transform_.translate+YanEngine::Vector3{0,CurrentEyeHeight(),0}; }
     const FPSMotion::Settings& Settings() const { return settings_; }
     bool ConfigureMovement(const FPSMotion::Settings& settings) {
         if (!std::isfinite(settings.cameraHeight) || settings.cameraHeight <= 0 ||
@@ -64,28 +64,28 @@ public:
     }
     // Editor/test snapshots are copies of an already valid runtime, including its timers.
     void RestoreWeaponForDebug(const WeaponRuntime& weapon) { currentWeapon_ = weapon; ++weaponEquipRevision_; }
-    void ApplyDamage(float damage,const Vector3& direction={}) {
+    void ApplyDamage(float damage,const YanEngine::Vector3& direction={}) {
         if (hp_>0 && std::isfinite(damage) && damage>0) {
             hp_=std::max(0.0f,hp_-damage); lastImpactDirection_=direction;
         }
     }
-    float ApplyCombatDamage(float damage, const Vector3& direction) {
+    float ApplyCombatDamage(float damage, const YanEngine::Vector3& direction) {
         const float accepted=hitReaction_.AcceptHit(hp_,damage);
         ApplyDamage(accepted,direction);
         return accepted;
     }
     void AdvanceHitReaction(float dt) { hitReaction_.Advance(dt); }
     float HitCameraRoll() const { return hitReaction_.CameraRoll(); }
-    const Vector3& LastImpactDirection() const { return lastImpactDirection_; }
+    const YanEngine::Vector3& LastImpactDirection() const { return lastImpactDirection_; }
     void ResetHPForDebug() { hp_ = 100.0f; hitReaction_={}; }
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
     struct DebugState {
-        Transform transform;
+        YanEngine::Transform transform;
         FPSMotion::Settings settings;
         WeaponRuntime weapon;
         float hp=100, sensitivity=1;
         StageWorld::PlayerMotion motion;
-        Vector3 impactDirection{};
+        YanEngine::Vector3 impactDirection{};
         PlayerHitReaction hitReaction;
     };
     void RefreshDebug() { RefreshVisuals(); }
@@ -107,7 +107,7 @@ public:
         currentWeapon_.Step(dt, shot, shot, reload);
     }
 #endif
-    void SetPositionForDebug(const Vector3& position) { transform_.translate = position; motion_={}; motion_.legacyFloorY=position.y; }
+    void SetPositionForDebug(const YanEngine::Vector3& position) { transform_.translate = position; motion_={}; motion_.legacyFloorY=position.y; }
 #endif
     float GetHP() const { return hp_; }
     bool IsDead() const { return hp_ <= 0; }
@@ -127,13 +127,13 @@ private:
     const StageWorld* stageWorld_ = nullptr;
     StageWorld::PlayerMotion motion_;
     float hp_ = 100.0f;
-    Vector3 lastImpactDirection_{};
+    YanEngine::Vector3 lastImpactDirection_{};
     PlayerHitReaction hitReaction_;
-    Transform transform_{{1.0f, 1.0f, 1.0f}, {}, {3.0f, 0.0f, -6.0f}};
+    YanEngine::Transform transform_{{1.0f, 1.0f, 1.0f}, {}, {3.0f, 0.0f, -6.0f}};
     FPSMotion::Settings settings_;
     const GameSettings* gameSettings_ = nullptr;
-    Camera* camera_ = nullptr;
-    Object3d object_; 
+    YanEngine::Camera* camera_ = nullptr;
+    YanEngine::Object3d object_;
 
     float lookSensitivityMultiplier_ = 1.0f;
     bool movementEnabled_ = true;

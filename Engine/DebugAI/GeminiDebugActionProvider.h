@@ -8,6 +8,8 @@
 #include <utility>
 #include <vector>
 
+namespace YanEngine {
+
 class GeminiDebugActionProvider {
 public:
     bool ConfigureFromEnvironment();
@@ -63,3 +65,5 @@ private:
     mutable std::string cachedReferencedSourceText_;
     mutable std::vector<DebugAILoadingSourceFile> cachedLoadingSourceFiles_;
 };
+
+} // namespace YanEngine

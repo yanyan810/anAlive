@@ -4,18 +4,18 @@
 #include <stdexcept>
 
 static void Check(bool ok,const char* message) { if (!ok) throw std::runtime_error(message); }
-static StageCollider Box(Vector3 p,Vector3 half) {
+static StageCollider Box(const YanEngine::Vector3& p,const YanEngine::Vector3& half) {
     StageCollider c; c.position=p; c.scale=half; c.local={{-1,-1,-1},{1,1,1}}; c.UpdateMatrices(); return c;
 }
 static EnemyAI Ready() { EnemyAI ai; ai.settings.senses.detectionTime=0; ai.settings.senses.fieldOfView=360; return ai; }
-static void EastHistory(EnemyAI& ai,Vector3& p,Vector3& r) {
+static void EastHistory(EnemyAI& ai,YanEngine::Vector3& p,YanEngine::Vector3& r) {
     for (int i=0;i<3;++i) ai.Update(p,r,{static_cast<float>(i-2),0,6},.1f,false);
     Check(ai.memory.count>=2 && ai.memory.hasDirection && ai.memory.escapeDirection.x>.99f,"visible east history did not infer east");
 }
 int main() try {
-    const Vector3 hidden{100,0,-100};
+    const YanEngine::Vector3 hidden{100,0,-100};
     {
-        auto ai=Ready(); Vector3 p{},r{};
+        auto ai=Ready(); YanEngine::Vector3 p{},r{};
         ai.settings.senses.memoryRecordInterval=.5f; ai.settings.senses.memoryRecordDistance=2;
         ai.Update(p,r,{0,0,8},.1f,false); Check(ai.memory.count==1,"initial visible position not recorded");
         ai.Update(p,r,{.1f,0,8},.1f,false); Check(ai.memory.count==1,"recorded too frequently");
@@ -34,20 +34,20 @@ int main() try {
         ai.Update(p,r,hidden,.1f,false); Check(!ai.memory.hasDirection && ai.memory.count==0,"disabling memory retained direction");
     }
     {
-        auto ai=Ready(); Vector3 p{},r{};
+        auto ai=Ready(); YanEngine::Vector3 p{},r{};
         ai.settings.senses.memoryRetentionTime=60; ai.settings.senses.memoryRecordInterval=0;
         for (int i=0;i<300;++i) ai.Update(p,r,{static_cast<float>(i)*.01f,0,6},.01f,false);
         Check(ai.memory.count==EnemyObservationMemory::kCapacity && ai.memory.samples[0].position.x>2 && ai.memory.samples[ai.memory.count-1].position.x>2.98f,"history cap/oldest eviction broken");
     }
     {
-        auto ai=Ready(); Vector3 p{},r{0,1.57079632679f,0};
+        auto ai=Ready(); YanEngine::Vector3 p{},r{0,1.57079632679f,0};
         ai.settings.senses.fieldOfView=90;
         ai.Update(p,r,{8,0,0},1,false); Check(!ai.visible && ai.memory.count==0,"outside-FOV sample recorded");
         ai.settings.senses.detectionTime=1;
         ai.Update(p,r,{0,0,8},.1f,false); Check(ai.visible && ai.state==EnemyState::Idle && ai.memory.count==1,"raw visible observation missing before acquisition");
     }
     {
-        auto ai=Ready(); Vector3 p{},r{}; EastHistory(ai,p,r);
+        auto ai=Ready(); YanEngine::Vector3 p{},r{}; EastHistory(ai,p,r);
         const auto previousSegment=ai.memory.samples[ai.memory.count-1].segment;
         ai.Update(p,r,hidden,.1f,false);
         ai.state=EnemyState::Search; ai.settings.senses.detectionTime=10;
@@ -57,13 +57,13 @@ int main() try {
         ai.Update(p,r,{-2,0,5},.1f,false); Check(ai.memory.hasDirection && ai.memory.escapeDirection.x>.99f,"new visible sequence failed to update direction");
     }
     {
-        auto ai=Ready(); Vector3 p{},r{}; EastHistory(ai,p,r);
+        auto ai=Ready(); YanEngine::Vector3 p{},r{}; EastHistory(ai,p,r);
         ai.Update(p,r,{0,0,7},.1f,false);
         ai.Update(p,r,{0,0,8},.1f,false);
         Check(ai.memory.hasDirection && ai.memory.escapeDirection.z>.99f && std::abs(ai.memory.escapeDirection.x)<.01f,"last visible turn was averaged into an old escape heading");
     }
     {
-        auto ai=Ready(); Vector3 p{},r{}; EastHistory(ai,p,r); p=ai.lastSeen;
+        auto ai=Ready(); YanEngine::Vector3 p{},r{}; EastHistory(ai,p,r); p=ai.lastSeen;
         ai.settings.senses.searchDirectionPriority=1; ai.BeginSearch(p,false);
         Check(ai.PickSearchGoal(p,nullptr,.4f,1.8f,ai.settings.moveSpeed) && ai.moveTarget.x>p.x+.5f && std::abs(ai.moveTarget.z-p.z)<.01f,"clear Search did not continue east beyond observed trail");
         Check(ai.moveTarget.x>ai.memory.samples[ai.memory.count-1].position.x,"Search retraced old coordinates");
@@ -74,7 +74,7 @@ int main() try {
         Check(ai.searchCandidatesRejected>0 && ai.searchFailure==EnemyPathFailure::GoalOccupied,"invalid candidate rejection reason missing");
     }
     {
-        auto ai=Ready(); Vector3 p{},r{};
+        auto ai=Ready(); YanEngine::Vector3 p{},r{};
         for (int i=-2;i<=0;++i) ai.Update(p,r,{0,0,static_cast<float>(i)},.1f,false);
         p=ai.lastSeen; ai.settings.senses.searchDirectionPriority=1; ai.BeginSearch(p,false);
         StageWorld world;
@@ -84,7 +84,7 @@ int main() try {
         Check(planned && ai.moveTarget.z<-.5f && ai.searchCandidatesRejected>0,"failed forward candidates starved the reachable rear fallback");
     }
     {
-        auto ai=Ready(); Vector3 p{},r{};
+        auto ai=Ready(); YanEngine::Vector3 p{},r{};
         ai.hasLastSeen=true; ai.lastSeen=p; ai.BeginSearch(p,false); ai.settings.senses.searchRadius=0;
         for (int i=0;i<10;++i) ai.Update(p,r,hidden,.1f,false);
         Check(ai.state==EnemyState::Search && StageLength(p)==0 && ai.navigation.failure==EnemyPathFailure::NoCandidate,"failed search immediately wandered or pushed obstacles");
@@ -92,7 +92,7 @@ int main() try {
         Check(ai.state==EnemyState::Wander && StageLength(ai.wanderCenter-p)==0,"post-search Wander did not center on current position");
     }
     {
-        auto ai=Ready(); Vector3 p{},r{}; ai.hasLastSeen=true; ai.lastSeen=p; ai.BeginSearch(p,false);
+        auto ai=Ready(); YanEngine::Vector3 p{},r{}; ai.hasLastSeen=true; ai.lastSeen=p; ai.BeginSearch(p,false);
         StageWorld world; world.playerGravity=true; world.colliders.push_back(Box({0,-.25f,0},{2.5f,.25f,2.5f}));
         world.colliders.push_back(Box({1,3,0},{.2f,3,1}));
         for (int i=0;i<60 && ai.state==EnemyState::Search;++i) {

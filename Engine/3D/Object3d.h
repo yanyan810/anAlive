@@ -19,6 +19,8 @@
 #include <functional>
 #include <optional>
 
+namespace YanEngine {
+
 //class Object3dCommon;
 
 class PrimitiveCommon;
@@ -282,7 +284,7 @@ private:
 	std::string texturePath_ = "";
 	bool useOverrideTexture_ = false;
 	
-	Object3dCommon::BlendMode blendMode_ = Object3dCommon::BlendMode::kBlendModeNormal;
+	Object3dCommon::BlendMode blendMode_ = Object3dCommon::BlendMode::Normal;
 	PrimitiveCommon* primitiveCommon_ = nullptr;
 	bool isBillboard_ = false;
 
@@ -402,3 +404,4 @@ private:
 
 };
 
+} // namespace YanEngine

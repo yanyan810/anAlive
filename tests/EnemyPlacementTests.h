@@ -35,11 +35,11 @@ inline void RunEnemyPlacementTests() {
     assert(h.events.size()==1 && StageLength(h.events[0].position-expected)<.0001f);
     // Full anchor rotation basis round trip, not a raw translation offset.
     EnemyPlacement p{"stable","normal",{2,3,4},0,true};
-    const Vector3 origin{10,12,9},rotation{.2f,1.57079632679f,-.3f};
+    const YanEngine::Vector3 origin{10,12,9},rotation{.2f,1.57079632679f,-.3f};
     const auto world=EnemyPlacements::WorldPosition(p,origin,rotation);
     assert(StageLength(EnemyPlacements::LocalPosition(world,origin,rotation)-p.offset)<.0001f);
-    const auto moved=EnemyPlacements::WorldPosition(p,origin+Vector3{5,0,0},rotation);
-    assert(StageLength(moved-world-Vector3{5,0,0})<.0001f);
+    const auto moved=EnemyPlacements::WorldPosition(p,origin+YanEngine::Vector3{5,0,0},rotation);
+    assert(StageLength(moved-world-YanEngine::Vector3{5,0,0})<.0001f);
     // Empty configured group deliberately disables its wave; missing group preserves original counts.
     placements.groups["A"].enemies.clear(); placements.groups.erase("B");
     placements.groups["removed-spawn"].enemies.push_back(p);
@@ -89,7 +89,7 @@ inline void RunEnemyPlacementTests() {
     StageWorld geometry; geometry.playerGravity=true;
     StageCollider floor; floor.local={{-10,-1,-10},{10,0,10}}; floor.UpdateMatrices(); geometry.colliders.push_back(floor);
     EnemyDefinition definition; definition.collisionRadius=.4f; definition.collisionHeight=1.8f;
-    Vector3 at{0,.4f,0}; assert(EnemyPlacements::SnapFloor(at,geometry) && std::abs(at.y)<.001f);
+    YanEngine::Vector3 at{0,.4f,0}; assert(EnemyPlacements::SnapFloor(at,geometry) && std::abs(at.y)<.001f);
     assert(EnemyPlacements::InvalidReason(at,definition,geometry).empty());
     StageCollider wall; wall.local={{-.2f,0,-2},{.2f,3,2}}; wall.UpdateMatrices(); geometry.colliders.push_back(wall);
     assert(!EnemyPlacements::InvalidReason(at,definition,geometry).empty());

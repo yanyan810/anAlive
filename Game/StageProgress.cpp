@@ -15,7 +15,7 @@ bool StageProgress::LoadGoals(const std::string& levelPath) {
         std::set<std::string> ids;
         const auto vector = [](const nlohmann::json& value) {
             if (!value.is_array() || value.size() != 3) throw std::runtime_error("Goal vector must have 3 components");
-            Vector3 result{value.at(0).get<float>(), value.at(1).get<float>(), value.at(2).get<float>()};
+            YanEngine::Vector3 result{value.at(0).get<float>(), value.at(1).get<float>(), value.at(2).get<float>()};
             if (!std::isfinite(result.x) || !std::isfinite(result.y) || !std::isfinite(result.z))
                 throw std::runtime_error("Goal vector must be finite");
             return result;

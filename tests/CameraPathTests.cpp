@@ -2,7 +2,7 @@
 #include <cassert>
 #include <iostream>
 
-static void Near(Vector3 a,Vector3 b,float epsilon=.0001f) { assert(StageLength(a-b)<epsilon); }
+static void Near(const YanEngine::Vector3& a,const YanEngine::Vector3& b,float epsilon=.0001f) { assert(StageLength(a-b)<epsilon); }
 static CameraSequence Evaluator(const CameraSequenceDefinition& d) {
     CameraSequence s; assert(s.Start(d,{{14,1.6f,1},{0,.4f,0},1.04719755f},{})); return s;
 }
@@ -50,8 +50,8 @@ int main() {
     }
     auto follow=d; follow.points[1].rotationMode="FollowTangent"; const auto f=Evaluator(follow);
     for (float u:{0.f,.1f,.5f,.9f}) {
-        const auto pose=f.Evaluate(f.TimeAtParameter(1,u)); const auto r=Matrix4x4::RotateXYZ(pose.rotation.x,pose.rotation.y,pose.rotation.z);
-        const Vector3 forward{r.m[2][0],r.m[2][1],r.m[2][2]},tangent=f.SegmentTangent(1,u);
+        const auto pose=f.Evaluate(f.TimeAtParameter(1,u)); const auto r=YanEngine::Matrix4x4::RotateXYZ(pose.rotation.x,pose.rotation.y,pose.rotation.z);
+        const YanEngine::Vector3 forward{r.m[2][0],r.m[2][1],r.m[2][2]},tangent=f.SegmentTangent(1,u);
         assert(StageDot(forward,tangent)/StageLength(tangent)>.9999f);
     }
     const auto followSplit=f.SplitSegment(1,.4f,"follow-insert"); assert(followSplit.points[2].rotationMode=="FollowTangent");
@@ -67,15 +67,15 @@ int main() {
             [](const auto& sequence) { return sequence.id=="start"; });
         assert(start!=level.blenderCameraSequences.end());
         auto route=*start; route.enabled=true;
-        CameraSequence old; assert(old.Start(route,{level.playerPosition+Vector3{0,1.6f,0},level.playerRotation,1.04719755f},level.playerPosition));
+        CameraSequence old; assert(old.Start(route,{level.playerPosition+YanEngine::Vector3{0,1.6f,0},level.playerRotation,1.04719755f},level.playerPosition));
         CameraSequence held;
-        assert(held.Start(old.SplitSegment(0,.3f,"hold-insert"),{level.playerPosition+Vector3{0,1.6f,0},level.playerRotation,1.04719755f},level.playerPosition));
+        assert(held.Start(old.SplitSegment(0,.3f,"hold-insert"),{level.playerPosition+YanEngine::Vector3{0,1.6f,0},level.playerRotation,1.04719755f},level.playerPosition));
         for (int j=0;j<=200;++j) {
             const auto before=old.Evaluate(old.Duration()*j/200),after=held.Evaluate(held.Duration()*j/200);
             Near(before.position,after.position); Near(before.rotation,after.rotation); assert(std::abs(before.fov-after.fov)<.00001f);
         }
         const auto split=old.SplitSegment(2,.37f,"legacy-insert"); CameraSequence edited;
-        assert(edited.Start(split,{level.playerPosition+Vector3{0,1.6f,0},level.playerRotation,1.04719755f},level.playerPosition));
+        assert(edited.Start(split,{level.playerPosition+YanEngine::Vector3{0,1.6f,0},level.playerRotation,1.04719755f},level.playerPosition));
         for (size_t i=0;i+1<old.Definition().points.size();++i) for (int j=0;j<=30;++j) {
             const float u=static_cast<float>(j)/30;
             if (i==2) { Near(edited.SegmentPosition(2,u),old.SegmentPosition(2,u*.37f)); Near(edited.SegmentPosition(3,u),old.SegmentPosition(2,.37f+u*.63f)); }

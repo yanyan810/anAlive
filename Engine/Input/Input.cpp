@@ -7,6 +7,8 @@
 #pragma comment(lib, "dxguid.lib")
 #pragma comment(lib, "xinput.lib")
 
+namespace YanEngine {
+
 namespace {
 
 WORD ToXInputButton(Input::GamepadButton button) {
@@ -255,3 +257,4 @@ bool Input::IsLeftStickUpTrigger(float threshold) const {
 //    return (keys_[keyCode] & 0x80) == 0;
 //}
 
+} // namespace YanEngine

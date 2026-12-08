@@ -35,7 +35,7 @@ public:
     using std::runtime_error::runtime_error;
 };
 
-std::string Lower(std::string_view text) {
+std::string Lower(const std::string_view& text) {
     std::string value(text);
     for (auto& c : value) if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
     return value;
@@ -66,7 +66,7 @@ bool FileExtension(const fs::path& path) {
 }
 
 bool AllowedComponents(const fs::path& path) {
-    if (path.empty() || path.has_root_path() || IsExcludedProjectPath(path, true)) return false;
+    if (path.empty() || path.has_root_path() || YanEngine::IsExcludedProjectPath(path, true)) return false;
     for (const auto& part : path) {
         const auto name = Lower(Utf8(part));
         if (name.empty() || name.front() == '.' || name.back() == '.' || name.back() == ' ' ||
@@ -87,7 +87,7 @@ bool AllowedComponents(const fs::path& path) {
     return true;
 }
 
-fs::path RelativePath(std::string_view raw) {
+fs::path RelativePath(const std::string_view& raw) {
     if (raw.empty() || raw.size() > 512 || raw.find('\0') != std::string_view::npos)
         throw SourceUnavailable("プロジェクト相対パスを指定してください。");
     for (unsigned char c : raw) if (c < 32 || c == 127) throw SourceUnavailable("パスに無効な文字があります。");
@@ -97,7 +97,7 @@ fs::path RelativePath(std::string_view raw) {
     return path.lexically_normal();
 }
 
-bool Sensitive(std::string_view text) {
+bool Sensitive(const std::string_view& text) {
     const auto lower = Lower(text);
     if (lower.find("private key" "-----") != std::string::npos) return true;
     // Detect recognizable credentials even in an otherwise allowlisted source file.
@@ -153,7 +153,8 @@ std::string Hash(std::string& bytes) {
     return hash;
 }
 
-std::vector<std::string_view> Lines(std::string_view bytes) {
+std::vector<std::string_view> Lines(const std::string_view& text) {
+    auto bytes = text;
     if (bytes.starts_with("\xef\xbb\xbf")) bytes.remove_prefix(3);
     std::vector<std::string_view> lines;
     while (!bytes.empty()) {
@@ -187,7 +188,7 @@ std::string Excerpt(const std::vector<std::string_view>& lines, int first, int c
     return result;
 }
 
-bool TokenMatch(std::string_view lower, std::string_view symbol) {
+bool TokenMatch(const std::string_view& lower, const std::string_view& symbol) {
     const auto word = [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_'; };
     for (auto p = lower.find(symbol); p != std::string_view::npos; p = lower.find(symbol, p + 1)) {
         const auto end = p + symbol.size();
@@ -250,7 +251,7 @@ SourceReader::File SourceReader::Load(const fs::path& relative) const {
     return file;
 }
 
-Evidence SourceReader::Read(std::string_view raw, int first, int count) const {
+Evidence SourceReader::Read(const std::string_view& raw, int first, int count) const {
     if (first < 1 || first > 180000 || count < 1 || count > 120)
         throw SourceUnavailable("行範囲が無効です。");
     const auto path = RelativePath(raw);
@@ -262,12 +263,12 @@ Evidence SourceReader::Read(std::string_view raw, int first, int count) const {
     return evidence;
 }
 
-std::optional<Evidence> SourceReader::FindRange(std::string_view raw, std::string_view marker, int count, int before) const {
+std::optional<Evidence> SourceReader::FindRange(const std::string_view& raw, const std::string_view& marker, int count, int before) const {
     try {
         const auto path = RelativePath(raw);
         auto file = Load(path);
         const auto lines = Lines(file.bytes);
-        const auto match = std::ranges::find_if(lines, [&](std::string_view line) { return line.find(marker) != std::string_view::npos; });
+        const auto match = std::ranges::find_if(lines, [&](const std::string_view& line) { return line.find(marker) != std::string_view::npos; });
         if (match == lines.end()) return std::nullopt;
         const int first = std::max(1, static_cast<int>(match - lines.begin()) + 1 - before);
         Evidence evidence{Utf8(path), Hash(file.bytes), first, first, {}};
@@ -290,7 +291,7 @@ bool SourceReader::StillCurrent(const Evidence& evidence) const {
     }
 }
 
-Json SourceReader::Execute(const Json& operation, const Limits& limits, std::string_view focus) const {
+Json SourceReader::Execute(const Json& operation, const Limits& limits, const std::string_view& focus) const {
     try {
         const auto& kind = operation.at("operation");
         const auto& rawPath = operation.at("path").get_ref<const std::string&>();
@@ -353,7 +354,8 @@ Json SourceReader::Execute(const Json& operation, const Limits& limits, std::str
                 const auto lines = Lines(file.bytes);
                 int suggestedFirst = 0;
                 if (!focusText.empty()) {
-                    const auto focusLine = std::ranges::find_if(lines, [&](std::string_view line) {
+                    const auto focusLine = std::ranges::find_if(lines, [&](const std::string_view& rawLine) {
+                        auto line = rawLine;
                         line.remove_prefix(std::min(line.size(), line.find_first_not_of(" \t")));
                         const auto lower = Lower(line);
                         return lower.starts_with(focusText) || lower.starts_with("inline " + focusText);

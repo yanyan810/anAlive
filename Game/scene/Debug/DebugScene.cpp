@@ -11,13 +11,13 @@
 #include "imgui.h"
 #endif
 
-void DebugScene::OnEnter(GameApp& app)
+void DebugScene::OnEnter(YanEngine::GameApp& app)
 {
     input_ = app.GetInput();
     assert(input_);
 
     // ===== カメラ初期設定 =====
-    camera_ = std::make_unique<Camera>();
+    camera_ = std::make_unique<YanEngine::Camera>();
     camera_->SetTranslate({ 0.0f, 10.0f, -30.0f });
     camera_->SetRotate({ camPitch_, camYaw_, 0.0f });
     app.ObjCom()->SetDefaultCamera(camera_.get());
@@ -25,16 +25,16 @@ void DebugScene::OnEnter(GameApp& app)
     // ===== LevelLoader: JSONを読み込む =====
     // resources/levels/stage1.json を配置してからコメントアウトを外す
     
-    levelData_ = LevelLoader::Load("stage1");
+    levelData_ = YanEngine::LevelLoader::Load("stage1");
 
     for (auto& objData : levelData_.objects) {
         if (objData.fileName.empty()) { continue; }
 
         // モデルをロード
-        ModelManager::GetInstance()->LoadModel(objData.fileName);
+        YanEngine::ModelManager::GetInstance()->LoadModel(objData.fileName);
 
         // Object3dを生成・初期化
-        auto obj = std::make_unique<Object3d>();
+        auto obj = std::make_unique<YanEngine::Object3d>();
         obj->Initialize(app.ObjCom(), app.Dx());
         obj->SetCamera(camera_.get());
         obj->SetModel(objData.fileName);
@@ -49,13 +49,13 @@ void DebugScene::OnEnter(GameApp& app)
     
 }
 
-void DebugScene::OnExit(GameApp& /*app*/)
+void DebugScene::OnExit(YanEngine::GameApp& /*app*/)
 {
     levelObjects_.clear();
     camera_.reset();
 }
 
-void DebugScene::Update(GameApp& app, float dt)
+void DebugScene::Update(YanEngine::GameApp& app, float dt)
 {
     (void)app;
     (void)dt;
@@ -73,7 +73,7 @@ void DebugScene::Update(GameApp& app, float dt)
     }
 }
 
-void DebugScene::DrawRender(GameApp& app)
+void DebugScene::DrawRender(YanEngine::GameApp& app)
 {
     auto* cmd = app.Dx()->GetCommandList();
     cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -84,11 +84,11 @@ void DebugScene::DrawRender(GameApp& app)
     }
 }
 
-void DebugScene::Draw(GameApp& /*app*/)
+void DebugScene::Draw(YanEngine::GameApp& /*app*/)
 {
 }
 
-void DebugScene::DrawImGui(GameApp& /*app*/)
+void DebugScene::DrawImGui(YanEngine::GameApp& /*app*/)
 {
 #ifdef USE_IMGUI
     ImGui::Begin("DebugScene - LevelLoader");

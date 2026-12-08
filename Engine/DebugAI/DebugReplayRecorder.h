@@ -6,6 +6,8 @@
 #include <fstream>
 #include <string>
 
+namespace YanEngine {
+
 struct DebugActionRecord {
     unsigned long long frameNumber = 0;
     unsigned int durationFrames = 1;
@@ -69,3 +71,5 @@ private:
     unsigned long long lastRecordedFrame_ = 0;
     unsigned int checkpointIntervalFrames_ = 15;
 };
+
+} // namespace YanEngine

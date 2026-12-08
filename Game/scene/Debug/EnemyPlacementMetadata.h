@@ -64,7 +64,7 @@ struct EnemyPlacementMetadata {
         for (size_t i=0;i<floors.size();++i) if (height>=floors[i]-.3f) result=static_cast<int>(i)+1;
         return result;
     }
-    Tag Spawn(const std::string& id,const Vector3& p) const {
+    Tag Spawn(const std::string& id,const YanEngine::Vector3& p) const {
         auto tag=FromName(id);
         if (!tag.floor) tag.floor=FloorAt(p.y);
         if (tag.room.empty() && layout.contains("rooms")) for (const auto& room:layout["rooms"]) {

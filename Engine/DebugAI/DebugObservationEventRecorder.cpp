@@ -12,6 +12,8 @@
 #include <optional>
 #include <sstream>
 
+namespace YanEngine {
+
 namespace {
 
 std::string MakeSessionName(const std::string& sessionId) {
@@ -422,3 +424,5 @@ void DebugObservationEventRecorder::WriteSummary_() {
     }
     output << summary.dump(2) << '\n';
 }
+
+} // namespace YanEngine

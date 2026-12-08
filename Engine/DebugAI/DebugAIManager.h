@@ -20,6 +20,8 @@
 #include <unordered_map>
 #include <vector>
 
+namespace YanEngine {
+
 struct DebugReplayObservationCheckpoint {
     std::uint64_t recordedFrame = 0;
     DebugObservation observation;
@@ -194,3 +196,5 @@ private:
 
     std::unordered_map<std::string, unsigned long long> lastIssueFrameByMessage_;
 };
+
+} // namespace YanEngine

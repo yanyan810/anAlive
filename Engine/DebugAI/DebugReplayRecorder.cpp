@@ -4,6 +4,8 @@
 #include <iomanip>
 #include <sstream>
 
+namespace YanEngine {
+
 bool DebugReplayRecorder::Open(const std::string& directoryPath) {
     Close();
     directoryPath_ = std::filesystem::absolute(directoryPath).string();
@@ -447,3 +449,5 @@ std::string DebugReplayRecorder::EscapeJson_(const std::string& text) const {
     }
     return escaped.str();
 }
+
+} // namespace YanEngine

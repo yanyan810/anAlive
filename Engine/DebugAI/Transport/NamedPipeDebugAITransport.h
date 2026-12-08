@@ -8,6 +8,8 @@
 #include <mutex>
 #include <thread>
 
+namespace YanEngine {
+
 class NamedPipeDebugAITransport final : public IDebugAITransport {
 public:
     ~NamedPipeDebugAITransport() override;
@@ -33,3 +35,5 @@ private:
     std::deque<std::string> responseMessages_;
     std::string lastError_;
 };
+
+} // namespace YanEngine

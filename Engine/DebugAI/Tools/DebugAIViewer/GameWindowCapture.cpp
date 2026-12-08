@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <cstdint>
 
+namespace YanEngine {
+
 namespace {
 
 struct WindowSearch {
@@ -308,3 +310,5 @@ std::string Base64Encode(const std::vector<unsigned char>& bytes) {
     }
     return result;
 }
+
+} // namespace YanEngine

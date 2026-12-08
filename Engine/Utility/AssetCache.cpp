@@ -4,6 +4,8 @@
 #include <stdexcept>
 #include <string_view>
 
+namespace YanEngine {
+
 namespace AssetLoading {
 namespace {
 namespace fs = std::filesystem;
@@ -14,12 +16,12 @@ bool IsPlainDirectory(const fs::path& path) {
         !(attributes & FILE_ATTRIBUTE_REPARSE_POINT);
 }
 
-bool IsCacheName(std::wstring_view name, std::wstring_view extension) {
+bool IsCacheName(const std::wstring_view& name, const std::wstring_view& extension) {
     return name.size() == 16 + extension.size() && name.ends_with(extension) &&
         name.substr(0, 16).find_first_not_of(L"0123456789abcdef") == std::wstring_view::npos;
 }
 
-bool IsCacheTemporary(std::wstring_view name, std::wstring_view extension) {
+bool IsCacheTemporary(const std::wstring_view& name, const std::wstring_view& extension) {
     const size_t stemLength = 16 + extension.size();
     if (name.size() <= stemLength + 4 || !name.ends_with(L".tmp") ||
         !IsCacheName(name.substr(0, stemLength), extension)) return false;
@@ -31,7 +33,7 @@ bool IsCacheTemporary(std::wstring_view name, std::wstring_view extension) {
         suffix.substr(separator + 1).find_first_not_of(L"0123456789") == std::wstring_view::npos;
 }
 
-void InspectCacheDirectory(const fs::path& directory, std::wstring_view extension,
+void InspectCacheDirectory(const fs::path& directory, const std::wstring_view& extension,
     std::vector<Storage::File>& entries) {
     if (!IsPlainDirectory(directory)) return;
 
@@ -105,8 +107,8 @@ bool CacheEnabled() {
     return true;
 }
 
-void WriteCacheFile(const fs::path& target, std::span<const uint64_t> header,
-    std::span<const uint8_t> data) {
+void WriteCacheFile(const fs::path& target, const std::span<const uint64_t>& header,
+    const std::span<const uint8_t>& data) {
     const auto bytes = header.size_bytes() + data.size_bytes();
     if (bytes > 512ull * 1024 * 1024) return;
     fs::path temp;
@@ -128,3 +130,5 @@ void WriteCacheFile(const fs::path& target, std::span<const uint64_t> header,
     if (!temp.empty()) fs::remove(temp, error);
 }
 }
+
+} // namespace YanEngine

@@ -12,6 +12,8 @@
 #include <filesystem>
 #include <fstream>
 
+namespace YanEngine {
+
 namespace {
 using json = nlohmann::json;
 
@@ -614,3 +616,5 @@ bool ExternalGenericAIProvider::ParseChoice_(const std::string& response,
         std::clamp(root.value("durationFrames", 1), 1, 60));
     return true;
 }
+
+} // namespace YanEngine

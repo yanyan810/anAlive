@@ -10,6 +10,8 @@
 #include <unordered_map>
 #include <vector>
 
+namespace YanEngine {
+
 struct DebugAnomalyFinding {
     std::string ruleId;
     std::string severity;
@@ -78,3 +80,5 @@ private:
     std::string lastFindingSummary_;
     std::string lastError_;
 };
+
+} // namespace YanEngine

@@ -10,6 +10,8 @@
 #include <sstream>
 #include <type_traits>
 
+namespace YanEngine {
+
 namespace {
 using json = nlohmann::json;
 
@@ -345,3 +347,5 @@ std::vector<DebugAnomalyFinding> DebugAnomalyDetector::Evaluate(
     }
     return findings;
 }
+
+} // namespace YanEngine

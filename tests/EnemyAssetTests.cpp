@@ -18,19 +18,19 @@ int main() {
         const auto& face=part.geometry->faces[0];
         const auto center=(face[0]+face[1]+face[2])*(1.0f/3);
         EnemyPartHit hit;
-        assert(RaycastEnemyParts(parts,Matrix4x4::MakeIdentity4x4(),center+Vector3{0,0,-2},{0,0,1},10,hit));
+        assert(RaycastEnemyParts(parts,YanEngine::Matrix4x4::MakeIdentity4x4(),center+YanEngine::Vector3{0,0,-2},{0,0,1},10,hit));
         assert(hit.partIndex==i); Near(hit.distance,2);
         // Swept bullets must preserve the index even when every role/tag is identical.
         StageWorld emptyWorld;
-        const auto trace=TraceBulletPath(center+Vector3{0,0,-2},{0,0,1},10,emptyWorld,1,
-            [&](size_t,const Vector3& o,const Vector3& d,float r,EnemyPartHit& h) {
-                return RaycastEnemyParts(parts,Matrix4x4::MakeIdentity4x4(),o,d,r,h);
+        const auto trace=TraceBulletPath(center+YanEngine::Vector3{0,0,-2},{0,0,1},10,emptyWorld,1,
+            [&](size_t,const YanEngine::Vector3& o,const YanEngine::Vector3& d,float r,EnemyPartHit& h) {
+                return RaycastEnemyParts(parts,YanEngine::Matrix4x4::MakeIdentity4x4(),o,d,r,h);
             });
         assert(trace && !trace->wall && trace->partIndex==i);
     }
     // An AABB-only hit outside the triangle must miss.
     EnemyParts single{parts[0]}; EnemyPartHit hit;
-    assert(!RaycastEnemyParts(single,Matrix4x4::MakeIdentity4x4(),{-.9f,.9f,-2},{0,0,1},10,hit));
+    assert(!RaycastEnemyParts(single,YanEngine::Matrix4x4::MakeIdentity4x4(),{-.9f,.9f,-2},{0,0,1},10,hit));
     auto independent=asset->Instantiate(2);
     assert(independent[0].geometry==parts[0].geometry);
     Near(DamageEnemyPart(parts,size_t(0),50),50);
@@ -52,7 +52,7 @@ int main() {
     DamageEnemyPart(parts,size_t(2),50); Near(parts.hpGroups[0].hp,4075);
     const auto& face=parts[2].geometry->faces[0];
     const auto center=(face[0]+face[1]+face[2])*(1.0f/3);
-    assert(RaycastEnemyParts(parts,Matrix4x4::MakeIdentity4x4(),center+Vector3{0,0,-2},{0,0,1},10,hit));
+    assert(RaycastEnemyParts(parts,YanEngine::Matrix4x4::MakeIdentity4x4(),center+YanEngine::Vector3{0,0,-2},{0,0,1},10,hit));
     assert(hit.partIndex==2); // Nonbreakable geometry still collides.
     parts[2].usesLocalHp=false;
     DamageEnemyPart(parts,size_t(2),4075);
@@ -74,7 +74,7 @@ int main() {
     size_t faces=0;
     const auto legacy=Read("../../resources/enemy/boss/faces/faces.json");
     const char* legacyKeys[]={"head","body","left_arm","right_arm","left_leg","right_leg"};
-    const std::array<Transform,3> transforms{{{{1,1,1},{},{0,0,0}},
+    const std::array<YanEngine::Transform,3> transforms{{{{1,1,1},{},{0,0,0}},
         {{2,3,1},{.3f,-.7f,.2f},{-8,4,10}},{{-2,1,3},{-.4f,1.2f,.1f},{5,-2,-7}}}};
     for (size_t i=0;i<normal->defaults.size();++i) {
         auto state=normal->Instantiate();
@@ -87,13 +87,13 @@ int main() {
             Near(actual.x,-expected[0].get<float>()); Near(actual.y,expected[1].get<float>()); Near(actual.z,expected[2].get<float>());
         }
         for (const auto& transform:transforms) {
-            const auto world=Matrix4x4::MakeAffineMatrix(transform.scale,transform.rotate,transform.translate);
+            const auto world=YanEngine::Matrix4x4::MakeAffineMatrix(transform.scale,transform.rotate,transform.translate);
             // Isolate part, then hit a nondegenerate source triangle from its surface normal.
             EnemyParts isolated{part};
             const auto& f=part.geometry->faces[0];
             const auto a=EnemyPartTransformPoint(f[0],world),b=EnemyPartTransformPoint(f[1],world),c=EnemyPartTransformPoint(f[2],world);
             auto ab=b-a,ac=c-a;
-            Vector3 n{ab.y*ac.z-ab.z*ac.y,ab.z*ac.x-ab.x*ac.z,ab.x*ac.y-ab.y*ac.x};
+            YanEngine::Vector3 n{ab.y*ac.z-ab.z*ac.y,ab.z*ac.x-ab.x*ac.z,ab.x*ac.y-ab.y*ac.x};
             const auto len=std::hypot(n.x,n.y,n.z);
             assert(len>0); n=n*(1/len);
             const auto target=(a+b+c)*(1.0f/3);

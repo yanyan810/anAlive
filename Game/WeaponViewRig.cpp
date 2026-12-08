@@ -5,28 +5,29 @@
 #endif
 
 namespace {
-Vector3 TranslationOf(const Matrix4x4& m) { return {m.m[3][0],m.m[3][1],m.m[3][2]}; }
+YanEngine::Vector3 TranslationOf(const YanEngine::Matrix4x4& m) { return {m.m[3][0],m.m[3][1],m.m[3][2]}; }
 
-Matrix4x4 RemoveScale(Matrix4x4 matrix) {
+YanEngine::Matrix4x4 RemoveScale(const YanEngine::Matrix4x4& transform) {
+    auto matrix = transform;
     for (size_t row=0;row<3;++row) {
-        const auto axis=Matrix4x4::Normalize(Vector3{matrix.m[row][0],matrix.m[row][1],matrix.m[row][2]});
+        const auto axis=YanEngine::Matrix4x4::Normalize(YanEngine::Vector3{matrix.m[row][0],matrix.m[row][1],matrix.m[row][2]});
         matrix.m[row][0]=axis.x; matrix.m[row][1]=axis.y; matrix.m[row][2]=axis.z;
     }
     return matrix;
 }
 }
 
-bool WeaponViewRig::InitializeArms(GameApp& app,Camera& camera) {
+bool WeaponViewRig::InitializeArms(YanEngine::GameApp& app,YanEngine::Camera& camera) {
     if (!armInitializationTried_) {
         armInitializationTried_=true;
         try {
             armModel_=FirstPersonArmModel::Load();
-            arms_=std::make_unique<Object3d>();
+            arms_=std::make_unique<YanEngine::Object3d>();
             arms_->SetModel(armModel_->model);
             arms_->Initialize(app.ObjCom(),app.Dx());
             arms_->SetEnableLighting(1);
             arms_->SetShininess(18);
-            arms_->SetPoseModifier([this](Model::Skeleton& pose,const Matrix4x4&,float) {
+            arms_->SetPoseModifier([this](YanEngine::Model::Skeleton& pose,const YanEngine::Matrix4x4&,float) {
                 armModel_->ApplyPose(pose,poses_,wristMatrices_,fingerCurls_,armScale_);
             });
         } catch (const std::exception& error) {
@@ -40,7 +41,7 @@ bool WeaponViewRig::InitializeArms(GameApp& app,Camera& camera) {
     return true;
 }
 
-void WeaponViewRig::BindMovingPart(GameApp& app,Model& model,Camera& camera,const std::string& prefix) {
+void WeaponViewRig::BindMovingPart(YanEngine::GameApp& app,YanEngine::Model& model,YanEngine::Camera& camera,const std::string& prefix) {
     if (boundModel_==&model && boundPrefix_==prefix) return;
     boundModel_=&model;
     boundPrefix_=prefix;
@@ -54,7 +55,7 @@ void WeaponViewRig::BindMovingPart(GameApp& app,Model& model,Camera& camera,cons
     if (bodyMeshes.empty()) partMeshes_.clear();
     if (partMeshes_.empty()) return;
     if (!movingPart_) {
-        movingPart_=std::make_unique<Object3d>();
+        movingPart_=std::make_unique<YanEngine::Object3d>();
         movingPart_->Initialize(app.ObjCom(),app.Dx());
         movingPart_->SetEnableLighting(1);
         movingPart_->SetShininess(36);
@@ -64,14 +65,14 @@ void WeaponViewRig::BindMovingPart(GameApp& app,Model& model,Camera& camera,cons
     movingPart_->SetHiddenMeshes(std::move(bodyMeshes));
 }
 
-Matrix4x4 WeaponViewRig::Draw(GameApp& app,Object3d& body,Camera& camera,const WeaponReloadMotion& motion,
-    const Matrix4x4& baseWorld,float progress) {
+YanEngine::Matrix4x4 WeaponViewRig::Draw(YanEngine::GameApp& app,YanEngine::Object3d& body,YanEngine::Camera& camera,const WeaponReloadMotion& motion,
+    const YanEngine::Matrix4x4& baseWorld,float progress) {
     const auto reload=SampleWeaponReload(motion,progress);
     const auto& cameraWorld=camera.GetWorldMatrix();
     auto weapon=baseWorld*camera.GetViewMatrix();
     const auto origin=TranslationOf(weapon);
-    weapon=weapon*Matrix4x4::Translation(origin*-1)*reload.weapon.Matrix()*Matrix4x4::Translation(origin);
-    const auto part=reload.part.Matrix()*Matrix4x4::Translation(motion.partPivot);
+    weapon=weapon*YanEngine::Matrix4x4::Translation(origin*-1)*reload.weapon.Matrix()*YanEngine::Matrix4x4::Translation(origin);
+    const auto part=reload.part.Matrix()*YanEngine::Matrix4x4::Translation(motion.partPivot);
     const auto world=weapon*cameraWorld;
     BindMovingPart(app,*body.GetModel(),camera,motion.movingMeshPrefix);
     body.SetHiddenMeshes(partMeshes_);
@@ -79,7 +80,7 @@ Matrix4x4 WeaponViewRig::Draw(GameApp& app,Object3d& body,Camera& camera,const W
     body.Update(0);
     body.Draw();
     if (!partMeshes_.empty() && reload.partVisible) {
-        movingPart_->SetWorldMatrixOverride(Matrix4x4::Translation(motion.partPivot*-1)*part*world);
+        movingPart_->SetWorldMatrixOverride(YanEngine::Matrix4x4::Translation(motion.partPivot*-1)*part*world);
         movingPart_->Update(0);
         movingPart_->Draw();
     }
@@ -94,16 +95,16 @@ Matrix4x4 WeaponViewRig::Draw(GameApp& app,Object3d& body,Camera& camera,const W
     const auto gripPosition=StagePoint(gripping.position,part);
     const auto a=reload.part.rotation;
     const auto b=gripping.rotation;
-    const Quaternion gripRotation{a.w*b.x+a.x*b.w+a.y*b.z-a.z*b.y,a.w*b.y-a.x*b.z+a.y*b.w+a.z*b.x,
+    const YanEngine::Quaternion gripRotation{a.w*b.x+a.x*b.w+a.y*b.z-a.z*b.y,a.w*b.y-a.x*b.z+a.y*b.w+a.z*b.x,
         a.w*b.z+a.x*b.y-a.y*b.x+a.z*b.w,a.w*b.w-a.x*b.x-a.y*b.y-a.z*b.z};
     const float blend=reload.leftHandBlend;
     const ReloadPoseTransform left{support.position+(gripPosition-support.position)*blend,Slerp(support.rotation,gripRotation,blend)};
     const float clearanceEnvelope=4*blend*(1-blend);
     wristMatrices_[1]=ReloadTransform({{},motion.leftWristCorrectionDegrees}).Matrix()*
-        RemoveScale(left.Matrix()*weapon)*Matrix4x4::Translation(motion.leftTransitionClearance*clearanceEnvelope);
+        RemoveScale(left.Matrix()*weapon)*YanEngine::Matrix4x4::Translation(motion.leftTransitionClearance*clearanceEnvelope);
     armScale_=motion.armScale;
-    const Vector3 poles[]{motion.rightElbow,motion.leftElbow};
-    const Vector3 shoulderOffsets[]{motion.rightShoulderOffset,motion.leftShoulderOffset};
+    const YanEngine::Vector3 poles[]{motion.rightElbow,motion.leftElbow};
+    const YanEngine::Vector3 shoulderOffsets[]{motion.rightShoulderOffset,motion.leftShoulderOffset};
     fingerCurls_={motion.rightFingerGrip,std::lerp(motion.leftSupportFingerGrip,motion.leftReloadFingerGrip,blend)};
     for (size_t i=0;i<2;++i) {
         auto& wrist=wristMatrices_[i];
@@ -114,7 +115,7 @@ Matrix4x4 WeaponViewRig::Draw(GameApp& app,Object3d& body,Camera& camera,const W
         wrist.m[3][0]=poses_[i].wrist.x; wrist.m[3][1]=poses_[i].wrist.y; wrist.m[3][2]=poses_[i].wrist.z;
     }
     const float scale=armModel_->metersPerUnit*armScale_;
-    arms_->SetWorldMatrixOverride(Matrix4x4::Scale({scale,scale,scale})*cameraWorld);
+    arms_->SetWorldMatrixOverride(YanEngine::Matrix4x4::Scale({scale,scale,scale})*cameraWorld);
     arms_->Update(0);
     arms_->Draw();
     poseValid_=true;
@@ -126,18 +127,20 @@ void WeaponViewRig::Reset() {
 }
 
 #ifdef USE_IMGUI
-void WeaponViewRig::DrawDebug(const Camera& camera,const RECT& image,bool targets,bool bones) const {
+void WeaponViewRig::DrawDebug(const YanEngine::Camera& camera,const RECT& image,bool targets,bool bones) const {
     if (!poseValid_ || (!targets && !bones)) return;
     const ImVec2 min{static_cast<float>(image.left),static_cast<float>(image.top)};
     const ImVec2 max{static_cast<float>(image.right),static_cast<float>(image.bottom)};
     auto* draw=ImGui::GetWindowDrawList();
     draw->PushClipRect(min,max,true);
     const auto& p=camera.GetProjectionMatrix().m;
-    const auto screen=[&](const Vector3& v) {
+    const auto screen=[&](const YanEngine::Vector3& v) {
         return ImVec2{min.x+(max.x-min.x)*.5f*(1+v.x*p[0][0]/v.z),
             min.y+(max.y-min.y)*.5f*(1-v.y*p[1][1]/v.z)};
     };
-    const auto line=[&](Vector3 start,Vector3 end,ImU32 color) {
+    const auto line=[&](const YanEngine::Vector3& from,const YanEngine::Vector3& to,ImU32 color) {
+        auto start = from;
+        auto end = to;
         constexpr float clip=.105f;
         if (start.z<clip && end.z<clip) return;
         if (start.z<clip) start=start+(end-start)*((clip-start.z)/(end.z-start.z));
@@ -155,7 +158,7 @@ void WeaponViewRig::DrawDebug(const Camera& camera,const RECT& image,bool target
         if (targets && targets_[i].z>.105f) {
             draw->AddCircle(screen(targets_[i]),7,colors[i],12,2);
             const auto& wrist=wristMatrices_[i].m;
-            line(targets_[i],targets_[i]+Vector3{wrist[2][0],wrist[2][1],wrist[2][2]}*.045f,colors[i]);
+            line(targets_[i],targets_[i]+YanEngine::Vector3{wrist[2][0],wrist[2][1],wrist[2][2]}*.045f,colors[i]);
         }
     }
     draw->PopClipRect();

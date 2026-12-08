@@ -1,10 +1,10 @@
 ﻿#include "Bullet.h"
 
 namespace {
-    Vector3 Cross(const Vector3& a, const Vector3& b) {
+    YanEngine::Vector3 Cross(const YanEngine::Vector3& a, const YanEngine::Vector3& b) {
         return {a.y*b.z-a.z*b.y, a.z*b.x-a.x*b.z, a.x*b.y-a.y*b.x};
     }
-    Vector3 Unit(const Vector3& value, const Vector3& fallback) {
+    YanEngine::Vector3 Unit(const YanEngine::Vector3& value, const YanEngine::Vector3& fallback) {
         const float length = StageLength(value);
         return length > 1e-6f && std::isfinite(length) ? value*(1/length) : fallback;
     }
@@ -21,7 +21,7 @@ namespace {
         return std::clamp((timeAfterStop - timeToHead) / tracer.settings.fadeOutTime, 0.0f, 1.0f);
     }
 
-    void AdvanceTracer(BulletTracer& tracer, const Vector3& direction, float dt) {
+    void AdvanceTracer(BulletTracer& tracer, const YanEngine::Vector3& direction, float dt) {
         if (tracer.age == 0) {
             // Reserve the first visible sample at the muzzle even when dt would
             // otherwise advance the whole short trail past it in one update.
@@ -46,7 +46,7 @@ bool HasBulletTracer(const Bullet& bullet, float timeAfterStop) {
 }
 
 size_t BuildBulletTracerSegments(const Bullet& bullet, float timeAfterStop, const StageWorld& world,
-    std::span<BulletTracerSegment> output) {
+    const std::span<BulletTracerSegment>& output) {
     if (output.empty() || !HasBulletTracer(bullet, timeAfterStop)) return 0;
     const auto& tracer = *bullet.tracer;
     const auto& settings = tracer.settings;
@@ -61,15 +61,15 @@ size_t BuildBulletTracerSegments(const Bullet& bullet, float timeAfterStop, cons
     // Never steer the visible tracer towards the gameplay ray after launch.
     // The single fixed target is chosen at firing time (a predicted hit or range end).
     // That makes every displayed point collinear for the entire life of the shot.
-    const Vector3 target = tracer.visualTarget.value_or(
+    const YanEngine::Vector3 target = tracer.visualTarget.value_or(
         tracer.origin + bullet.direction * 100.0f);
-    const Vector3 muzzleToTarget = target - tracer.muzzle;
+    const YanEngine::Vector3 muzzleToTarget = target - tracer.muzzle;
     const float visibleLength = StageLength(muzzleToTarget);
     const float gameplayLength = StageLength(target - tracer.origin);
     if (visibleLength <= .001f || gameplayLength <= .001f ||
         StageDot(muzzleToTarget, bullet.direction) <= .001f) return 0;
 
-    const Vector3 visualDirection = muzzleToTarget * (1.0f / visibleLength);
+    const YanEngine::Vector3 visualDirection = muzzleToTarget * (1.0f / visibleLength);
     // Map the simulated flight fraction onto the *same* straight visible ray.
     // At a predicted hit the final head position agrees with the contact point.
     float visibleHead = std::clamp(head * (visibleLength / gameplayLength), 0.0f, visibleLength);
@@ -92,7 +92,7 @@ size_t BuildBulletTracerSegments(const Bullet& bullet, float timeAfterStop, cons
     return 1;
 }
 
-std::optional<BulletHit> TraceBulletPath(const Vector3& origin, const Vector3& direction,
+std::optional<BulletHit> TraceBulletPath(const YanEngine::Vector3& origin, const YanEngine::Vector3& direction,
     float distance, const StageWorld& world, size_t enemyCount, const BulletEnemyRaycast& raycastEnemy,
     const BulletTrace& raycastTarget) {
     std::optional<BulletHit> closest;
@@ -135,20 +135,20 @@ bool BulletSimulation::Spawn(const Bullet& source) {
     return true;
 }
 
-size_t BulletSimulation::SpawnShot(const WeaponDefinition& weapon, const Matrix4x4& cameraWorld,
+size_t BulletSimulation::SpawnShot(const WeaponDefinition& weapon, const YanEngine::Matrix4x4& cameraWorld,
     float adsBlend, std::mt19937& random, const BulletTrace& trace, BulletShotPose* shotPose,
-    std::optional<Vector3> visualMuzzle) {
+    const std::optional<YanEngine::Vector3>& visualMuzzle) {
     // 上限付近で散弾の一部だけが生成されないよう、1発分の空きを先に確認する。
     const bool canSpawn = weapon.pelletCount > 0 && weapon.pelletCount <= 64 &&
         bullets_.size()+static_cast<size_t>(weapon.pelletCount) <= kMaxBullets;
     if (!canSpawn && !shotPose) return 0;
-    const Vector3 eye{cameraWorld.m[3][0], cameraWorld.m[3][1], cameraWorld.m[3][2]};
-    const Vector3 forward{cameraWorld.m[2][0], cameraWorld.m[2][1], cameraWorld.m[2][2]};
-    const Vector3 right{cameraWorld.m[0][0], cameraWorld.m[0][1], cameraWorld.m[0][2]};
-    const Vector3 up{cameraWorld.m[1][0], cameraWorld.m[1][1], cameraWorld.m[1][2]};
+    const YanEngine::Vector3 eye{cameraWorld.m[3][0], cameraWorld.m[3][1], cameraWorld.m[3][2]};
+    const YanEngine::Vector3 forward{cameraWorld.m[2][0], cameraWorld.m[2][1], cameraWorld.m[2][2]};
+    const YanEngine::Vector3 right{cameraWorld.m[0][0], cameraWorld.m[0][1], cameraWorld.m[0][2]};
+    const YanEngine::Vector3 up{cameraWorld.m[1][0], cameraWorld.m[1][1], cameraWorld.m[1][2]};
     // Gameplay origin. The first-person model socket is used only by the tracer.
     constexpr float muzzleRight=.20f, muzzleDown=.15f, muzzleForward=.50f;
-    Vector3 muzzle = eye+right*muzzleRight-up*muzzleDown+forward*muzzleForward;
+    YanEngine::Vector3 muzzle = eye+right*muzzleRight-up*muzzleDown+forward*muzzleForward;
     const auto offset = muzzle-eye;
     const float offsetLength = StageLength(offset);
     const auto offsetDirection = offset*(1/offsetLength);

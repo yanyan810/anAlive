@@ -3,27 +3,37 @@
 #include "Vector3.h"
 #include "EnemyAsset.h"
 #include "EnemySenses.h"
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <fstream>
 #include <map>
 #include <string>
 #include <stdexcept>
+#include <utility>
 
 enum class EnemyType { Normal, Ranged, Fast, Tank, Bomber };
+struct EnemyTypeEntry {
+    EnemyType mode;
+    const char* name;
+};
+inline constexpr auto kEnemyTypes = std::to_array<EnemyTypeEntry>({
+    {EnemyType::Normal, "Normal"},
+    {EnemyType::Ranged, "Ranged"},
+    {EnemyType::Fast, "Fast"},
+    {EnemyType::Tank, "Tank"},
+    {EnemyType::Bomber, "Bomber"},
+});
+
 inline const char* EnemyTypeName(EnemyType type) {
-    switch (type) {
-    case EnemyType::Normal: return "Normal";
-    case EnemyType::Ranged: return "Ranged";
-    case EnemyType::Fast: return "Fast";
-    case EnemyType::Tank: return "Tank";
-    default: return "Bomber";
-    }
+    const auto row = std::ranges::find(kEnemyTypes, type, &EnemyTypeEntry::mode);
+    return row == kEnemyTypes.end() ? "Bomber" : row->name;
 }
 struct EnemyTypeMarker {
     bool enabled=false;
-    Vector3 offset{0,2.8f,0}; // Enemy model-local coordinates, before its effective scale/rotation.
-    Vector3 scale{.15f,.15f,.15f};
-    Vector3 color{1,1,1};
+    YanEngine::Vector3 offset{0,2.8f,0}; // Enemy model-local coordinates, before its effective scale/rotation.
+    YanEngine::Vector3 scale{.15f,.15f,.15f};
+    YanEngine::Vector3 color{1,1,1};
 };
 struct EnemyDefinition {
     std::string id = "normal", displayName = "Normal";
@@ -38,9 +48,9 @@ struct EnemyDefinition {
     // World-space movement cylinder dimensions; independent of visualScale and part hitboxes.
     float collisionRadius=.55f;
     float collisionHeight=4.96f;
-    Vector3 visualScaleMultiplier{1,1,1};
+    YanEngine::Vector3 visualScaleMultiplier{1,1,1};
     EnemyTypeMarker typeMarker{};
-    Vector3 VisualScale(const Vector3& base) const {
+    YanEngine::Vector3 VisualScale(const YanEngine::Vector3& base) const {
         return {base.x*visualScaleMultiplier.x,base.y*visualScaleMultiplier.y,base.z*visualScaleMultiplier.z};
     }
     bool IsRanged() const { return type==EnemyType::Ranged; }
@@ -67,10 +77,10 @@ public:
                     d.partAsset=asset;
                 }
                 const auto type=item.at("type").get<std::string>();
-                bool known=false;
-                for (auto t : {EnemyType::Normal,EnemyType::Ranged,EnemyType::Fast,EnemyType::Tank,EnemyType::Bomber})
-                    if (type==EnemyTypeName(t)) { d.type=t; known=true; }
-                if (!known) throw std::runtime_error("Unknown enemy type: " + type);
+                const auto typeRow = std::ranges::find_if(kEnemyTypes,
+                    [&](const auto& row) { return type == row.name; });
+                if (typeRow == kEnemyTypes.end()) throw std::runtime_error("Unknown enemy type: " + type);
+                d.type = typeRow->mode;
                 const auto number=[&](const char* key,float& value,bool positive=false) {
                     value=item.value(key,value);
                     if (!std::isfinite(value) || (positive ? value<=0 : value<0))
@@ -113,7 +123,7 @@ public:
                 number("explosionDamage",d.explosionDamage); number("fuseTime",d.fuseTime); number("bombGravity",d.bombGravity,true);
                 const auto vector=[](const nlohmann::json& value,const char* key,bool positive,bool color=false) {
                     if (!value.is_array() || value.size()!=3) throw std::runtime_error(std::string(key)+": expected 3 components");
-                    Vector3 result{value.at(0).get<float>(),value.at(1).get<float>(),value.at(2).get<float>()};
+                    YanEngine::Vector3 result{value.at(0).get<float>(),value.at(1).get<float>(),value.at(2).get<float>()};
                     for (float component : {result.x,result.y,result.z})
                         if (!std::isfinite(component) || (positive && component<=0) || (color && (component<0 || component>1)))
                             throw std::runtime_error(std::string(key)+": invalid component");

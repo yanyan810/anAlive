@@ -7,3 +7,7 @@
 #include <numbers>
 #include <algorithm>
 #include <cmath>
+
+namespace YanEngine {
+
+} // namespace YanEngine

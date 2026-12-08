@@ -1,6 +1,8 @@
 #include "SkinningCommon.h"
 #include <cassert>
 
+namespace YanEngine {
+
 void SkinningCommon::Initialize(DirectXCommon* dxCommon)
 {
     dx_ = dxCommon;
@@ -215,7 +217,7 @@ void SkinningCommon::CreateComputeRootSignature()
 
 void SkinningCommon::CreateComputePipelineState()
 {
-    auto cs = dx_->CompilesSharder(L"resources/shaders/Skinning.CS.hlsl", L"cs_6_0");
+    auto cs = dx_->CompileShader(L"resources/shaders/Skinning.CS.hlsl", L"cs_6_0");
 
     D3D12_COMPUTE_PIPELINE_STATE_DESC computePipelineStateDesc{};
     computePipelineStateDesc.CS = {
@@ -233,65 +235,13 @@ void SkinningCommon::CreateGraphicsPipelineState()
 {
     CreateRootSignature();
 
-    auto vs = dx_->CompilesSharder(L"resources/shaders/SkinnedObject.VS.hlsl", L"vs_6_0");
-    auto ps = dx_->CompilesSharder(L"resources/shaders/Object3D.PS.hlsl", L"ps_6_0");
+    auto vs = dx_->CompileShader(L"resources/shaders/SkinnedObject.VS.hlsl", L"vs_6_0");
+    auto ps = dx_->CompileShader(L"resources/shaders/Object3D.PS.hlsl", L"ps_6_0");
 
-    for (int i = 0; i < static_cast<int>(BlendMode::kCountOfBlendMode); ++i) {
+    for (int i = 0; i < static_cast<int>(BlendMode::Count); ++i) {
         BlendMode mode = static_cast<BlendMode>(i);
 
-        D3D12_BLEND_DESC blend{};
-        blend.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
-
-        switch (mode) {
-        case BlendMode::kBlendModeNone:
-            blend.RenderTarget[0].BlendEnable = FALSE;
-            break;
-        case BlendMode::kBlendModeNormal:
-            blend.RenderTarget[0].BlendEnable = TRUE;
-            blend.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
-            blend.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
-            blend.RenderTarget[0].DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
-            blend.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ZERO;
-            blend.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
-            blend.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ONE;
-            break;
-        case BlendMode::kBlendModeAdd:
-            blend.RenderTarget[0].BlendEnable = TRUE;
-            blend.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
-            blend.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
-            blend.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
-            blend.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ZERO;
-            blend.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
-            blend.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ONE;
-            break;
-        case BlendMode::kBlendModeSubtract:
-            blend.RenderTarget[0].BlendEnable = TRUE;
-            blend.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
-            blend.RenderTarget[0].BlendOp = D3D12_BLEND_OP_REV_SUBTRACT;
-            blend.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
-            blend.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ZERO;
-            blend.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
-            blend.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ONE;
-            break;
-        case BlendMode::kBlendModeMultily:
-            blend.RenderTarget[0].BlendEnable = TRUE;
-            blend.RenderTarget[0].SrcBlend = D3D12_BLEND_ZERO;
-            blend.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
-            blend.RenderTarget[0].DestBlend = D3D12_BLEND_SRC_COLOR;
-            blend.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ZERO;
-            blend.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
-            blend.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ONE;
-            break;
-        case BlendMode::kBlendModeScreen:
-            blend.RenderTarget[0].BlendEnable = TRUE;
-            blend.RenderTarget[0].SrcBlend = D3D12_BLEND_INV_DEST_COLOR;
-            blend.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
-            blend.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
-            blend.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ZERO;
-            blend.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
-            blend.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ONE;
-            break;
-        }
+        const auto blend = MeshBlendDescription(mode);
 
         D3D12_RASTERIZER_DESC rast{};
         rast.CullMode = D3D12_CULL_MODE_NONE;
@@ -299,7 +249,7 @@ void SkinningCommon::CreateGraphicsPipelineState()
 
         D3D12_DEPTH_STENCIL_DESC ds{};
         ds.DepthEnable = TRUE;
-        ds.DepthWriteMask = (mode == BlendMode::kBlendModeNone) ? D3D12_DEPTH_WRITE_MASK_ALL : D3D12_DEPTH_WRITE_MASK_ZERO;
+        ds.DepthWriteMask = (mode == BlendMode::None) ? D3D12_DEPTH_WRITE_MASK_ALL : D3D12_DEPTH_WRITE_MASK_ZERO;
         ds.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
 
         D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc{};
@@ -328,65 +278,13 @@ void SkinningCommon::CreateEnvMapGraphicsPipelineState()
         CreateRootSignature();
     }
 
-    auto vs = dx_->CompilesSharder(L"resources/shaders/SkinnedObject.VS.hlsl", L"vs_6_0");
-    auto ps = dx_->CompilesSharder(L"resources/shaders/SkinnedObjectEnvMap.PS.hlsl", L"ps_6_0");
+    auto vs = dx_->CompileShader(L"resources/shaders/SkinnedObject.VS.hlsl", L"vs_6_0");
+    auto ps = dx_->CompileShader(L"resources/shaders/SkinnedObjectEnvMap.PS.hlsl", L"ps_6_0");
 
-    for (int i = 0; i < static_cast<int>(BlendMode::kCountOfBlendMode); ++i) {
+    for (int i = 0; i < static_cast<int>(BlendMode::Count); ++i) {
         BlendMode mode = static_cast<BlendMode>(i);
 
-        D3D12_BLEND_DESC blend{};
-        blend.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
-
-        switch (mode) {
-        case BlendMode::kBlendModeNone:
-            blend.RenderTarget[0].BlendEnable = FALSE;
-            break;
-        case BlendMode::kBlendModeNormal:
-            blend.RenderTarget[0].BlendEnable = TRUE;
-            blend.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
-            blend.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
-            blend.RenderTarget[0].DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
-            blend.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ZERO;
-            blend.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
-            blend.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ONE;
-            break;
-        case BlendMode::kBlendModeAdd:
-            blend.RenderTarget[0].BlendEnable = TRUE;
-            blend.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
-            blend.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
-            blend.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
-            blend.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ZERO;
-            blend.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
-            blend.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ONE;
-            break;
-        case BlendMode::kBlendModeSubtract:
-            blend.RenderTarget[0].BlendEnable = TRUE;
-            blend.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
-            blend.RenderTarget[0].BlendOp = D3D12_BLEND_OP_REV_SUBTRACT;
-            blend.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
-            blend.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ZERO;
-            blend.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
-            blend.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ONE;
-            break;
-        case BlendMode::kBlendModeMultily:
-            blend.RenderTarget[0].BlendEnable = TRUE;
-            blend.RenderTarget[0].SrcBlend = D3D12_BLEND_ZERO;
-            blend.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
-            blend.RenderTarget[0].DestBlend = D3D12_BLEND_SRC_COLOR;
-            blend.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ZERO;
-            blend.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
-            blend.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ONE;
-            break;
-        case BlendMode::kBlendModeScreen:
-            blend.RenderTarget[0].BlendEnable = TRUE;
-            blend.RenderTarget[0].SrcBlend = D3D12_BLEND_INV_DEST_COLOR;
-            blend.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
-            blend.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
-            blend.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ZERO;
-            blend.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
-            blend.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ONE;
-            break;
-        }
+        const auto blend = MeshBlendDescription(mode);
 
         D3D12_RASTERIZER_DESC rast{};
         rast.CullMode = D3D12_CULL_MODE_NONE;
@@ -394,7 +292,7 @@ void SkinningCommon::CreateEnvMapGraphicsPipelineState()
 
         D3D12_DEPTH_STENCIL_DESC ds{};
         ds.DepthEnable = TRUE;
-        ds.DepthWriteMask = (mode == BlendMode::kBlendModeNone) ? D3D12_DEPTH_WRITE_MASK_ALL : D3D12_DEPTH_WRITE_MASK_ZERO;
+        ds.DepthWriteMask = (mode == BlendMode::None) ? D3D12_DEPTH_WRITE_MASK_ALL : D3D12_DEPTH_WRITE_MASK_ZERO;
         ds.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
 
         D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc{};
@@ -438,3 +336,5 @@ void SkinningCommon::SetGraphicsPipelineStateEnvMap(BlendMode mode, D3D12_GPU_VI
     cmd->SetPipelineState(envMapPso_[idx].Get());
     cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 }
+
+} // namespace YanEngine

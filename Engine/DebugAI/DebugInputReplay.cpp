@@ -7,6 +7,8 @@
 #include <iomanip>
 #include <sstream>
 
+namespace YanEngine {
+
 namespace {
 
 constexpr std::uint32_t kMagic = 0x52494144;
@@ -270,3 +272,5 @@ std::string DebugInputReplay::CreateSessionPath_(const std::string& sessionId) c
 void DebugInputReplay::SetError_(std::string message) {
     lastError_ = std::move(message);
 }
+
+} // namespace YanEngine

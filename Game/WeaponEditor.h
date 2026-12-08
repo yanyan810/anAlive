@@ -14,7 +14,7 @@ public:
     std::string initialWeapon, error;
     bool IsOpen() const { return !file_.path.empty(); }
     static Json Encode(const WeaponDefinition& w) {
-        const auto vector = [](const Vector3& v) { return Json::array({v.x, v.y, v.z}); };
+        const auto vector = [](const YanEngine::Vector3& v) { return Json::array({v.x, v.y, v.z}); };
         const auto& ground = w.groundModel;
         const auto& drop = w.drop;
         Json data={{"id",w.id},{"displayName",w.displayName},{"slot",WeaponSlotName(w.slot)},

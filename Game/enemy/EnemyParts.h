@@ -9,28 +9,41 @@
 #include <memory>
 
 enum class EnemyPartType { None, Head, Body, LeftArm, RightArm, LeftLeg, RightLeg };
-inline const char* EnemyPartName(EnemyPartType type) {
-    switch(type) {
-    case EnemyPartType::Head: return "Head";
-    case EnemyPartType::Body: return "Body";
-    case EnemyPartType::LeftArm: return "LeftArm";
-    case EnemyPartType::RightArm: return "RightArm";
-    case EnemyPartType::LeftLeg: return "LeftLeg";
-    case EnemyPartType::RightLeg: return "RightLeg";
-    default: return "None";
-    }
-}
-// Legacy tags remain adapters for old assets/tools; runtime hit identity is partIndex.
+// Legacy tags remain readable. The runtime hit identity is partIndex.
 enum class EnemyPartRole { Generic, Head, Body, Arm, Leg, Core, Armor };
 inline constexpr std::array kEnemyPartRoles{EnemyPartRole::Generic,EnemyPartRole::Head,EnemyPartRole::Body,
     EnemyPartRole::Arm,EnemyPartRole::Leg,EnemyPartRole::Core,EnemyPartRole::Armor};
+
+struct LegacyEnemyPartDefaults {
+    const char* name;
+    EnemyPartRole role;
+    float maxHp;
+};
+
+inline constexpr auto kLegacyEnemyPartDefaults = std::to_array<LegacyEnemyPartDefaults>({
+    {"None", EnemyPartRole::Generic, 0.0f},
+    {"Head", EnemyPartRole::Head, 50.0f},
+    {"Body", EnemyPartRole::Body, 100.0f},
+    {"LeftArm", EnemyPartRole::Arm, 60.0f},
+    {"RightArm", EnemyPartRole::Arm, 60.0f},
+    {"LeftLeg", EnemyPartRole::Leg, 70.0f},
+    {"RightLeg", EnemyPartRole::Leg, 70.0f},
+});
+
+inline const LegacyEnemyPartDefaults& EnemyPartDefaults(EnemyPartType type) {
+    const auto index = static_cast<size_t>(type);
+    return index < kLegacyEnemyPartDefaults.size() ? kLegacyEnemyPartDefaults[index] : kLegacyEnemyPartDefaults.front();
+}
+
+inline const char* EnemyPartName(EnemyPartType type) { return EnemyPartDefaults(type).name; }
+inline EnemyPartRole LegacyPartRole(EnemyPartType type) { return EnemyPartDefaults(type).role; }
+inline float EnemyPartMaxHp(EnemyPartType type) { return EnemyPartDefaults(type).maxHp; }
+
 inline const char* EnemyPartRoleName(EnemyPartRole role) {
-    switch(role) {
-    case EnemyPartRole::Head: return "Head"; case EnemyPartRole::Body: return "Body";
-    case EnemyPartRole::Arm: return "Arm"; case EnemyPartRole::Leg: return "Leg";
-    case EnemyPartRole::Core: return "Core"; case EnemyPartRole::Armor: return "Armor";
-    default: return "Generic";
-    }
+    static constexpr std::array kNames{"Generic", "Head", "Body", "Arm", "Leg", "Core", "Armor"};
+    static_assert(kNames.size() == kEnemyPartRoles.size());
+    const auto index = static_cast<size_t>(role);
+    return index < kNames.size() ? kNames[index] : kNames.front();
 }
 class EnemyPartDamageMultipliers {
 public:
@@ -43,32 +56,20 @@ public:
 private:
     std::array<float,kEnemyPartRoles.size()> multipliers_{};
 };
-inline EnemyPartRole LegacyPartRole(EnemyPartType type) {
-    switch(type) {
-    case EnemyPartType::Head: return EnemyPartRole::Head;
-    case EnemyPartType::Body: return EnemyPartRole::Body;
-    case EnemyPartType::LeftArm: case EnemyPartType::RightArm: return EnemyPartRole::Arm;
-    case EnemyPartType::LeftLeg: case EnemyPartType::RightLeg: return EnemyPartRole::Leg;
-    default: return EnemyPartRole::Generic;
-    }
-}
 inline EnemyPartType LegacyRoleType(EnemyPartRole role) {
-    switch(role) {
-    case EnemyPartRole::Head: return EnemyPartType::Head;
-    case EnemyPartRole::Body: return EnemyPartType::Body;
-    case EnemyPartRole::Arm: return EnemyPartType::LeftArm;
-    case EnemyPartRole::Leg: return EnemyPartType::LeftLeg;
-    default: return EnemyPartType::None;
-    }
+    const auto part = std::ranges::find(kLegacyEnemyPartDefaults, role, &LegacyEnemyPartDefaults::role);
+    return part == kLegacyEnemyPartDefaults.end()
+        ? EnemyPartType::None
+        : static_cast<EnemyPartType>(part - kLegacyEnemyPartDefaults.begin());
 }
 inline constexpr size_t kNoEnemyPart=std::numeric_limits<size_t>::max();
-struct EnemyPartVertex { Vector3 position{},normal{0,1,0}; Vector2 uv{}; };
+struct EnemyPartVertex { YanEngine::Vector3 position{},normal{0,1,0}; YanEngine::Vector2 uv{}; };
 struct EnemyPartGeometry {
     std::vector<std::array<EnemyPartVertex,3>> triangles;
-    std::vector<std::array<Vector3,3>> faces; // shared with Face Shatter; never copied per enemy
+    std::vector<std::array<YanEngine::Vector3,3>> faces; // shared with Face Shatter; never copied per enemy
     std::vector<uint32_t> materials; // Per-triangle material for model-referenced assets.
 };
-inline auto PartitionEnemyChunks(const EnemyPartGeometry& geometry,const AABB& bounds) {
+inline auto PartitionEnemyChunks(const EnemyPartGeometry& geometry,const YanEngine::AABB& bounds) {
     std::array<std::vector<std::array<EnemyPartVertex,3>>,8> buckets;
     const auto center=(bounds.min+bounds.max)*.5f;
     for (const auto& tri:geometry.triangles) {
@@ -89,18 +90,9 @@ inline const char* EnemyPartDamageStateName(EnemyPartDamageState state) {
     default: return "Destroyed";
     }
 }
-inline float EnemyPartMaxHp(EnemyPartType type) {
-    switch (type) {
-    case EnemyPartType::Head: return 50.0f;
-    case EnemyPartType::Body: return 100.0f;
-    case EnemyPartType::LeftArm: case EnemyPartType::RightArm: return 60.0f;
-    case EnemyPartType::LeftLeg: case EnemyPartType::RightLeg: return 70.0f;
-    default: return 0.0f;
-    }
-}
 struct EnemyPart {
     EnemyPartType type = EnemyPartType::None;
-    AABB bounds{};
+    YanEngine::AABB bounds{};
     float flashRemaining = 0.0f;
     float maxHp = EnemyPartMaxHp(type);
     float hp = maxHp;
@@ -170,32 +162,32 @@ inline float DamageEnemyPart(EnemyParts& parts, EnemyPartType type, float damage
 struct EnemyPartHit {
     bool hit = false;
     float distance = 0.0f;
-    Vector3 position{};
+    YanEngine::Vector3 position{};
     EnemyPartType part = EnemyPartType::None;
     size_t partIndex=kNoEnemyPart;
 };
-inline Vector3 EnemyPartTransformPoint(const Vector3& p, const Matrix4x4& m) {
+inline YanEngine::Vector3 EnemyPartTransformPoint(const YanEngine::Vector3& p, const YanEngine::Matrix4x4& m) {
     return {p.x*m.m[0][0]+p.y*m.m[1][0]+p.z*m.m[2][0]+m.m[3][0],
         p.x*m.m[0][1]+p.y*m.m[1][1]+p.z*m.m[2][1]+m.m[3][1],
         p.x*m.m[0][2]+p.y*m.m[1][2]+p.z*m.m[2][2]+m.m[3][2]};
 }
-inline bool EnemyPartTransformIsInvertible(const Matrix4x4& world) {
+inline bool EnemyPartTransformIsInvertible(const YanEngine::Matrix4x4& world) {
     const float determinant=world.m[0][0]*(world.m[1][1]*world.m[2][2]-world.m[1][2]*world.m[2][1])
         -world.m[0][1]*(world.m[1][0]*world.m[2][2]-world.m[1][2]*world.m[2][0])
         +world.m[0][2]*(world.m[1][0]*world.m[2][1]-world.m[1][1]*world.m[2][0]);
     return std::isfinite(determinant) && std::abs(determinant)>=1e-8f;
 }
-inline bool RaycastEnemyTriangle(const Vector3& origin,const Vector3& direction,
-    const std::array<Vector3,3>& triangle,float& nearest) {
+inline bool RaycastEnemyTriangle(const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,
+    const std::array<YanEngine::Vector3,3>& triangle,float& nearest) {
     const auto edge1=triangle[1]-triangle[0],edge2=triangle[2]-triangle[0];
-    const auto p=Matrix4x4::Cross(direction,edge2);
-    const auto dot=[](Vector3 a,Vector3 b) { return a.x*b.x+a.y*b.y+a.z*b.z; };
+    const auto p=YanEngine::Matrix4x4::Cross(direction,edge2);
+    const auto dot=[](const YanEngine::Vector3& a,const YanEngine::Vector3& b) { return a.x*b.x+a.y*b.y+a.z*b.z; };
     const float det=dot(edge1,p);
     if (std::abs(det)<1e-9f) return false;
     const auto delta=origin-triangle[0];
     const float u=dot(delta,p)/det;
     if (u<0 || u>1) return false;
-    const auto q=Matrix4x4::Cross(delta,edge1);
+    const auto q=YanEngine::Matrix4x4::Cross(delta,edge1);
     const float v=dot(direction,q)/det;
     if (v<0 || u+v>1) return false;
     const float distance=dot(edge2,q)/det;
@@ -203,12 +195,12 @@ inline bool RaycastEnemyTriangle(const Vector3& origin,const Vector3& direction,
     nearest=distance;
     return true;
 }
-inline EnemyParts MakeEnemyParts(const AABB& model) {
+inline EnemyParts MakeEnemyParts(const YanEngine::AABB& model) {
     // Boss bind pose: local Y is up, Z is arm span, X is depth.
     // Left/right are the enemy's own sides (+Z = left), not camera-relative.
     const auto box = [&](float y0,float y1,float z0,float z1) {
-        const Vector3 size=model.max-model.min;
-        return AABB{{model.min.x,model.min.y+size.y*y0,model.min.z+size.z*z0},
+        const YanEngine::Vector3 size=model.max-model.min;
+        return YanEngine::AABB{{model.min.x,model.min.y+size.y*y0,model.min.z+size.z*z0},
             {model.max.x,model.min.y+size.y*y1,model.min.z+size.z*z1}};
     };
     return {{EnemyPartType::Head,box(.82f,1,.38f,.62f)},
@@ -220,12 +212,12 @@ inline EnemyParts MakeEnemyParts(const AABB& model) {
 }
 // The provider returns each part's current render matrix, or nullptr when hidden.
 template<class WorldForPart>
-inline bool RaycastEnemyPartsTransformed(const EnemyParts& parts, WorldForPart worldForPart,
-    const Vector3& origin,const Vector3& direction,float range,EnemyPartHit& hit) {
+inline bool RaycastEnemyPartsTransformed(const EnemyParts& parts, WorldForPart&& worldForPart,
+    const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float range,EnemyPartHit& hit) {
     hit = {};
     const float length=std::hypot(direction.x,direction.y,direction.z);
     if (!std::isfinite(length)||length<=0||!std::isfinite(range)||range<0) return false;
-    const Vector3 unit=direction*(1.0f/length);
+    const YanEngine::Vector3 unit=direction*(1.0f/length);
     float closest=range;
     for (size_t index=0;index<parts.size();++index) {
         const auto& part=parts[index];
@@ -235,15 +227,15 @@ inline bool RaycastEnemyPartsTransformed(const EnemyParts& parts, WorldForPart w
         const auto& world=*currentWorld;
         // Reject singular transforms before inversion (including collapsed scale axes).
         if (!EnemyPartTransformIsInvertible(world)) continue;
-        const auto inverse=Matrix4x4::Inverse(world);
-        const Vector3 localOrigin=EnemyPartTransformPoint(origin,inverse);
-        const Vector3 localDirection{unit.x*inverse.m[0][0]+unit.y*inverse.m[1][0]+unit.z*inverse.m[2][0],
+        const auto inverse=YanEngine::Matrix4x4::Inverse(world);
+        const YanEngine::Vector3 localOrigin=EnemyPartTransformPoint(origin,inverse);
+        const YanEngine::Vector3 localDirection{unit.x*inverse.m[0][0]+unit.y*inverse.m[1][0]+unit.z*inverse.m[2][0],
             unit.x*inverse.m[0][1]+unit.y*inverse.m[1][1]+unit.z*inverse.m[2][1],
             unit.x*inverse.m[0][2]+unit.y*inverse.m[1][2]+unit.z*inverse.m[2][2]};
         const float factor=std::hypot(localDirection.x,localDirection.y,localDirection.z);
         if (!std::isfinite(factor)||factor<=0) continue;
         float localDistance;
-        if (!RaycastAABB(localOrigin,localDirection,part.bounds,closest*factor,localDistance)) continue;
+        if (!YanEngine::RaycastAABB(localOrigin,localDirection,part.bounds,closest*factor,localDistance)) continue;
         if (part.geometry) {
             // Two-sided Moller-Trumbore in model space; t remains world distance.
             bool found=false;
@@ -261,7 +253,7 @@ inline bool RaycastEnemyPartsTransformed(const EnemyParts& parts, WorldForPart w
     return hit.hit;
 }
 // Bind-pose/shared-transform adapter for tools and existing callers.
-inline bool RaycastEnemyParts(const EnemyParts& parts, const Matrix4x4& world,
-    const Vector3& origin,const Vector3& direction,float range,EnemyPartHit& hit) {
+inline bool RaycastEnemyParts(const EnemyParts& parts, const YanEngine::Matrix4x4& world,
+    const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float range,EnemyPartHit& hit) {
     return RaycastEnemyPartsTransformed(parts,[&world](size_t) { return &world; },origin,direction,range,hit);
 }

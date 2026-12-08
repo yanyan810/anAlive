@@ -13,28 +13,28 @@
 #endif
 
 // Independent environment; Enemy/Player/StageWorld are shared with normal gameplay.
-class EnemyAITestScene final : public IScene {
+class EnemyAITestScene final : public YanEngine::IScene {
 public:
-    void OnEnter(GameApp& app) override;
-    void OnExit(GameApp& app) override;
-    void Update(GameApp& app,float dt) override;
-    void DrawRender(GameApp&) override;
-    void Draw(GameApp&) override {}
-    void DrawOverlay2D(GameApp&) override;
-    void DrawImGui(GameApp& app) override;
+    void OnEnter(YanEngine::GameApp& app) override;
+    void OnExit(YanEngine::GameApp& app) override;
+    void Update(YanEngine::GameApp& app,float dt) override;
+    void DrawRender(YanEngine::GameApp&) override;
+    void Draw(YanEngine::GameApp&) override {}
+    void DrawOverlay2D(YanEngine::GameApp&) override;
+    void DrawImGui(YanEngine::GameApp& app) override;
     bool ShowTransitionDebugUI() const override { return false; }
     bool UsesSceneViewport() const override { return true; }
 private:
-    friend void RunEnemyAITestSceneTests(GameApp& app, bool checkLiveDiagnostics, bool checkLivePhase2, bool checkLiveRestart);
+    friend void RunEnemyAITestSceneTests(YanEngine::GameApp& app, bool checkLiveDiagnostics, bool checkLivePhase2, bool checkLiveRestart);
 #if defined(_DEBUG) && defined(_M_X64) && defined(USE_IMGUI)
-    friend void RunEnemyAiChatTests(GameApp& app);
-    friend void RunEnemyAiResearchTests(GameApp& app);
+    friend void RunEnemyAiChatTests(YanEngine::GameApp& app);
+    friend void RunEnemyAiResearchTests(YanEngine::GameApp& app);
 #endif
-    void AddBox(GameApp& app,const char* id,const Vector3& center,const Vector3& half,const Vector4& color,bool collider=true);
-    void Spawn(GameApp& app,const Vector3& position);
-    void Remove(GameApp& app,bool all);
-    void DrawDiagnostics(GameApp& app);
-    void SyncProjectiles(GameApp& app);
+    void AddBox(YanEngine::GameApp& app,const char* id,const YanEngine::Vector3& center,const YanEngine::Vector3& half,const YanEngine::Vector4& color,bool collider=true);
+    void Spawn(YanEngine::GameApp& app,const YanEngine::Vector3& position);
+    void Remove(YanEngine::GameApp& app,bool all);
+    void DrawDiagnostics(YanEngine::GameApp& app);
+    void SyncProjectiles(YanEngine::GameApp& app);
 #if defined(_DEBUG) && defined(_M_X64) && defined(USE_IMGUI)
     EnemyAIDiagnosticsInput MakeDiagnosticsInput() const;
     struct Checkpoint {
@@ -43,7 +43,7 @@ private:
         std::string scene = "EnemyAITest";
         uint64_t id = 0, nextSpawnId = 0;
         Player::DebugState player;
-        Vector3 cameraPosition{}, cameraRotation{}, spawnPosition{};
+        YanEngine::Vector3 cameraPosition{}, cameraRotation{}, spawnPosition{};
         float fov = 0;
         std::vector<Enemy::LiveCheckpoint> enemies;
         EnemyProjectileSystem projectiles;
@@ -95,26 +95,26 @@ private:
         std::chrono::steady_clock::time_point applyAfter{};
     };
     static std::string NewLiveId();
-    void DrawAiChat(GameApp& app);
-    void StartAiChat(GameApp& app, std::string prompt);
-    void UpdateAiChat(GameApp& app);
+    void DrawAiChat(YanEngine::GameApp& app);
+    void StartAiChat(YanEngine::GameApp& app, std::string prompt);
+    void UpdateAiChat(YanEngine::GameApp& app);
     void SetResearchMode(bool enabled);
-    void StartResearch(GameApp& app, std::string question);
-    void UpdateResearch(GameApp& app);
-    void DrawResearch(GameApp& app);
+    void StartResearch(YanEngine::GameApp& app, std::string question);
+    void UpdateResearch(YanEngine::GameApp& app);
+    void DrawResearch(YanEngine::GameApp& app);
     void ValidateAiCandidate(AiReview& review);
     void StopAiChat(std::string reason, bool keepResponse = false);
     void SetAiMode(AiMode mode);
     void SetAiVerification(AiVerification mode);
-    bool AiContextMatches(GameApp& app, const AiReview& review) const;
+    bool AiContextMatches(YanEngine::GameApp& app, const AiReview& review) const;
     nlohmann::json AiChanges(const AiReview& review) const;
-    void RecordAi(const char* kind, bool success, const std::string& message, std::string_view errorType = {});
+    void RecordAi(const char* kind, bool success, const std::string& message, const std::string_view& errorType = {});
     static const char* AiModeName(AiMode mode);
     static const char* AiVerificationName(AiVerification mode);
-    void DrawLiveDiagnosticsPanel(GameApp& app);
+    void DrawLiveDiagnosticsPanel(YanEngine::GameApp& app);
     void DrawLiveJsonPanel();
     void DrawLiveLuaPanel();
-    bool UpdateLiveDevelopment(GameApp& app);
+    bool UpdateLiveDevelopment(YanEngine::GameApp& app);
     Checkpoint CaptureCheckpoint() const;
     void ValidateCheckpoint(const Checkpoint& state) const;
     void RestoreCheckpoint(Checkpoint&& state) noexcept;
@@ -163,19 +163,19 @@ private:
     std::vector<ProjectResearch::Turn> researchHistory_;
     std::string researchQuestion_, researchStatus_;
 #endif
-    Camera camera_;
+    YanEngine::Camera camera_;
     Player player_;
     StageWorld world_;
     EnemyDefinitions definitions_;
     EnemyPool pool_;
     std::vector<Enemy*> enemies_;
-    std::vector<std::unique_ptr<Object3d>> geometry_,projectileVisuals_;
+    std::vector<std::unique_ptr<YanEngine::Object3d>> geometry_,projectileVisuals_;
     EnemyProjectileSystem projectiles_;
-    Sprite help_;
+    YanEngine::Sprite help_;
     int selected_=0, area_=0, savedMouseFlags_=0;
     uint64_t nextId_=0;
     std::string definition_="normal", status_;
-    Vector3 spawnPosition_{-24,0,2};
+    YanEngine::Vector3 spawnPosition_{-24,0,2};
     bool pauseAll_=true, invulnerable_=true;
     bool showDistance_=true, showFov_=true, showRay_=true, showLast_=true;
     bool showGoal_=true, showPath_=true, showState_=true;

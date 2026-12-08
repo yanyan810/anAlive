@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+namespace YanEngine {
+
 // Shared CPU/HLSL layout (six 16-byte rows). Zero strengths use the copy PSO.
 struct DeathPostEffectParameters {
     Vector4 vignetteColor{0,0,0,1};
@@ -17,3 +19,5 @@ struct DeathPostEffectParameters {
         mosaicOcclusion>0 || (mosaicStrength>0 && mosaicColorStrength>0 && mosaicDensity>0); }
 };
 static_assert(sizeof(DeathPostEffectParameters)==96);
+
+} // namespace YanEngine

@@ -6,6 +6,8 @@
 #include <filesystem>
 #include <string>
 
+namespace YanEngine {
+
 struct AdapterDiagnosticResult {
     bool succeeded = false;
     std::filesystem::path jsonPath;
@@ -22,3 +24,5 @@ public:
         const std::filesystem::path& projectRoot,
         const DebugProtocolMessage& statusResponse);
 };
+
+} // namespace YanEngine

@@ -4,9 +4,12 @@
 
 #include <algorithm>
 #include <fstream>
+#include <memory>
 #include <optional>
 #include <regex>
+#include <string>
 #include <string_view>
+#include <unordered_set>
 #include <nlohmann/json.hpp>
 
 namespace Storage {
@@ -18,6 +21,38 @@ constexpr uint64_t MB = 1000000;
 constexpr uint64_t GiB = 1024ull * 1024 * 1024;
 constexpr auto settingsPath = L"generated/storage-settings.json";
 constexpr std::array keys{"logs", "errors", "debugAI", "verification", "cache"};
+constexpr Limits legacyLimits{1, 0, 0, false};
+
+// Exact names from the old build and verification commands. The old build
+// captures under generated/ are eligible only while empty.
+constexpr std::array legacyLogs{
+    L"build-Debug.log", L"build-Development.log", L"build-Release.log",
+    L"build-Debug-game.log", L"build-Release-game.log", L"build-Release-check.log",
+    L"build-explosion-check.log", L"build-fade-alpha-Debug.log", L"build-fade-alpha-Release.log",
+    L"build-noise-Debug-console.log", L"build-noise-Release-console.log",
+    L"build-placement-Debug-console.log", L"build-placement-Debug-elevated.log",
+    L"build-placement-Debug-final.log", L"build-placement-Release-console.log",
+    L"build-placement-Release-final.log", L"build-spawn-groups-Debug-output.log",
+    L"build-title-explosion-Debug-console.log", L"build-title-explosion-Release-console.log",
+    L"build-title-flicker-Debug-console.log", L"build-title-flicker-Release-console.log",
+    L"build-title-instruction-Debug-console.log", L"build-title-instruction-Release-console.log",
+    L"build-title-unalive-Debug-console.log", L"build-title-unalive-Release-console.log",
+    L"build-transition-Debug-console.log", L"build-transition-Debug.log", L"build-transition-Release.log",
+    L"build-transition-fixes-Debug.log", L"build-transition-fixes-Release.log",
+    L"test-noise-Debug-console.log", L"test-noise-Release-console.log",
+    L"test-title-explosion-console.log", L"test-title-flicker-console.log",
+    L"test-title-instruction-console.log", L"test-title-unalive-console.log",
+    L"generated/build-doorway-Debug-console.log", L"generated/build-doorway-Release-console.log",
+    L"generated/camera-build-debug-console.log", L"generated/camera-build-release-console.log",
+    L"generated/camera-editor-build-debug-console.log", L"generated/camera-editor-build-release-console.log",
+    L"generated/camera-path-build-debug.log", L"generated/camera-path-build-release.log",
+    L"generated/camera-path-visible-build-debug.log", L"generated/camera-path-visible-build-release.log",
+    L"generated/hotel-architecture-build-Debug.log", L"generated/hotel-architecture-build-Release.log",
+    L"generated/hotel-build-Debug.log", L"generated/hotel-build-Release.log",
+    L"generated/hotel-interior-build-Debug.log", L"generated/hotel-interior-build-Release.log",
+    L"generated/player-visual-build-debug-console.log", L"generated/player-visual-build-release-console.log",
+    L"generated/weapon-editor-build.log", L"generated/weapon-workspace-build.log",
+};
 
 Settings Defaults() {
     Settings settings;
@@ -37,6 +72,76 @@ bool Exists(const fs::path& path) {
     return GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES;
 }
 
+std::optional<std::string> GitLegacyStatus(const fs::path& root, const std::vector<File>& files) {
+    // Always use this checkout's index and worktree, including linked worktrees.
+    if (GetEnvironmentVariableW(L"GIT_INDEX_FILE", nullptr, 0) ||
+        GetEnvironmentVariableW(L"GIT_COMMON_DIR", nullptr, 0)) return std::nullopt;
+    const auto pathSize = GetEnvironmentVariableW(L"PATH", nullptr, 0);
+    if (!pathSize) return std::nullopt;
+    std::wstring searchPath(pathSize, L'\0');
+    const auto size = GetEnvironmentVariableW(L"PATH", searchPath.data(), pathSize);
+    if (!size || size >= pathSize) return std::nullopt;
+    wchar_t executable[32768];
+    const auto length = SearchPathW(searchPath.c_str(), L"git.exe", nullptr, std::size(executable), executable, nullptr);
+    if (!length || length >= std::size(executable) || !fs::path(executable).is_absolute()) return std::nullopt;
+
+    std::wstring command = L"\"" + std::wstring(executable) + L"\" --no-optional-locks --git-dir=.git --work-tree=. "
+        L"-c core.fsmonitor=false -c core.ignoreCase=true status --porcelain=v1 -z --ignored=traditional "
+        L"--untracked-files=all --no-renames --";
+    for (const auto& file : files) {
+        command += L" :(icase,literal)" + file.path.lexically_relative(root).generic_wstring();
+    }
+
+    using Handle = std::unique_ptr<void, decltype(&CloseHandle)>;
+    SECURITY_ATTRIBUTES inheritable{sizeof(inheritable), nullptr, TRUE};
+    HANDLE read = nullptr, write = nullptr;
+    if (!CreatePipe(&read, &write, &inheritable, 65536)) return std::nullopt;
+    const Handle reader(read, CloseHandle);
+    Handle writer(write, CloseHandle);
+    if (!SetHandleInformation(read, HANDLE_FLAG_INHERIT, 0)) return std::nullopt;
+    const auto nullDevice = CreateFileW(L"NUL", GENERIC_READ | GENERIC_WRITE,
+        FILE_SHARE_READ | FILE_SHARE_WRITE, &inheritable, OPEN_EXISTING, 0, nullptr);
+    if (nullDevice == INVALID_HANDLE_VALUE) return std::nullopt;
+    const Handle quiet(nullDevice, CloseHandle);
+    STARTUPINFOW startup{};
+    startup.cb = sizeof(startup);
+    startup.dwFlags = STARTF_USESTDHANDLES;
+    startup.hStdInput = startup.hStdError = nullDevice;
+    startup.hStdOutput = write;
+    PROCESS_INFORMATION child{};
+    if (!CreateProcessW(executable, command.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW,
+        nullptr, root.c_str(), &startup, &child)) return std::nullopt;
+    const Handle process(child.hProcess, CloseHandle);
+    CloseHandle(child.hThread);
+    writer.reset();
+
+    // The command requests only known paths. Fail closed on error or oversized output.
+    if (WaitForSingleObject(process.get(), 3000) != WAIT_OBJECT_0) {
+        TerminateProcess(process.get(), 1);
+        return std::nullopt;
+    }
+    DWORD exitCode = 0, available = 0, bytes = 0;
+    if (!GetExitCodeProcess(process.get(), &exitCode) || exitCode) return std::nullopt;
+    if (!PeekNamedPipe(read, nullptr, 0, nullptr, &available, nullptr)) {
+        if (GetLastError() == ERROR_BROKEN_PIPE) return std::string{};
+        return std::nullopt;
+    }
+    if (available > 8192) return std::nullopt;
+    std::string status(available, '\0');
+    if (available && (!::ReadFile(read, status.data(), available, &bytes, nullptr) || bytes != available)) {
+        return std::nullopt;
+    }
+    return status;
+}
+
+std::string GitPathKey(std::string_view name) {
+    std::string key(name);
+    for (auto& c : key) {
+        if (c >= 'A' && c <= 'Z') c = static_cast<char>(c + ('a' - 'A'));
+    }
+    return key;
+}
+
 bool IsKept(const fs::path& root, const fs::path& path) {
     auto marker = path;
     marker += L".keep";
@@ -45,6 +150,39 @@ bool IsKept(const fs::path& root, const fs::path& path) {
         if (Exists(dir / L".keep")) return true;
     }
     return false;
+}
+
+std::optional<std::vector<File>> LegacyFiles(const fs::path& root) {
+    std::vector<File> files;
+    const bool keepRoot = Exists(root / L".keep");
+    for (const auto name : legacyLogs) {
+        const auto path = root / name;
+        const bool inGenerated = path.parent_path() != root;
+        File file{};
+        if (!PlainDirectories(root, path.parent_path()) || !ReadFile(path, file) ||
+            (inGenerated && file.bytes != 0)) continue;
+        file.protectedFile |= keepRoot || IsKept(root, path);
+        files.push_back(std::move(file));
+    }
+    if (files.empty()) return files;
+    const auto status = GitLegacyStatus(root, files);
+    if (!status) return std::nullopt;
+
+    std::unordered_set<std::string> ignored, changed;
+    const std::string_view records(*status);
+    for (size_t i = 0; i < records.size();) {
+        const auto end = records.find('\0', i);
+        if (end == std::string_view::npos || end - i <= 3 || records[i + 2] != ' ') return std::nullopt;
+        auto key = GitPathKey(records.substr(i + 3, end - i - 3));
+        // A staged deletion with a recreated ignored copy emits both records.
+        (records.substr(i, 2) == "!!" ? ignored : changed).insert(std::move(key));
+        i = end + 1;
+    }
+    for (auto& file : files) {
+        const auto key = GitPathKey(file.path.lexically_relative(root).generic_string());
+        file.protectedFile |= !ignored.contains(key) || changed.contains(key);
+    }
+    return files;
 }
 
 bool GetIdentity(HANDLE handle, File& file) {
@@ -129,6 +267,8 @@ std::vector<File> ManagedFiles(const fs::path& root, Group group) {
         MatchFiles(root, generated / L"debug_ai/reports", viewerReport, files);
         static const std::wregex runId(LR"([a-f0-9]{32})");
         static const std::wregex runReport(LR"((result|observations|server-error)\.txt|(benchmark-results|gpu)\.json)");
+        static const std::wregex runLog(LR"(live-ai-[a-f0-9]{32}-server-error\.log)");
+        MatchFiles(root, generated / L"logs/verification", runLog, files);
         const auto liveRuns = generated / L"live-ai-tests";
         List(root, liveRuns, [&](const fs::directory_entry& item) {
             if (std::regex_match(item.path().filename().wstring(), runId)) MatchFiles(root, item.path(), runReport, files);
@@ -179,6 +319,7 @@ const char* Label(Group group) {
     case Group::DebugAI: return "DebugAI logs";
     case Group::Verification: return "Verification results";
     case Group::Cache: return "Asset cache";
+    case Group::LegacyLogs: return "Legacy build / verification logs";
     default: return "";
     }
 }
@@ -332,6 +473,10 @@ Preview Plan(std::vector<File> files, Limits limits) {
 
 Preview Scan(const fs::path& root, Group group, Limits limits) {
     const auto base = Absolute(root);
+    if (group == Group::LegacyLogs) {
+        if (auto files = LegacyFiles(base)) return Plan(std::move(*files), legacyLimits);
+        return {.available = false};
+    }
     auto files = ManagedFiles(base, group);
     if (group == Group::Verification && !files.empty()) {
         const VerificationLease lease(base, true);
@@ -367,6 +512,15 @@ CleanupResult Apply(const fs::path& root, Group group, const Preview& preview) {
     }
     CleanupResult result;
     try {
+        if (group == Group::LegacyLogs) {
+            const auto current = Scan(root, group, {});
+            auto checked = preview.candidates;
+            for (auto& file : checked) {
+                file.protectedFile |= std::none_of(current.candidates.begin(), current.candidates.end(),
+                    [&file](const File& allowed) { return file.path == allowed.path; });
+            }
+            return DeleteFiles(root, checked);
+        }
         result = DeleteFiles(root, preview.candidates);
     } catch (const std::exception&) {
         result.skipped = preview.candidates.size();

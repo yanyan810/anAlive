@@ -6,7 +6,7 @@
 #include <vector>
 
 namespace Storage {
-enum class Group { Logs, Errors, DebugAI, Verification, Cache, Count };
+enum class Group { Logs, Errors, DebugAI, Verification, Cache, LegacyLogs, Count };
 constexpr size_t GroupCount = static_cast<size_t>(Group::Count);
 
 struct Limits {
@@ -39,6 +39,7 @@ struct Preview {
     uint64_t protectedBytes = 0;
     size_t protectedCount = 0;
     std::vector<File> candidates;
+    bool available = true;
 };
 
 struct CleanupResult {

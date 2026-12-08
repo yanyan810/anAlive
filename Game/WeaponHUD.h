@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <string_view>
 
-// Weapon and pickup presentation, owned by GameHUD. Gameplay remains in WeaponSystem.
+// Current weapon and ammunition presentation, owned by GameHUD.
 class WeaponHUD {
 public:
     void Initialize(SpriteCommon* common, DirectXCommon* dx) {
@@ -12,9 +12,9 @@ public:
         panel_.SetColor({.015f, .025f, .045f, .8f});
         const auto& white = TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
         whiteSize_ = {static_cast<float>(white.width), static_cast<float>(white.height)};
-        font_.Initialize(common, dx);
+        font_.Initialize(common, dx, 96);
     }
-    void Update(const WeaponRuntime& weapon, const WeaponDefinition* nearby, float width, float height) {
+    void Update(const WeaponRuntime& weapon, float width, float height) {
         font_.Reset();
         const float scale = std::min({1.0f, width / 1280.0f, height / 720.0f});
         const float left = width - 496 * scale;
@@ -30,16 +30,6 @@ public:
                 x, height - 99 * scale, 22 * scale, {1, .85f, .35f, 1});
             font_.DrawText(weapon.Reloading() ? "RELOADING" : "R : RELOAD",
                 x, height - 60 * scale, 16 * scale, {.75f, .85f, 1, 1});
-        }
-        if (nearby) {
-            const std::string_view prompt = "PRESS E TO PICK UP";
-            font_.DrawText(prompt, width * .5f - static_cast<float>(prompt.size()) * 8 * scale,
-                height * .70f, 16 * scale, {0, 0, 0, 1});
-            const float advance = std::min(20.0f, 800.0f /
-                static_cast<float>(std::max(size_t{1}, nearby->displayName.size()))) * scale;
-            font_.DrawText(nearby->displayName,
-                width * .5f - static_cast<float>(nearby->displayName.size()) * advance * .5f,
-                height * .70f + 30 * scale, advance, {0, 0, 0, 1});
         }
     }
     void Draw(const Matrix4x4& view, const Matrix4x4& projection) {

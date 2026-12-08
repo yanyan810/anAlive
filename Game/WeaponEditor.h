@@ -50,6 +50,7 @@ public:
                 {"modelScale", effects->modelScale}, {"viewOffset", vector(effects->viewOffset)},
                 {"modelRotationDegrees", vector(effects->modelRotationDegrees)}
             };
+        data["reloadMotion"]=w.reloadMotion ? EncodeWeaponReloadMotion(*w.reloadMotion) : Json{};
         return data;
     }
     bool Open(const std::string& path, const std::string& level) {
@@ -74,6 +75,7 @@ public:
             const auto current=Encode(entry.value);
             for (const auto& [key,value]:current.items()) {
                 if (entry.baseline.contains(key) && value == entry.baseline.at(key)) continue;
+                if (key=="reloadMotion" && value.is_null()) { item.erase(key); continue; }
                 if (key != "groundModel" && key != "drop" && key != "shotEffects") {
                     item[key] = value;
                     continue;
@@ -154,6 +156,7 @@ public:
             for (float color:{w.pickupColor.x,w.pickupColor.y,w.pickupColor.z})
                 if (!std::isfinite(color) || color<0 || color>1) return prefix+"Pickup Color must be in [0, 1]";
             if (const auto groundError = ValidateWeaponGroundSettings(w); !groundError.empty()) return prefix + groundError;
+            if (const auto reloadError = ValidateWeaponReloadMotion(w); !reloadError.empty()) return prefix + reloadError;
             if (w.shotEffects)
                 if (const auto viewError = ValidateWeaponViewModel(*w.shotEffects); !viewError.empty()) return prefix + viewError;
         }

@@ -1,4 +1,5 @@
 #pragma once
+#include "PickupTestAim.h"
 #include "GameApp.h"
 #include "ImGuiManagaer.h"
 #include "scene/Main/GameScene.h"
@@ -39,14 +40,17 @@ inline void RunThrowableRuntimeTests(GameApp& app) {
         ThrowableSystem items;
         check(level.Load(path) && guns.Load("resources/Data/weapons.json",path),"campaign stage load");
         check(items.Load(definitions,path) && items.Pickups().size()==3 && items.Count()>0,"campaign throwable config");
-        for (const auto& pickup:items.Pickups()) {
+        for (size_t index=0;index<items.Pickups().size();++index) {
+            const auto& pickup=items.Pickups()[index];
             StageHit floor;
             check(level.collision.Raycast(pickup.position,{0,-1,0},.5f,floor) && floor.normal.y>.55f,
                 "campaign pickup floor support");
             const auto feet=pickup.position-Vector3{0,floor.distance,0};
             check(!guns.Nearest(feet),"campaign pickup overlaps weapon interaction");
             items.Throw(aim(pickup.position,{0,0,1}));
-            check(items.TryPickup(feet,level.collision),"campaign pickup inaccessible");
+            PickupAim query(level.collision,feet+Vector3{0,1.6f,0},{0,-1,0});
+            items.AddPickupTargets(query);
+            check(query.Target()==AimedPickup{PickupKind::Throwable,index} && items.TryPickupAt(index),"campaign pickup inaccessible");
         }
         items.Reset();
         check(items.GetState().flights.empty() && items.GetState().effects.empty() &&
@@ -60,6 +64,9 @@ inline void RunThrowableRuntimeTests(GameApp& app) {
     auto& items=game->throwables_;
     const auto pickup=[&](size_t i) {
         game->player_.SetPositionForDebug(items.Pickups()[i].position-Vector3{0,.35f,0});
+        AimPickupTestCamera(game->player_,game->camera_,items.Pickups()[i].position);
+        const auto* definition=items.AvailablePickup(i);
+        check(definition && game->RefreshPickupPrompt(true)=="E PICK UP - "+definition->displayName,"Throwable pickup prompt");
         check(!game->HandleInteraction(true,true),"throwable pickup reported a gun swap");
     };
     const auto camera=aim({0,1.5f,0},{0,0,1});
@@ -281,9 +288,9 @@ inline void RunThrowableRuntimeTests(GameApp& app) {
         "corrosion fallback category multiplier was ignored");
 
     tuned.Reset();
-    check(tuned.TryPickup(tuned.Pickups()[1].position-Vector3{0,.35f,0},game->level_.collision) &&
+    check(tuned.TryPickupAt(1) &&
         tuned.Equipped()->blastPartMultipliers.For(EnemyPartRole::Armor)==.25f,"grenade armor multiplier");
-    check(tuned.TryPickup(tuned.Pickups()[2].position-Vector3{0,.35f,0},game->level_.collision),"tuned dart pickup");
+    check(tuned.TryPickupAt(2),"tuned dart pickup");
     const auto& tuning=*tuned.Equipped();
     check(tuning.directPartMultipliers.For(EnemyPartRole::Generic)==1 &&
         tuning.blastPartMultipliers.For(EnemyPartRole::Core)==1,"unspecified part category default");

@@ -6,6 +6,7 @@
 
 enum class WeaponEditorMode { Edit, Test, TestThrowables };
 enum class WeaponDropPreviewAction { None, Play, Reset };
+class GameApp;
 
 class WeaponEditorUI {
 public:
@@ -13,6 +14,19 @@ public:
     WeaponEditorMode mode=WeaponEditorMode::Edit;
     bool returnToGame=false;
     bool GroundPreview() const { return groundPreview_; }
+    float ReloadPreviewProgress() const { return reloadPreviewProgress_; }
+    bool ShowReloadTargets() const { return showReloadTargets_; }
+    bool ShowReloadBones() const { return showReloadBones_; }
+    void AdvanceReloadPreview(float dt) {
+        const auto* weapon=Selected();
+        const std::string id=weapon ? weapon->id : std::string{};
+        if (id!=reloadPreviewWeapon_) { ResetReloadPreview(); reloadPreviewWeapon_=id; }
+        if (!reloadPreviewPlaying_ || groundPreview_ || !weapon || !weapon->reloadMotion || !std::isfinite(dt)) return;
+        const float duration=PreviewReloadDuration(*weapon);
+        if (duration<=0 || !std::isfinite(duration)) return;
+        reloadPreviewProgress_=std::min(1.0f,reloadPreviewProgress_+std::max(0.0f,dt)/duration);
+        if (reloadPreviewProgress_>=1) reloadPreviewPlaying_=false;
+    }
     WeaponDropPreviewAction TakeDropPreviewAction() {
         const auto action = dropPreviewAction_;
         dropPreviewAction_ = WeaponDropPreviewAction::None;
@@ -68,6 +82,7 @@ public:
                 if (model_.Open(path_,level)) {
                     selected_=0;
                     dropPreviewAction_=WeaponDropPreviewAction::Reset;
+                    ResetReloadPreview();
                     ImGui::CloseCurrentPopup();
                 }
             }
@@ -159,7 +174,7 @@ public:
                 ImGui::TextWrapped("Editing: %s / %s",selected->id.c_str(),selected->displayName.c_str());
                 ImGui::Separator();
                 if (assetThumbnail) assetThumbnail(*selected);
-                DrawFields(model_.entries[static_cast<size_t>(selected_)],selected_,muzzleEffects);
+                DrawFields(model_.entries[static_cast<size_t>(selected_)],selected_,muzzleEffects,static_cast<bool>(preview));
             } else {
                 viewModelTabActive_=false;
                 ImGui::TextUnformatted("Select a weapon from the Weapon List to edit.");
@@ -182,10 +197,14 @@ public:
         ImGui::End(); return result;
     }
 private:
+    friend void RunWeaponReloadRuntimeTests(GameApp& app);
     WeaponEditor model_;
     std::optional<WeaponDefinition> testRequest_;
     bool groundPreview_=false;
     bool viewModelTabActive_=false;
+    bool reloadPreviewPlaying_=false, showReloadTargets_=false, showReloadBones_=false;
+    float reloadPreviewProgress_=0;
+    std::string reloadPreviewWeapon_;
     WeaponDropPreviewAction dropPreviewAction_=WeaponDropPreviewAction::None;
     ImGuiTextFilter search_;
     int selected_=0,duplicate_=-1;
@@ -195,6 +214,12 @@ private:
         groundPreview_=false;
         dropPreviewAction_=WeaponDropPreviewAction::Reset;
     }
+    void ResetReloadPreview() { reloadPreviewProgress_=0; reloadPreviewPlaying_=false; }
+    static float PreviewReloadDuration(const WeaponDefinition& weapon) {
+        if (weapon.reloadMode==WeaponReloadMode::Magazine) return weapon.reloadTime;
+        const int rounds=weapon.infiniteReserveAmmo ? weapon.magazineSize : std::min(weapon.magazineSize,weapon.reserveAmmo);
+        return weapon.reloadStartTime+static_cast<float>(std::max(0,rounds-1))*weapon.reloadPerRoundTime+weapon.reloadEndTime;
+    }
     static void Text(const char* label,std::string& value) {
         std::vector<char> buffer(value.size()+256,0);
         std::copy(value.begin(),value.end(),buffer.begin());
@@ -203,6 +228,103 @@ private:
     static void VectorField(const char* label, Vector3& value) {
         float components[]{value.x, value.y, value.z};
         if (ImGui::InputFloat3(label, components)) value={components[0], components[1], components[2]};
+    }
+    static void ReloadTransformFields(const char* label,WeaponReloadTransform& transform) {
+        if (!ImGui::TreeNode(label)) return;
+        VectorField("Position",transform.position);
+        VectorField("Rotation (degrees)",transform.rotationDegrees);
+        ImGui::TreePop();
+    }
+    void DrawReloadMotion(WeaponDefinition& weapon,bool hasPreview) {
+        if (!weapon.shotEffects) return;
+        bool enabled=weapon.reloadMotion.has_value();
+        if (ImGui::Checkbox("Use reload motion and arm IK",&enabled)) {
+            ResetReloadPreview();
+            if (enabled) {
+                weapon.reloadMotion.emplace();
+                weapon.reloadMotion->keys.resize(2);
+                weapon.reloadMotion->keys.back().time=1;
+                ShowHeldPreview();
+            } else weapon.reloadMotion.reset();
+        }
+        if (!weapon.reloadMotion) return;
+        auto& motion=*weapon.reloadMotion;
+        const float duration=PreviewReloadDuration(weapon);
+        if (hasPreview) {
+            ImGui::BeginDisabled(!std::isfinite(duration) || duration<=0 || !ValidateWeaponReloadMotion(weapon).empty());
+            if (ImGui::Button("Play Reload")) {
+                ShowHeldPreview();
+                reloadPreviewWeapon_=weapon.id;
+                if (reloadPreviewProgress_>=1) reloadPreviewProgress_=0;
+                reloadPreviewPlaying_=true;
+            }
+            ImGui::SameLine(); if (ImGui::Button("Pause")) reloadPreviewPlaying_=false;
+            ImGui::SameLine(); if (ImGui::Button("Held Pose")) { ResetReloadPreview(); ShowHeldPreview(); }
+            float seconds=reloadPreviewProgress_*duration;
+            if (ImGui::SliderFloat("Timeline (s)",&seconds,0,duration,"%.3f",ImGuiSliderFlags_AlwaysClamp) && duration>0) {
+                ShowHeldPreview();
+                reloadPreviewWeapon_=weapon.id;
+                reloadPreviewPlaying_=false;
+                reloadPreviewProgress_=std::clamp(seconds/duration,0.0f,1.0f);
+            }
+            ImGui::EndDisabled();
+            ImGui::Checkbox("Hand targets",&showReloadTargets_);
+            ImGui::SameLine(); ImGui::Checkbox("Arm bones",&showReloadBones_);
+        }
+        ReloadTransformFields("Right grip (model space)",motion.rightGrip);
+        ReloadTransformFields("Left support (model space)",motion.leftSupport);
+        ReloadTransformFields("Left reload grip (part space)",motion.leftReload);
+        VectorField("Right elbow direction",motion.rightElbow);
+        VectorField("Left elbow direction",motion.leftElbow);
+        if (ImGui::TreeNode("Arm fitting")) {
+            ImGui::SliderFloat("Arm model scale",&motion.armScale,WeaponReloadMotion::kMinArmScale,
+                WeaponReloadMotion::kMaxArmScale,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+            VectorField("Right shoulder offset (view m)",motion.rightShoulderOffset);
+            VectorField("Left shoulder offset (view m)",motion.leftShoulderOffset);
+            VectorField("Right wrist correction (deg)",motion.rightWristCorrectionDegrees);
+            VectorField("Left wrist correction (deg)",motion.leftWristCorrectionDegrees);
+            VectorField("Left hand transfer clearance (view m)",motion.leftTransitionClearance);
+            ImGui::SliderFloat("Right hand curl",&motion.rightFingerGrip,0,1,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+            ImGui::SliderFloat("Left support curl",&motion.leftSupportFingerGrip,0,1,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+            ImGui::SliderFloat("Left reload curl",&motion.leftReloadFingerGrip,0,1,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+            ImGui::TreePop();
+        }
+        Text("Moving mesh prefix",motion.movingMeshPrefix);
+        VectorField("Moving part pivot (model space)",motion.partPivot);
+        auto& keys=motion.keys;
+        if (keys.size()<24 && ImGui::Button("Add key")) {
+            size_t interval=1;
+            for (size_t i=2;i<keys.size();++i)
+                if (keys[i].time-keys[i-1].time>keys[interval].time-keys[interval-1].time) interval=i;
+            auto key=keys[interval-1];
+            key.time=(key.time+keys[interval].time)*.5f;
+            key.label.clear();
+            keys.insert(keys.begin()+interval,std::move(key));
+        }
+        std::optional<size_t> remove;
+        for (size_t i=0;i<keys.size();++i) {
+            auto& key=keys[i];
+            ImGui::PushID(static_cast<int>(i));
+            const bool endpoint=i==0 || i+1==keys.size();
+            if (ImGui::TreeNode("Key","%.3f s | %s",key.time*duration,key.label.empty() ? "Reload key" : key.label.c_str())) {
+                Text("Label",key.label);
+                int interpolation=static_cast<int>(key.interpolation);
+                if (i+1<keys.size() && ImGui::Combo("Interpolation to next",&interpolation,"Linear\0Smooth\0"))
+                    key.interpolation=static_cast<WeaponReloadInterpolation>(interpolation);
+                if (!endpoint) {
+                    ImGui::SliderFloat("Time (fraction)",&key.time,keys[i-1].time+.0001f,keys[i+1].time-.0001f,
+                        "%.4f",ImGuiSliderFlags_AlwaysClamp);
+                    ImGui::SliderFloat("Left hand to reload grip",&key.leftHandBlend,0,1,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+                    ImGui::Checkbox("Moving part visible",&key.partVisible);
+                    ReloadTransformFields("Weapon (view space)",key.weapon);
+                    ReloadTransformFields("Moving part (model space)",key.part);
+                    if (ImGui::SmallButton("Remove key")) remove=i;
+                }
+                ImGui::TreePop();
+            }
+            ImGui::PopID();
+        }
+        if (remove) keys.erase(keys.begin()+*remove);
     }
     static bool DrawViewModelFields(WeaponShotEffects& effects, const nlohmann::json& saved) {
         bool changed=false;
@@ -247,7 +369,7 @@ private:
         return changed;
     }
     void DrawFields(WeaponEditor::Entry& entry,int selection,
-        const std::function<void(const WeaponDefinition&)>& muzzleEffects) {
+        const std::function<void(const WeaponDefinition&)>& muzzleEffects,bool hasPreview) {
         if (!ImGui::BeginTabBar("Categories")) { viewModelTabActive_=false; return; }
         auto& w=entry.value;
         if (ImGui::BeginTabItem("General")) {
@@ -307,6 +429,7 @@ private:
                 ImGui::InputFloat("Reload End Time",&w.reloadEndTime);
                 ImGui::Checkbox("Reload Can Interrupt",&w.reloadCanInterrupt);
             }
+            DrawReloadMotion(w,hasPreview);
             ImGui::PopID(); ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("ADS / Accuracy")) {

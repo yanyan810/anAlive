@@ -151,6 +151,32 @@ int main() {
     assert(loadedView.modelScale==.34f && loadedView.viewOffset.x==.14f && loadedView.modelRotationDegrees.z==4);
     assert(live.Find("rifle")->shotEffects->modelScale==.34f);
 
+    const auto originalReload=ReadBytes(path);
+    auto& reloadDraft=editor.entries[rifleIndex].value;
+    reloadDraft.reloadTime=2.55f;
+    reloadDraft.reloadMotion->leftReload.rotationDegrees.z=-24;
+    reloadDraft.reloadMotion->rightShoulderOffset.y=.025f;
+    reloadDraft.reloadMotion->leftReloadFingerGrip=.62f;
+    reloadDraft.reloadMotion->armScale=.91f;
+    reloadDraft.reloadMotion->rightWristCorrectionDegrees.z=-17;
+    reloadDraft.reloadMotion->leftWristCorrectionDegrees.x=9;
+    reloadDraft.reloadMotion->leftTransitionClearance.y=-.035f;
+    reloadDraft.reloadMotion->keys[1].time=0;
+    assert(!editor.Save(level,live) && ReadBytes(path)==originalReload);
+    reloadDraft.reloadMotion->keys[1].time=.17f;
+    reloadDraft.reloadMotion->keys[1].interpolation=WeaponReloadInterpolation::Linear;
+    assert(editor.Save(level,live) && editor.Open(path,level) && !editor.Dirty());
+    const auto* reloadedRifle=live.Find("rifle");
+    assert(reloadedRifle->reloadTime==2.55f && reloadedRifle->reloadMotion->leftReload.rotationDegrees.z==-24);
+    assert(reloadedRifle->reloadMotion->rightShoulderOffset.y==.025f && reloadedRifle->reloadMotion->leftReloadFingerGrip==.62f);
+    assert(reloadedRifle->reloadMotion->armScale==.91f && reloadedRifle->reloadMotion->rightWristCorrectionDegrees.z==-17);
+    assert(reloadedRifle->reloadMotion->leftWristCorrectionDegrees.x==9 && reloadedRifle->reloadMotion->leftTransitionClearance.y==-.035f);
+    assert(reloadedRifle->reloadMotion->keys[1].time==.17f);
+    assert(editor.entries[rifleIndex].value.reloadMotion->keys[1].interpolation==WeaponReloadInterpolation::Linear);
+    editor.entries[rifleIndex].value.reloadMotion.reset();
+    assert(!editor.Document()["weapons"][rifleIndex].contains("reloadMotion"));
+    assert(editor.Open(path,level) && editor.entries[rifleIndex].value.reloadMotion);
+
     const auto smgRow=std::find_if(editor.entries.begin(),editor.entries.end(),[](const auto& entry) { return entry.value.id=="smg"; });
     assert(smgRow!=editor.entries.end() && smgRow->value.shotEffects && smgRow->value.groundModel.collisionSize);
     const float smgMuzzleDepth=smgRow->value.shotEffects->muzzle.position.z;

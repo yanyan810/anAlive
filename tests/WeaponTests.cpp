@@ -2,6 +2,8 @@
 #include "StageProgress.h"
 #include "EnemyParts.h"
 #include "StageWorld.h"
+#include "PickupAim.h"
+#include "WeaponReloadPose.h"
 #include <nlohmann/json.hpp>
 #include <cassert>
 #include <fstream>
@@ -617,7 +619,124 @@ static void TestSpawnFilters(const json& definitions, const json& level) {
     assert(load(definitions,map) && system.Error().empty());
 }
 
+static void TestAimedPickup() {
+    StageWorld world;
+    constexpr AimedPickup nearWeapon{PickupKind::Weapon,0};
+    constexpr AimedPickup farWeapon{PickupKind::Weapon,1};
+    constexpr AimedPickup throwable{PickupKind::Throwable,0};
+    const AABB small{{-.1f,-.05f,-.1f},{.1f,.05f,.1f}};
+    const Vector3 eye{0,1.6f,0};
+    const Vector3 forward{0,0,1};
+    const Vector3 farther{0,.1f,1.2f};
+    PickupAim lookingDown(world,eye,farther-eye);
+    lookingDown.Consider(nearWeapon,small,Matrix4x4::Translation({.3f,.1f,.1f}));
+    lookingDown.Consider(farWeapon,small,Matrix4x4::Translation(farther));
+    assert(lookingDown.Target()==farWeapon);
+
+    PickupAim crowded(world,eye,forward);
+    crowded.Consider(nearWeapon,small,Matrix4x4::Translation({.125f,1.6f,.9f}));
+    assert(crowded.Target()==nearWeapon); // A narrow miss is still reachable.
+    crowded.Consider(farWeapon,small,Matrix4x4::Translation({0,1.6f,1.2f}));
+    assert(crowded.Target()==farWeapon); // Direct aim beats the closer padded overlap.
+    crowded.Consider(throwable,small,Matrix4x4::Translation({0,1.6f,1.1f}));
+    assert(crowded.Target()==throwable); // Weapons and throwables share the same depth comparison.
+
+    const AABB longBox{{-.04f,-.05f,-.4f},{.04f,.05f,.4f}};
+    const Vector3 offset{.3f,1.6f,1.2f};
+    PickupAim rotated(world,eye,forward);
+    rotated.Consider(nearWeapon,longBox,Matrix4x4::Translation(offset));
+    assert(!rotated.Target());
+    rotated.Consider(nearWeapon,longBox,Matrix4x4::RotateY(1.5707963f)*Matrix4x4::Translation(offset));
+    assert(rotated.Target()==nearWeapon);
+
+    const auto outOfRange=Matrix4x4::Translation({0,1.6f,2.33f});
+    PickupAim normalRange(world,eye,forward);
+    normalRange.Consider(farWeapon,small,outOfRange);
+    assert(!normalRange.Target());
+    PickupAim extendedRange(world,eye,forward,2.5f);
+    extendedRange.Consider(farWeapon,small,outOfRange);
+    assert(extendedRange.Target()==farWeapon);
+
+    StageCollider wall;
+    wall.local={{-1,0,.995f},{1,3,1.005f}};
+    world.colliders.push_back(wall);
+    PickupAim behindWall(world,eye,forward);
+    const AABB thin{{-.1f,-.05f,-.012f},{.1f,.05f,.012f}};
+    behindWall.Consider(nearWeapon,thin,Matrix4x4::Translation({0,1.6f,1.024f}));
+    behindWall.Consider(farWeapon,thin,Matrix4x4::Translation({.125f,1.6f,1.024f}));
+    assert(!behindWall.Target()); // Even a padded box extending through the wall stays blocked.
+
+    StageCollider floor;
+    floor.local={{-2,-.1f,-2},{2,0,2}};
+    world.colliders={floor};
+    PickupAim belowFloor(world,eye,{0,-1,0});
+    belowFloor.Consider(nearWeapon,small,Matrix4x4::Translation({0,-.2f,0}));
+    assert(!belowFloor.Target());
+    belowFloor.Consider(farWeapon,small,Matrix4x4::Translation({0,.05f,0}));
+    assert(belowFloor.Target()==farWeapon); // Looking straight down works on the floor underfoot.
+}
+
+static void TestWeaponReloadMotion() {
+    const std::string root="../../resources/";
+    WeaponSystem weapons;
+    assert(weapons.Load(root+"Data/weapons.json",root+"levels/fps_spawns.json"));
+    const auto& rifle=*weapons.Find("rifle");
+    const auto& motion=*rifle.reloadMotion;
+    for (const int fps:{30,60,144}) {
+        WeaponRuntime runtime;
+        assert(runtime.Equip(rifle) && runtime.TryFire());
+        for (int round=0;round<2;++round) {
+            assert(runtime.StartReload() && runtime.ReloadMotionProgress()==0 && !runtime.StartReload());
+            int updates=0;
+            const auto elapsed=rifle.reloadTime*.75f;
+            const float dt=1.f/static_cast<float>(fps);
+            while (static_cast<float>(updates+1)*dt<elapsed) { runtime.Update(dt); ++updates; }
+            runtime.Update(elapsed-static_cast<float>(updates)*dt);
+            assert(std::abs(runtime.ReloadMotionProgress()-.75f)<.0001f);
+            assert(runtime.Magazine()==rifle.magazineSize-1);
+            const auto pose=SampleWeaponReload(motion,runtime.ReloadMotionProgress());
+            assert(pose.partVisible && pose.leftHandBlend==1);
+            runtime.Update(rifle.reloadTime-elapsed+.0001f);
+            assert(!runtime.Reloading() && runtime.ReloadMotionProgress()==0 && runtime.Magazine()==rifle.magazineSize);
+            assert(runtime.TryFire());
+        }
+        assert(runtime.StartReload());
+        runtime.Update(.5f);
+        runtime.PrepareForDrop();
+        assert(runtime.ReloadMotionProgress()==0 && runtime.Magazine()==rifle.magazineSize-1 && runtime.Reserve()==rifle.reserveAmmo-2);
+    }
+    assert(!SampleWeaponReload(motion,.56f).partVisible);
+    assert(SampleWeaponReload(motion,0).partVisible && SampleWeaponReload(motion,1).partVisible);
+    auto perRound=rifle;
+    perRound.reloadMode=WeaponReloadMode::PerRound;
+    perRound.reloadStartTime=.2f; perRound.reloadPerRoundTime=.3f; perRound.reloadEndTime=.4f;
+    WeaponRuntime staged;
+    assert(staged.Equip(perRound) && staged.TryFire());
+    staged.Update(1);
+    assert(staged.TryFire() && staged.StartReload());
+    staged.Update(.2f);
+    assert(staged.ReloadState()==WeaponReloadState::InsertingRound && std::abs(staged.ReloadMotionProgress()-2.f/9)<.0001f);
+    staged.Update(.3f);
+    assert(staged.ReloadState()==WeaponReloadState::Finishing && std::abs(staged.ReloadMotionProgress()-5.f/9)<.0001f);
+    staged.Update(.4f);
+    assert(!staged.Reloading() && staged.ReloadMotionProgress()==0);
+    const auto degenerate=SolveArmIK({}, {0,0,2}, {0,0,1}, .30f, .27f);
+    assert(std::abs(StageLength(degenerate.elbow)-.30f)<.0001f);
+    assert(std::abs(StageLength(degenerate.wrist-degenerate.elbow)-.27f)<.0001f);
+    assert(StageLength(degenerate.wrist)<.57f);
+    const auto left=SolveArmIK({}, {0,0,.4f}, {-1,0,0}, .30f, .27f);
+    const auto right=SolveArmIK({}, {0,0,.4f}, {1,0,0}, .30f, .27f);
+    assert(left.elbow.x<0 && right.elbow.x>0);
+    auto invalid=rifle;
+    invalid.reloadMotion->keys[1].time=0;
+    assert(!ValidateWeaponReloadMotion(invalid).empty());
+    assert(!weapons.Find("Revolver")->reloadMotion);
+    std::cout<<"Reload motion passed: synchronized timeline at 30/60/144 FPS, repeat/replacement, IK limits and legacy definitions.\n";
+}
+
 int main() {
+    TestWeaponReloadMotion();
+    TestAimedPickup();
     const auto definitions=Read("../../resources/Data/weapons.json");
     const auto level=Read("../../resources/levels/fps_spawns.json");
     TestShotEffects(definitions, level);

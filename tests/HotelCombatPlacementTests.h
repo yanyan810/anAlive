@@ -3,6 +3,7 @@
 #include "scene/Main/GameScene.h"
 #include "DirectXTex.h"
 #include "ImGuiManagaer.h"
+#include "PickupTestAim.h"
 #include <fstream>
 
 inline void RunHotelCombatPlacementTests(GameApp& app) {
@@ -86,6 +87,13 @@ inline void RunHotelCombatPlacementTests(GameApp& app) {
         check(SUCCEEDED(DirectX::CaptureTexture(dx->GetCommandQueue(),app.Render()->GetOffscreen()->GetResource(),false,pixels,state,state)),"GPU readback failed");
         check(SUCCEEDED(DirectX::SaveToWICFile(*pixels.GetImage(0,0,0),DirectX::WIC_FLAGS_NONE,DirectX::GetWICCodec(DirectX::WIC_CODEC_PNG),name)),"PNG save failed");
     };
+    const auto aimAtWeapon=[&](size_t index) {
+        const auto& pickup=game->weapons_.Pickups()[index];
+        const auto local=game->weaponVisuals_[index].bounds;
+        const auto world=game->WeaponPickupWorld(index,*game->weapons_.PickupDefinition(pickup));
+        AimPickupTestCamera(game->player_,game->camera_,StagePoint(local ? (local->min+local->max)*.5f : Vector3{},world));
+        return game->RefreshPickupPrompt(true);
+    };
     {
         auto stageWeapons=std::move(game->weapons_);
         // Fixture uses the normal stage spawn loader and production GPU pickup visuals.
@@ -154,7 +162,17 @@ inline void RunHotelCombatPlacementTests(GameApp& app) {
             "SMG muzzle effects are detached from the first-person model");
         capture(L"generated/hotel-combat-tests/08-smg-held.png");
         check(game->heldWeaponVisual_ && game->heldWeaponVisual_->GetModel()==smgModel,"SMG did not use the model in first person");
+        check(game->RefreshPickupPrompt(true).empty() && !game->HandleInteraction(true,true),"E picked up a nearby weapon off aim");
+        game->player_.UnequipWeapon();
+        check(!aimAtWeapon(4).empty() && game->shownPickup_==AimedPickup{PickupKind::Weapon,4},"Aimed SMG prompt missing");
+        check(game->HandleInteraction(true,true) && game->player_.CurrentWeapon().Definition().id=="smg",
+            "E selected the pistol underfoot instead of the farther aimed SMG");
+        game->player_.RestoreWeaponForDebug(smg);
+        AimPickupTestCamera(game->player_,game->camera_,positions[5]);
+        check(!game->HandleInteraction(true,true),"E substituted a different weapon for the displayed one");
+        const auto prompt=aimAtWeapon(5);
         check(game->HandleInteraction(true,true) && game->player_.CurrentWeapon().Definition().id=="pistol","SMG exchange failed");
+        check(prompt=="E PICK UP - "+game->player_.CurrentWeapon().Definition().displayName,"Prompt and picked-up weapon differed");
         const float pistolGap=game->CrosshairTargetGap();
         game->UpdateCrosshairGap(1.f/60);
         check(pistolGap<game->crosshairGap_ && game->crosshairGap_<standing,"SMG exchange snapped the crosshair");
@@ -164,6 +182,11 @@ inline void RunHotelCombatPlacementTests(GameApp& app) {
         check(dropped.savedWeapon && dropped.savedWeapon->Magazine()==smg.Magazine() && dropped.savedWeapon->Reserve()==smg.Reserve() &&
             dropped.dropMotion && dropped.dropMotion->active && game->weaponVisuals_.back().object->GetModel()==smgModel,
             "SMG drop lost the model, motion or ammo");
+        game->weapons_.UpdateDrops(1.f/60,&game->level_.collision);
+        check(game->weapons_.Pickups().back().dropMotion->active && !aimAtWeapon(ids.size()).empty() &&
+            game->shownPickup_==AimedPickup{PickupKind::Weapon,ids.size()} && game->HandleInteraction(true,true) &&
+            game->player_.CurrentWeapon().Magazine()==smg.Magazine() && game->player_.CurrentWeapon().Reserve()==smg.Reserve(),
+            "Could not retake a falling weapon with its original ammo");
         game->player_.UnequipWeapon();
         game->SyncWeaponEffects();
         game->stageLighting_.shadow.enabled=shadowEnabled;
@@ -178,7 +201,15 @@ inline void RunHotelCombatPlacementTests(GameApp& app) {
     check(starter!=game->weapons_.Points().end(),"Starting Sub placement missing");
     auto nearStarter=starter->position+Vector3{0,-.25f,1};
     game->player_.SetStage(&game->level_.collision,nearStarter,game->level_.playerRotation);
-    check(game->player_.TryPickupWeapon(game->weapons_) && game->player_.CurrentWeapon().InfiniteReserveAmmo(),"Starting Sub cannot be picked up nearby");
+    const auto starterIndex=static_cast<size_t>(starter-game->weapons_.Points().begin());
+#if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
+    auto crouched=game->player_.CaptureDebug();
+    crouched.motion.crouched=true;
+    crouched.motion.crouchBlend=1;
+    game->player_.RestoreDebug(crouched);
+    check(game->player_.IsCrouched() && game->player_.CurrentEyeHeight()<game->player_.Settings().cameraHeight,"Crouch fixture failed");
+#endif
+    check(!aimAtWeapon(starterIndex).empty() && game->HandleInteraction(true,true) && game->player_.CurrentWeapon().InfiniteReserveAmmo(),"Starting Sub cannot be picked up while aimed at");
     check(game->weapons_.Pickups().size()==5,"Unarmed pickup created a phantom dropped weapon");
     auto firedSub=game->player_.CurrentWeapon();
     check(firedSub.TryFire(),"Starting Sub fixture shot failed");
@@ -205,7 +236,8 @@ inline void RunHotelCombatPlacementTests(GameApp& app) {
     check(worn.StartReload(),"Fixture partial reload failed");
     const int magazine=worn.Magazine(),reserve=worn.Reserve();
     game->player_.RestoreWeaponForDebug(worn);
-    check(game->HandleInteraction(true,true),"Foyer source interaction failed");
+    constexpr size_t foyerIndex=2;
+    check(!aimAtWeapon(foyerIndex).empty() && game->HandleInteraction(true,true),"Foyer source interaction failed");
     game->SyncWeaponVisuals(app);
     check(game->weapons_.Pickups().size()==6 && game->weaponVisuals_.size()>=6,"Exchanged weapon has no ground visual");
     const auto dropped=game->weapons_.Pickups().back();
@@ -218,13 +250,13 @@ inline void RunHotelCombatPlacementTests(GameApp& app) {
     check(!landed.dropMotion->active && std::abs(landed.dropMotion->GroundPose().position.y-6)<.015f,
         "Dropped rifle did not settle on the foyer floor");
     game->player_.SetStage(&game->level_.collision,{landed.position.x,6,landed.position.z},{});
-    check(game->HandleInteraction(true,true),"Dropped rifle cannot be picked up again");
+    check(!aimAtWeapon(5).empty() && game->HandleInteraction(true,true),"Dropped rifle cannot be picked up again");
     game->SyncWeaponVisuals(app);
     check(game->player_.CurrentWeapon().Definition().id=="rifle" && game->player_.CurrentWeapon().Magazine()==magazine && game->player_.CurrentWeapon().Reserve()==reserve,"Production pickup refilled worn rifle");
     check(game->weapons_.Pickups().size()==6,"Ground exchange duplicated a dropped item");
     game->player_.SetStage(&game->level_.collision,{9,6,18},{});
-    const auto nearest=game->weapons_.Nearest(game->player_.GetTransform().translate);
-    check(nearest && !game->weapons_.Pickups()[*nearest].savedWeapon && game->HandleInteraction(true,true),"Foyer source cannot be reused");
+    check(!aimAtWeapon(foyerIndex).empty() && game->shownPickup_==AimedPickup{PickupKind::Weapon,foyerIndex} &&
+        game->HandleInteraction(true,true),"Foyer source cannot be reused");
     for (int frame=0; frame<180; ++frame) game->weapons_.UpdateDrops(1.f/60, &game->level_.collision);
     game->SyncWeaponVisuals(app);
     game->player_.SetStage(&game->level_.collision,{10,6,21},{.65f,3.14159265f,0});
@@ -291,8 +323,14 @@ inline void RunHotelCombatPlacementTests(GameApp& app) {
     };
     tick(20); check(game->enemies_.size()==15 && shutter.state==ShutterState::Closed,"Waves started before switch");
     game->spawnSystem_.SetSeed(12345);
-    check(game->level_.shutters.TryInteract(game->player_.GetTransform().translate),"Shutter interaction failed");
+    game->player_.SetStage(&game->level_.collision,{14.1f,0,21},{});
+    check(game->level_.shutters.Nearest(game->player_.GetTransform().translate)==0 && !aimAtWeapon(4).empty() &&
+        game->shownPickup_==AimedPickup{PickupKind::Weapon,4},"Shutter and aimed weapon overlap fixture failed");
+    const auto equippedBeforeSwitch=game->player_.WeaponEquipRevision();
+    check(!game->HandleInteraction(true,true) && shutter.state==ShutterState::Opening &&
+        game->player_.WeaponEquipRevision()==equippedBeforeSwitch,"Shutter did not take priority over the aimed pickup");
     game->ProcessShutterEvents();
+    check(game->HandleInteraction(true,true),"Opening shutter continued to block the aimed pickup");
     tick(9.5f); check(game->enemies_.size()==15 && shutter.state==ShutterState::Opening,"Wave before 10 seconds");
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
     game->debugPaused_=true; tick(10); game->debugPaused_=false;

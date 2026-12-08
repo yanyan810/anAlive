@@ -6,9 +6,9 @@ class Player;
 
 class GameHUD {
 public:
-    void Initialize(SpriteCommon* common, DirectXCommon* dx,bool hasDoors=false,bool hasThrowables=false);
-    void Update(const Player& player, const WeaponSystem& weapons, float width, float height,
-        bool showPickup=true,std::string_view doorPrompt={},std::string_view throwable={},std::string_view throwablePickup={});
+    void Initialize(SpriteCommon* common, DirectXCommon* dx,bool hasThrowables=false);
+    void Update(const Player& player, float width, float height,
+        std::string_view interactionPrompt={},std::string_view throwable={});
     void Draw(const Matrix4x4& view, const Matrix4x4& projection);
 private:
     UIFont font_;

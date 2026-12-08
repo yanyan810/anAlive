@@ -153,7 +153,7 @@ def configure_viewport(bounds, size):
             space.shading.type = "MATERIAL"
 
 
-def mesh_batches(objects):
+def mesh_batches(objects, group_for=None):
     """Create temporary meshes grouped by surface material for the game renderer."""
     export_collection = bpy.data.collections.new("glTF export")
     bpy.context.scene.collection.children.link(export_collection)
@@ -162,9 +162,10 @@ def mesh_batches(objects):
         copy = obj.copy()
         copy.data = obj.data.copy()
         export_collection.objects.link(copy)
-        groups.setdefault(tuple(obj.data.materials), []).append(copy)
+        group = group_for(obj) if group_for else ""
+        groups.setdefault((group, tuple(obj.data.materials)), []).append(copy)
     batches = []
-    for materials, group in groups.items():
+    for (prefix, materials), group in groups.items():
         bpy.ops.object.select_all(action="DESELECT")
         for obj in group:
             obj.select_set(True)
@@ -173,7 +174,7 @@ def mesh_batches(objects):
         if len(group) > 1:
             bpy.ops.object.join()
         if len(materials) == 1:
-            active.name = materials[0].name
+            active.name = prefix + materials[0].name
         batches.append(active)
     return export_collection, batches
 
@@ -192,8 +193,11 @@ def render_review_views(cameras, review_dir, samples):
 def export_asset(model, asset_dir, review_dir, source_path, stem, samples, review_only,
                  reference_box=None, *, studio_options=None, background=None, thumbnail_srgb=False,
                  reference_view="side", comparison_background=(1,1,1), studio_source=None,
-                 frame_views=None):
+                 frame_views=None, group_for=None, geometry_only=False):
     objects = list(model.objects)
+    if geometry_only:
+        export_geometry(objects, asset_dir, stem, group_for)
+        return
     bounds = model_bounds(objects)
     studio_options = studio_options or {}
     cameras = load_studio(studio_source) if studio_source else build_studio(bounds, **studio_options)
@@ -212,7 +216,19 @@ def export_asset(model, asset_dir, review_dir, source_path, stem, samples, revie
     if review_only:
         return
 
-    studio_export, batches = mesh_batches(objects)
+    export_geometry(objects, asset_dir, stem, group_for)
+    scene.camera = cameras["oblique"][0]
+    scene.render.resolution_x, scene.render.resolution_y = cameras["oblique"][1:]
+    scene.render.filepath = "//oblique.png"
+    bpy.ops.object.select_all(action="DESELECT")
+    configure_viewport(bounds, studio_options.get("size", 1.0))
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=str(review_dir / f"{stem}.blend"))
+
+
+def export_geometry(objects, asset_dir, stem, group_for):
+    asset_dir.mkdir(parents=True, exist_ok=True)
+    studio_export, batches = mesh_batches(objects, group_for)
     bpy.ops.object.select_all(action="DESELECT")
     for obj in batches:
         obj.select_set(True)
@@ -235,14 +251,7 @@ def export_asset(model, asset_dir, review_dir, source_path, stem, samples, revie
     for data in list(bpy.data.meshes):
         if data.users == 0:
             bpy.data.meshes.remove(data)
-    scene.camera = cameras["oblique"][0]
-    scene.render.resolution_x, scene.render.resolution_y = cameras["oblique"][1:]
-    scene.render.filepath = "//oblique.png"
-    bpy.ops.object.select_all(action="DESELECT")
-    configure_viewport(bounds, studio_options.get("size", 1.0))
-    bpy.context.preferences.filepaths.save_version = 0
-    bpy.ops.wm.save_as_mainfile(filepath=str(review_dir / f"{stem}.blend"))
-    lower, upper = bounds
+    lower, upper = model_bounds(objects)
     print(f"ASSET {stem}: {len(objects)} editable meshes, {len(document['meshes'])} glTF meshes, "
           f"{triangle_count} triangles, "
           f"Blender bounds {tuple(round(v, 4) for v in upper - lower)}", flush=True)

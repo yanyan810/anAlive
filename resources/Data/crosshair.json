@@ -1,0 +1,9 @@
+{
+  "minGapPixels": 4.0,
+  "maxGapPixels": 96.0,
+  "spreadScale": 1.0,
+  "responseHalfLifeSeconds": 0.035,
+  "armLengthPixels": 6.0,
+  "thicknessPixels": 2.0,
+  "unarmedGapPixels": 9.0
+}

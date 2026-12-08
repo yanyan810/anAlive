@@ -4,6 +4,9 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+
+namespace YanEngine {
+
 class Camera
 {
 
@@ -52,3 +55,4 @@ private:
 
 };
 
+} // namespace YanEngine

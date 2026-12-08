@@ -4,21 +4,21 @@
 #include <cmath>
 #include <string>
 
-void GameHUD::Initialize(SpriteCommon* common, DirectXCommon* dx,bool hasThrowables) {
+void GameHUD::Initialize(YanEngine::SpriteCommon* common, YanEngine::DirectXCommon* dx,bool hasThrowables) {
     font_.Initialize(common, dx, hasThrowables ? 240 : 144);
     weaponHUD_.Initialize(common, dx);
-    for (Sprite* sprite : {&hpBackground_, &hpBar_}) {
+    for (YanEngine::Sprite* sprite : {&hpBackground_, &hpBar_}) {
         sprite->Initialize(common, dx, "resources/white1x1.png");
         sprite->SetAnchorPoint({0, 0});
     }
-    const auto& white = TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
+    const auto& white = YanEngine::TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
     whiteSize_ = {static_cast<float>(white.width), static_cast<float>(white.height)};
     hpBackground_.SetColor({.75f, .75f, .75f, 1});
     hpBar_.SetColor({0, 0, 0, 1});
 }
 
 void GameHUD::Update(const Player& player, float width, float height,
-    std::string_view interactionPrompt,std::string_view throwable) {
+    const std::string_view& interactionPrompt,const std::string_view& throwable) {
     constexpr float maxHP = 100.0f;
     hp_ = std::isfinite(player.GetHP()) ? std::clamp(player.GetHP(), 0.0f, maxHP) : 0.0f;
     // Match the weapon panel's bottom margin, scaling both panels on smaller viewports.
@@ -51,7 +51,7 @@ void GameHUD::Update(const Player& player, float width, float height,
     }
 }
 
-void GameHUD::Draw(const Matrix4x4& view, const Matrix4x4& projection) {
+void GameHUD::Draw(const YanEngine::Matrix4x4& view, const YanEngine::Matrix4x4& projection) {
     hpBackground_.Update(view, projection);
     hpBackground_.Draw();
     // Avoid a singular transform (zero width) when the player is dead.

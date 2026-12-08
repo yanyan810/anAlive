@@ -5,19 +5,19 @@
 
 static void Check(bool ok,const char* message) { if (!ok) throw std::runtime_error(message); }
 static bool Near(float a,float b) { return std::abs(a-b)<.002f; }
-static StageCollider Box(Vector3 p,Vector3 half) {
+static StageCollider Box(const YanEngine::Vector3& p,const YanEngine::Vector3& half) {
     StageCollider c; c.position=p; c.scale=half; c.local={{-1,-1,-1},{1,1,1}}; c.UpdateMatrices(); return c;
 }
 static EnemyAI Ready() { EnemyAI ai; ai.settings.senses.detectionTime=0; ai.settings.senses.fieldOfView=360; return ai; }
 // Exercise retained diagnostic/non-combat memory states directly. Live recognition
 // now latches pursuit and must never enter this Search/Wander fallback.
-static void Remember(EnemyAI& ai,const Vector3& target) {
+static void Remember(EnemyAI& ai,const YanEngine::Vector3& target) {
     ai.hasLastSeen=true; ai.lastSeen=target; ai.state=EnemyState::Chase;
 }
 int main() try {
-    const Vector3 hidden{100,0,100};
+    const YanEngine::Vector3 hidden{100,0,100};
     {
-        auto ai=Ready(); Vector3 p{},r{};
+        auto ai=Ready(); YanEngine::Vector3 p{},r{};
         Remember(ai,{0,0,1}); p=ai.lastSeen;
         ai.Update(p,r,hidden,.1f,false);
         Check(ai.state==EnemyState::Chase && ai.lastSeenReached && ai.searchElapsed==0,"nearby memory arrival skipped grace");
@@ -25,7 +25,7 @@ int main() try {
         Check(ai.state==EnemyState::Search && ai.lostTime>=2 && ai.searchElapsed==0,"arrival during grace did not begin fresh search after investigate");
     }
     {
-        auto ai=Ready(); Vector3 p{},r{}; const Vector3 last{0,0,12};
+        auto ai=Ready(); YanEngine::Vector3 p{},r{}; const YanEngine::Vector3 last{0,0,12};
         Remember(ai,last);
         const auto before=p;
         ai.Update(p,r,hidden,.1f,false);
@@ -34,7 +34,7 @@ int main() try {
         unsigned int plans=0;
         for (int i=0;i<22;++i) {
             plans=ai.navigation.planAttempts;
-            ai.Update(p,r,hidden+Vector3{static_cast<float>(i),0,0},.1f,false);
+            ai.Update(p,r,hidden+YanEngine::Vector3{static_cast<float>(i),0,0},.1f,false);
             Check(ai.searchElapsed==0 && !ai.lastSeenReached,"search clock ran before arrival");
             Check(Near(ai.currentSpeed,2.5f),"Investigate changed pursuit speed");
             Check(ai.navigation.planAttempts>=plans,"grace transition discarded route");
@@ -60,13 +60,13 @@ int main() try {
     }
     {
         // Keep the existing A* algorithm and consume the full frame movement budget across nodes.
-        EnemyNavigation nav; Vector3 p{},r{};
+        EnemyNavigation nav; YanEngine::Vector3 p{},r{};
         nav.path={{0,0,.1f},{0,0,.2f},{0,0,1}}; nav.goal={0,0,1}; nav.state=EnemyPathState::Following;
         nav.Move(p,r,{0,0,1},2.5f,.1f,nullptr,.4f,1.8f);
         Check(Near(p.z,.25f),"A* waypoint boundaries lowered speed");
     }
     {
-        auto ai=Ready(); Vector3 p{},r{}; StageWorld world;
+        auto ai=Ready(); YanEngine::Vector3 p{},r{}; StageWorld world;
         ai.settings.senses.loseSightTime=.2f; ai.settings.senses.investigateUnreachableTime=2.5f;
         Remember(ai,{0,0,6});
         world.colliders.push_back(Box({0,3,6},{1,3,1})); const auto stopped=p;
@@ -82,7 +82,7 @@ int main() try {
         Check(ai.state==EnemyState::Wander && ai.searchPointsVisited>0,"fallback did not explore reachable local area");
     }
     {
-        auto ai=Ready(); Vector3 p{},r{}; StageWorld world;
+        auto ai=Ready(); YanEngine::Vector3 p{},r{}; StageWorld world;
         ai.settings.senses.loseSightTime=.2f;
         Remember(ai,{0,0,6});
         world.colliders.push_back(Box({0,3,6},{1,3,1}));
@@ -93,7 +93,7 @@ int main() try {
         Check(ai.state==EnemyState::Search && ai.lastSeenReached && !ai.investigateUnreachable,"reopened route did not reach remembered target");
     }
     {
-        auto ai=Ready(); Vector3 p{},r{}; StageWorld world; world.playerGravity=true;
+        auto ai=Ready(); YanEngine::Vector3 p{},r{}; StageWorld world; world.playerGravity=true;
         world.colliders.push_back(Box({0,-.25f,0},{2.5f,.25f,2.5f}));
         world.colliders.push_back(Box({1,3,0},{.2f,3,1}));
         ai.hasLastSeen=true; ai.lastSeen=p; ai.BeginSearch(p,false);
@@ -105,7 +105,7 @@ int main() try {
         Check(ai.state==EnemyState::Wander && ai.searchPointsVisited>0,"search with walls/floor did not finish");
     }
     {
-        auto ai=Ready(); Vector3 p{},r{};
+        auto ai=Ready(); YanEngine::Vector3 p{},r{};
         for (int i=0;i<100;++i) ai.Update(p,r,hidden,.1f,false);
         Check(ai.state==EnemyState::Idle && StageLength(p)==0 && ai.searchElapsed==0,"undiscovered enemy began searching");
         ai.hasLastSeen=true; ai.lastSeen={}; ai.BeginSearch(p,false);
@@ -115,7 +115,7 @@ int main() try {
         Check(EnemyAI::distanceTo(ai.moveTarget,ai.searchCenter)<=.501f,"live search radius reduction ignored");
     }
     {
-        auto ai=Ready(); Vector3 p{},r{};
+        auto ai=Ready(); YanEngine::Vector3 p{},r{};
         ai.hasLastSeen=true; ai.lastSeen={}; ai.BeginSearch(p,false); ai.settings.senses.searchDuration=.1f;
         Check(ai.navigation.Plan(nullptr,p,{2,0,0},.4f,1.8f),"search segment fixture"); ai.moveTarget={2,0,0};
         ai.Update(p,r,hidden,.1f,false);
@@ -124,13 +124,13 @@ int main() try {
         Check(ai.state==EnemyState::Wander && Near(p.x,2),"expired search failed to finish its safe segment");
     }
     for (auto state:{EnemyState::Chase,EnemyState::Investigate,EnemyState::Search,EnemyState::Wander}) {
-        auto ai=Ready(); Vector3 p{},r{}; ai.state=state; ai.hasLastSeen=true; ai.lastSeen={0,0,15};
+        auto ai=Ready(); YanEngine::Vector3 p{},r{}; ai.state=state; ai.hasLastSeen=true; ai.lastSeen={0,0,15};
         ai.searchElapsed=3; ai.searchPointsVisited=3; ai.investigateUnreachable=true;
         ai.Update(p,r,{0,0,5},.1f,false);
         Check(ai.state==EnemyState::Chase && ai.lastSeen.z==5 && ai.lostTime==0 && !ai.investigateUnreachable && ai.searchElapsed==0,"reacquire failed to clear search/fallback state");
     }
     for (bool ranged:{false,true}) {
-        auto ai=Ready(); Vector3 p{},r{}; StageWorld world;
+        auto ai=Ready(); YanEngine::Vector3 p{},r{}; StageWorld world;
         ai.settings.ranged=ranged; ai.settings.minRange=0; ai.settings.maxRange=3; ai.settings.attackRange=3;
         ai.Update(p,r,{0,0,2},.1f,false,&world);
         world.colliders.push_back(Box({0,3,1},{4,3,.1f}));
@@ -143,7 +143,7 @@ int main() try {
     {
         // A real discovery remains Chase even when its route is temporarily
         // sealed longer than every old lose-sight/search/memory timeout.
-        auto ai=Ready(); Vector3 p{},r{}; StageWorld world;
+        auto ai=Ready(); YanEngine::Vector3 p{},r{}; StageWorld world;
         ai.Update(p,r,{0,0,6},.1f,false,&world);
         Check(ai.pursuitOrdered,"recognition did not latch pursuit");
         world.colliders.push_back(Box({0,3,6},{1,3,1})); const auto stopped=p;

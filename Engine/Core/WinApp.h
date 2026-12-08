@@ -20,6 +20,8 @@
 #include"DirectXTex.h"
 #include "d3dx12.h"
 
+namespace YanEngine {
+
 class WinApp
 {
 public:
@@ -59,3 +61,4 @@ private:
 
 };
 
+} // namespace YanEngine

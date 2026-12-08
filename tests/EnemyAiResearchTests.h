@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-inline void RunEnemyAiResearchTests(GameApp& app) {
+inline void RunEnemyAiResearchTests(YanEngine::GameApp& app) {
     using Json = nlohmann::json;
     using Clock = std::chrono::steady_clock;
     const auto directory = EnemyAiChatTestDirectory();
@@ -62,7 +62,7 @@ inline void RunEnemyAiResearchTests(GameApp& app) {
     forged.excerpt += "unexpected";
     require(!fixture.StillCurrent(forged), "Wrong excerpt accepted with the correct SHA-256");
 
-    const auto regression = [&](const char* question, const char* falseAnswer, std::string_view expected) {
+    const auto regression = [&](const char* question, const char* falseAnswer, const std::string_view& expected) {
         return ProjectResearch::Investigate(project, limits, question, {}, [&](Json request) {
             const auto payload = request.at("messages")[1].at("content").get<std::string>();
             require(payload.find(expected) == std::string::npos, "Expected answer was sent to the model");
@@ -160,7 +160,7 @@ inline void RunEnemyAiResearchTests(GameApp& app) {
         const auto player = scene->player_.GetTransform();
         const auto camera = scene->camera_.GetTranslate();
         const auto hp = scene->player_.GetHP();
-        const auto xyz = [](const Vector3& value) { return std::array{value.x, value.y, value.z}; };
+        const auto xyz = [](const YanEngine::Vector3& value) { return std::array{value.x, value.y, value.z}; };
         Json output = Json::array();
         for (int run = 1; run <= config.at("runs").get<int>(); ++run) {
             for (const auto& question : config.at("questions")) {
@@ -232,7 +232,7 @@ inline void RunEnemyAiResearchTests(GameApp& app) {
     };
     std::string report = "PASS: bounded read-only project research through EnemyAITest.\n";
     report += symlink ? "Symlink, junction and hard link rejected.\n" : "Junction and hard link rejected; symlink creation unavailable.\n";
-    const auto verify = [&](const char* question, bool first, std::string_view expected = {}) {
+    const auto verify = [&](const char* question, bool first, const std::string_view& expected = {}) {
         const auto history = scene->researchHistory_.size();
         start(question);
         if (first) std::ofstream(directory / "inference-started.txt") << GetCurrentProcessId();

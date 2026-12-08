@@ -8,10 +8,12 @@
 #include <span>
 #include <Windows.h>
 
+namespace YanEngine {
+
 namespace AssetLoading {
 inline const std::filesystem::path kCacheRoot=L"generated/asset-cache";
 
-inline uint64_t Hash(std::span<const uint8_t> bytes) {
+inline uint64_t Hash(const std::span<const uint8_t>& bytes) {
     uint64_t result=14695981039346656037ull;
     const auto* data=bytes.data();
     for(size_t i=0;i<bytes.size();++i) { result^=data[i]; result*=1099511628211ull; }
@@ -46,8 +48,8 @@ inline std::filesystem::path Temporary(const std::filesystem::path& target) {
 bool CacheEnabled();
 std::vector<Storage::File> ListCache(const std::filesystem::path& root);
 void PruneCache(const std::filesystem::path& root, uintmax_t byteLimit, size_t fileLimit);
-void WriteCacheFile(const std::filesystem::path& target, std::span<const uint64_t> header,
-    std::span<const uint8_t> data);
+void WriteCacheFile(const std::filesystem::path& target, const std::span<const uint64_t>& header,
+    const std::span<const uint8_t>& data);
 
 inline bool LoadBlob(const std::filesystem::path& target,uint64_t sourceSignature,std::vector<uint8_t>& data) {
     try {
@@ -59,8 +61,10 @@ inline bool LoadBlob(const std::filesystem::path& target,uint64_t sourceSignatur
         return file && Hash(data)==header[2];
     } catch(const std::exception&) { return false; }
 }
-inline void SaveBlob(const std::filesystem::path& target,uint64_t sourceSignature,std::span<const uint8_t> data) {
+inline void SaveBlob(const std::filesystem::path& target,uint64_t sourceSignature,const std::span<const uint8_t>& data) {
     const uint64_t header[]{0x59414e4444533032ull,sourceSignature,Hash(data)};
     WriteCacheFile(target,header,data);
 }
 }
+
+} // namespace YanEngine

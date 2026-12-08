@@ -1,12 +1,12 @@
 #pragma once
 #include "GameApp.h"
 #include "scene/Debug/EnemyPlacementEditorScene.h"
-#include "ImGuiManagaer.h"
+#include "ImGuiManager.h"
 #include "DirectXTex.h"
 #include <fstream>
 #include "CameraPathEditorTests.h"
 
-inline void RunEnemyPlacementEditorTests(GameApp& app) {
+inline void RunEnemyPlacementEditorTests(YanEngine::GameApp& app) {
     const auto check=[](bool value,const char* message) { if (!value) throw std::runtime_error(message); };
     const auto frame=[&]() {
         app.ImGui()->Begin(); app.Update(0,0); app.Draw();
@@ -48,7 +48,7 @@ inline void RunEnemyPlacementEditorTests(GameApp& app) {
     editor->floor_=3; editor->ApplyVisibility(); capture(L"generated/placement-tests/top-3f.png");
     const auto hidden=editor->environment_.GetHiddenMeshes(); check(!hidden.empty(),"roof/floor render mask is empty");
     auto* shared=editor->environment_.GetModel();
-    Object3d normal; normal.Initialize(app.ObjCom(),app.Dx()); normal.SetCamera(&editor->camera_); normal.SetModel(shared);
+    YanEngine::Object3d normal; normal.Initialize(app.ObjCom(),app.Dx()); normal.SetCamera(&editor->camera_); normal.SetModel(shared);
     check(normal.GetHiddenMeshes().empty(),"editor mask leaked to another object sharing the model");
     for (int floor=1;floor<=3;++floor) {
         editor->floor_=floor; editor->ApplyVisibility(); frame();
@@ -92,7 +92,7 @@ inline void RunEnemyPlacementEditorTests(GameApp& app) {
     editor->FocusPlayerVisual(); editor->showPlayerVisual_=true;
     editor->playerVisualSettings_.yawOffsetDegrees=0; editor->SyncPlayerVisual();
     const float playerYaw=editor->level_.playerRotation.y;
-    const Vector3 fpsForward{std::sin(playerYaw),0,std::cos(playerYaw)};
+    const YanEngine::Vector3 fpsForward{std::sin(playerYaw),0,std::cos(playerYaw)};
     check(std::abs(StageDot(StartPlayerVisual::Forward(playerYaw,editor->playerVisualSettings_),fpsForward))<.0001f,"Normal native forward is not perpendicular before correction");
     capture(L"generated/placement-tests/player-visual-yaw-0.png");
     captureEditor(L"generated/placement-tests/player-visual-editor-yaw-0.png");
@@ -152,10 +152,10 @@ inline void RunEnemyPlacementEditorTests(GameApp& app) {
     editor->DeleteCameraPoint();
     editor->selectedCameraPoint_=editor->SelectedCameraSequence()->points[2].id;
     editor->SwitchCamera(EnemyPlacementEditorScene::CameraMode::Top);
-    editor->camera_.SetTranslate(editor->SelectedCameraPoint()->position+Vector3{0,26,0}); editor->zoom_=12; editor->camera_.SetOrthographic(true,12); editor->camera_.Update();
+    editor->camera_.SetTranslate(editor->SelectedCameraPoint()->position+YanEngine::Vector3{0,26,0}); editor->zoom_=12; editor->camera_.SetOrthographic(true,12); editor->camera_.Update();
     app.GetInput()->SetCameraControlEnabled(false); frame();
     RECT cameraRect{}; check(app.ImGui()->GetSceneImageRect(cameraRect),"camera viewport missing");
-    const auto pixel=[&](Vector3 position) {
+    const auto pixel=[&](const YanEngine::Vector3& position) {
         const auto vp=editor->camera_.GetViewProjectionMatrix(); const auto clip=StagePoint(position,vp);
         const float w=position.x*vp.m[0][3]+position.y*vp.m[1][3]+position.z*vp.m[2][3]+vp.m[3][3];
         return ImVec2{cameraRect.left+(clip.x/w+1)*.5f*(cameraRect.right-cameraRect.left),cameraRect.top+(1-clip.y/w)*.5f*(cameraRect.bottom-cameraRect.top)};
@@ -164,7 +164,7 @@ inline void RunEnemyPlacementEditorTests(GameApp& app) {
         auto& io=ImGui::GetIO(); io.AddMousePosEvent(position.x,position.y); io.AddMouseButtonEvent(0,down); frame();
     };
     const auto beforeMove=editor->SelectedCameraPoint()->position;
-    const auto handle=pixel(beforeMove+Vector3{1,0,0});
+    const auto handle=pixel(beforeMove+YanEngine::Vector3{1,0,0});
     mouseFrame(handle,false); mouseFrame(handle,false); mouseFrame(handle,true);
     mouseFrame({handle.x+25,handle.y},true); mouseFrame({handle.x+25,handle.y},false);
     if (!(editor->SelectedCameraPoint()->position.x>beforeMove.x+.05f)) {
@@ -224,7 +224,7 @@ inline void RunEnemyPlacementEditorTests(GameApp& app) {
     editor->SelectedCameraPoint()->position=moved; editor->SelectedCameraPoint()->fov=72;
     editor->SelectedCameraPoint()->rotation={.13f,.9f,-.08f};
     editor->SelectedCameraPoint()->rotationMode="LookAtTarget";
-    editor->SelectedCameraPoint()->target=editor->level_.playerPosition+Vector3{0,1,0};
+    editor->SelectedCameraPoint()->target=editor->level_.playerPosition+YanEngine::Vector3{0,1,0};
     check(editor->SaveCameraSequence(cameraFixture),"F7 camera-only save failed");
     const auto savedCamera=CameraSequence::ToJson(editor->cameraDrafts_);
     check(!editor->CameraSequencesDirty() && editor->PlacementsDirty() && editor->placements_.Json()==edited,"camera save contaminated enemy dirty state");
@@ -244,7 +244,7 @@ inline void RunEnemyPlacementEditorTests(GameApp& app) {
     bool matched=false;
     for (auto* enemy:test.enemies_) if (enemy->GetSpawnTriggerId()==editedSpawn && StageLength(enemy->GetPosition()-editedPosition)<.0001f) {
         matched=true; check(std::abs(enemy->GetRotation().y-(spawn->rotation.y+selected->yaw))<.0001f,"runtime rotation differs from preview");
-        enemy->SetPosition(enemy->GetPosition()+Vector3{4,0,4});
+        enemy->SetPosition(enemy->GetPosition()+YanEngine::Vector3{4,0,4});
     }
     check(matched,"unsaved individual placement was not consumed by production StageStart spawn");
     // Feed the file-loaded F7 definition into the ordinary GameScene intro entry.
@@ -252,7 +252,10 @@ inline void RunEnemyPlacementEditorTests(GameApp& app) {
     const auto originalSequences=test.level_.cameraSequences;
     test.placementTest_.reset(); test.level_.cameraSequences=cameraRuntime.cameraSequences;
     test.BeginStartSequence(app);
-    check(test.sequenceOwnsCamera_ && CameraSequence::ToJson({test.startSequence_.Definition()})==savedCamera,"normal intro did not consume loaded F7 camera definition");
+    const auto savedStart = std::ranges::find(cameraRuntime.cameraSequences, "start", &CameraSequenceDefinition::id);
+    check(savedStart != cameraRuntime.cameraSequences.end() && test.sequenceOwnsCamera_ &&
+        CameraSequence::ToJson({test.startSequence_.Definition()}) == CameraSequence::ToJson({*savedStart}),
+        "normal intro did not consume loaded F7 camera definition");
     test.FinishStartSequence(app); test.placementTest_=placementTest; test.level_.cameraSequences=originalSequences;
     for (int i=0;i<10;++i) { test.player_.ResetHPForDebug(); test.Update(app,1.f/60); }
     capture(L"generated/placement-tests/gameplay.png");
@@ -266,7 +269,7 @@ inline void RunEnemyPlacementEditorTests(GameApp& app) {
     const auto placementBytes=editor->stageSettingsBytes_,visualBytes=editor->originalStageBytes_;
     const auto pointId=editor->NewStageObjectId("testManual.");
     const auto weaponId=editor->NewStageObjectId("testWeapon.");
-    const auto location=editor->level_.playerPosition+Vector3{2,0,2};
+    const auto location=editor->level_.playerPosition+YanEngine::Vector3{2,0,2};
     editor->stageDraft_["spawnPoints"].push_back({{"id",pointId},{"position",{location.x,location.y,location.z}},
         {"rotation",{0,0,0}},{"activation","Manual"},{"enemy","normal"},{"spawnCount",1},
         {"maxAlive",2},{"initialDelay",.2},{"spawnInterval",.4},{"mode","Sequential"}});
@@ -278,12 +281,12 @@ inline void RunEnemyPlacementEditorTests(GameApp& app) {
     editor->weaponPlacementMode_=true; editor->cameraSequenceMode_=false; editor->selectedWeapon_=weaponId;
     editor->mode_=EnemyPlacementEditorScene::CameraMode::Top;
     editor->floor_=editor->metadata_.FloorAt(location.y); editor->ApplyVisibility();
-    editor->camera_.SetTranslate(location+Vector3{0,15,0}); editor->camera_.SetRotate({1.57079632679f,0,0});
+    editor->camera_.SetTranslate(location+YanEngine::Vector3{0,15,0}); editor->camera_.SetRotate({1.57079632679f,0,0});
     editor->camera_.SetOrthographic(true,12); editor->camera_.Update();
     captureEditor(L"generated/placement-tests/weapon-placement-editor.png");
     check(app.ImGui()->GetSceneImageRect(cameraRect),"weapon viewport missing");
     const auto beforeWeapon=editor->stageDraft_["weaponSpawnPoints"].back()["position"][0].get<float>();
-    const auto weaponPixel=pixel(location+Vector3{1.5f,.2f,0});
+    const auto weaponPixel=pixel(location+YanEngine::Vector3{1.5f,.2f,0});
     mouseFrame(weaponPixel,false); mouseFrame(weaponPixel,false); mouseFrame(weaponPixel,true);
     mouseFrame({weaponPixel.x+25,weaponPixel.y},true); mouseFrame({weaponPixel.x+25,weaponPixel.y},false);
     check(editor->stageDraft_["weaponSpawnPoints"].back()["position"][0].get<float>()>beforeWeapon+.05f,"weapon XYZ viewport drag failed");

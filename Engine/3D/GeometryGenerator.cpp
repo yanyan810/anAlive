@@ -3,6 +3,8 @@
 #include <cmath>
 #include <algorithm>
 
+namespace YanEngine {
+
 namespace {
 
 	Model::VertexData MakeVertex(
@@ -464,3 +466,5 @@ GeometryGenerator::GenerateCapsuleTriList(uint32_t sliceCount, uint32_t hemisphe
 
 	return v;
 }
+
+} // namespace YanEngine

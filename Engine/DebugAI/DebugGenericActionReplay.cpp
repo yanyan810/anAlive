@@ -8,6 +8,8 @@
 #include <iomanip>
 #include <sstream>
 
+namespace YanEngine {
+
 namespace {
 
 std::string MakeReplayFileName(const std::string& sessionId) {
@@ -204,3 +206,5 @@ bool DebugGenericActionReplay::PopDue(std::uint64_t currentFrame, DebugGenericRe
     if (replayIndex_ >= replayEvents_.size()) playing_ = false;
     return true;
 }
+
+} // namespace YanEngine

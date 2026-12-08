@@ -16,9 +16,9 @@ struct EnemyPoolEntry { std::string id; double weight = 1; };
 struct EnemySpawnCount { std::string enemyId; int count = 1; int endCount = 1; };
 struct EnemySpawnPoint {
     std::string id;
-    Vector3 position{};
+    YanEngine::Vector3 position{};
     std::vector<EnemyPoolEntry> enemyPool;
-    Vector3 rotation{}; // radians, same convention as Enemy / Object3d
+    YanEngine::Vector3 rotation{}; // radians, same convention as Enemy / Object3d
     // Missing activation in old maps means location/lottery only; never auto-spawn.
     SpawnActivation activation = SpawnActivation::Legacy;
     std::string enemyId, groupId;
@@ -53,8 +53,8 @@ struct SpawnGroup {
 };
 struct EnemySpawnTrigger {
     std::string id;
-    Vector3 position{}; // AABB center
-    Vector3 size{};     // full extents
+    YanEngine::Vector3 position{}; // AABB center
+    YanEngine::Vector3 size{};     // full extents
     std::vector<std::string> spawnPointIds;
     int spawnCount = 1;
     double spawnInterval = 0;
@@ -143,7 +143,7 @@ public:
         for (const auto& point : points_) if (point.id == id) return &point;
         return nullptr;
     }
-    void Update(float dt, const Vector3& player, const Spawn& spawn, const IsAlive& isAlive) {
+    void Update(float dt, const YanEngine::Vector3& player, const Spawn& spawn, const IsAlive& isAlive) {
         // Preserve callers that select definitions from the point's Enemy Pool.
         Update(dt, player, SpawnEnemy{[&](const EnemySpawnPoint& point, const std::string& source, const std::string& enemyId) {
             if (enemyId.empty()) return spawn(point, source);
@@ -154,7 +154,7 @@ public:
     }
     // processTriggers=false prepares Stage Start enemies during scene initialization,
     // including FadeIn, without detecting player entry or advancing gameplay time.
-    void Update(float dt, const Vector3& player, const SpawnEnemy& spawn, const IsAlive& isAlive, bool processTriggers = true) {
+    void Update(float dt, const YanEngine::Vector3& player, const SpawnEnemy& spawn, const IsAlive& isAlive, bool processTriggers = true) {
         const auto spawnResolved=[&](const EnemySpawnPoint& point,const std::string& source,const std::string& enemyId) {
             const auto found=placements_.groups.find(point.id);
             if (found==placements_.groups.end() || !found->second.overrideEnabled) return spawn(point,source,enemyId);

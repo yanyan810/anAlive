@@ -1,13 +1,13 @@
 #pragma once
 #include "GameApp.h"
 #include "scene/Main/GameScene.h"
-#include "ImGuiManagaer.h"
+#include "ImGuiManager.h"
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
 #include <sstream>
 
-inline void RunEnemyAIStageSmokeTests(GameApp& app,const std::string& stage) {
+inline void RunEnemyAIStageSmokeTests(YanEngine::GameApp& app,const std::string& stage) {
     const auto check=[](bool ok,const char* text) { if (!ok) throw std::runtime_error(text); };
     app.Scenes().Register("EnemyAIStageSmoke",[stage] { return std::make_unique<GameScene>(false,stage); });
     app.Scenes().Change(app,"EnemyAIStageSmoke");
@@ -38,13 +38,13 @@ inline void RunEnemyAIStageSmokeTests(GameApp& app,const std::string& stage) {
             if (e->GetSpawnTriggerId()=="enemySpawn") doorwayEnemies.push_back(e);
         }
         check(doorwayEnemies.size()==3,"hotel doorway fixture requires three normal enemies");
-        const Vector3 starts[]={{27.4185f,12,18.5f},{27.6185f,12,18.5f},{29.336f,12,18.5f}};
+        const YanEngine::Vector3 starts[]={{27.4185f,12,18.5f},{27.6185f,12,18.5f},{29.336f,12,18.5f}};
         for (size_t i=0;i<doorwayEnemies.size();++i) {
             auto* e=doorwayEnemies[i]; e->ResetAI(); e->SetAIPaused(false);
             e->SetPosition(starts[i]); e->SetRotation({0,-1.57079632679f,0});
         }
         game->player_.SetMovementEnabled(false);
-        const auto follow=[&](const Vector3& target,int frames) {
+        const auto follow=[&](const YanEngine::Vector3& target,int frames) {
             game->player_.SetStage(&game->level_.collision,target,{}); game->player_.RefreshVisuals();
             for (int frame=0;frame<frames;++frame) {
                 game->player_.ResetHPForDebug(); game->Update(app,1.0f/60);

@@ -2,6 +2,8 @@
 #include "GeometryGenerator.h" // GenerateRingTriListXY
 #include <cstring>
 
+namespace YanEngine {
+
 void RingMesh::Initialize(DirectXCommon* dx) {
     dx_ = dx;
 }
@@ -27,3 +29,5 @@ void RingMesh::DrawInstanced(ID3D12GraphicsCommandList* cmd, uint32_t instanceCo
     // topology は ParticleCommon::SetGraphicsPipelineState() で既に TRIANGLELIST にしてる前提でOK
     cmd->DrawInstanced(vertexCount_, instanceCount, 0, startInstance);
 }
+
+} // namespace YanEngine

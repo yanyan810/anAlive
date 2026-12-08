@@ -6,7 +6,7 @@
 #include "DirectXTex.h"
 #include <fstream>
 
-inline void RunStageLightingRuntimeTests(GameApp& app) {
+inline void RunStageLightingRuntimeTests(YanEngine::GameApp& app) {
     using Preset = StageLighting::Preset;
     const auto check = [](bool ok, const char* message) {
         if (!ok) throw std::runtime_error(message);
@@ -39,7 +39,7 @@ inline void RunStageLightingRuntimeTests(GameApp& app) {
         app.Render()->BeginOffscreen();
         if (fixture) {
             game.PrepareStageLighting();
-            const Object3dCommon::ScopedLightingEnvironment environment(*common, game.stageLight_);
+            const YanEngine::Object3dCommon::ScopedLightingEnvironment environment(*common, game.stageLight_);
             fixture();
         } else {
             game.DrawRender(app);
@@ -91,11 +91,11 @@ inline void RunStageLightingRuntimeTests(GameApp& app) {
         std::sort(timings.begin(), timings.end());
         return timings[timings.size() / 2];
     };
-    Camera probeCamera;
+    YanEngine::Camera probeCamera;
     probeCamera.SetTranslate({0, 0, -4});
     probeCamera.SetFovY(0.9f);
     probeCamera.Update();
-    Object3d probe;
+    YanEngine::Object3d probe;
     probe.Initialize(common, dx);
     probe.SetCamera(&probeCamera);
     probe.SetModel("cube/cube.obj");
@@ -104,7 +104,7 @@ inline void RunStageLightingRuntimeTests(GameApp& app) {
     probe.SetMaterialColor({0.6f, 0.75f, 0.8f, 1});
     probe.Update(0);
 
-    struct View { const char* stage; Preset preset; Vector3 feet, rotation; };
+    struct View { const char* stage; Preset preset; YanEngine::Vector3 feet, rotation; };
     const std::array views{
         View{"showroom", Preset::Standard, {-22.0f, 0, -8.8f}, {-0.02f, -2.88f, 0}},
         View{"stage01", Preset::Standard, {-12.0f, 0, -9.0f}, {0, -2.75f, 0}},
@@ -153,7 +153,7 @@ inline void RunStageLightingRuntimeTests(GameApp& app) {
             frame(*game);
             auto lambert = capture("showroom-lambert-no-ambient");
             check(pixel(lambert, 400, 360) == std::array<uint8_t, 3>{0, 0, 0}, "Lambert shadow-face control was not black");
-            game->stageLighting_.environment.diffuseMode = Object3dLight::DiffuseMode::HalfLambert;
+            game->stageLighting_.environment.diffuseMode = YanEngine::Object3dLight::DiffuseMode::HalfLambert;
             frame(*game);
             auto half = capture("showroom-half-lambert-no-ambient");
             check(pixel(half, 400, 360)[0] > 0, "Half-Lambert did not illuminate the same wall");
@@ -167,11 +167,11 @@ inline void RunStageLightingRuntimeTests(GameApp& app) {
             check(differences(unlit, capture("unlit-under-dark-room")) == 0, "Unlit object was affected by the scene");
             probe.SetEnableLighting(1);
 
-            Object3d skinned;
+            YanEngine::Object3d skinned;
             skinned.Initialize(common, dx);
             skinned.SetCamera(&probeCamera);
             skinned.SetModel("enemy/boss/boss.gltf");
-            AABB bounds{};
+            YanEngine::AABB bounds{};
             check(skinned.HasSkinningModel() && skinned.GetModel()->GetLocalAABB(bounds), "Skinned fixture missing");
             const auto extent = bounds.max - bounds.min;
             const float scale = 1.8f / std::max({extent.x, extent.y, extent.z});

@@ -1,5 +1,6 @@
 #pragma once
 #include <memory>
+#include "RenderManager.h"
 #include <chrono>
 #include <filesystem>
 #include <thread>
@@ -8,6 +9,11 @@
 #include "GameSettings.h"
 #include "SkyboxCommon.h"
 
+class TemporarySceneTransitionCheck;
+namespace YanEngine { class GameApp; }
+inline void RunScreenTransitionTests(YanEngine::GameApp& app);
+namespace YanEngine {
+
 class WinApp;
 class DirectXCommon;
 class SrvManager;
@@ -15,7 +21,7 @@ class SpriteCommon;
 class Object3dCommon;
 class PrimitiveCommon;
 class ParticleCommon;
-class ImGuiManagaer;
+class ImGuiManager;
 class ApiDebugBot;
 class BasicCombatDebugBot;
 class GeminiDebugActionProvider;
@@ -23,8 +29,6 @@ class SkinningCommon;
 class DebugAIManager;
 class OpenAIDebugActionProvider;
 class RandomDebugBot;
-class TemporarySceneTransitionCheck;
-#include "RenderManager.h"
 
 class SceneManager;
 
@@ -43,7 +47,7 @@ public:
     Object3dCommon* ObjCom() const { return objCommon_.get(); }
     PrimitiveCommon* PrimitiveCom() const { return primitiveCommon_.get(); }
     ParticleCommon* ParticleCom() const { return particleCommon_.get(); }
-    ImGuiManagaer* ImGui() const { return imgui_.get(); }
+    ImGuiManager* ImGui() const { return imgui_.get(); }
     SkyboxCommon* SkyboxCom() const { return skyboxCommon_.get(); }
     SkinningCommon* SkinCom() { return skinCom_.get(); }
 
@@ -69,7 +73,7 @@ private:
     void UpdateFrame_(float dt, float unscaledDt);
     void ToggleSettings_();
     void DrawSettings_();
-    friend void RunScreenTransitionTests(GameApp& app);
+    friend void ::RunScreenTransitionTests(GameApp& app);
 
 private:
     bool quit_ = false;
@@ -89,7 +93,7 @@ private:
     std::unique_ptr<Object3dCommon> objCommon_;
     std::unique_ptr<PrimitiveCommon> primitiveCommon_;
     std::unique_ptr<ParticleCommon> particleCommon_;
-    std::unique_ptr<ImGuiManagaer> imgui_;
+    std::unique_ptr<ImGuiManager> imgui_;
 
     std::unique_ptr<SceneManager> sceneMgr_;
     std::unique_ptr<TemporarySceneTransitionCheck> transitionCheck_;
@@ -106,3 +110,4 @@ private:
 
 };
 
+} // namespace YanEngine

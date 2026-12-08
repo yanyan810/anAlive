@@ -2,6 +2,8 @@
 #include "DirectXCommon.h"
 #include <array>
 
+namespace YanEngine {
+
 class ParticleCommon
 {
 public:
@@ -15,7 +17,7 @@ public:
         //!<減算。Dest*1-Src*SrA
         kBlendModeSubtract,
         //!<乗算。Src*0+Dest*Src
-        kBlendModeMultily,
+        kBlendModeMultiply,
         //!<スクリーン。Src*(1-Dest)+Dest*1
         kBlendModeScreen,
         kBlendModeEmissive,
@@ -80,3 +82,5 @@ private:
     BlendMode blendMode_ = BlendMode::kBlendModeNormal;
     bool depthTestEnabled_ = true;
 };
+
+} // namespace YanEngine

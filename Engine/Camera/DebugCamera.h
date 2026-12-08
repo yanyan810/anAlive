@@ -2,6 +2,8 @@
 #include "Vector3.h"
 #include "Matrix4x4.h"
 
+namespace YanEngine {
+
 class Input;  // 前方宣言（Input.h をここでは include しない）
 
 class DebugCamera {
@@ -23,3 +25,5 @@ private:
     float yawAngle_ = 0.0f;
 
 };
+
+} // namespace YanEngine

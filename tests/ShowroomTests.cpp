@@ -59,10 +59,12 @@ int main() {
         assert(weapon.Magazine()<d->magazineSize);
     }
     for (const auto& p : weapons.Points()) assert(!p.weaponPool.empty() && ids.contains(p.weaponPool.front().id));
-    // Same reusable-pickup API remains opt-in; main-level pickups are still consumed.
+    // Stage-authored pickups stay available after acquiring the weapon in either level.
     WeaponSystem main; assert(main.Load("../../resources/Data/weapons.json","../../resources/levels/stage01/stage01.json"));
     WeaponRuntime gun; const auto position=main.Pickups().front().position;
-    assert(main.TryPickup(position,gun)); assert(main.Pickups().front().pickedUp);
+    assert(main.TryPickup(position,gun));
+    assert(!main.Pickups().front().pickedUp && main.Pickups().front().visible);
+    assert(gun.Definition().id==main.Pickups().front().weaponId);
     // Floor permits level walking; room wall blocks travel and bullet rays.
     const auto moved=level.collision.Move({0,0,0},{1,0,1});
     assert(std::abs(moved.x-1)<.01f && std::abs(moved.z-1)<.01f);

@@ -6,9 +6,12 @@
 #include <type_traits>
 #include <nlohmann/json.hpp>
 
+namespace YanEngine {
+
 namespace ModelCache {
-constexpr uint64_t version=5; // Bump when import rules or cached structures change.
-constexpr size_t maxBytes=512*1024*1024;
+constexpr uint64_t kCacheVersion=5; // Bump when import rules or cached structures change.
+constexpr size_t kMaxCacheBytes = 512 * 1024 * 1024;
+constexpr uint64_t kModelCacheMagic = 0x59414e4d4f44454cull;
 struct Writer {
     std::vector<uint8_t> bytes;
     template<class T> void Pod(const T& value) {
@@ -106,15 +109,14 @@ struct Reader {
     }
 };
 inline std::string Signature(const std::string& path) {
-    using namespace AssetLoading;
-    const auto p=Path(Canonical(path)); std::set<std::string> dependencies{Canonical(path)};
+    const auto p=AssetLoading::Path(AssetLoading::Canonical(path)); std::set<std::string> dependencies{AssetLoading::Canonical(path)};
     auto ext=p.extension().wstring(); std::transform(ext.begin(),ext.end(),ext.begin(),::towlower);
     if(ext==L".gltf") {
         // JSON buffers may be located outside the model directory.
         std::ifstream file(p); nlohmann::json gltf; file>>gltf;
         for(const auto& b:gltf.value("buffers",nlohmann::json::array())) {
             const auto uri=b.value("uri",std::string{});
-            if(!uri.empty() && !uri.starts_with("data:")) dependencies.insert(StringUtility::ConvertString((p.parent_path()/Path(uri)).wstring()));
+            if(!uri.empty() && !uri.starts_with("data:")) dependencies.insert(StringUtility::ConvertString((p.parent_path()/AssetLoading::Path(uri)).wstring()));
         }
     }
     if(ext==L".obj") {
@@ -123,15 +125,15 @@ inline std::string Signature(const std::string& path) {
             std::istringstream stream(line); std::string command; stream>>command;
             if(command=="mtllib") {
                 std::string name; std::getline(stream>>std::ws,name);
-                const auto entire=p.parent_path()/Path(name);
+                const auto entire=p.parent_path()/AssetLoading::Path(name);
                 if(std::filesystem::is_regular_file(entire)) dependencies.insert(StringUtility::ConvertString(entire.wstring()));
-                else { std::istringstream names(name); while(names>>name) dependencies.insert(StringUtility::ConvertString((p.parent_path()/Path(name)).wstring())); }
+                else { std::istringstream names(name); while(names>>name) dependencies.insert(StringUtility::ConvertString((p.parent_path()/AssetLoading::Path(name)).wstring())); }
             }
         }
     }
     if(p.filename()==L"anbi.glb") dependencies.insert(StringUtility::ConvertString((p.parent_path()/L"安比.pmx").wstring()));
-    std::string signature="model-v"+std::to_string(version)+":vertex="+std::to_string(sizeof(Model::VertexData));
-    for(const auto& dependency:dependencies) signature+='\n'+FileStamp(dependency);
+    std::string signature="model-v"+std::to_string(kCacheVersion)+":vertex="+std::to_string(sizeof(Model::VertexData));
+    for(const auto& dependency:dependencies) signature+='\n'+AssetLoading::FileStamp(dependency);
     return signature;
 }
 inline bool Load(const std::string& path,Model::ModelData& out) {
@@ -140,10 +142,10 @@ inline bool Load(const std::string& path,Model::ModelData& out) {
     try {
         const auto target=AssetLoading::CachePath("models",AssetLoading::Canonical(path),".ymodel");
         std::ifstream file(target,std::ios::binary|std::ios::ate); if(!file) return false;
-        const auto size=file.tellg(); if(size<32 || size>static_cast<std::streamoff>(maxBytes)) return false;
+        const auto size=file.tellg(); if(size<32 || size>static_cast<std::streamoff>(kMaxCacheBytes)) return false;
         file.seekg(0); uint64_t header[4]{}; file.read(reinterpret_cast<char*>(header),sizeof(header));
         const auto signature=Signature(path);
-        if(header[0]!=0x59414e4d4f44454cull || header[1]!=version || header[2]!=AssetLoading::Hash({reinterpret_cast<const uint8_t*>(signature.data()),signature.size()})) return false;
+        if(header[0]!=kModelCacheMagic || header[1]!=kCacheVersion || header[2]!=AssetLoading::Hash({reinterpret_cast<const uint8_t*>(signature.data()),signature.size()})) return false;
         std::vector<uint8_t> bytes(static_cast<size_t>(size)-sizeof(header)); file.read(reinterpret_cast<char*>(bytes.data()),static_cast<std::streamsize>(bytes.size()));
         if(!file || AssetLoading::Hash(bytes)!=header[3]) return false;
         Reader reader{bytes}; out=reader.Data(); return true;
@@ -153,11 +155,13 @@ inline void Save(const std::string& path,const Model::ModelData& data) {
     if(!AssetLoading::CacheEnabled() || data.meshes.empty()) return;
     AssetLoading::Timer timer("model.cache-write",path);
     try {
-        Writer writer; writer.Data(data); if(writer.bytes.size()>maxBytes-sizeof(uint64_t)*4) return;
+        Writer writer; writer.Data(data); if(writer.bytes.size()>kMaxCacheBytes-sizeof(uint64_t)*4) return;
         const auto signature=Signature(path);
-        const uint64_t header[]{0x59414e4d4f44454cull,version,AssetLoading::Hash({reinterpret_cast<const uint8_t*>(signature.data()),signature.size()}),AssetLoading::Hash(writer.bytes)};
+        const uint64_t header[]{kModelCacheMagic,kCacheVersion,AssetLoading::Hash({reinterpret_cast<const uint8_t*>(signature.data()),signature.size()}),AssetLoading::Hash(writer.bytes)};
         const auto target=AssetLoading::CachePath("models",AssetLoading::Canonical(path),".ymodel");
         AssetLoading::WriteCacheFile(target,header,writer.bytes);
     } catch(const std::exception&) { /* A read-only cache directory must still allow normal loading. */ }
 }
 }
+
+} // namespace YanEngine

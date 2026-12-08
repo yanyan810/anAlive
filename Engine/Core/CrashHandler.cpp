@@ -5,6 +5,8 @@
 
 #pragma comment(lib, "Dbghelp.lib")
 
+namespace YanEngine {
+
 static LONG WINAPI ExportDump(EXCEPTION_POINTERS* exception) {
     SYSTEMTIME time;
     GetLocalTime(&time);
@@ -33,3 +35,5 @@ static LONG WINAPI ExportDump(EXCEPTION_POINTERS* exception) {
 void CrashHandler::Install() {
     SetUnhandledExceptionFilter(ExportDump);
 }
+
+} // namespace YanEngine

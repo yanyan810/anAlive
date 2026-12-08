@@ -1,6 +1,8 @@
 ﻿// Matrix4x4.cpp
 #include "Matrix4x4.h"
 
+namespace YanEngine {
+
 // Matrix4x4.cpp
 Matrix4x4::Matrix4x4() {
     for (int i = 0; i < 4; ++i)
@@ -378,3 +380,5 @@ Matrix4x4 Matrix4x4::Transpose(const Matrix4x4& a)
     }
     return r;
 }
+
+} // namespace YanEngine

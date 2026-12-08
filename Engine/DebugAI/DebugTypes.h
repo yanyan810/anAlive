@@ -5,6 +5,8 @@
 #include <string>
 #include <vector>
 
+namespace YanEngine {
+
 struct DebugAction {
     std::string name;
     std::string targetId;
@@ -98,3 +100,4 @@ struct DebugIssue {
     std::string replayPath;
 };
 
+} // namespace YanEngine

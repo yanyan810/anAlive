@@ -18,8 +18,8 @@ static std::shared_ptr<const EnemyModelSurface> ReadEnemyModelImpl(const std::st
     if (input.is_absolute() || relative.empty() || *relative.begin()==L".." ||
         !IsEnemyModelFile(path) || !std::filesystem::is_regular_file(path))
         throw std::runtime_error("Choose a supported model file under resources: "+reference);
-    Model::SourceMetadata metadata;
-    auto data=Model::ReadSourceData(EnemyPathText(path.parent_path()),EnemyPathText(path.filename()),false,editing ? &metadata : nullptr);
+    YanEngine::Model::SourceMetadata metadata;
+    auto data=YanEngine::Model::ReadSourceData(EnemyPathText(path.parent_path()),EnemyPathText(path.filename()),false,editing ? &metadata : nullptr);
     if (editing) {
         editing->materialNames=std::move(metadata.materialNames);
         editing->topologyVertices.reserve(data.indices.size()/3);
@@ -49,7 +49,7 @@ static std::shared_ptr<const EnemyModelSurface> ReadEnemyModelImpl(const std::st
     }
     for (uint32_t index:data.indices) hash(index);
     uint32_t instance=0,topologyBase=0;
-    const auto append=[&](uint32_t meshIndex,const Matrix4x4& world,const std::string& nodeName) {
+    const auto append=[&](uint32_t meshIndex,const YanEngine::Matrix4x4& world,const std::string& nodeName) {
         const auto instanceIndex=instance++;
         const auto& mesh=data.meshes.at(meshIndex);
         if (!mesh.indexCount) return;
@@ -63,10 +63,10 @@ static std::shared_ptr<const EnemyModelSurface> ReadEnemyModelImpl(const std::st
                 throw std::runtime_error("Too many vertices for editing: "+reference);
             editing->skinVertexCount=std::max(editing->skinVertexCount,mesh.startVertex+mesh.vertices.size());
         }
-        const Vector3 x{world.m[0][0],world.m[0][1],world.m[0][2]};
-        const Vector3 y{world.m[1][0],world.m[1][1],world.m[1][2]};
-        const Vector3 z{world.m[2][0],world.m[2][1],world.m[2][2]};
-        const auto nx=Matrix4x4::Cross(y,z), ny=Matrix4x4::Cross(z,x), nz=Matrix4x4::Cross(x,y);
+        const YanEngine::Vector3 x{world.m[0][0],world.m[0][1],world.m[0][2]};
+        const YanEngine::Vector3 y{world.m[1][0],world.m[1][1],world.m[1][2]};
+        const YanEngine::Vector3 z{world.m[2][0],world.m[2][1],world.m[2][2]};
+        const auto nx=YanEngine::Matrix4x4::Cross(y,z), ny=YanEngine::Matrix4x4::Cross(z,x), nz=YanEngine::Matrix4x4::Cross(x,y);
         const float determinant=x.x*nx.x+x.y*nx.y+x.z*nx.z;
         if (!std::isfinite(determinant) || determinant==0)
             throw std::runtime_error("Model has a singular node transform: "+reference);
@@ -92,7 +92,7 @@ static std::shared_ptr<const EnemyModelSurface> ReadEnemyModelImpl(const std::st
                     if (!std::isfinite(value)) throw std::runtime_error("Non-finite model coordinates: "+reference);
                 auto normal=nx*v.normal.x+ny*v.normal.y+nz*v.normal.z;
                 const float length=std::hypot(normal.x,normal.y,normal.z);
-                vertex.normal=std::isfinite(length) && length>0 ? normal*((mirrored ? -1.f : 1.f)/length) : Vector3{0,1,0};
+                vertex.normal=std::isfinite(length) && length>0 ? normal*((mirrored ? -1.f : 1.f)/length) : YanEngine::Vector3{0,1,0};
                 vertex.uv=v.texcoord;
                 auto& bounds=source->bounds;
                 if (source->faces.empty() && j==0) bounds={p,p};
@@ -107,13 +107,13 @@ static std::shared_ptr<const EnemyModelSurface> ReadEnemyModelImpl(const std::st
         }
         if (editing && metadata.pmxVertexIndices.empty()) topologyBase+=static_cast<uint32_t>(mesh.vertices.size());
     };
-    const auto visit=[&](auto&& self,const Model::Node& node,const Matrix4x4& parent) -> void {
+    const auto visit=[&](auto&& self,const YanEngine::Model::Node& node,const YanEngine::Matrix4x4& parent) -> void {
         const auto world=node.localMatrix*parent;
         for (auto mesh:node.meshIndices) append(mesh,world,node.name);
         for (const auto& child:node.children) self(self,child,world);
     };
-    visit(visit,data.rootNode,Matrix4x4::MakeIdentity4x4());
-    if (!instance) for (uint32_t i=0;i<data.meshes.size();++i) append(i,Matrix4x4::MakeIdentity4x4(),{});
+    visit(visit,data.rootNode,YanEngine::Matrix4x4::MakeIdentity4x4());
+    if (!instance) for (uint32_t i=0;i<data.meshes.size();++i) append(i,YanEngine::Matrix4x4::MakeIdentity4x4(),{});
     const auto span=source->bounds.max-source->bounds.min;
     const float extent=std::max({span.x,span.y,span.z});
     if (source->faces.empty() || !std::isfinite(extent) || extent<1e-12f)
@@ -132,8 +132,8 @@ std::shared_ptr<const EnemyModelSurface> ReadEnemyModelForEditing(const std::str
 }
 
 EnemyModelTextures BuildEnemyModelTextures(const EnemyModelSurface& source) {
-    auto* manager=TextureManager::GetInstance();
-    std::map<std::string,std::shared_ptr<const TextureManager::OwnedTexture>> loaded;
+    auto* manager=YanEngine::TextureManager::GetInstance();
+    std::map<std::string,std::shared_ptr<const YanEngine::TextureManager::OwnedTexture>> loaded;
     EnemyModelTextures textures(source.materials.size());
     std::vector<bool> used(source.materials.size());
     for (const auto& face:source.faces) used[face.id.material]=true;
@@ -144,8 +144,8 @@ EnemyModelTextures BuildEnemyModelTextures(const EnemyModelSurface& source) {
         const auto [entry,inserted]=loaded.try_emplace(key);
         if (inserted) {
             const auto embedded=source.embeddedTextures.find(key);
-            const auto prepared=embedded==source.embeddedTextures.end() ? TextureManager::PrepareFile(key) :
-                TextureManager::PrepareMemory(key,embedded->second.data(),embedded->second.size());
+            const auto prepared=embedded==source.embeddedTextures.end() ? YanEngine::TextureManager::PrepareFile(key) :
+                YanEngine::TextureManager::PrepareMemory(key,embedded->second.data(),embedded->second.size());
             entry->second=manager->CreateOwnedTexture(prepared);
         }
         textures[index]=entry->second;
@@ -153,17 +153,17 @@ EnemyModelTextures BuildEnemyModelTextures(const EnemyModelSurface& source) {
     return textures;
 }
 
-std::unique_ptr<Model> BuildEnemyPartModel(const EnemyPartGeometry& geometry,const EnemyModelSurface& source,
-    const EnemyModelTextures& textures,std::span<const uint32_t> instances) {
+std::unique_ptr<YanEngine::Model> BuildEnemyPartModel(const EnemyPartGeometry& geometry,const EnemyModelSurface& source,
+    const EnemyModelTextures& textures,const std::span<const uint32_t>& instances) {
     if (geometry.triangles.empty()) return {};
     std::map<uint32_t,std::vector<size_t>> groups;
     for (size_t i=0;i<geometry.triangles.size();++i)
         groups[instances.empty() ? geometry.materials[i] : instances[i]].push_back(i);
-    Model::ModelData data;
+    YanEngine::Model::ModelData data;
     EnemyModelTextures bindings;
     for (const auto& [key,indices]:groups) {
         const auto material=geometry.materials[indices.front()];
-        Model::MeshData mesh;
+        YanEngine::Model::MeshData mesh;
         mesh.materialIndex=static_cast<uint32_t>(data.materials.size());
         mesh.startIndex=static_cast<uint32_t>(data.indices.size());
         const auto& c=source.materials[material].color;
@@ -178,7 +178,7 @@ std::unique_ptr<Model> BuildEnemyPartModel(const EnemyPartGeometry& geometry,con
         data.rootNode.meshIndices.push_back(static_cast<uint32_t>(data.meshes.size()));
         data.meshes.push_back(std::move(mesh));
     }
-    auto model=ModelManager::GetInstance()->CreateOwnedPrimitiveModel(data);
+    auto model=YanEngine::ModelManager::GetInstance()->CreateOwnedPrimitiveModel(data);
     model->SetOwnedTextures(std::move(bindings));
     return model;
 }

@@ -21,24 +21,25 @@ const Json* ScopedPolicy(const Json& script, uint64_t spawnId) {
     return found == policies.end() ? nullptr : &*found;
 }
 
-bool DuringReplay(GameApp& app) {
+bool DuringReplay(YanEngine::GameApp& app) {
     const auto* debugAi = app.DebugAI();
     return debugAi && (debugAi->IsReplayPlaying() || debugAi->IsReplaySessionRecording());
 }
 
-bool TakePrefix(std::string& text, std::string_view prefix) {
+bool TakePrefix(std::string& text, const std::string_view& prefix) {
     if (!text.starts_with(prefix)) return false;
     const auto start = text.find_first_not_of(" \t\r\n", prefix.size());
     text = start == std::string::npos ? "" : text.substr(start);
     return true;
 }
 
-size_t Utf8Characters(std::string_view text) {
+size_t Utf8Characters(const std::string_view& text) {
     return static_cast<size_t>(std::ranges::count_if(text, [](unsigned char byte) { return (byte & 0xc0) != 0x80; }));
 }
 
-bool HasEnemyBinding(std::string_view source) {
-    const auto trim = [](std::string_view& text, std::string_view space) {
+bool HasEnemyBinding(const std::string_view& script) {
+    auto source = script;
+    const auto trim = [](std::string_view& text, const std::string_view& space) {
         text.remove_prefix(std::min(text.size(), text.find_first_not_of(space)));
     };
     trim(source, " \t\r\n");
@@ -79,7 +80,7 @@ LiveAiClient::Repair RepairFeedback(const std::string& source, const LiveLua::Er
     return {source, std::move(type), error.what(), std::move(requirement)};
 }
 
-std::string_view DiagnosticSignature(std::string_view text) {
+std::string_view DiagnosticSignature(const std::string_view& text) {
     constexpr std::string_view chunk = "enemy policy:";
     if (text.starts_with(chunk)) {
         const auto offset = text.find(':', chunk.size());
@@ -109,7 +110,7 @@ const char* EnemyAITestScene::AiVerificationName(AiVerification mode) {
     return "";
 }
 
-void EnemyAITestScene::RecordAi(const char* kind, bool success, const std::string& message, std::string_view errorType) {
+void EnemyAITestScene::RecordAi(const char* kind, bool success, const std::string& message, const std::string_view& errorType) {
     Json info = {{"resource", "ai.chat"}, {"before", nullptr}, {"after", nullptr},
         {"mode", AiModeName(aiReview_ ? aiReview_->mode : aiMode_)},
         {"verification", AiVerificationName(aiReview_ ? aiReview_->verification : aiVerification_)}};
@@ -148,14 +149,14 @@ void EnemyAITestScene::SetAiVerification(AiVerification mode) {
     RecordAi("AI verification", true, AiVerificationName(mode));
 }
 
-bool EnemyAITestScene::AiContextMatches(GameApp& app, const AiReview& review) const {
+bool EnemyAITestScene::AiContextMatches(YanEngine::GameApp& app, const AiReview& review) const {
     return app.Scenes().Current() == this && app.Scenes().CurrentName() == kScene &&
         !app.Scenes().IsTransitioning() && !DuringReplay(app) && !enemies_.empty() &&
         enemies_[selected_]->GetSpawnId() == review.spawnId && enemies_[selected_]->GetId() == review.enemyId &&
         liveDiagnostics_.Revision() == review.revision;
 }
 
-void EnemyAITestScene::StartAiChat(GameApp& app, std::string prompt) {
+void EnemyAITestScene::StartAiChat(YanEngine::GameApp& app, std::string prompt) {
     if (aiResearchMode_ || aiReview_) return;
     aiLastReason_.clear();
     aiLastSource_.clear();
@@ -300,7 +301,7 @@ void EnemyAITestScene::ValidateAiCandidate(AiReview& review) {
     RecordAi("AI Lua validation", true, "Lua の検証に成功しました。");
 }
 
-void EnemyAITestScene::UpdateAiChat(GameApp& app) {
+void EnemyAITestScene::UpdateAiChat(YanEngine::GameApp& app) {
     if (!aiReview_) return;
     auto& review = *aiReview_;
     if (!AiContextMatches(app, review)) {
@@ -378,7 +379,7 @@ void EnemyAITestScene::SetResearchMode(bool enabled) {
     aiResearchMode_ = enabled;
 }
 
-void EnemyAITestScene::StartResearch(GameApp& app, std::string question) {
+void EnemyAITestScene::StartResearch(YanEngine::GameApp& app, std::string question) {
     if (!aiResearchMode_ || aiClient_.Busy() || app.Scenes().Current() != this ||
         app.Scenes().IsTransitioning() || DuringReplay(app)) return;
     try {
@@ -393,7 +394,7 @@ void EnemyAITestScene::StartResearch(GameApp& app, std::string question) {
     }
 }
 
-void EnemyAITestScene::UpdateResearch(GameApp& app) {
+void EnemyAITestScene::UpdateResearch(YanEngine::GameApp& app) {
     if (!aiClient_.Busy()) return;
     if (app.Scenes().Current() != this || DuringReplay(app)) {
         aiClient_.Cancel();
@@ -423,7 +424,7 @@ void EnemyAITestScene::UpdateResearch(GameApp& app) {
     researchHistory_.erase(researchHistory_.begin(), researchHistory_.end() - keep);
 }
 
-void EnemyAITestScene::DrawResearch(GameApp& app) {
+void EnemyAITestScene::DrawResearch(YanEngine::GameApp& app) {
     const bool busy = aiClient_.Busy();
     ImGui::TextWrapped("使用モデル %s", aiSettings_.model.c_str());
     if (ImGui::TreeNode("調査上限")) {
@@ -491,7 +492,7 @@ void EnemyAITestScene::DrawResearch(GameApp& app) {
     }
 }
 
-void EnemyAITestScene::DrawAiChat(GameApp& app) {
+void EnemyAITestScene::DrawAiChat(YanEngine::GameApp& app) {
     if (!ImGui::TreeNode("ローカル AI チャット")) return;
     int mode = aiResearchMode_ ? 1 : 0;
     if (ImGui::Combo("チャットの用途", &mode, "Lua変更\0プロジェクト調査\0")) SetResearchMode(mode == 1);

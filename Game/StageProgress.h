@@ -12,10 +12,10 @@
 enum class StageState { Playing, Cleared };
 struct GoalTrigger {
     std::string id;
-    Vector3 position{};
-    Vector3 size{}; // full AABB extents, position is center
+    YanEngine::Vector3 position{};
+    YanEngine::Vector3 size{}; // full AABB extents, position is center
     bool activated = false;
-    bool Contains(const Vector3& player) const {
+    bool Contains(const YanEngine::Vector3& player) const {
         const auto delta = player - position;
         return std::abs(delta.x) <= size.x*.5f && std::abs(delta.y) <= size.y*.5f && std::abs(delta.z) <= size.z*.5f;
     }
@@ -33,7 +33,7 @@ public:
     const std::string& Error() const { return error_; }
     // Called after player motion, BEFORE any spawn, enemy AI, shot or attack.
     // Returns true only on the transition; residual enemies are irrelevant.
-    bool Update(float dt, const Vector3& player) {
+    bool Update(float dt, const YanEngine::Vector3& player) {
         if (!IsPlaying()) return false;
         if (std::isfinite(dt)) elapsed_ += std::max(0.0, static_cast<double>(dt));
         for (auto& goal : goals_) {
@@ -55,11 +55,20 @@ public:
         for (auto& goal : goals_) goal.activated = false;
     }
     static std::string FormatTime(double seconds) {
-        const double safe = std::isfinite(seconds) ? std::clamp(seconds, 0.0, 599999.99) : 0;
-        const auto centiseconds = static_cast<uint64_t>(std::floor(safe * 100.0 + 1e-6));
+        constexpr double kMaxDisplaySeconds = 599999.99;
+        constexpr double kCentisecondRoundingTolerance = 1e-6;
+        constexpr uint64_t kCentisecondsPerSecond = 100;
+        constexpr uint64_t kSecondsPerMinute = 60;
+        constexpr uint64_t kCentisecondsPerMinute = kSecondsPerMinute * kCentisecondsPerSecond;
+        constexpr int kMinimumDigits = 2;
+
+        const double safe = std::isfinite(seconds) ? std::clamp(seconds, 0.0, kMaxDisplaySeconds) : 0;
+        const auto centiseconds = static_cast<uint64_t>(
+            std::floor(safe * kCentisecondsPerSecond + kCentisecondRoundingTolerance));
         std::ostringstream text;
-        text << std::setfill('0') << std::setw(2) << centiseconds/6000 << ':'
-            << std::setw(2) << (centiseconds/100)%60 << '.' << std::setw(2) << centiseconds%100;
+        text << std::setfill('0') << std::setw(kMinimumDigits) << centiseconds / kCentisecondsPerMinute << ':'
+            << std::setw(kMinimumDigits) << (centiseconds / kCentisecondsPerSecond) % kSecondsPerMinute << '.'
+            << std::setw(kMinimumDigits) << centiseconds % kCentisecondsPerSecond;
         return text.str();
     }
 private:

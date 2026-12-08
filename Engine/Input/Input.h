@@ -5,6 +5,15 @@
 #include <Windows.h>
 #include "WinApp.h"
 
+namespace YanEngine { class GameApp; }
+inline void RunGameOverSequenceRuntimeTests(YanEngine::GameApp& app);
+inline void RunTitleGameOverDemoTests(YanEngine::GameApp& app);
+inline void RunCameraSequenceRuntimeTests(YanEngine::GameApp& app);
+inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app);
+inline void RunMuzzleLightRuntimeTests(YanEngine::GameApp& app);
+
+namespace YanEngine {
+
 class Input {
 public:
     ~Input();
@@ -59,11 +68,11 @@ private:
     POINT prevMousePos_{};
     POINT mouseDelta_{};
     void UpdateMouseDelta();
-    friend void RunGameOverSequenceRuntimeTests(class GameApp& app);
-    friend void RunTitleGameOverDemoTests(class GameApp& app);
-    friend void RunCameraSequenceRuntimeTests(class GameApp& app);
-    friend void RunUpperHotelRuntimeTests(class GameApp& app);
-    friend void RunMuzzleLightRuntimeTests(class GameApp& app);
+    friend void ::RunGameOverSequenceRuntimeTests(GameApp& app);
+    friend void ::RunTitleGameOverDemoTests(GameApp& app);
+    friend void ::RunCameraSequenceRuntimeTests(GameApp& app);
+    friend void ::RunUpperHotelRuntimeTests(GameApp& app);
+    friend void ::RunMuzzleLightRuntimeTests(GameApp& app);
     IDirectInput8* directInput_ = nullptr;
     IDirectInputDevice8* keyboardDevice_ = nullptr;
     BYTE keys_[256]{};
@@ -95,3 +104,5 @@ private:
     WinApp* winApp_ = nullptr;
 
 };
+
+} // namespace YanEngine

@@ -16,6 +16,8 @@
 #include <sstream>
 #include <vector>
 
+namespace YanEngine {
+
 namespace {
 
 using json = nlohmann::json;
@@ -698,3 +700,5 @@ bool OpenAIDebugActionProvider::ExtractOutputText_(const std::string& responseBo
 
     return false;
 }
+
+} // namespace YanEngine

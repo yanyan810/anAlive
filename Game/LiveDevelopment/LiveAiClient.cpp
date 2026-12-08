@@ -38,7 +38,7 @@ struct HttpExchange {
         if (!context) return;
         auto* owner = reinterpret_cast<std::shared_ptr<HttpExchange>*>(context);
         if (status == WINHTTP_CALLBACK_STATUS_HANDLE_CLOSING) {
-            delete owner;
+            const std::unique_ptr<std::shared_ptr<HttpExchange>> closingOwner(owner);
             return;
         }
         auto self = *owner;
@@ -70,7 +70,8 @@ struct HttpExchange {
     }
 };
 
-INTERNET_PORT LocalPort(std::string_view endpoint) {
+INTERNET_PORT LocalPort(const std::string_view& endpointUrl) {
+    auto endpoint = endpointUrl;
     constexpr std::string_view prefix = "http://127.0.0.1:";
     if (!endpoint.starts_with(prefix)) throw std::runtime_error("接続先は http://127.0.0.1:<port> を指定してください。");
     endpoint.remove_prefix(prefix.size());
@@ -82,7 +83,7 @@ INTERNET_PORT LocalPort(std::string_view endpoint) {
     return static_cast<INTERNET_PORT>(port);
 }
 
-Json ParseObject(std::string_view bytes) {
+Json ParseObject(const std::string_view& bytes) {
     // Both the HTTP envelope and the model payload are untrusted.
     std::array<std::vector<std::string>, 17> keys;
     auto value = Json::parse(bytes, [&](int depth, Json::parse_event_t event, Json& parsed) {
@@ -202,7 +203,7 @@ void CheckSettings(const LiveAiClient::Settings& settings) {
         throw std::runtime_error("ローカルモデル名またはタイムアウト (1〜120 秒) が無効です。");
 }
 
-Json Content(std::string_view response, double* loadMs = nullptr, double* inferenceMs = nullptr) {
+Json Content(const std::string_view& response, double* loadMs = nullptr, double* inferenceMs = nullptr) {
     const auto document = ParseObject(response);
     if (loadMs) *loadMs += document.value("load_duration", 0.0) / 1000000.0;
     if (inferenceMs) *inferenceMs += (document.value("prompt_eval_duration", 0.0) + document.value("eval_duration", 0.0)) / 1000000.0;
@@ -244,7 +245,7 @@ void LiveAiClient::Start(const Settings& settings, const Json& context, const st
     job_ = std::move(job);
 }
 
-void LiveAiClient::StartResearch(Settings settings, std::filesystem::path root, ProjectResearch::Limits limits,
+void LiveAiClient::StartResearch(Settings settings, std::filesystem::path root, const ProjectResearch::Limits& limits,
     std::string question, std::vector<ProjectResearch::Turn> history) {
     if (Busy()) throw std::runtime_error("AI は処理中です。");
     ProjectResearch::Validate(limits);

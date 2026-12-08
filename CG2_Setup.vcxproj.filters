@@ -281,7 +281,7 @@
     <ClCompile Include="Engine\DebugAI\RandomDebugBot.cpp">
       <Filter>Engine\DebugAI</Filter>
     </ClCompile>
-    <ClCompile Include="Engine\Core\ImGuiManagaer.cpp" />
+    <ClCompile Include="Engine\Core\ImGuiManager.cpp" />
     <ClCompile Include="Engine\Core\GameApp.cpp" />
     <ClCompile Include="Engine\Utility\StringUtility.cpp" />
     <ClCompile Include="Engine\Utility\AssetCache.cpp" />
@@ -309,6 +309,9 @@
     <!-- Engine\Core -->
     <!-- Engine\3D -->
     <ClInclude Include="Engine\3D\Model.h">
+      <Filter>Engine\3D</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\3D\MeshPipeline.h">
       <Filter>Engine\3D</Filter>
     </ClInclude>
     <ClInclude Include="Engine\3D\ModelCommon.h">
@@ -535,7 +538,7 @@
     <ClInclude Include="Engine\Effect\EffectManager.h">
       <Filter>Engine\Effect</Filter>
     </ClInclude>
-    <ClInclude Include="Engine\Core\ImGuiManagaer.h" />
+    <ClInclude Include="Engine\Core\ImGuiManager.h" />
     <ClInclude Include="Engine\Core\SceneManager.h" />
     <ClInclude Include="Engine\Core\FadeManager.h">
       <Filter>Engine\Core</Filter>

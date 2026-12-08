@@ -2,6 +2,8 @@
 #include "TextureManager.h"
 #include <cassert>
 
+namespace YanEngine {
+
 void Skybox::Initialize(SkyboxCommon* common, DirectXCommon* dx)
 {
 	assert(common);
@@ -122,3 +124,5 @@ void Skybox::Draw()
 
 	commandList->DrawIndexedInstanced(36, 1, 0, 0, 0);
 }
+
+} // namespace YanEngine

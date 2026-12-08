@@ -80,7 +80,7 @@ struct LiveLua::State {
     }
 };
 
-LiveLua::LiveLua(std::string_view source) {
+LiveLua::LiveLua(const std::string_view& source) {
     if (source.size() > kSourceLimit) throw Error(ErrorKind::Limit, "Lua source exceeds 16 KiB");
     state_ = std::make_unique<State>();
     auto* lua = state_->lua;
@@ -93,7 +93,7 @@ LiveLua::LiveLua(std::string_view source) {
 
 LiveLua::~LiveLua() = default;
 
-double LiveLua::Evaluate(std::span<const Field> fields, Budget& budget) {
+double LiveLua::Evaluate(const std::span<const Field>& fields, Budget& budget) {
     if (budget.instructions <= 0 || std::chrono::steady_clock::now() >= budget.deadline)
         throw Error(ErrorKind::Limit, "Lua batch budget exhausted");
     auto& self = *state_;

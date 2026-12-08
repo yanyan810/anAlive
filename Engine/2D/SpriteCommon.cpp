@@ -1,8 +1,10 @@
 ﻿#include "SpriteCommon.h"
-#include "DirectXCommon.h"   // GetDevice(), CompilesSharder() を使うため
+#include "DirectXCommon.h"   // GetDevice(), CompileShader() を使うため
 #include <d3d12.h>
 #include <dxcapi.h>
 #include <assert.h>
+
+namespace YanEngine {
 
 void SpriteCommon::Initialize(DirectXCommon* dx) {
     dx_ = dx;
@@ -83,8 +85,8 @@ void SpriteCommon::CreateGraphicsPipelineState() {
 
     // === Shaders ===
     // ※ まずは既存の Object3D シェーダを流用（あなたの main と同じ）
-    Microsoft::WRL::ComPtr<IDxcBlob> vs = dx_->CompilesSharder(L"resources/shaders/Sprite2d.VS.hlsl", L"vs_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> ps = dx_->CompilesSharder(L"resources/shaders/Sprite2d.PS.hlsl", L"ps_6_0");
+    Microsoft::WRL::ComPtr<IDxcBlob> vs = dx_->CompileShader(L"resources/shaders/Sprite2d.VS.hlsl", L"vs_6_0");
+    Microsoft::WRL::ComPtr<IDxcBlob> ps = dx_->CompileShader(L"resources/shaders/Sprite2d.PS.hlsl", L"ps_6_0");
 
     // === Blend ===
     D3D12_BLEND_DESC blend{};
@@ -165,8 +167,8 @@ void SpriteCommon::CreateCircleMaskPipeline_()
 
     // --- Shaders ---
     // ※ SV_VertexID を使うので InputLayout は null/0
-    auto vs = dx_->CompilesSharder(L"resources/shaders/ui/FullscreenQuadVS.hlsl", L"vs_6_0");
-    auto ps = dx_->CompilesSharder(L"resources/shaders/ui/CircleMaskPS.hlsl", L"ps_6_0");
+    auto vs = dx_->CompileShader(L"resources/shaders/ui/FullscreenQuadVS.hlsl", L"vs_6_0");
+    auto ps = dx_->CompileShader(L"resources/shaders/ui/CircleMaskPS.hlsl", L"ps_6_0");
 
     // --- PSO ---
     D3D12_GRAPHICS_PIPELINE_STATE_DESC pso{};
@@ -232,3 +234,5 @@ void SpriteCommon::DrawCircleMask(float radius01, float softness01)
     cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     cmd->DrawInstanced(6, 1, 0, 0);
 }
+
+} // namespace YanEngine

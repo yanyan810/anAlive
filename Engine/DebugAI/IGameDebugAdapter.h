@@ -2,6 +2,8 @@
 
 #include "DebugTypes.h"
 
+namespace YanEngine {
+
 class IGameDebugAdapter {
 public:
     virtual ~IGameDebugAdapter() = default;
@@ -12,3 +14,4 @@ public:
     virtual void ExecuteDebugAction(const DebugAction& action) = 0;
 };
 
+} // namespace YanEngine

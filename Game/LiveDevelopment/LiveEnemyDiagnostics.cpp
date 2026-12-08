@@ -27,7 +27,7 @@ using Generation = LiveEnemyDiagnostics::Generation;
 constexpr size_t kGenerationLimit = 32;
 constexpr size_t kTimelineLimit = 16;
 
-bool IsLowerHex(std::string_view value, size_t length) {
+bool IsLowerHex(const std::string_view& value, size_t length) {
     return value.size() == length && value.find_first_not_of("0123456789abcdef") == std::string_view::npos;
 }
 

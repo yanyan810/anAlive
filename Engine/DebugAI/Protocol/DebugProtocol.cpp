@@ -6,6 +6,8 @@
 #include <stdexcept>
 #include <type_traits>
 
+namespace YanEngine {
+
 namespace {
 
 using json = nlohmann::json;
@@ -202,3 +204,5 @@ bool DebugProtocolJson::TryParse(
         return false;
     }
 }
+
+} // namespace YanEngine

@@ -2,6 +2,8 @@
 
 #include <string>
 
+namespace YanEngine {
+
 class IDebugAITransport {
 public:
     virtual ~IDebugAITransport() = default;
@@ -14,3 +16,5 @@ public:
     virtual bool IsRunning() const = 0;
     virtual const std::string& LastError() const = 0;
 };
+
+} // namespace YanEngine

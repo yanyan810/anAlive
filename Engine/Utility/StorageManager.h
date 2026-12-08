@@ -5,6 +5,8 @@
 #include <filesystem>
 #include <vector>
 
+namespace YanEngine {
+
 namespace Storage {
 enum class Group { Logs, Errors, DebugAI, Verification, Cache, LegacyLogs, Count };
 constexpr size_t GroupCount = static_cast<size_t>(Group::Count);
@@ -57,10 +59,12 @@ std::filesystem::path ProjectRoot();
 // All paths through the supplied parent must be real local directories.
 bool PlainDirectories(const std::filesystem::path& parent, const std::filesystem::path& directory);
 bool ReadFile(const std::filesystem::path& path, File& result);
-Preview Plan(std::vector<File> files, Limits limits);
-Preview Scan(const std::filesystem::path& root, Group group, Limits limits);
+Preview Plan(std::vector<File> files, const Limits& limits);
+Preview Scan(const std::filesystem::path& root, Group group, const Limits& limits);
 CleanupResult Apply(const std::filesystem::path& root, Group group, const Preview& preview);
 CleanupResult DeleteFiles(const std::filesystem::path& root, const std::vector<File>& candidates);
 void RunAutomatic(const std::filesystem::path& root);
 
 }
+
+} // namespace YanEngine

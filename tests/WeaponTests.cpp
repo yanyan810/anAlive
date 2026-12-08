@@ -152,7 +152,7 @@ static void TestReusableDrops(const json& definitions) {
     assert(dropped.dropMotion && dropped.dropMotion->active && dropped.position.y>.8f);
     for (int frame=0; frame<180; ++frame) system.UpdateDrops(1.0f/60, &world);
     const auto resting=system.Pickups()[1].position;
-    const auto feet=Vector3{resting.x,0,resting.z};
+    const auto feet=YanEngine::Vector3{resting.x,0,resting.z};
     StageWorld voidWorld; voidWorld.playerGravity=true;
     auto duplicate=system;
     auto customRifle=*system.Find("rifle");
@@ -235,7 +235,7 @@ static void TestDropRelocation(const json& definitions) {
     held.Update(100);
     assert(held.TryFire());
     const int magazine=held.Magazine(),reserve=held.Reserve();
-    const Vector3 nextDrop{7.5f,0,0};
+    const YanEngine::Vector3 nextDrop{7.5f,0,0};
     StageWorld voidWorld; voidWorld.playerGravity=true;
     assert(!system.TryPickup(nextDrop,held,&voidWorld));
     assert(system.Pickups().size()==4 && StageLength(system.Pickups()[3].position-firstSmg.position)==0);
@@ -258,7 +258,7 @@ static void TestDropRelocation(const json& definitions) {
     for (int frame=0; frame<180; ++frame) system.UpdateDrops(1.0f/60, &world);
     assert(!system.Pickups()[3].dropMotion->active);
     const auto smgPosition=system.Pickups()[3].position;
-    const Vector3 smgFeet{smgPosition.x,0,smgPosition.z};
+    const YanEngine::Vector3 smgFeet{smgPosition.x,0,smgPosition.z};
     assert(system.Nearest(smgFeet)==3 && system.TryPickup(smgFeet,held,&world));
     assert(held.Definition().id=="smg" && held.Magazine()==magazine && held.Reserve()==reserve);
     assert(!system.Pickups()[3].visible && system.Pickups()[3].pickedUp);
@@ -272,7 +272,7 @@ static void TestDropRelocation(const json& definitions) {
     std::cout<<"Drop relocation tests passed: Revolver/SMG swaps, current ammo and transform, unsafe drop, ground exchange and unchanged stage sources.\n";
 }
 static void TestDropMotion(const WeaponSystem& system) {
-    const auto addBox=[](StageWorld& world, const AABB& box) {
+    const auto addBox=[](StageWorld& world, const YanEngine::AABB& box) {
         StageCollider collider;
         collider.local=box;
         collider.UpdateMatrices();
@@ -335,7 +335,7 @@ static void TestDropMotion(const WeaponSystem& system) {
         assert(definition.groundModel.collisionSize && definition.shotEffects);
         const auto path=std::string("../../resources/weapons/")+id+"/"+id+".gltf";
         const auto asset=json::parse(std::ifstream(path));
-        AABB bounds{{100,100,100},{-100,-100,-100}};
+        YanEngine::AABB bounds{{100,100,100},{-100,-100,-100}};
         for (const auto& mesh : asset["meshes"]) for (const auto& primitive : mesh["primitives"]) {
             const auto& position=asset["accessors"][primitive["attributes"]["POSITION"].get<size_t>()];
             bounds.min={std::min(bounds.min.x, position["min"][0].get<float>()),
@@ -347,7 +347,7 @@ static void TestDropMotion(const WeaponSystem& system) {
         }
         const auto pose=PlaceWeaponOnGround({2,.9f,3},{0,.7f,0},flat,0);
         const auto model=WeaponGroundModelWorld(bounds,definition.groundModel,pose);
-        const auto rest=TransformAABB(bounds,model);
+        const auto rest=YanEngine::TransformAABB(bounds,model);
         assert(std::abs(rest.min.y-definition.groundModel.contactOffset)<.001f);
         assert(rest.max.y-rest.min.y<.17f);
         assert(std::abs((rest.max.x+rest.min.x)*.5f-2)<.001f);
@@ -624,32 +624,32 @@ static void TestAimedPickup() {
     constexpr AimedPickup nearWeapon{PickupKind::Weapon,0};
     constexpr AimedPickup farWeapon{PickupKind::Weapon,1};
     constexpr AimedPickup throwable{PickupKind::Throwable,0};
-    const AABB small{{-.1f,-.05f,-.1f},{.1f,.05f,.1f}};
-    const Vector3 eye{0,1.6f,0};
-    const Vector3 forward{0,0,1};
-    const Vector3 farther{0,.1f,1.2f};
+    const YanEngine::AABB small{{-.1f,-.05f,-.1f},{.1f,.05f,.1f}};
+    const YanEngine::Vector3 eye{0,1.6f,0};
+    const YanEngine::Vector3 forward{0,0,1};
+    const YanEngine::Vector3 farther{0,.1f,1.2f};
     PickupAim lookingDown(world,eye,farther-eye);
-    lookingDown.Consider(nearWeapon,small,Matrix4x4::Translation({.3f,.1f,.1f}));
-    lookingDown.Consider(farWeapon,small,Matrix4x4::Translation(farther));
+    lookingDown.Consider(nearWeapon,small,YanEngine::Matrix4x4::Translation({.3f,.1f,.1f}));
+    lookingDown.Consider(farWeapon,small,YanEngine::Matrix4x4::Translation(farther));
     assert(lookingDown.Target()==farWeapon);
 
     PickupAim crowded(world,eye,forward);
-    crowded.Consider(nearWeapon,small,Matrix4x4::Translation({.125f,1.6f,.9f}));
+    crowded.Consider(nearWeapon,small,YanEngine::Matrix4x4::Translation({.125f,1.6f,.9f}));
     assert(crowded.Target()==nearWeapon); // A narrow miss is still reachable.
-    crowded.Consider(farWeapon,small,Matrix4x4::Translation({0,1.6f,1.2f}));
+    crowded.Consider(farWeapon,small,YanEngine::Matrix4x4::Translation({0,1.6f,1.2f}));
     assert(crowded.Target()==farWeapon); // Direct aim beats the closer padded overlap.
-    crowded.Consider(throwable,small,Matrix4x4::Translation({0,1.6f,1.1f}));
+    crowded.Consider(throwable,small,YanEngine::Matrix4x4::Translation({0,1.6f,1.1f}));
     assert(crowded.Target()==throwable); // Weapons and throwables share the same depth comparison.
 
-    const AABB longBox{{-.04f,-.05f,-.4f},{.04f,.05f,.4f}};
-    const Vector3 offset{.3f,1.6f,1.2f};
+    const YanEngine::AABB longBox{{-.04f,-.05f,-.4f},{.04f,.05f,.4f}};
+    const YanEngine::Vector3 offset{.3f,1.6f,1.2f};
     PickupAim rotated(world,eye,forward);
-    rotated.Consider(nearWeapon,longBox,Matrix4x4::Translation(offset));
+    rotated.Consider(nearWeapon,longBox,YanEngine::Matrix4x4::Translation(offset));
     assert(!rotated.Target());
-    rotated.Consider(nearWeapon,longBox,Matrix4x4::RotateY(1.5707963f)*Matrix4x4::Translation(offset));
+    rotated.Consider(nearWeapon,longBox,YanEngine::Matrix4x4::RotateY(1.5707963f)*YanEngine::Matrix4x4::Translation(offset));
     assert(rotated.Target()==nearWeapon);
 
-    const auto outOfRange=Matrix4x4::Translation({0,1.6f,2.33f});
+    const auto outOfRange=YanEngine::Matrix4x4::Translation({0,1.6f,2.33f});
     PickupAim normalRange(world,eye,forward);
     normalRange.Consider(farWeapon,small,outOfRange);
     assert(!normalRange.Target());
@@ -661,18 +661,18 @@ static void TestAimedPickup() {
     wall.local={{-1,0,.995f},{1,3,1.005f}};
     world.colliders.push_back(wall);
     PickupAim behindWall(world,eye,forward);
-    const AABB thin{{-.1f,-.05f,-.012f},{.1f,.05f,.012f}};
-    behindWall.Consider(nearWeapon,thin,Matrix4x4::Translation({0,1.6f,1.024f}));
-    behindWall.Consider(farWeapon,thin,Matrix4x4::Translation({.125f,1.6f,1.024f}));
+    const YanEngine::AABB thin{{-.1f,-.05f,-.012f},{.1f,.05f,.012f}};
+    behindWall.Consider(nearWeapon,thin,YanEngine::Matrix4x4::Translation({0,1.6f,1.024f}));
+    behindWall.Consider(farWeapon,thin,YanEngine::Matrix4x4::Translation({.125f,1.6f,1.024f}));
     assert(!behindWall.Target()); // Even a padded box extending through the wall stays blocked.
 
     StageCollider floor;
     floor.local={{-2,-.1f,-2},{2,0,2}};
     world.colliders={floor};
     PickupAim belowFloor(world,eye,{0,-1,0});
-    belowFloor.Consider(nearWeapon,small,Matrix4x4::Translation({0,-.2f,0}));
+    belowFloor.Consider(nearWeapon,small,YanEngine::Matrix4x4::Translation({0,-.2f,0}));
     assert(!belowFloor.Target());
-    belowFloor.Consider(farWeapon,small,Matrix4x4::Translation({0,.05f,0}));
+    belowFloor.Consider(farWeapon,small,YanEngine::Matrix4x4::Translation({0,.05f,0}));
     assert(belowFloor.Target()==farWeapon); // Looking straight down works on the floor underfoot.
 }
 
@@ -896,7 +896,7 @@ int main() {
     }
     {
         std::mt19937 random(42);
-        const Vector3 forward{0,0,1}, right{1,0,0}, up{0,1,0};
+        const YanEngine::Vector3 forward{0,0,1}, right{1,0,0}, up{0,1,0};
         for (int i=0;i<100;++i) {
             const auto ray=WeaponPelletDirection(forward,right,up,shotgun.hipSpreadDegrees,random);
             assert(std::abs(ray.x*ray.x+ray.y*ray.y+ray.z*ray.z-1)<1e-5f);
@@ -907,13 +907,13 @@ int main() {
         WeaponRuntime weapon; weapon.Equip(shotgun);
         assert(weapon.TryFire());
         assert(weapon.Magazine()==7 && shotgun.pelletCount==8); // eight rays cost one shell
-        const AABB bounds{{-.38f,.016f,-1.02f},{.22f,2.482f,1.02f}};
+        const YanEngine::AABB bounds{{-.38f,.016f,-1.02f},{.22f,2.482f,1.02f}};
         auto parts=MakeEnemyParts(bounds);
         const auto& arm=parts[3];
         const auto center=(arm.bounds.min+arm.bounds.max)*.5f;
         EnemyPartHit hit;
-        assert(!RaycastEnemyParts(parts,Matrix4x4::MakeIdentity4x4(),{bounds.min.x-2,center.y,center.z},{1,0,0},1,hit));
-        assert(RaycastEnemyParts(parts,Matrix4x4::MakeIdentity4x4(),{bounds.min.x-2,center.y,center.z},{1,0,0},pistol.range,hit));
+        assert(!RaycastEnemyParts(parts,YanEngine::Matrix4x4::MakeIdentity4x4(),{bounds.min.x-2,center.y,center.z},{1,0,0},1,hit));
+        assert(RaycastEnemyParts(parts,YanEngine::Matrix4x4::MakeIdentity4x4(),{bounds.min.x-2,center.y,center.z},{1,0,0},pistol.range,hit));
         assert(DamageEnemyPart(parts,hit.part,pistol.damage)==25 && arm.hp==35);
         assert(DamageEnemyPart(parts,hit.part,smg.damage)==15 && arm.hp==20);
     }

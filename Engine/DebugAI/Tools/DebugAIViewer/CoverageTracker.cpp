@@ -12,6 +12,8 @@
 #include <string_view>
 #include <type_traits>
 
+namespace YanEngine {
+
 namespace {
 
 std::string Lower(std::string value) {
@@ -104,7 +106,7 @@ std::string Join(const std::set<std::string>& values, std::size_t maximum = 20) 
     return text.str();
 }
 
-std::string NormalizeIdentifier(std::string_view value) {
+std::string NormalizeIdentifier(const std::string_view& value) {
     std::string normalized;
     normalized.reserve(value.size());
     for (const unsigned char character : value) {
@@ -842,3 +844,5 @@ std::filesystem::path CoverageTracker::OutputPath() const {
     std::lock_guard lock(mutex_);
     return outputPath_;
 }
+
+} // namespace YanEngine

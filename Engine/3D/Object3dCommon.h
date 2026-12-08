@@ -2,7 +2,10 @@
 #include "DirectXCommon.h"
 #include "Camera.h"
 #include "Model.h"
+#include "MeshPipeline.h"
 #include "LocalLight.h"
+
+namespace YanEngine {
 
 class SrvManager;
 class SkinningCommon;
@@ -11,15 +14,7 @@ class Object3dLight;
 class Object3dCommon
 {
 public:
-    enum class BlendMode {
-        kBlendModeNone,
-        kBlendModeNormal,
-        kBlendModeAdd,
-        kBlendModeSubtract,
-        kBlendModeMultily,
-        kBlendModeScreen,
-        kCountOfBlendMode,
-    };
+    using BlendMode = MeshBlendMode;
 
     enum class PipelineType {
         Normal,
@@ -89,8 +84,8 @@ private:
     D3D12_GPU_VIRTUAL_ADDRESS localLightAddress_ = 0;
 
     Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> pso_[static_cast<int>(BlendMode::kCountOfBlendMode)];
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> envMapPso_[static_cast<int>(BlendMode::kCountOfBlendMode)];
+    Microsoft::WRL::ComPtr<ID3D12PipelineState> pso_[static_cast<int>(BlendMode::Count)];
+    Microsoft::WRL::ComPtr<ID3D12PipelineState> envMapPso_[static_cast<int>(BlendMode::Count)];
     Microsoft::WRL::ComPtr<ID3D12PipelineState> outlinePso_;
 
     D3D12_INPUT_ELEMENT_DESC inputElems_[3] = {
@@ -109,3 +104,5 @@ private:
 
     D3D12_INPUT_LAYOUT_DESC inputLayout_{ inputElems_, 3 };
 };
+
+} // namespace YanEngine

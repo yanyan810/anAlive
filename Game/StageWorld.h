@@ -4,30 +4,30 @@
 #include <limits>
 #include <vector>
 
-inline Vector3 StagePoint(const Vector3& p,const Matrix4x4& m) {
+inline YanEngine::Vector3 StagePoint(const YanEngine::Vector3& p,const YanEngine::Matrix4x4& m) {
     return {p.x*m.m[0][0]+p.y*m.m[1][0]+p.z*m.m[2][0]+m.m[3][0],
         p.x*m.m[0][1]+p.y*m.m[1][1]+p.z*m.m[2][1]+m.m[3][1],
         p.x*m.m[0][2]+p.y*m.m[1][2]+p.z*m.m[2][2]+m.m[3][2]};
 }
-inline float StageLength(const Vector3& p) { return std::hypot(p.x,p.y,p.z); }
-inline float StageDot(const Vector3& a,const Vector3& b) { return a.x*b.x+a.y*b.y+a.z*b.z; }
+inline float StageLength(const YanEngine::Vector3& p) { return std::hypot(p.x,p.y,p.z); }
+inline float StageDot(const YanEngine::Vector3& a,const YanEngine::Vector3& b) { return a.x*b.x+a.y*b.y+a.z*b.z; }
 struct StageCollider {
     std::string id;
     bool walkable = false; // Smooth support proxy; do not use on walls/ceilings.
     bool playerOnly = false; // Spawn-room gates do not obstruct enemies or shots.
     bool blocksSight = true; // Opt-out for future transparent colliders; physical collision is independent.
     bool enabled = true;
-    Vector3 position{}, rotation{}, scale{1,1,1};
-    AABB local{};
-    Matrix4x4 world=Matrix4x4::MakeIdentity4x4(), inverse=Matrix4x4::MakeIdentity4x4();
+    YanEngine::Vector3 position{}, rotation{}, scale{1,1,1};
+    YanEngine::AABB local{};
+    YanEngine::Matrix4x4 world=YanEngine::Matrix4x4::MakeIdentity4x4(), inverse=YanEngine::Matrix4x4::MakeIdentity4x4();
     void UpdateMatrices() {
-        world=Matrix4x4::MakeAffineMatrix(scale,rotation,position);
-        inverse=Matrix4x4::Inverse(world);
+        world=YanEngine::Matrix4x4::MakeAffineMatrix(scale,rotation,position);
+        inverse=YanEngine::Matrix4x4::Inverse(world);
     }
 };
 struct StageHit {
     float distance=0;
-    Vector3 normal{};
+    YanEngine::Vector3 normal{};
     size_t colliderIndex=std::numeric_limits<size_t>::max();
 };
 class StageWorld {
@@ -46,8 +46,8 @@ public:
     std::vector<StageCollider> colliders;
 private:
     // Local-space slabs preserve rotated and nonuniformly scaled boxes.
-    static bool CastBox(const StageCollider& c,const Vector3& origin,const Vector3& unit,float range,
-        const Vector3& padding,StageHit* hit) {
+    static bool CastBox(const StageCollider& c,const YanEngine::Vector3& origin,const YanEngine::Vector3& unit,float range,
+        const YanEngine::Vector3& padding,StageHit* hit) {
         if (!c.enabled) return false;
         const auto o=StagePoint(origin,c.inverse);
         const auto d=StagePoint(origin+unit,c.inverse)-o;
@@ -74,20 +74,20 @@ private:
                 if (gap<nearest) { nearest=gap; face=i; sign=static_cast<float>(side); }
             }
         }
-        Vector3 n{c.inverse.m[0][face]*sign,c.inverse.m[1][face]*sign,c.inverse.m[2][face]*sign};
+        YanEngine::Vector3 n{c.inverse.m[0][face]*sign,c.inverse.m[1][face]*sign,c.inverse.m[2][face]*sign};
         const float length=StageLength(n);
-        *hit={enter,length>0 ? n*(1/length) : Vector3{}}; return true;
+        *hit={enter,length>0 ? n*(1/length) : YanEngine::Vector3{}}; return true;
     }
 public:
-    static bool CastBox(const StageCollider& c,const Vector3& origin,const Vector3& unit,float range,
-        const Vector3& padding,StageHit& hit) {
+    static bool CastBox(const StageCollider& c,const YanEngine::Vector3& origin,const YanEngine::Vector3& unit,float range,
+        const YanEngine::Vector3& padding,StageHit& hit) {
         return CastBox(c,origin,unit,range,padding,&hit);
     }
-    static bool IntersectsBox(const StageCollider& c,const Vector3& origin,const Vector3& unit,float range,
-        const Vector3& padding) {
+    static bool IntersectsBox(const StageCollider& c,const YanEngine::Vector3& origin,const YanEngine::Vector3& unit,float range,
+        const YanEngine::Vector3& padding) {
         return CastBox(c,origin,unit,range,padding,nullptr);
     }
-    bool Raycast(const Vector3& origin,const Vector3& direction,float range,StageHit& hit,float radius=0,bool sight=false) const {
+    bool Raycast(const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float range,StageHit& hit,float radius=0,bool sight=false) const {
         const float length=StageLength(direction);
         if (!std::isfinite(length) || length<=0 || !std::isfinite(range) || range<0) return false;
         const auto unit=direction*(1/length);
@@ -96,7 +96,7 @@ public:
             const auto& c=colliders[i];
             if (!c.enabled || c.playerOnly) continue;
             if (sight && !c.blocksSight) continue;
-            Vector3 padding{};
+            YanEngine::Vector3 padding{};
             if (radius!=0) {
                 padding.x=radius*std::hypot(c.inverse.m[0][0],c.inverse.m[1][0],c.inverse.m[2][0]);
                 padding.y=radius*std::hypot(c.inverse.m[0][1],c.inverse.m[1][1],c.inverse.m[2][1]);
@@ -111,10 +111,10 @@ public:
     }
     // Upright cylinder projected into local OBB slabs (conservative at corners).
     // Swept motion avoids tunnelling even with long frames. Y remains controlled by FPS movement.
-    Vector3 Move(const Vector3& start,const Vector3& desired,float radius=.4f,float height=1.8f,
+    YanEngine::Vector3 Move(const YanEngine::Vector3& start,const YanEngine::Vector3& desired,float radius=.4f,float height=1.8f,
         bool player=false,bool walkableSupport=false) const {
-        Vector3 position=start;
-        Vector3 remaining=desired-start; remaining.y=0;
+        YanEngine::Vector3 position=start;
+        YanEngine::Vector3 remaining=desired-start; remaining.y=0;
         for (int iteration=0;iteration<6;++iteration) {
             const float length=StageLength(remaining);
             if (length<1e-6f) break;
@@ -123,13 +123,13 @@ public:
             for (const auto& c : colliders) {
                 if (!c.enabled || (c.playerOnly && !player)) continue;
                 if (c.walkable && (player || walkableSupport)) continue;
-                const auto bounds=TransformAABB(c.local,c.world);
+                const auto bounds=YanEngine::TransformAABB(c.local,c.world);
                 if (bounds.max.y<=position.y+.01f || bounds.min.y>=position.y+height-.01f) continue;
                 float extent[3];
                 for (int i=0;i<3;++i) extent[i]=radius*std::hypot(c.inverse.m[0][i],c.inverse.m[2][i])+
                     height*.5f*std::abs(c.inverse.m[1][i]);
                 StageHit candidate;
-                if (CastBox(c,position+Vector3{0,height*.5f,0},direction,nearest.distance,{extent[0],extent[1],extent[2]},candidate)) {
+                if (CastBox(c,position+YanEngine::Vector3{0,height*.5f,0},direction,nearest.distance,{extent[0],extent[1],extent[2]},candidate)) {
                     candidate.normal.y=0;
                     const float n=StageLength(candidate.normal);
                     if (n<1e-6f || StageDot(direction,candidate.normal)>=-1e-6f) continue;
@@ -147,42 +147,42 @@ public:
         return position;
     }
     // Returns the unobstructed upward travel of the player's top surface.
-    float PlayerHeadClearance(const Vector3& feet,float radius,float height,float rise) const {
+    float PlayerHeadClearance(const YanEngine::Vector3& feet,float radius,float height,float rise) const {
         if (rise<=0) return 0;
         float clear=rise;
         constexpr float skin=.005f;
         const float top=feet.y+height;
         for (const auto& c:colliders) {
             if (!c.enabled) continue;
-            const auto bounds=TransformAABB(c.local,c.world);
+            const auto bounds=YanEngine::TransformAABB(c.local,c.world);
             if (bounds.max.y<=top+skin || bounds.min.y>top+clear+skin) continue;
             const float r=std::max(0.0f,radius-skin);
-            const Vector3 pad{r*std::hypot(c.inverse.m[0][0],c.inverse.m[2][0]),
+            const YanEngine::Vector3 pad{r*std::hypot(c.inverse.m[0][0],c.inverse.m[2][0]),
                 r*std::hypot(c.inverse.m[0][1],c.inverse.m[2][1]),
                 r*std::hypot(c.inverse.m[0][2],c.inverse.m[2][2])};
             StageHit hit;
-            if (CastBox(c,feet+Vector3{0,height+skin,0},{0,1,0},clear,pad,hit)) {
+            if (CastBox(c,feet+YanEngine::Vector3{0,height+skin,0},{0,1,0},clear,pad,hit)) {
                 if (hit.normal.y<-.01f || hit.distance<=skin)
                     clear=std::max(0.0f,hit.distance-skin);
             }
         }
         return clear;
     }
-    bool CanStand(const Vector3& feet,float radius,float currentHeight,float targetHeight) const {
+    bool CanStand(const YanEngine::Vector3& feet,float radius,float currentHeight,float targetHeight) const {
         const float rise=targetHeight-currentHeight;
         return rise<=0 || PlayerHeadClearance(feet,radius,currentHeight,rise)>=rise;
     }
     // Substeps bound slope height changes and vertical sweeps prevent floor tunnelling.
     // The five sole samples also support the cylinder at floor/ramp seams.
-    Vector3 MovePlayer(const Vector3& start,const Vector3& desired,float dt,PlayerMotion& motion,
+    YanEngine::Vector3 MovePlayer(const YanEngine::Vector3& start,const YanEngine::Vector3& desired,float dt,PlayerMotion& motion,
         float radius=.4f,float height=1.8f,bool forcePlayerGravity=false) const {
         if (!playerGravity && !forcePlayerGravity) return Move(start,desired,radius,height,true);
         if (!std::isfinite(dt) || dt<=0) return start;
         dt=std::min(dt,1.0f);
-        const auto delta=Vector3{desired.x-start.x,0,desired.z-start.z};
+        const auto delta=YanEngine::Vector3{desired.x-start.x,0,desired.z-start.z};
         const int steps=std::clamp(static_cast<int>(std::ceil(std::max(dt*120,StageLength(delta)/.08f))),1,2048);
         const float tick=dt/static_cast<float>(steps);
-        Vector3 position=start;
+        YanEngine::Vector3 position=start;
         for (int step=0;step<steps;++step) {
             const bool wasGrounded=motion.grounded;
             auto next=Move(position,position+delta*(1.0f/static_cast<float>(steps)),radius,height,true);
@@ -201,7 +201,7 @@ public:
             const float top=position.y+.25f;
             const float bottom=position.y+falling-snap;
             float floor=-std::numeric_limits<float>::infinity();
-            const Vector3 offsets[]={{},{radius*.8f,0,0},{-radius*.8f,0,0},{0,0,radius*.8f},{0,0,-radius*.8f}};
+            const YanEngine::Vector3 offsets[]={{},{radius*.8f,0,0},{-radius*.8f,0,0},{0,0,radius*.8f},{0,0,-radius*.8f}};
             for (const auto& offset : offsets) for (const auto& c : colliders) {
                 if (c.playerOnly) continue;
                 StageHit hit;

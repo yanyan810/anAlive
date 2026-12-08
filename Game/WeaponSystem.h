@@ -8,10 +8,11 @@
 #include <optional>
 #include <random>
 #include <string>
+#include <utility>
 #include <vector>
 class StageWorld;
-class Matrix4x4;
-struct AABB;
+namespace YanEngine { class Matrix4x4; }
+namespace YanEngine { struct AABB; }
 
 enum class WeaponFireMode {
     SemiAuto,
@@ -19,18 +20,19 @@ enum class WeaponFireMode {
     Burst
 };
 
+struct WeaponFireModeEntry {
+    WeaponFireMode mode;
+    const char* name;
+};
+inline constexpr auto kWeaponFireModes = std::to_array<WeaponFireModeEntry>({
+    {WeaponFireMode::SemiAuto, "SemiAuto"},
+    {WeaponFireMode::FullAuto, "FullAuto"},
+    {WeaponFireMode::Burst, "Burst"},
+});
+
 inline const char* WeaponFireModeName(WeaponFireMode mode) {
-    switch (mode) {
-    case WeaponFireMode::SemiAuto:
-        return "SemiAuto";
-
-    case WeaponFireMode::FullAuto:
-        return "FullAuto";
-    case WeaponFireMode::Burst:
-        return "Burst";
-    }
-
-    return "Unknown";
+    const auto row = std::ranges::find(kWeaponFireModes, mode, &WeaponFireModeEntry::mode);
+    return row == kWeaponFireModes.end() ? "Unknown" : row->name;
 }
 
 inline bool WeaponWantsFire(
@@ -73,8 +75,8 @@ struct WeaponRecoilSettings {
 
 struct WeaponMuzzleSettings {
     bool enabled = true;
-    Vector3 position{};
-    Vector3 direction{0, 0, 1};
+    YanEngine::Vector3 position{};
+    YanEngine::Vector3 direction{0, 0, 1};
     float sizeMultiplier = 1;
     float duration = .04f;
     float lightMultiplier = 1;
@@ -84,8 +86,8 @@ struct WeaponCasingSettings {
     static constexpr int kCapacity = 64;
     bool enabled = false;
     bool shotgunShell = false;
-    Vector3 position{};
-    Vector3 direction{1, .6f, 0};
+    YanEngine::Vector3 position{};
+    YanEngine::Vector3 direction{1, .6f, 0};
     float speed = 2.5f;
     float spinDegreesPerSecond = 720;
     float delay = .025f;
@@ -99,9 +101,9 @@ struct WeaponShotEffects {
     static constexpr float kMaxModelScale = 10;
 
     // Muzzle and casing attachments use the imported model's local coordinates.
-    Vector3 modelRotationDegrees{};
+    YanEngine::Vector3 modelRotationDegrees{};
     // First-person model origin in camera space before ADS and recoil.
-    Vector3 viewOffset{.135f, -.102f, .42f};
+    YanEngine::Vector3 viewOffset{.135f, -.102f, .42f};
     float modelScale = 1;
     WeaponRecoilSettings recoil;
     WeaponMuzzleSettings muzzle;
@@ -119,8 +121,8 @@ struct WeaponTracerSettings {
     float lifetime = 1.5f;
     float glowWidth = .032f;
     float fadeOutTime = .05f;
-    Vector3 coreColor{1.0f, .94f, .76f};
-    Vector3 glowColor{1.0f, .28f, .065f};
+    YanEngine::Vector3 coreColor{1.0f, .94f, .76f};
+    YanEngine::Vector3 glowColor{1.0f, .28f, .065f};
 };
 
 struct WeaponCrosshairKickSettings {
@@ -131,16 +133,16 @@ struct WeaponCrosshairKickSettings {
 };
 
 struct WeaponGroundModelSettings {
-    Vector3 positionOffset{};
-    Vector3 rotationDegrees{0, 0, 90};
-    Vector3 scale{.5f, .5f, .5f};
+    YanEngine::Vector3 positionOffset{};
+    YanEngine::Vector3 rotationDegrees{0, 0, 90};
+    YanEngine::Vector3 scale{.5f, .5f, .5f};
     float contactOffset = .001f;
-    std::optional<Vector3> collisionSize; // Full extents of the weapon in its resting pose.
+    std::optional<YanEngine::Vector3> collisionSize; // Full extents of the weapon in its resting pose.
 };
 
 struct WeaponDropSettings {
-    Vector3 initialVelocity{.85f, .65f, 1.25f}; // Player-local right, up, forward (m/s).
-    Vector3 initialAngularVelocity{25, 55, 145}; // Degrees/s around the pickup axes.
+    YanEngine::Vector3 initialVelocity{.85f, .65f, 1.25f}; // Player-local right, up, forward (m/s).
+    YanEngine::Vector3 initialAngularVelocity{25, 55, 145}; // Degrees/s around the pickup axes.
     float gravityMultiplier = 1;
     float restitution = .18f;
     float friction = 7;
@@ -150,7 +152,7 @@ struct WeaponDropSettings {
 };
 
 struct WeaponReloadTransform {
-    Vector3 position{}, rotationDegrees{};
+    YanEngine::Vector3 position{}, rotationDegrees{};
 };
 
 enum class WeaponReloadInterpolation { Linear, Smooth };
@@ -167,14 +169,14 @@ struct WeaponReloadKey {
 struct WeaponReloadMotion {
     static constexpr float kMinArmScale=.65f, kMaxArmScale=1.35f;
     WeaponReloadTransform rightGrip, leftSupport, leftReload;
-    Vector3 rightElbow{1,-1,0}, leftElbow{-1,-1,0}; // Camera-space pole directions.
-    Vector3 rightShoulderOffset{}, leftShoulderOffset{}; // Offsets from the player profile in view-space meters.
+    YanEngine::Vector3 rightElbow{1,-1,0}, leftElbow{-1,-1,0}; // Camera-space pole directions.
+    YanEngine::Vector3 rightShoulderOffset{}, leftShoulderOffset{}; // Offsets from the player profile in view-space meters.
     float armScale=1;
-    Vector3 rightWristCorrectionDegrees{}, leftWristCorrectionDegrees{};
-    Vector3 leftTransitionClearance{}; // View-space meters at the midpoint of the hand transfer.
+    YanEngine::Vector3 rightWristCorrectionDegrees{}, leftWristCorrectionDegrees{};
+    YanEngine::Vector3 leftTransitionClearance{}; // View-space meters at the midpoint of the hand transfer.
     float rightFingerGrip=.72f, leftSupportFingerGrip=.55f, leftReloadFingerGrip=.78f;
     std::string movingMeshPrefix;
-    Vector3 partPivot{}; // Model-space origin for the moving part and reload hand target.
+    YanEngine::Vector3 partPivot{}; // Model-space origin for the moving part and reload hand target.
     std::vector<WeaponReloadKey> keys;
 };
 
@@ -223,8 +225,8 @@ struct WeaponDefinition {
     float adsTransitionTime = 0.15f;
     float adsSensitivityMultiplier = 1.0f;
 
-    Vector3 pickupScale{ .3f, .15f, .15f };
-    Vector3 pickupColor{ 1, 1, 1 };
+    YanEngine::Vector3 pickupScale{ .3f, .15f, .15f };
+    YanEngine::Vector3 pickupColor{ 1, 1, 1 };
     WeaponGroundModelSettings groundModel;
     WeaponDropSettings drop;
     std::optional<WeaponShotEffects> shotEffects;
@@ -237,28 +239,28 @@ nlohmann::json EncodeWeaponReloadMotion(const WeaponReloadMotion& motion);
 
 // The placement anchor and authored yaw are independent of the rendered model origin.
 struct WeaponGroundPose {
-    Vector3 position{};
-    Vector3 rotation{};
-    Vector3 normal{0, 1, 0};
+    YanEngine::Vector3 position{};
+    YanEngine::Vector3 rotation{};
+    YanEngine::Vector3 normal{0, 1, 0};
 };
 
-WeaponGroundPose PlaceWeaponOnGround(const Vector3& position, const Vector3& rotation,
+WeaponGroundPose PlaceWeaponOnGround(const YanEngine::Vector3& position, const YanEngine::Vector3& rotation,
     const StageWorld& world, float fallbackFloor);
-Matrix4x4 WeaponGroundModelWorld(const AABB& bounds, const WeaponGroundModelSettings& settings,
+YanEngine::Matrix4x4 WeaponGroundModelWorld(const YanEngine::AABB& bounds, const WeaponGroundModelSettings& settings,
     const WeaponGroundPose& pose);
 
 struct WeaponDropMotion {
-    Vector3 position{}; // Collision and pickup center.
-    Vector3 rotation{};
-    Vector3 velocity{}, angularVelocity{};
-    Vector3 supportNormal{0, 1, 0};
-    Vector3 recoveryGround{};
+    YanEngine::Vector3 position{}; // Collision and pickup center.
+    YanEngine::Vector3 rotation{};
+    YanEngine::Vector3 velocity{}, angularVelocity{};
+    YanEngine::Vector3 supportNormal{0, 1, 0};
+    YanEngine::Vector3 recoveryGround{};
     float radius = 0, halfHeight = 0;
     std::optional<float> legacyFloor;
     double pendingTime = 0;
     bool active = false;
 
-    static std::optional<WeaponDropMotion> Start(const WeaponDefinition& definition, const Vector3& player,
+    static std::optional<WeaponDropMotion> Start(const WeaponDefinition& definition, const YanEngine::Vector3& player,
         float yaw, float releaseHeight, const StageWorld* world, std::optional<float> legacyFloor = std::nullopt);
     void Update(float dt, const WeaponDropSettings& settings, const StageWorld* world);
     WeaponGroundPose GroundPose() const;
@@ -482,16 +484,16 @@ struct WeaponSpawnFilter {
 };
 struct WeaponSpawnPoint {
     std::string id;
-    Vector3 position{};
-    Vector3 rotation{};
+    YanEngine::Vector3 position{};
+    YanEngine::Vector3 rotation{};
     WeaponSpawnFilter filter;
     std::vector<WeaponPoolEntry> weaponPool; // 検証済み・条件で絞り込んだ抽選候補。
 };
 struct WeaponPickup {
     std::string spawnPointId;
     std::string weaponId;
-    Vector3 position{};
-    Vector3 rotation{};
+    YanEngine::Vector3 position{};
+    YanEngine::Vector3 rotation{};
     bool visible = true;
     bool pickedUp = false;
     std::optional<WeaponRuntime> savedWeapon; // Empty: reusable stage source. Value: individual dropped weapon.
@@ -503,7 +505,7 @@ class WeaponSystem {
 public:
     // All definition/point validation and lottery happen once at stage initialization.
     bool Load(const std::string& definitionsPath, const std::string& levelPath,
-        std::optional<WeaponRandomSettings> settingsOverride = std::nullopt, const nlohmann::json* draft = nullptr);
+        const std::optional<WeaponRandomSettings>& settingsOverride = std::nullopt, const nlohmann::json* draft = nullptr);
 #if defined(_DEBUG) && defined(_M_X64) && defined(USE_IMGUI)
     bool LoadLiveDefinitions(const nlohmann::json& definitions);
 #endif
@@ -524,7 +526,7 @@ public:
     WeaponRandomSettings Settings() const { return settings_; }
     uint32_t ActualSeed() const { return actualSeed_; }
     static constexpr float kPickupRadius = 2.2f;
-    std::optional<size_t> Nearest(const Vector3& player) const {
+    std::optional<size_t> Nearest(const YanEngine::Vector3& player) const {
         std::optional<size_t> nearest;
         float best = kPickupRadius*kPickupRadius;
         for (size_t i=0; i<pickups_.size(); ++i) {
@@ -541,14 +543,14 @@ public:
         for (auto& pickup : pickups_) { pickup.pickedUp=false; pickup.visible=true; }
         nextDropId_=0;
     }
-    bool TryPickup(const Vector3& player, WeaponRuntime& weapon, const StageWorld* world=nullptr, float yaw=0,
+    bool TryPickup(const YanEngine::Vector3& player, WeaponRuntime& weapon, const StageWorld* world=nullptr, float yaw=0,
         float releaseHeight=1.1f, std::optional<float> legacyFloor=std::nullopt);
-    bool TryPickupAt(size_t index, const Vector3& player, WeaponRuntime& weapon, const StageWorld* world=nullptr,
+    bool TryPickupAt(size_t index, const YanEngine::Vector3& player, WeaponRuntime& weapon, const StageWorld* world=nullptr,
         float yaw=0, float releaseHeight=1.1f, std::optional<float> legacyFloor=std::nullopt);
     void UpdateDrops(float dt, const StageWorld* world);
 private:
     bool LoadDocuments(const nlohmann::json& source, const nlohmann::json& level,
-        std::optional<WeaponRandomSettings> settingsOverride);
+        const std::optional<WeaponRandomSettings>& settingsOverride);
     std::vector<WeaponDefinition> definitions_;
     std::vector<WeaponSpawnPoint> points_;
     std::vector<WeaponPickup> pickups_;
@@ -560,7 +562,7 @@ private:
 };
 
 // Camera basis avoids world-up singularities when aiming vertically.
-inline Vector3 WeaponPelletDirection(const Vector3& forward, const Vector3& right, const Vector3& up,
+inline YanEngine::Vector3 WeaponPelletDirection(const YanEngine::Vector3& forward, const YanEngine::Vector3& right, const YanEngine::Vector3& up,
     float spreadDegrees, std::mt19937& random) {
     if (spreadDegrees <= 0) return forward;
     std::uniform_real_distribution<float> unit(0,1);

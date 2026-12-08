@@ -6,6 +6,9 @@
 
 #include "DirectXCommon.h"
 #include "Model.h"      // VertexData を使うため（Model::VertexData）
+
+namespace YanEngine {
+
 // RingMesh.h
 class RingMesh {
 public:
@@ -21,3 +24,5 @@ private:
     D3D12_VERTEX_BUFFER_VIEW vbv_{};
     uint32_t vertexCount_ = 0;
 };
+
+} // namespace YanEngine

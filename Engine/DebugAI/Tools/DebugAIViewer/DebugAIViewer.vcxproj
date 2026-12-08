@@ -29,8 +29,8 @@
     <TargetName>DebugAIViewer</TargetName>
   </PropertyGroup>
   <ItemDefinitionGroup>
-    <ClCompile><WarningLevel>Level3</WarningLevel><SDLCheck>true</SDLCheck><ConformanceMode>true</ConformanceMode><LanguageStandard>stdcpp20</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>..\..\Protocol;..\..\..\..\externals;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
-    <Link><SubSystem>Windows</SubSystem><GenerateDebugInformation>true</GenerateDebugInformation><AdditionalDependencies>winhttp.lib;ole32.lib;uuid.lib;windowscodecs.lib;gdi32.lib;shell32.lib;comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies></Link>
+    <ClCompile><WarningLevel>Level3</WarningLevel><TreatWarningAsError>true</TreatWarningAsError><SDLCheck>true</SDLCheck><ConformanceMode>true</ConformanceMode><LanguageStandard>stdcpp20</LanguageStandard><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>..\..\Protocol;..\..\..\..\externals;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <Link><SubSystem>Windows</SubSystem><TreatLinkerWarningAsErrors>true</TreatLinkerWarningAsErrors><GenerateDebugInformation>true</GenerateDebugInformation><AdditionalDependencies>winhttp.lib;ole32.lib;uuid.lib;windowscodecs.lib;gdi32.lib;shell32.lib;comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies></Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile><PreprocessorDefinitions>DEBUGAI_VIEWER_DISABLED=1;%(PreprocessorDefinitions)</PreprocessorDefinitions></ClCompile>

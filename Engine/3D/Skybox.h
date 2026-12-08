@@ -6,6 +6,8 @@
 #include <wrl.h>
 #include <d3d12.h>
 
+namespace YanEngine {
+
 class Skybox {
 public:
 	struct TransformationMatrix {
@@ -49,3 +51,5 @@ private:
 
 	D3D12_GPU_DESCRIPTOR_HANDLE textureHandle_{};
 };
+
+} // namespace YanEngine

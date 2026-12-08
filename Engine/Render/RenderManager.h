@@ -12,6 +12,13 @@
 #include "DeathPostEffect.h"
 #include "ViewPostEffects.h"
 
+namespace YanEngine { class GameApp; }
+inline void RunGameOverPostEffectRuntimeTests(YanEngine::GameApp& app, const std::filesystem::path& directory,
+        const std::vector<YanEngine::DeathPostEffectParameters>& fpsProbes);
+inline void RunTitleSceneTests(YanEngine::GameApp& app);
+
+namespace YanEngine {
+
 class DirectXCommon;
 class SrvManager;
 class GameApp;
@@ -102,10 +109,10 @@ public:
     OffscreenPass* GetOffscreen() const { return offscreen_.get(); }
 
 private:
-    friend void RunGameOverPostEffectRuntimeTests(GameApp& app, const std::filesystem::path& directory,
+    friend void ::RunGameOverPostEffectRuntimeTests(GameApp& app, const std::filesystem::path& directory,
         const std::vector<DeathPostEffectParameters>& fpsProbes);
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
-    friend void RunTitleSceneTests(GameApp& app);
+    friend void ::RunTitleSceneTests(GameApp& app);
 #endif
     void CreateCopyImageRootSignature();
     void CreatePipelineState(
@@ -256,3 +263,5 @@ private:
     bool objectPostLuminanceOutline_ = false;
     OffscreenPass* sceneTextureOverlayTarget_ = nullptr;
 };
+
+} // namespace YanEngine

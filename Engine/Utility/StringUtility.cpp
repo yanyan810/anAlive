@@ -1,5 +1,7 @@
 ﻿#include "StringUtility.h"
 
+namespace YanEngine {
+
 namespace StringUtility {
 
 	// std::wstring -> std::string の変換
@@ -46,3 +48,5 @@ namespace StringUtility {
 	}
 
 }
+
+} // namespace YanEngine

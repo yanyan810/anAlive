@@ -4,6 +4,8 @@
 #include "MathStruct.h"
 #include <nlohmann/json.hpp>
 
+namespace YanEngine {
+
 /// <summary>
 /// Blenderアドオンが出力したJSONシーンファイルを読み込むクラス
 /// </summary>
@@ -57,3 +59,5 @@ private:
 	/// <param name="levelData">格納先のLevelData</param>
 	static void TraverseObjects(nlohmann::json& objects, LevelData& levelData);
 };
+
+} // namespace YanEngine

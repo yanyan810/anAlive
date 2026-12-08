@@ -15,7 +15,7 @@ bool EnemySpawnSystem::Load(const std::string& path, const EnemyDefinitions& def
         }
         const auto vector = [](const nlohmann::json& value) {
             if (!value.is_array() || value.size() != 3) throw std::runtime_error("Expected a 3-component vector");
-            Vector3 result{value.at(0).get<float>(), value.at(1).get<float>(), value.at(2).get<float>()};
+            YanEngine::Vector3 result{value.at(0).get<float>(), value.at(1).get<float>(), value.at(2).get<float>()};
             if (!std::isfinite(result.x) || !std::isfinite(result.y) || !std::isfinite(result.z))
                 throw std::runtime_error("Vector must be finite");
             return result;

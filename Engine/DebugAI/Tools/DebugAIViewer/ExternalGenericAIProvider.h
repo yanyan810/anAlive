@@ -4,6 +4,8 @@
 
 #include <string>
 
+namespace YanEngine {
+
 class ExternalGenericAIProvider final : public IGenericDebugActionProvider {
 public:
     const char* Name() const override;
@@ -54,3 +56,5 @@ private:
     std::string imageMimeType_;
     std::string imageBase64_;
 };
+
+} // namespace YanEngine

@@ -5,9 +5,9 @@
 #include <numbers>
 
 struct ReloadPoseTransform {
-    Vector3 position{};
-    Quaternion rotation{};
-    Matrix4x4 Matrix() const { return MakeAffineMatrix({1,1,1},rotation,position); }
+    YanEngine::Vector3 position{};
+    YanEngine::Quaternion rotation{};
+    YanEngine::Matrix4x4 Matrix() const { return MakeAffineMatrix({1,1,1},rotation,position); }
 };
 
 struct WeaponReloadPose {
@@ -17,7 +17,7 @@ struct WeaponReloadPose {
 };
 
 inline ReloadPoseTransform ReloadTransform(const WeaponReloadTransform& transform) {
-    const Vector3 half=transform.rotationDegrees*(std::numbers::pi_v<float>/360);
+    const YanEngine::Vector3 half=transform.rotationDegrees*(std::numbers::pi_v<float>/360);
     const float sx=std::sin(half.x), cx=std::cos(half.x), sy=std::sin(half.y), cy=std::cos(half.y);
     const float sz=std::sin(half.z), cz=std::cos(half.z);
     return {transform.position,{sx*cy*cz-cx*sy*sz,cx*sy*cz+sx*cy*sz,cx*cy*sz-sx*sy*cz,cx*cy*cz+sx*sy*sz}};
@@ -41,25 +41,25 @@ inline WeaponReloadPose SampleWeaponReload(const WeaponReloadMotion& motion,floa
 }
 
 struct ArmIKPose {
-    Vector3 shoulder, elbow, wrist, planeNormal;
+    YanEngine::Vector3 shoulder, elbow, wrist, planeNormal;
 };
 
 // Analytical solution with a small bend at both reach limits. The pole is expressed
 // in the same space as the shoulder/target, so camera pitch never changes its side.
-inline ArmIKPose SolveArmIK(const Vector3& shoulder,const Vector3& target,const Vector3& pole,
+inline ArmIKPose SolveArmIK(const YanEngine::Vector3& shoulder,const YanEngine::Vector3& target,const YanEngine::Vector3& pole,
     float upperLength,float lowerLength) {
     const auto delta=target-shoulder;
     const float distance=StageLength(delta);
-    const Vector3 axis=distance>1e-5f ? delta*(1/distance) : Vector3{0,0,1};
+    const YanEngine::Vector3 axis=distance>1e-5f ? delta*(1/distance) : YanEngine::Vector3{0,0,1};
     auto side=pole-axis*StageDot(pole,axis);
     if (StageLength(side)<1e-4f) {
-        const Vector3 reference=std::abs(axis.y)<.9f ? Vector3{0,-1,0} : Vector3{1,0,0};
+        const YanEngine::Vector3 reference=std::abs(axis.y)<.9f ? YanEngine::Vector3{0,-1,0} : YanEngine::Vector3{1,0,0};
         side=reference-axis*StageDot(reference,axis);
     }
-    side=Matrix4x4::Normalize(side);
+    side=YanEngine::Matrix4x4::Normalize(side);
     const float reach=std::clamp(distance,std::abs(upperLength-lowerLength)+.002f,upperLength+lowerLength-.002f);
     const float along=(upperLength*upperLength-lowerLength*lowerLength+reach*reach)/(2*reach);
     const float rise=std::sqrt(std::max(0.0f,upperLength*upperLength-along*along));
     return {shoulder,shoulder+axis*along+side*rise,shoulder+axis*reach,
-        Matrix4x4::Normalize(Matrix4x4::Cross(side,axis))};
+        YanEngine::Matrix4x4::Normalize(YanEngine::Matrix4x4::Cross(side,axis))};
 }

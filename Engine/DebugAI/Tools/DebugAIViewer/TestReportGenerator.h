@@ -3,6 +3,8 @@
 #include <filesystem>
 #include <string>
 
+namespace YanEngine {
+
 struct TestReportGenerationResult {
     bool succeeded = false;
     std::filesystem::path jsonPath;
@@ -19,3 +21,5 @@ public:
     static std::filesystem::path FindLatestHtml(
         const std::filesystem::path& projectRoot);
 };
+
+} // namespace YanEngine

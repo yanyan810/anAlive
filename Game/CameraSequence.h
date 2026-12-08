@@ -12,19 +12,19 @@
 // Pure, renderer/input independent evaluator. Seconds are outgoing segment times;
 // the terminal point has duration 0. Rotations use engine XYZ radians, FOV degrees.
 struct CameraPose {
-    Vector3 position{}, rotation{};
+    YanEngine::Vector3 position{}, rotation{};
     float fov = 1.0471975512f; // vertical radians, like Camera
 };
 struct CameraSequencePoint {
     std::string id, interpolation="CatmullRom", rotationMode="Manual";
     int order=0;
-    Vector3 position{}, rotation{}, target{}, lookOffset{0,1.0f,0};
+    YanEngine::Vector3 position{}, rotation{}, target{}, lookOffset{0,1.0f,0};
     double duration=1;
     float fov=60;
     bool playerEye=false;
     // Empty pathType retains the original interpolation evaluator exactly.
     std::string pathType, easing="Constant", handleType="Auto";
-    Vector3 handleIn{},handleOut{}; // offsets relative to the resolved point (also PlayerEye)
+    YanEngine::Vector3 handleIn{},handleOut{}; // offsets relative to the resolved point (also PlayerEye)
 };
 struct CameraSequenceDefinition {
     std::string id;
@@ -37,7 +37,7 @@ public:
     static constexpr float DegreesToRadians=.01745329251994329577f;
     static nlohmann::json ToJson(const std::vector<CameraSequenceDefinition>& definitions) {
         auto rows=nlohmann::json::array();
-        const auto vec=[](const Vector3& p) { return nlohmann::json::array({p.x,p.y,p.z}); };
+        const auto vec=[](const YanEngine::Vector3& p) { return nlohmann::json::array({p.x,p.y,p.z}); };
         for (const auto& d:definitions) {
             auto points=nlohmann::json::array();
             for (const auto& p:d.points) {
@@ -64,7 +64,7 @@ public:
         std::set<std::string> sequences;
         const auto vector=[](const nlohmann::json& v) {
             if (!v.is_array() || v.size()!=3) throw std::runtime_error("Camera: expected 3-vector");
-            Vector3 p{v.at(0).get<float>(),v.at(1).get<float>(),v.at(2).get<float>()};
+            YanEngine::Vector3 p{v.at(0).get<float>(),v.at(1).get<float>(),v.at(2).get<float>()};
             for (float n:{p.x,p.y,p.z}) if (!std::isfinite(n) || std::abs(n)>1e6f) throw std::runtime_error("Camera: invalid vector");
             return p;
         };
@@ -98,7 +98,7 @@ public:
                 if (p.handleType=="Aligned") {
                     const auto a=p.handleIn,b=p.handleOut;
                     const float product=std::hypot(a.x,a.y,a.z)*std::hypot(b.x,b.y,b.z);
-                    const Vector3 cross{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};
+                    const YanEngine::Vector3 cross{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};
                     if (product>1e-10f && (a.x*b.x+a.y*b.y+a.z*b.z>product*1e-5f || std::hypot(cross.x,cross.y,cross.z)>product*1e-4f))
                         throw std::runtime_error("Camera: Aligned handles must point in opposite collinear directions");
                 }
@@ -138,7 +138,7 @@ public:
         }
         return result;
     }
-    bool Start(const CameraSequenceDefinition& d,const CameraPose& eye,const Vector3& player) {
+    bool Start(const CameraSequenceDefinition& d,const CameraPose& eye,const YanEngine::Vector3& player) {
         Stop();
         if (!d.enabled || d.points.size()<2) return false;
         definition_=d; eye_=eye; player_=player;
@@ -188,8 +188,8 @@ public:
         pose.position=Lerp(pa.position,pb.position,t);
         if (a.interpolation=="CatmullRom") {
             // Duplicated endpoints; never interpolate past a Hold or beyond PlayerEye.
-            const Vector3 p0=(i==0 || ps[i-1].interpolation=="Hold") ? pa.position : Resolve(ps[i-1]).position;
-            const Vector3 p3=i+2<ps.size() ? Resolve(ps[i+2]).position : pb.position;
+            const YanEngine::Vector3 p0=(i==0 || ps[i-1].interpolation=="Hold") ? pa.position : Resolve(ps[i-1]).position;
+            const YanEngine::Vector3 p3=i+2<ps.size() ? Resolve(ps[i+2]).position : pb.position;
             pose.position=Catmull(p0,pa.position,pb.position,p3,t);
         }
         const auto tangent=SegmentTangent(i,t);
@@ -197,11 +197,11 @@ public:
         pose.fov=pa.fov+(pb.fov-pa.fov)*t;
         return pose;
     }
-    static Vector3 Catmull(const Vector3& a,const Vector3& b,const Vector3& c,const Vector3& d,float t) {
+    static YanEngine::Vector3 Catmull(const YanEngine::Vector3& a,const YanEngine::Vector3& b,const YanEngine::Vector3& c,const YanEngine::Vector3& d,float t) {
         return (b*2+(c-a)*t+(a*2-b*5+c*4-d)*(t*t)+(a*(-1)+b*3-c*3+d)*(t*t*t))*.5f;
     }
-    Vector3 PointPosition(size_t index) const { const auto& p=definition_.points.at(index); return p.playerEye ? eye_.position : p.position; }
-    Vector3 HandleOffset(size_t index,bool outgoing) const {
+    YanEngine::Vector3 PointPosition(size_t index) const { const auto& p=definition_.points.at(index); return p.playerEye ? eye_.position : p.position; }
+    YanEngine::Vector3 HandleOffset(size_t index,bool outgoing) const {
         const auto& p=definition_.points.at(index);
         if (p.handleType!="Auto") return outgoing ? p.handleOut : p.handleIn;
         const auto position=PointPosition(index);
@@ -210,7 +210,7 @@ public:
         const auto tangent=(after-before)*(index==0 || index+1==definition_.points.size() ? 1.f/3 : 1.f/6);
         return outgoing ? tangent : tangent*(-1);
     }
-    std::array<Vector3,4> SegmentControls(size_t index) const {
+    std::array<YanEngine::Vector3,4> SegmentControls(size_t index) const {
         const auto a=PointPosition(index),b=PointPosition(index+1);
         const auto& p=definition_.points.at(index);
         if (p.pathType=="Bezier") return {a,a+HandleOffset(index,true),b+HandleOffset(index+1,false),b};
@@ -221,13 +221,13 @@ public:
         }
         return {a,a+(b-a)*(1.f/3),a+(b-a)*(2.f/3),b};
     }
-    Vector3 SegmentPosition(size_t index,float u) const {
+    YanEngine::Vector3 SegmentPosition(size_t index,float u) const {
         const auto& p=definition_.points.at(index);
         if (p.pathType.empty() && p.interpolation=="Hold") return PointPosition(index);
         const auto c=SegmentControls(index); const float v=1-u;
         return c[0]*(v*v*v)+c[1]*(3*v*v*u)+c[2]*(3*v*u*u)+c[3]*(u*u*u);
     }
-    Vector3 SegmentTangent(size_t index,float u) const {
+    YanEngine::Vector3 SegmentTangent(size_t index,float u) const {
         const auto& p=definition_.points.at(index);
         if (p.pathType.empty() && p.interpolation=="Hold") return {};
         const auto c=SegmentControls(index); const float v=1-u;
@@ -294,23 +294,23 @@ public:
         (void)Parse({{"cameraSequences",ToJson({result})}});
         return result;
     }
-    static Quaternion Rotation(const Vector3& r) {
+    static YanEngine::Quaternion Rotation(const YanEngine::Vector3& r) {
         const float cx=std::cos(r.x*.5f),sx=std::sin(r.x*.5f),cy=std::cos(r.y*.5f),sy=std::sin(r.y*.5f),cz=std::cos(r.z*.5f),sz=std::sin(r.z*.5f);
-        return Normalize({sx*cy*cz-cx*sy*sz,cx*sy*cz+sx*cy*sz,cx*cy*sz-sx*sy*cz,cx*cy*cz+sx*sy*sz});
+        return YanEngine::Normalize({sx*cy*cz-cx*sy*sz,cx*sy*cz+sx*cy*sz,cx*cy*sz-sx*sy*cz,cx*cy*cz+sx*sy*sz});
     }
-    static Vector3 Euler(const Quaternion& q) {
+    static YanEngine::Vector3 Euler(const YanEngine::Quaternion& q) {
         const auto m=MakeAffineMatrix({1,1,1},q,{});
         const float y=std::asin(std::clamp(-m.m[0][2],-1.0f,1.0f));
         if (std::abs(std::cos(y))<1e-5f) return {std::atan2(-m.m[2][1],m.m[1][1]),y,0};
         return {std::atan2(m.m[1][2],m.m[2][2]),y,std::atan2(m.m[0][1],m.m[0][0])};
     }
 private:
-    static Vector3 Lerp(const Vector3& a,const Vector3& b,float t) { return a+(b-a)*t; }
+    static YanEngine::Vector3 Lerp(const YanEngine::Vector3& a,const YanEngine::Vector3& b,float t) { return a+(b-a)*t; }
     CameraPose Resolve(const CameraSequencePoint& p) const {
         if (p.playerEye) return eye_;
         return {p.position,Euler(Orientation(p,p.position)),p.fov*DegreesToRadians};
     }
-    Quaternion Orientation(const CameraSequencePoint& p,const Vector3& position,const Vector3& tangent={}) const {
+    YanEngine::Quaternion Orientation(const CameraSequencePoint& p,const YanEngine::Vector3& position,const YanEngine::Vector3& tangent={}) const {
         if (p.playerEye) return Rotation(eye_.rotation);
         if (p.rotationMode=="Manual") return Rotation(p.rotation);
         if (p.rotationMode=="FollowTangent") {
@@ -362,7 +362,7 @@ private:
     size_t arcCacheRevision_=0;
     CameraSequenceDefinition definition_;
     CameraPose eye_,pose_;
-    Vector3 player_{};
+    YanEngine::Vector3 player_{};
     double elapsed_=0,total_=0;
     mutable size_t point_=0;
     bool active_=false;

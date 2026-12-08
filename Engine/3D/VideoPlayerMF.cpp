@@ -1,11 +1,15 @@
 ﻿#include "VideoPlayerMF.h"
+#include <algorithm>
 #include <cassert>
+#include <cstring>
 #include <d3dx12.h>
 #include "SrvManager.h"
 
 #include <Windows.h>
 
 #include <format>
+
+namespace YanEngine {
 
 static inline void HR_(HRESULT hr, const char* expr, const char* file, int line)
 {
@@ -299,9 +303,7 @@ bool VideoPlayerMF::Open(const std::wstring& path, bool loop)
 
 		// XAudio2 init
 		{
-			if (source_) { source_->DestroyVoice(); source_ = nullptr; }
-			if (master_) { master_->DestroyVoice(); master_ = nullptr; }
-			xa_.Reset();
+			DestroyAudioVoices_();
 
 			HR(XAudio2Create(&xa_, 0, XAUDIO2_DEFAULT_PROCESSOR));
 			HR(xa_->CreateMasteringVoice(&master_));
@@ -315,9 +317,7 @@ bool VideoPlayerMF::Open(const std::wstring& path, bool loop)
 	}
 	else {
 		// 音声無し：XAudio2作らない（または既存を止める）
-		if (source_) { source_->DestroyVoice(); source_ = nullptr; }
-		if (master_) { master_->DestroyVoice(); master_ = nullptr; }
-		xa_.Reset();
+		DestroyAudioVoices_();
 	}
 
 
@@ -370,6 +370,77 @@ bool VideoPlayerMF::Open(const std::wstring& path, bool loop)
 	return true;
 }
 
+HRESULT VideoPlayerMF::VoiceCallback::Submit(
+    IXAudio2SourceVoice& voice, std::unique_ptr<uint8_t[]> samples, UINT32 byteCount) {
+    XAUDIO2_BUFFER buffer{};
+    buffer.AudioBytes = byteCount;
+    {
+        std::lock_guard lock(mutex_);
+        auto slot = std::find(buffers_.begin(), buffers_.end(), nullptr);
+        // GetState can observe a completion before its callback releases the slot.
+        if (slot == buffers_.end()) return S_FALSE;
+        *slot = std::move(samples);
+        buffer.pAudioData = slot->get();
+        buffer.pContext = &*slot;
+    }
+
+    // Publish the buffer before submission. Playback can finish on another thread.
+    const HRESULT result = voice.SubmitSourceBuffer(&buffer);
+    if (FAILED(result)) OnBufferEnd(buffer.pContext);
+    return result;
+}
+
+void VideoPlayerMF::VoiceCallback::OnBufferEnd(void* context) {
+    std::lock_guard lock(mutex_);
+    static_cast<std::unique_ptr<uint8_t[]>*>(context)->reset();
+}
+
+void VideoPlayerMF::VoiceCallback::Clear() noexcept {
+    // DestroyVoice has finished, so XAudio2 can no longer invoke this callback.
+    for (auto& buffer : buffers_) buffer.reset();
+}
+
+HRESULT VideoPlayerMF::SubmitAudioSample_(IMFSample& sample, UINT32 queueLimit) {
+    XAUDIO2_VOICE_STATE state{};
+    source_->GetState(&state);
+    if (state.BuffersQueued >= queueLimit) return S_OK;
+
+    Microsoft::WRL::ComPtr<IMFMediaBuffer> buffer;
+    HRESULT result = sample.ConvertToContiguousBuffer(&buffer);
+    if (FAILED(result)) return result;
+
+    BYTE* data = nullptr;
+    DWORD byteCount = 0;
+    result = buffer->Lock(&data, nullptr, &byteCount);
+    if (FAILED(result)) return result;
+    struct UnlockBuffer {
+        IMFMediaBuffer& buffer;
+        ~UnlockBuffer() { buffer.Unlock(); }
+    } unlock{*buffer.Get()};
+
+    if (byteCount == 0) return S_OK;
+    auto samples = std::make_unique_for_overwrite<uint8_t[]>(byteCount);
+    std::memcpy(samples.get(), data, byteCount);
+    return voiceCb_.Submit(*source_, std::move(samples), byteCount);
+}
+
+void VideoPlayerMF::DestroyAudioVoices_() noexcept {
+    if (source_) {
+        source_->DestroyVoice();
+        source_ = nullptr;
+    }
+    voiceCb_.Clear();
+    if (master_) {
+        master_->DestroyVoice();
+        master_ = nullptr;
+    }
+    xa_.Reset();
+}
+
+VideoPlayerMF::~VideoPlayerMF() {
+    DestroyAudioVoices_();
+}
+
 void VideoPlayerMF::Close()
 {
 	if (source_) {
@@ -398,9 +469,7 @@ void VideoPlayerMF::Close()
 	srvGpu_ = {};
 	gpuInitialized_ = false;
 	texInPSR_ = false;
-	if (source_) { source_->DestroyVoice(); source_ = nullptr; }
-	if (master_) { master_->DestroyVoice(); master_ = nullptr; }
-	xa_.Reset();
+	DestroyAudioVoices_();
 	audioEos_ = false;
 
 }
@@ -468,36 +537,7 @@ bool VideoPlayerMF::ReadNextFrame()
 
 			if (!source_) continue; // 音声未初期化なら読み捨て
 
-			Microsoft::WRL::ComPtr<IMFMediaBuffer> buf;
-			HR(sample->ConvertToContiguousBuffer(&buf));
-
-			BYTE* data = nullptr;
-			DWORD maxLen = 0;
-			DWORD curLen = 0;
-			HR(buf->Lock(&data, &maxLen, &curLen));
-
-			if (curLen > 0) {
-				// ★再生完了まで保持が必要なのでheap確保
-				uint8_t* heap = new uint8_t[curLen];
-				memcpy(heap, data, curLen);
-
-				XAUDIO2_BUFFER xb{};
-				xb.AudioBytes = curLen;
-				xb.pAudioData = heap;
-				xb.pContext = heap; // OnBufferEndでdelete[]する
-
-				// キューが詰まり過ぎると遅延するので、適度に制限する（任意）
-				XAUDIO2_VOICE_STATE st{};
-				source_->GetState(&st);
-				if (st.BuffersQueued < 8) {
-					HR(source_->SubmitSourceBuffer(&xb));
-				}
-				else {
-					delete[] heap; // 送らないなら解放
-				}
-			}
-
-			buf->Unlock();
+			HR(SubmitAudioSample_(*sample.Get(), kMixedAudioQueueLimit));
 
 			// ★audioだけだったら、videoを探して読み進める
 			continue;
@@ -578,10 +618,10 @@ void VideoPlayerMF::PumpAudio()
 	// キューが溜まってるなら読まない（これで軽くなる）
 	XAUDIO2_VOICE_STATE st{};
 	source_->GetState(&st);
-	if (st.BuffersQueued >= 6) return; // 6くらいで十分
+	if (st.BuffersQueued >= kPumpAudioQueueTarget) return;
 
 	// 足りない分だけ読む
-	for (int i = 0; i < 4; ++i) {
+	for (int i = 0; i < kPumpAudioReadsPerCall; ++i) {
 
 		DWORD streamIndex = 0;
 		DWORD flags = 0;
@@ -609,36 +649,11 @@ void VideoPlayerMF::PumpAudio()
 
 		if (!sample) continue;
 
-		Microsoft::WRL::ComPtr<IMFMediaBuffer> buf;
-		if (FAILED(sample->ConvertToContiguousBuffer(&buf))) continue;
-
-		BYTE* data = nullptr;
-		DWORD maxLen = 0, curLen = 0;
-		if (FAILED(buf->Lock(&data, &maxLen, &curLen))) continue;
-
-		if (curLen > 0) {
-			uint8_t* heap = new uint8_t[curLen];
-			memcpy(heap, data, curLen);
-
-			XAUDIO2_BUFFER xb{};
-			xb.AudioBytes = curLen;
-			xb.pAudioData = heap;
-			xb.pContext = heap; // OnBufferEndでdelete[]する
-
-			// Submit
-			if (SUCCEEDED(source_->SubmitSourceBuffer(&xb))) {
-				// OK
-			}
-			else {
-				delete[] heap;
-			}
-		}
-
-		buf->Unlock();
+		if (FAILED(SubmitAudioSample_(*sample.Get(), kPumpAudioQueueTarget))) continue;
 
 		// もう十分溜まったら抜ける
 		source_->GetState(&st);
-		if (st.BuffersQueued >= 6) break;
+		if (st.BuffersQueued >= kPumpAudioQueueTarget) break;
 	}
 }
 
@@ -774,9 +789,7 @@ bool VideoPlayerMF::SetupAudioForStream_(DWORD streamId)
 	HR(MFCreateWaveFormatExFromMFMediaType(curAudio.Get(), &wfx, &wfxSize, 0));
 
 	// XAudio2 rebuild（フォーマット違い対策）
-	if (source_) { source_->DestroyVoice(); source_ = nullptr; }
-	if (master_) { master_->DestroyVoice(); master_ = nullptr; }
-	xa_.Reset();
+	DestroyAudioVoices_();
 
 	HR(XAudio2Create(&xa_, 0, XAUDIO2_DEFAULT_PROCESSOR));
 	HR(xa_->CreateMasteringVoice(&master_));
@@ -819,3 +832,5 @@ bool VideoPlayerMF::SetAudioTrack(int trackIndex)
 
 	return true;
 }
+
+} // namespace YanEngine

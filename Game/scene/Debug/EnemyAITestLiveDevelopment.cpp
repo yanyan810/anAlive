@@ -54,13 +54,13 @@ float RunLuaPolicy(LiveLua& lua, const std::array<LiveLua::Field, 7>& fields, Li
     return static_cast<float>(result);
 }
 
-std::array<LiveLua::Field, 7> PolicyFields(std::string_view id, std::string_view type, double hp, double maxHp,
-    std::string_view state, double distance, double multiplier) {
+std::array<LiveLua::Field, 7> PolicyFields(const std::string_view& id, const std::string_view& type, double hp, double maxHp,
+    const std::string_view& state, double distance, double multiplier) {
     return {{{"id", id}, {"type", type}, {"hp", hp}, {"maxHp", maxHp}, {"state", state},
         {"distance", distance}, {"speedMultiplier", multiplier}}};
 }
 
-bool Finite(const Vector3& v) {
+bool Finite(const YanEngine::Vector3& v) {
     return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
 }
 
@@ -82,7 +82,8 @@ Json EncodeSenses(const EnemySenses& senses) {
     return document;
 }
 
-EnemySenses ParseSenses(const Json& draft, EnemySenses senses) {
+EnemySenses ParseSenses(const Json& draft, const EnemySenses& current) {
+    auto senses = current;
     if (!draft.is_object() || draft.size() != std::size(kSenseFields))
         throw std::runtime_error("索敵 JSON には表示された 4 項目が必要です。");
     for (const auto& field : kSenseFields) {
@@ -188,7 +189,7 @@ Json EnemyAITestScene::DescribeCheckpoint(const Checkpoint& state, const char* r
         {"enemyCount", state.enemies.size()}, {"nextSpawnId", state.nextSpawnId}, {"result", result}};
 }
 
-bool EnemyAITestScene::UpdateLiveDevelopment(GameApp& app) {
+bool EnemyAITestScene::UpdateLiveDevelopment(YanEngine::GameApp& app) {
     if (aiResearchMode_) {
         UpdateResearch(app);
         return false;
@@ -366,7 +367,7 @@ void EnemyAITestScene::PrepareChanges(Json& changes, bool replay, PreparedChange
                 // Preparation compiles and probes multiple VMs once per edit.
                 // The simulation path keeps its independent 2 ms budget.
                 budget.deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(15);
-                const auto compile = [&](const std::string& source, std::string_view id, std::string_view type) {
+                const auto compile = [&](const std::string& source, const std::string_view& id, const std::string_view& type) {
                     if (source.size() > LiveLua::kSourceLimit) throw std::runtime_error("Lua source exceeds 16 KiB");
                     if (!source.empty() && MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, source.data(),
                         static_cast<int>(source.size()), nullptr, 0) == 0) throw std::runtime_error("Lua source must be UTF-8");
@@ -589,7 +590,7 @@ void EnemyAITestScene::DrawLiveJsonPanel() {
     ImGui::TreePop();
 }
 
-void EnemyAITestScene::DrawLiveDiagnosticsPanel(GameApp& app) {
+void EnemyAITestScene::DrawLiveDiagnosticsPanel(YanEngine::GameApp& app) {
     if (!ImGui::CollapsingHeader("AI Live Development", ImGuiTreeNodeFlags_DefaultOpen)) return;
     const auto& generation = liveDiagnostics_.GenerationId();
     ImGui::Text("PID: %lu", GetCurrentProcessId());

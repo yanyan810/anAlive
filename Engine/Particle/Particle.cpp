@@ -3,6 +3,7 @@
 #include "imgui.h"
 #include "Camera.h"
 
+namespace YanEngine {
 
 //Vector3 Normalize(const Vector3& v) {
 //	float length = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
@@ -421,3 +422,5 @@ void Particle::BuildWorld_Normal(ParticleData& p) {
 
 	++instanceCount_;
 }
+
+} // namespace YanEngine

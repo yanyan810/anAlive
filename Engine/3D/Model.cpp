@@ -1,10 +1,14 @@
 #include "ModelCache.h"
+#include <string>
+#include <windows.h>
 #include "Model.h"
 #include <sstream>
 #include <assimp/Importer.hpp>
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
 #include <cassert>
+
+namespace YanEngine {
 
 // ================================
 // Assimp helpers (materials/meshes)
@@ -35,8 +39,6 @@ static void BuildMaterials(Model::ModelData& out,
 	}
 }
 
-#include <windows.h>
-#include <string>
 
 static void PrintLoadedAssimpPath_()
 {
@@ -446,14 +448,13 @@ Model::ModelData Model::ReadSourceData(const std::string& directoryPath,const st
     return data;
 }
 
-void Model::Initialize(ModelCommon* modelCommon,
+void Model::Initialize(const ModelCommon* modelCommon,
 	const std::string& directoryPath,
 	const std::string& filename, std::optional<ModelData> prepared)
 {
 	OutputDebugStringA("[Model] Initialize start\n");
 
-	modelCommon_ = modelCommon;
-	DirectXCommon* dx = modelCommon_->GetDxCommon();
+	DirectXCommon* dx = modelCommon->GetDxCommon();
 
     AssetLoading::Timer total("model.total",directoryPath+"/"+filename);
     DirectXCommon::TextureUploadBatch uploads(dx);
@@ -667,12 +668,11 @@ void Model::Initialize(ModelCommon* modelCommon,
 }
 
 
-void Model::InitializeFromModelData(ModelCommon* modelCommon, const ModelData& modelData)
+void Model::InitializeFromModelData(const ModelCommon* modelCommon, const ModelData& modelData)
 {
-	modelCommon_ = modelCommon;
 	modelData_ = modelData;
 
-	auto* dx = modelCommon_->GetDxCommon();
+	auto* dx = modelCommon->GetDxCommon();
 
 	// マテリアルが空なら最低1個作る
 	if (modelData_.materials.empty()) {
@@ -2315,3 +2315,4 @@ void Model::UpdateVertexPosition(uint32_t index, const Vector3& position, const 
 	}
 }
 
+} // namespace YanEngine

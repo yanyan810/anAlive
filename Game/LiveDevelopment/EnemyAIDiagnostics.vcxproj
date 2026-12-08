@@ -41,6 +41,7 @@
       <PreprocessorDefinitions Condition="'$(LiveDiagnosticsVariant)'!=''">ENEMY_AI_DIAGNOSTICS_VARIANT_$(LiveDiagnosticsVariant);%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Link>
+      <TreatLinkerWarningAsErrors>true</TreatLinkerWarningAsErrors>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <ProgramDatabaseFile>$(OutDir)$(TargetName).pdb</ProgramDatabaseFile>
     </Link>

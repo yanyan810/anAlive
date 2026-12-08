@@ -5,24 +5,24 @@
 struct FirstPersonArmModel {
     struct FingerJoint {
         int32_t index;
-        Vector3 axis;
+        YanEngine::Vector3 axis;
         float radians;
     };
     struct Arm {
         int32_t clavicle, upperArm, forearm, wrist;
         float upperLength, lowerLength;
-        Vector3 shoulderPosition, clavicleToShoulder;
-        Matrix4x4 clavicleRotation, upperCorrection, lowerCorrection, wristCorrection;
+        YanEngine::Vector3 shoulderPosition, clavicleToShoulder;
+        YanEngine::Matrix4x4 clavicleRotation, upperCorrection, lowerCorrection, wristCorrection;
         std::vector<FingerJoint> fingers;
     };
     std::string sourcePath;
-    Model* model=nullptr;
+    YanEngine::Model* model=nullptr;
     float metersPerUnit=1;
-    Vector3 bindShoulderCenter{};
-    Matrix4x4 bodyRotation;
+    YanEngine::Vector3 bindShoulderCenter{};
+    YanEngine::Matrix4x4 bodyRotation;
     std::array<Arm,2> arms{};
 
     static FirstPersonArmModel Load();
-    void ApplyPose(Model::Skeleton& skeleton,const std::array<ArmIKPose,2>& poses,
-        const std::array<Matrix4x4,2>& wrists,const std::array<float,2>& curls,float armScale) const;
+    void ApplyPose(YanEngine::Model::Skeleton& skeleton,const std::array<ArmIKPose,2>& poses,
+        const std::array<YanEngine::Matrix4x4,2>& wrists,const std::array<float,2>& curls,float armScale) const;
 };

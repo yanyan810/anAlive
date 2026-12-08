@@ -1,6 +1,8 @@
 ﻿#pragma once
 #include "MathStruct.h"
 
+namespace YanEngine {
+
 struct LightingParam {
     int lightingMode = 2;
 
@@ -23,3 +25,5 @@ struct LightingParam {
     float spotFalloffStartDeg = 25.0f;
     Vector3 spotColor = { 1,1,1 };
 };
+
+} // namespace YanEngine

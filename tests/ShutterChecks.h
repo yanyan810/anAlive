@@ -12,12 +12,12 @@ inline void Validate(StageLoader& level) {
     Check(system.shutters.size()==1,"Hotel requires one shutter");
     const auto def=system.shutters[0].definition;
     Check(def.openDuration==60 && def.enemyWaveInterval==10 && Near(def.openDistance,3.2f) && Near(def.interactionDistance,2),"Shutter defaults");
-    const Vector3 atButton=def.buttonPosition-Vector3{0,1.25f,0};
+    const YanEngine::Vector3 atButton=def.buttonPosition-YanEngine::Vector3{0,1.25f,0};
     for (const int fps : {30,60,144}) {
         system.Reset(level.collision);
         Check(system.shutters[0].state==ShutterState::Closed && system.TakeEvents().empty(),"Closed initial/reset state");
-        Check(!system.TryInteract(atButton+Vector3{2.1f,0,0}) && !system.TryInteract(atButton+Vector3{0,3,0}),"Out-of-range interaction");
-        Check(system.Nearest(atButton+Vector3{2,0,0}).has_value(),"Interaction boundary");
+        Check(!system.TryInteract(atButton+YanEngine::Vector3{2.1f,0,0}) && !system.TryInteract(atButton+YanEngine::Vector3{0,3,0}),"Out-of-range interaction");
+        Check(system.Nearest(atButton+YanEngine::Vector3{2,0,0}).has_value(),"Interaction boundary");
         Check(system.TryInteract(atButton) && !system.TryInteract(atButton),"E starts only once");
         auto events=system.TakeEvents();
         Check(events.size()==1 && events[0].type==ShutterEventType::Started,"One start event");
@@ -53,10 +53,10 @@ inline void Validate(StageLoader& level) {
     const auto refresh=[&]() { barrier.colliders={level.collision.colliders[def.colliderIndex]}; };
     refresh();
     StageHit hit;
-    const Vector3 from{14,0,18},to{10,0,18};
+    const YanEngine::Vector3 from{14,0,18},to{10,0,18};
     Check(barrier.Move(from,to,.4f,1.8f,true).x>12.6f,"Closed blocks player");
     Check(barrier.Move(from,to,.55f,2.4f).x>12.7f,"Closed blocks enemies");
-    Check(barrier.Raycast(from+Vector3{0,1.4f,0},{-1,0,0},4,hit,.05f),"Closed blocks hitscan and swept bullets");
+    Check(barrier.Raycast(from+YanEngine::Vector3{0,1.4f,0},{-1,0,0},4,hit,.05f),"Closed blocks hitscan and swept bullets");
     EnemyProjectile projectile;
     projectile.active=true; projectile.position={14,1.4f,18}; projectile.velocity={-10,0,0}; projectile.radius=.05f;
     StepStageProjectile(projectile,1,{0,0,0},barrier);
@@ -66,7 +66,7 @@ inline void Validate(StageLoader& level) {
     Check(barrier.Move(from,to,.4f,1.8f,true).x>12.6f,"1.6 m gap blocks standing player");
     Check(!barrier.Raycast({14,1.2f,18},{-1,0,0},4,hit) && barrier.Raycast({14,2,18},{-1,0,0},4,hit),"Partial gap ray occlusion follows geometry");
     EnemyNavigation navigation;
-    Vector3 feet=from,rotation{};
+    YanEngine::Vector3 feet=from,rotation{};
     Check(!navigation.Move(feet,rotation,to,3,.05f,&barrier,.55f,2.4f,1),"Pending detour cannot cross moving shutter");
     system.Update(static_cast<float>(def.openDuration*4/30),level.collision); refresh();
     Check(Near(barrier.Move(from,to,.4f,1.8f,true).x,10),"2 m gap passes player");

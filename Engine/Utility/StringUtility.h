@@ -4,6 +4,8 @@
 #include "WinApp.h"
 #include <format>
 
+namespace YanEngine {
+
 namespace StringUtility {
 
 	std::wstring ConvertString(const std::string& str);
@@ -14,3 +16,5 @@ namespace StringUtility {
 
 
 }
+
+} // namespace YanEngine

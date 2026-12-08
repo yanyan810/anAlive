@@ -2,6 +2,9 @@
 #include "DirectXCommon.h"
 #include "Camera.h"
 #include "Model.h"
+#include "MeshPipeline.h"
+
+namespace YanEngine {
 
 class SrvManager;
 class SkinningCommon;
@@ -9,15 +12,7 @@ class SkinningCommon;
 class PrimitiveCommon
 {
 public:
-    enum class BlendMode {
-        kBlendModeNone,
-        kBlendModeNormal,
-        kBlendModeAdd,
-        kBlendModeSubtract,
-        kBlendModeMultily,
-        kBlendModeScreen,
-        kCountOfBlendMode,
-    };
+    using BlendMode = MeshBlendMode;
 
     enum class PipelineType {
         Normal,
@@ -51,8 +46,8 @@ private:
     SkinningCommon* skinCom_ = nullptr;
 
     Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> pso_[static_cast<int>(BlendMode::kCountOfBlendMode)];
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> envMapPso_[static_cast<int>(BlendMode::kCountOfBlendMode)];
+    Microsoft::WRL::ComPtr<ID3D12PipelineState> pso_[static_cast<int>(BlendMode::Count)];
+    Microsoft::WRL::ComPtr<ID3D12PipelineState> envMapPso_[static_cast<int>(BlendMode::Count)];
 
     D3D12_INPUT_ELEMENT_DESC inputElems_[3] = {
         { "POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0,
@@ -70,3 +65,5 @@ private:
 
     D3D12_INPUT_LAYOUT_DESC inputLayout_{ inputElems_, 3 };
 };
+
+} // namespace YanEngine

@@ -1,7 +1,7 @@
 #include "EnemyEditor.h"
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
 #include "GameApp.h"
-#include "ImGuiManagaer.h"
+#include "ImGuiManager.h"
 #include <cstring>
 #include <iterator>
 #include <numeric>
@@ -47,7 +47,7 @@ ImVec4 PartColor(size_t part) {
     return color;
 }
 
-bool Project(const Vector3& position,const Matrix4x4& vp,const ImVec2& min,const ImVec2& max,ImVec2& point) {
+bool Project(const YanEngine::Vector3& position,const YanEngine::Matrix4x4& vp,const ImVec2& min,const ImVec2& max,ImVec2& point) {
     const auto clip=EnemyPartTransformPoint(position,vp);
     const float w=position.x*vp.m[0][3]+position.y*vp.m[1][3]+position.z*vp.m[2][3]+vp.m[3][3];
     if (w<=0 || clip.z<0 || clip.z>w) return false;
@@ -56,8 +56,8 @@ bool Project(const Vector3& position,const Matrix4x4& vp,const ImVec2& min,const
 }
 }
 
-EnemyEditor::Components::Components(const EnemyModelSurface& model,std::span<const std::array<uint32_t,3>> vertices,
-    std::span<const FaceGroup> materials,bool withinMaterial) {
+EnemyEditor::Components::Components(const EnemyModelSurface& model,const std::span<const std::array<uint32_t,3>>& vertices,
+    const std::span<const FaceGroup>& materials,bool withinMaterial) {
     const auto count=static_cast<uint32_t>(model.faces.size());
     std::vector<uint32_t> parent(count),sizes(count,1);
     std::iota(parent.begin(),parent.end(),0u);
@@ -138,10 +138,10 @@ EnemyEditor::FacePicking::FacePicking(const EnemyModelSurface* model,const Enemy
     centroids.reserve(model->faces.size());
     for (size_t start=0;start<model->faces.size();start+=facesPerBlock) {
         const auto first=Fit(model->faces[start].vertices.front().position);
-        AABB block{first,first};
+        YanEngine::AABB block{first,first};
         const size_t end=std::min(start+facesPerBlock,model->faces.size());
         for (size_t i=start;i<end;++i) {
-            Vector3 center{};
+            YanEngine::Vector3 center{};
             for (const auto& vertex:model->faces[i].vertices) {
                 const auto p=Fit(vertex.position);
                 center+=p;
@@ -211,7 +211,7 @@ void EnemyEditor::RequestChange(Action action,const std::filesystem::path& path)
     } else pending_=Request{action,path};
 }
 
-void EnemyEditor::OpenDraft(GameApp& app,const Request& request) {
+void EnemyEditor::OpenDraft(YanEngine::GameApp& app,const Request& request) {
     Draft next;
     EnemyModelEditingData editing;
     if (request.action==Action::Discard) next=saved_;
@@ -294,13 +294,13 @@ void EnemyEditor::OpenDraft(GameApp& app,const Request& request) {
     }
 }
 
-std::vector<EnemyEditor::PreviewPart> EnemyEditor::BuildPreview(GameApp& app,const Draft& draft,const EnemyModelTextures& textures) {
+std::vector<EnemyEditor::PreviewPart> EnemyEditor::BuildPreview(YanEngine::GameApp& app,const Draft& draft,const EnemyModelTextures& textures) {
     struct PreviewGeometry {
         EnemyPartGeometry surface;
         std::vector<uint32_t> faceInstances,instances;
     };
     std::map<size_t,PreviewGeometry> geometry;
-    AABB unused{};
+    YanEngine::AABB unused{};
     for (size_t i=0;i<draft.owners.size();++i) {
         auto& group=geometry[draft.owners[i]];
         const auto instance=draft.model->faces[i].id.instance;
@@ -311,7 +311,7 @@ std::vector<EnemyEditor::PreviewPart> EnemyEditor::BuildPreview(GameApp& app,con
     std::vector<PreviewPart> result;
     for (auto& [owner,group]:geometry) {
         auto model=BuildEnemyPartModel(group.surface,*draft.model,textures,group.faceInstances);
-        auto object=std::make_unique<Object3d>();
+        auto object=std::make_unique<YanEngine::Object3d>();
         object->Initialize(app.ObjCom(),app.Dx());
         object->SetModel(model.get());
         object->SetCamera(&camera_);
@@ -324,7 +324,7 @@ std::vector<EnemyEditor::PreviewPart> EnemyEditor::BuildPreview(GameApp& app,con
     return result;
 }
 
-void EnemyEditor::Update(GameApp& app) {
+void EnemyEditor::Update(YanEngine::GameApp& app) {
     try {
         if (const auto request=std::exchange(pending_,std::nullopt)) OpenDraft(app,*request);
         if (previewDirty_) {
@@ -341,9 +341,9 @@ void EnemyEditor::Update(GameApp& app) {
     camera_.SetFovY(.70f);
     camera_.SetNearZ(.002f);
     camera_.SetFarClip(2500);
-    const auto rotation=Matrix4x4::RotateXYZ(pitch_,yaw_,0);
+    const auto rotation=YanEngine::Matrix4x4::RotateXYZ(pitch_,yaw_,0);
     const auto upper=draft_.model->Fit(draft_.model->bounds.max,renderScale_);
-    const auto center=pan_+Vector3{0,upper.y*.5f,0};
+    const auto center=pan_+YanEngine::Vector3{0,upper.y*.5f,0};
     camera_.SetTranslate(EnemyPartTransformPoint({0,0,-distance_},rotation)+center);
     camera_.SetRotate({pitch_,yaw_,0});
     camera_.Update();
@@ -566,13 +566,13 @@ void EnemyEditor::IsolateSurfaceGroup(std::vector<FaceGroup>& groups,size_t acti
     PruneSelection();
 }
 
-void EnemyEditor::ApplyFaceCandidates(std::span<const uint32_t> faces) {
+void EnemyEditor::ApplyFaceCandidates(const std::span<const uint32_t>& faces) {
     const bool select=selectionMode_==SelectionMode::Select;
     for (auto face:faces)
         if ((selectionSlots_[face]!=noSelection)!=select && CanSelect(face)) SetFaceSelected(face,select);
 }
 
-void EnemyEditor::ApplySeeds(std::span<const uint32_t> seeds,FaceScope scope) {
+void EnemyEditor::ApplySeeds(const std::span<const uint32_t>& seeds,FaceScope scope) {
     if (seeds.empty()) return;
     if (scope==FaceScope::Triangle) {
         ApplyFaceCandidates(seeds);
@@ -628,7 +628,7 @@ void EnemyEditor::ApplyPickedFace(uint32_t index) {
     ApplySeeds(std::span(&index,1),faceScope_);
 }
 
-void EnemyEditor::ApplyPickedRectangle(const Matrix4x4& vp,const ImVec2& min,const ImVec2& max,const ImVec2& lo,const ImVec2& hi) {
+void EnemyEditor::ApplyPickedRectangle(const YanEngine::Matrix4x4& vp,const ImVec2& min,const ImVec2& max,const ImVec2& lo,const ImVec2& hi) {
     std::vector<uint32_t> seeds;
     const auto addSeed=[&](uint32_t index) {
         ImVec2 point;
@@ -972,12 +972,12 @@ void EnemyEditor::DrawBoneSelection() {
     ImGui::EndDisabled();
 }
 
-size_t EnemyEditor::PickFace(const Vector3& origin,const Vector3& direction,float range) const {
+size_t EnemyEditor::PickFace(const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float range) const {
     float nearest=range;
     size_t hit=kNoEnemyPart;
     for (size_t block=0;block<facePicking_.blocks.size();++block) {
         float entry;
-        if (!RaycastAABB(origin,direction,facePicking_.blocks[block],nearest,entry)) continue;
+        if (!YanEngine::RaycastAABB(origin,direction,facePicking_.blocks[block],nearest,entry)) continue;
         const size_t start=block*FacePicking::facesPerBlock;
         const size_t end=std::min(start+FacePicking::facesPerBlock,draft_.owners.size());
         for (size_t i=start;i<end;++i) {
@@ -1040,7 +1040,7 @@ void EnemyEditor::DrawFacePanel() {
     DrawBoneSelection();
 }
 
-void EnemyEditor::DrawViewport(GameApp& app) {
+void EnemyEditor::DrawViewport(YanEngine::GameApp& app) {
     if (!draft_.model) {
         ImGui::TextUnformatted("Choose a model or load an Enemy Asset.");
         return;
@@ -1079,17 +1079,17 @@ void EnemyEditor::DrawViewport(GameApp& app) {
             pitch_=std::clamp(pitch_+input.MouseDelta.y*.008f,-1.54f,1.54f);
         }
         if (ImGui::IsMouseDragging(ImGuiMouseButton_Middle,0)) {
-            const auto rotation=Matrix4x4::RotateXYZ(pitch_,yaw_,0);
-            const auto movement=Vector3{-input.MouseDelta.x,input.MouseDelta.y,0}*(distance_/height);
+            const auto rotation=YanEngine::Matrix4x4::RotateXYZ(pitch_,yaw_,0);
+            const auto movement=YanEngine::Vector3{-input.MouseDelta.x,input.MouseDelta.y,0}*(distance_/height);
             pan_=pan_+EnemyPartTransformPoint(movement,rotation);
         }
         if (input.MouseWheel)
             distance_=std::clamp(distance_*std::exp(-input.MouseWheel*.15f),.01f,1500.f);
-        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) dragStart_=Vector2{mouse.x,mouse.y};
+        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) dragStart_=YanEngine::Vector2{mouse.x,mouse.y};
     }
 
-    const auto vp=Matrix4x4::Scale({renderScale_,renderScale_,renderScale_})*camera_.GetViewProjectionMatrix();
-    const auto project=[&](const Vector3& position,ImVec2& p) { return Project(facePicking_.Fit(position),vp,min,max,p); };
+    const auto vp=YanEngine::Matrix4x4::Scale({renderScale_,renderScale_,renderScale_})*camera_.GetViewProjectionMatrix();
+    const auto project=[&](const YanEngine::Vector3& position,ImVec2& p) { return Project(facePicking_.Fit(position),vp,min,max,p); };
     auto* draw=ImGui::GetWindowDrawList();
     draw->PushClipRect(min,max,true);
     if (dragStart_) {
@@ -1110,7 +1110,7 @@ void EnemyEditor::DrawViewport(GameApp& app) {
                 const float y=1-(end.y-min.y)/height*2;
                 const auto& projection=camera_.GetProjectionMatrix();
                 const auto origin=camera_.GetTranslate();
-                const auto direction=Matrix4x4::Normalize(EnemyPartTransformPoint(
+                const auto direction=YanEngine::Matrix4x4::Normalize(EnemyPartTransformPoint(
                     {x/projection.m[0][0],y/projection.m[1][1],1},camera_.GetWorldMatrix())-origin);
                 // Keep locked surfaces in the raycast so a click never selects through them.
                 const float inverseScale=1.f/renderScale_;
@@ -1139,7 +1139,7 @@ void EnemyEditor::DrawViewport(GameApp& app) {
     draw->PopClipRect();
 }
 
-void EnemyEditor::DrawUI(GameApp& app,bool& visible) {
+void EnemyEditor::DrawUI(YanEngine::GameApp& app,bool& visible) {
     const auto* viewport=ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(viewport->WorkPos);
     ImGui::SetNextWindowSize(viewport->WorkSize);

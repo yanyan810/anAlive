@@ -7,6 +7,8 @@
 #include "SrvManager.h"
 #include "DirectXCommon.h"
 
+namespace YanEngine {
+
 class Animator {
 public:
     Animator()=default;
@@ -89,3 +91,5 @@ private:
 	SkinCluster skinCluster_;
 	std::vector<ManualJointTransform> manualJointTransforms_;
 };
+
+} // namespace YanEngine

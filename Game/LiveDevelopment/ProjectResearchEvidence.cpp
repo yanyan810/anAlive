@@ -7,7 +7,8 @@
 
 namespace ProjectResearch {
 namespace {
-std::vector<std::string> Tokens(std::string_view source) {
+std::vector<std::string> Tokens(const std::string_view& text) {
+    auto source = text;
     std::vector<std::string> tokens;
     const auto word = [](unsigned char c) { return std::isalnum(c) || c == '_'; };
     while (!source.empty()) {
@@ -67,8 +68,8 @@ constexpr auto kAi = "Game/enemy/EnemyAI.h";
 constexpr auto kEnemy = "Game/enemy/Enemy.cpp";
 }
 
-std::string EvidenceTopic(std::string_view question) {
-    const auto has = [&](std::string_view text) { return question.find(text) != std::string_view::npos; };
+std::string EvidenceTopic(const std::string_view& question) {
+    const auto has = [&](const std::string_view& text) { return question.find(text) != std::string_view::npos; };
     if ((has("壁") || has("遮蔽")) && (has("発見") || has("視認") || has("認識") || has("考慮"))) return "sight";
     if (has("部位") && (has("死亡") || has("破壊"))) return "death";
     if (has("ダメージ") && (has("武器") || has("HP") || has("ApplyDamage"))) return "damage";
@@ -78,7 +79,7 @@ std::string EvidenceTopic(std::string_view question) {
     return {};
 }
 
-bool InvestigateEvidence(const SourceReader& source, const Limits& limits, std::string_view topic, Turn& turn, const Report& report) {
+bool InvestigateEvidence(const SourceReader& source, const Limits& limits, const std::string_view& topic, Turn& turn, const Report& report) {
     if (topic.empty()) return false;
     turn.topic = topic;
     const auto check = [&](const Check& rule) -> std::optional<size_t> {
@@ -94,7 +95,7 @@ bool InvestigateEvidence(const SourceReader& source, const Limits& limits, std::
         turn.references.push_back(std::move(*evidence));
         return matched ? std::optional<size_t>(turn.references.size() - 1) : std::nullopt;
     };
-    const auto claim = [&](const char* verified, const char* unknown, std::initializer_list<std::optional<size_t>> refs) {
+    const auto claim = [&](const char* verified, const char* unknown, const std::initializer_list<std::optional<size_t>>& refs) {
         Claim line;
         line.verified = std::ranges::all_of(refs, [](const auto& ref) { return ref.has_value(); });
         line.text = line.verified ? verified : unknown;

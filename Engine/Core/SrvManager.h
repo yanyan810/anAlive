@@ -2,6 +2,8 @@
 #include "DirectXCommon.h"
 #include <wrl.h>
 
+namespace YanEngine {
+
 class SrvManager
 {
 public:
@@ -52,3 +54,5 @@ private:
     std::vector<bool> allocated_;
     size_t activeCount_=0;
 };
+
+} // namespace YanEngine

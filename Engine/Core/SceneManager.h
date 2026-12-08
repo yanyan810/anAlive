@@ -6,6 +6,8 @@
 #include <vector>
 #include "FadeManager.h"
 
+namespace YanEngine {
+
 class GameApp;
 class IScene;
 
@@ -76,3 +78,5 @@ private:
     std::vector<std::unique_ptr<IScene>> retiredScenes_;
     std::string currentName_;
 };
+
+} // namespace YanEngine

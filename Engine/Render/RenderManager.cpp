@@ -12,6 +12,8 @@
 #include "imgui.h"
 #endif
 
+namespace YanEngine {
+
 static const char* kEffectNames[] = {
     "FullScreen (No Effect)",
     "Grayscale",
@@ -1347,3 +1349,5 @@ void RenderManager::DrawImGui()
     ImGui::End();
 #endif
 }
+
+} // namespace YanEngine

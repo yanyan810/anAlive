@@ -14,7 +14,7 @@ inline void Check(bool ok,const std::string& message) {
     if (!ok) throw std::runtime_error(message);
 }
 inline bool Near(float a,float b,float tolerance=.12f) { return std::abs(a-b)<tolerance; }
-inline const std::vector<Vector3> route={
+inline const std::vector<YanEngine::Vector3> route={
     {34,12,19},{35.25f,12,19},{35.25f,12,11.5f},{35,12,6},{35,12,11.5f},
     {28,12,11.5f},{28,12,19},{28,12,11.5f},
     {20.75f,12,11.5f},{20.75f,12,19},{20.75f,12,11.5f},
@@ -30,18 +30,18 @@ inline const std::vector<Vector3> route={
     {9,6,26},{16,6,26},{29,6,26},{35,6,26},{36.4f,6,10.8f},
     {36.4f,3,1.1f},{33.6f,3,1.1f},{33.6f,0,14},{35,0,18},
     {30,0,18},{10,0,18},{-2,0,18},{-16,0,18}};
-inline void Walk(const StageWorld& world,Vector3& position,const Vector3& target,
+inline void Walk(const StageWorld& world,YanEngine::Vector3& position,const YanEngine::Vector3& target,
     int fps,StageWorld::PlayerMotion& motion) {
     const float dt=1.0f/static_cast<float>(fps);
     for (int frame=0;frame<fps*45;++frame) {
-        const auto difference=Vector3{target.x-position.x,0,target.z-position.z};
+        const auto difference=YanEngine::Vector3{target.x-position.x,0,target.z-position.z};
         const float distance=StageLength(difference);
         if (distance<.006f) {
             for (int settle=0;settle<fps/5;++settle) position=world.MovePlayer(position,position,dt,motion);
             Check(Near(position.y,target.y),"Route height: expected "+std::to_string(target.y)+" got "+std::to_string(position.y));
             return;
         }
-        Transform transform{{1,1,1},{0,std::atan2(difference.x,difference.z),0},position};
+        YanEngine::Transform transform{{1,1,1},{0,std::atan2(difference.x,difference.z),0},position};
         FPSMotion::Settings settings;
         FPSMotion::Move(transform,0,1,std::min(dt,distance/settings.moveSpeed),settings);
         position=world.MovePlayer(position,transform.translate,dt,motion);
@@ -67,7 +67,7 @@ inline void Validate(const std::string& resources,bool checkAllFrameRates=true) 
         const auto& mesh=gltf.at("meshes").at(node->at("mesh").get<size_t>());
         const auto& accessor=gltf.at("accessors").at(mesh.at("primitives").at(0).at("attributes").at("POSITION").get<size_t>());
         const auto low=accessor.at("min"), high=accessor.at("max");
-        const auto box=TransformAABB(collider.local,collider.world);
+        const auto box=YanEngine::TransformAABB(collider.local,collider.world);
         Check(Near(box.min.x,-high[0].get<float>(),.002f) && Near(box.max.x,-low[0].get<float>(),.002f) &&
             Near(box.min.y,low[1].get<float>(),.002f) && Near(box.max.y,high[1].get<float>(),.002f) &&
             Near(box.min.z,low[2].get<float>(),.002f) && Near(box.max.z,high[2].get<float>(),.002f),
@@ -78,7 +78,7 @@ inline void Validate(const std::string& resources,bool checkAllFrameRates=true) 
         nlohmann::json mesh; std::ifstream(resources+"/"+def.model)>>mesh;
         const auto& accessor=mesh.at("accessors").at(mesh.at("meshes").at(0).at("primitives").at(0).at("attributes").at("POSITION").get<size_t>());
         const auto low=accessor.at("min"),high=accessor.at("max");
-        const auto box=TransformAABB(level.collision.colliders[def.colliderIndex].local,level.collision.colliders[def.colliderIndex].world);
+        const auto box=YanEngine::TransformAABB(level.collision.colliders[def.colliderIndex].local,level.collision.colliders[def.colliderIndex].world);
         Check(Near(box.min.x,def.closedPosition.x-high[0].get<float>(),.002f) &&
             Near(box.max.x,def.closedPosition.x-low[0].get<float>(),.002f) &&
             Near(box.min.y,def.closedPosition.y+low[1].get<float>(),.002f) &&
@@ -103,8 +103,8 @@ inline void Validate(const std::string& resources,bool checkAllFrameRates=true) 
     // Starting room walls obscure the west staircase; long frame movement must
     // also stop at each guest partition, corridor wall and outer facade.
     StageHit sight;
-    const Vector3 eye=level.playerPosition+Vector3{0,1.6f,0};
-    const Vector3 stairEye{4.4f,13.6f,10.8f};
+    const YanEngine::Vector3 eye=level.playerPosition+YanEngine::Vector3{0,1.6f,0};
+    const YanEngine::Vector3 stairEye{4.4f,13.6f,10.8f};
     const auto toStair=stairEye-eye;
     Check(level.collision.Raycast(eye,toStair,StageLength(toStair),sight),"Staircase visible through starting room walls");
     for (int i=0;i<8;++i) {
@@ -123,7 +123,7 @@ inline void Validate(const std::string& resources,bool checkAllFrameRates=true) 
             {left+3.2f,12,11.5f},1,wallMotion);
         Check(north ? closed.z<9.5f : closed.z>13.5f,"Guest corridor wall tunnelled");
         // The future bathroom core also has a real opening from its own room.
-        Vector3 bath{doorway,12,centerZ};
+        YanEngine::Vector3 bath{doorway,12,centerZ};
         wallMotion={};
         Walk(level.collision,bath,{left+1.35f,12,centerZ},60,wallMotion);
         Walk(level.collision,bath,{left+1.35f,12,north ? 8.5f : 14.5f},60,wallMotion);
@@ -143,7 +143,7 @@ inline void Validate(const std::string& resources,bool checkAllFrameRates=true) 
     }
     // The stair-lobby entrance is closed; the foyer entrance is the route into the hall.
     StageWorld::PlayerMotion alternateMotion;
-    Vector3 alternate{9,6,13};
+    YanEngine::Vector3 alternate{9,6,13};
     Walk(level.collision,alternate,{9,6,10},60,alternateMotion);
     const auto sealed=level.collision.MovePlayer(alternate,{16,6,10},1,alternateMotion);
     Check(sealed.x<11.5f,"Sealed stair-lobby entrance remained usable");
@@ -151,18 +151,18 @@ inline void Validate(const std::string& resources,bool checkAllFrameRates=true) 
     Walk(level.collision,alternate,{16,6,26},60,alternateMotion);
     Walk(level.collision,alternate,{16,6,10},60,alternateMotion);
     // Every accessible support space has a real doorway, rather than a named cavity.
-    const std::vector<Vector3> supportRoute={{22.5f,6,10},{22.5f,6,3},{22.5f,6,10},
+    const std::vector<YanEngine::Vector3> supportRoute={{22.5f,6,10},{22.5f,6,3},{22.5f,6,10},
         {22.5f,6,26},{22.5f,6,33},{22.5f,6,26},{9,6,26},{6,6,26},{6,6,33},{6,6,26}};
     for (const auto& target : supportRoute) Walk(level.collision,alternate,target,60,alternateMotion);
     alternate={8,0,18}; alternateMotion={};
-    for (const auto& target : std::vector<Vector3>{{8,0,10},{8,0,18},{8,0,26},{8,0,18}})
+    for (const auto& target : std::vector<YanEngine::Vector3>{{8,0,10},{8,0,18},{8,0,26},{8,0,18}})
         Walk(level.collision,alternate,target,60,alternateMotion);
     for (const auto& point : spawns.Points()) {
         if (point.position.y!=0 || point.activation!=SpawnActivation::Manual || (point.position.z>=6 && point.position.z<=30)) continue;
         const bool upper=point.position.z<6;
         const float doorway=upper ? 6.0f : 30.0f;
         const float sign=upper ? -1.0f : 1.0f;
-        Vector3 start{point.position.x,0,doorway-sign*2};
+        YanEngine::Vector3 start{point.position.x,0,doorway-sign*2};
         StageWorld::PlayerMotion motion;
         const auto stopped=level.collision.MovePlayer(start,point.position,1,motion);
         Check(sign*(stopped.z-doorway)<-.4f,"Player entered "+point.id);
@@ -170,7 +170,7 @@ inline void Validate(const std::string& resources,bool checkAllFrameRates=true) 
         Check(Near(enemy.z,doorway-sign*2),"Enemy exit blocked: "+point.id);
     }
     StageWorld::PlayerMotion fall;
-    Vector3 feet{22.5f,4,18};
+    YanEngine::Vector3 feet{22.5f,4,18};
     for (int i=0;i<120;++i) feet=level.collision.MovePlayer(feet,feet,1.0f/60,fall);
     Check(Near(feet.y,0,.003f) && fall.grounded,"Gravity did not land on floor");
     const auto stopped=level.collision.MovePlayer({16,0,12},{-100,0,12},1,fall);
@@ -181,9 +181,9 @@ inline void Validate(const std::string& resources,bool checkAllFrameRates=true) 
         Check(level.collision.Raycast({22.5f,y,18},{0,1,0},10,ceiling),"Shared slab ceiling missing");
         Check(Near(ceiling.distance,3.65f,.003f) && ceiling.normal.y<-.99f,"Floor/ceiling height mismatch");
     }
-    for (const auto& point : std::vector<Vector3>{{10.5f,13,4},{34,13,19},{20,13,11.5f},{35,13,6},{3,13,15.5f}})
+    for (const auto& point : std::vector<YanEngine::Vector3>{{10.5f,13,4},{34,13,19},{20,13,11.5f},{35,13,6},{3,13,15.5f}})
         Check(level.collision.Raycast(point,{0,1,0},10,ceiling) && Near(ceiling.distance,2,.003f),"Guest floor 3 m ceiling");
-    for (const auto& guard : std::vector<Vector3>{{1.6f,12,10.8f},{33.6f,6,10.8f}}) {
+    for (const auto& guard : std::vector<YanEngine::Vector3>{{1.6f,12,10.8f},{33.6f,6,10.8f}}) {
         StageWorld::PlayerMotion guardMotion;
         const auto guarded=level.collision.MovePlayer(guard,{guard.x,guard.y,8},1,guardMotion);
         Check(guarded.z>10.5f && Near(guarded.y,guard.y),"Upper landing allowed fall into other flight");

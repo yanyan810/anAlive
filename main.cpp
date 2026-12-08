@@ -30,14 +30,14 @@ bool SetResourceWorkingDirectory() {
 }
 
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
-    D3DResourceLeakChecker leakCheck;
-    CrashHandler::Install();
+    YanEngine::D3DResourceLeakChecker leakCheck;
+    YanEngine::CrashHandler::Install();
     const auto launchDirectory = std::filesystem::current_path();
     if (!SetResourceWorkingDirectory()) {
         MessageBoxW(nullptr, L"The resources folder could not be found.", L"FPS Foundation", MB_OK | MB_ICONERROR);
         return -1;
     }
-    GameApp app;
+    YanEngine::GameApp app;
     return app.Run(launchDirectory);
 }
 

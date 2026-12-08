@@ -5,6 +5,8 @@
 #include <filesystem>
 #include <set>
 
+namespace YanEngine {
+
 inline bool IsExcludedProjectPath(const std::filesystem::path& path, bool includeGameDebugSources = false) {
     static const std::set<std::wstring> excluded = {
         L".git", L".vs", L"generated", L"build", L"debug", L"release", L"x64", L"x86",
@@ -19,3 +21,5 @@ inline bool IsExcludedProjectPath(const std::filesystem::path& path, bool includ
     }
     return false;
 }
+
+} // namespace YanEngine

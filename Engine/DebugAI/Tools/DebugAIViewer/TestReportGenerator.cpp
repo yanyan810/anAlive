@@ -14,6 +14,8 @@
 #include <sstream>
 #include <vector>
 
+namespace YanEngine {
+
 namespace {
 using json = nlohmann::json;
 
@@ -765,3 +767,5 @@ std::filesystem::path TestReportGenerator::FindLatestHtml(
     }
     return newest;
 }
+
+} // namespace YanEngine

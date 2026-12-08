@@ -76,7 +76,7 @@ struct EnemyAsset {
         }
         const auto vector=[](const nlohmann::json& value) {
             if (!value.is_array() || value.size()!=3) throw std::runtime_error("Expected EnemyAsset vec3");
-            Vector3 result{value.at(0).get<float>(),value.at(1).get<float>(),value.at(2).get<float>()};
+            YanEngine::Vector3 result{value.at(0).get<float>(),value.at(1).get<float>(),value.at(2).get<float>()};
             for (float v:{result.x,result.y,result.z}) if (!std::isfinite(v) || std::abs(v)>1e6f) throw std::runtime_error("Invalid EnemyAsset vector");
             return result;
         };
@@ -189,7 +189,7 @@ struct EnemyAsset {
             throw std::runtime_error("Invalid model face index");
         return {face[0].get<uint32_t>(),face[1].get<uint32_t>(),face[2].get<uint32_t>(),face[3].get<uint32_t>()};
     }
-    static void AppendModelFace(EnemyPartGeometry& geometry,AABB& bounds,const EnemyModelSurface& model,size_t index,float scale) {
+    static void AppendModelFace(EnemyPartGeometry& geometry,YanEngine::AABB& bounds,const EnemyModelSurface& model,size_t index,float scale) {
         auto triangle=model.faces[index].vertices;
         for (auto& vertex:triangle) vertex.position=model.Fit(vertex.position,scale);
         AppendEnemyTriangle(geometry,bounds,triangle,model.faces[index].id.material);

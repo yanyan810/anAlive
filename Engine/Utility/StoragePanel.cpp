@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <format>
 
+namespace YanEngine {
+
 namespace Storage {
 namespace {
 struct Panel {
@@ -187,4 +189,6 @@ void DrawManagerButton() {
     ImGui::End();
 }
 }
+
+} // namespace YanEngine
 #endif

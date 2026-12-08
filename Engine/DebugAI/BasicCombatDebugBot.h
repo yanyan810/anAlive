@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+namespace YanEngine {
+
 class BasicCombatDebugBot : public IDebugBot {
 public:
     void SetBehaviorPlanPath(std::string path);
@@ -41,3 +43,5 @@ private:
     mutable BehaviorPlan behaviorPlan_;
     std::string behaviorPlanPath_ = "resources/debug_ai/behavior_plan.json";
 };
+
+} // namespace YanEngine

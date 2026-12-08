@@ -20,3 +20,7 @@
 #include "IGameDebugAdapter.h"
 #include "OpenAIDebugActionProvider.h"
 #include "RandomDebugBot.h"
+
+namespace YanEngine {
+
+} // namespace YanEngine

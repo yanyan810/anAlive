@@ -22,7 +22,7 @@ struct State {
     WeaponRuntime weapon;
     StageProgress stage;
     DetachedPartMotion fragment;
-    Vector3 position{},rotation{};
+    YanEngine::Vector3 position{},rotation{};
     std::mt19937 random{123};
     uint64_t frame=0;
 };

@@ -1,5 +1,7 @@
 ﻿#pragma once
 
+namespace YanEngine {
+
 struct Vector2 {
     float x;
     float y;
@@ -65,3 +67,5 @@ struct Vector4 {
     float z;
     float w;
 };
+
+} // namespace YanEngine

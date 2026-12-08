@@ -10,6 +10,8 @@
 #include <algorithm>
 #include <unordered_set>
 
+namespace YanEngine {
+
 using json = nlohmann::json;
 
 namespace {
@@ -380,8 +382,8 @@ void EffectManager::Play(const std::string& effectName, const Vector3& worldPosi
         }
 
         // ブレンドモード設定
-        Object3dCommon::BlendMode bMode = Object3dCommon::BlendMode::kBlendModeNormal;
-        if (node.blendMode >= 0 && node.blendMode < static_cast<int>(Object3dCommon::BlendMode::kCountOfBlendMode)) {
+        Object3dCommon::BlendMode bMode = Object3dCommon::BlendMode::Normal;
+        if (node.blendMode >= 0 && node.blendMode < static_cast<int>(Object3dCommon::BlendMode::Count)) {
             bMode = static_cast<Object3dCommon::BlendMode>(node.blendMode);
         }
         actObj.object->SetBlendMode(bMode);
@@ -621,3 +623,5 @@ Vector4 EffectManager::GetPrimaryOutlineBloomColor() const {
     }
     return { 1.0f, 0.72f, 0.22f, 1.0f };
 }
+
+} // namespace YanEngine

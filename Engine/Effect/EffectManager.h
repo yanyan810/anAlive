@@ -6,6 +6,8 @@
 #include <memory>
 #include "Vector3.h"
 
+namespace YanEngine {
+
 class Object3dCommon;
 class DirectXCommon;
 class Camera;
@@ -137,3 +139,5 @@ private:
     DirectXCommon* dxCommon_ = nullptr;
     Camera* camera_ = nullptr;
 };
+
+} // namespace YanEngine

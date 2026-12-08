@@ -12,6 +12,12 @@
 #include <filesystem>
 #include <vector>
 
+#endif
+
+namespace YanEngine {
+
+#ifdef USE_IMGUI
+
 namespace {
 
 const char* DebugIssueSeverityLabel(DebugIssueSeverity severity) {
@@ -276,3 +282,5 @@ DebugAIImGuiPanelRequests DrawDebugAIImGuiPanel(
 }
 
 #endif
+
+} // namespace YanEngine

@@ -9,15 +9,15 @@
 #include <fstream>
 #include <numbers>
 
-inline void RunMuzzleDirectionStudy(GameApp& app) {
-    using Mode = LocalLighting::Mode;
+inline void RunMuzzleDirectionStudy(YanEngine::GameApp& app) {
+    using Mode = YanEngine::LocalLighting::Mode;
     using Json = nlohmann::json;
     const auto check = [](bool ok, const char* message) {
         if (!ok) throw std::runtime_error(message);
     };
-    const auto vector = [](const Vector3& v) { return Json::array({v.x, v.y, v.z}); };
+    const auto vector = [](const YanEngine::Vector3& v) { return Json::array({v.x, v.y, v.z}); };
     const std::filesystem::path dir = "generated/muzzle-direction-study";
-    struct View { const char* name; bool showroom; Vector3 feet, rotation; };
+    struct View { const char* name; bool showroom; YanEngine::Vector3 feet, rotation; };
     constexpr float quarterTurn = std::numbers::pi_v<float> / 4.0f;
     const std::array views{
         View{"showroom-corner", true, {-20.9f, 0, -12.9f}, {0, -3 * quarterTurn + 0.006f, 0}},
@@ -63,9 +63,9 @@ inline void RunMuzzleDirectionStudy(GameApp& app) {
         const auto anchor = game->ResolveMuzzleAnchor(settings.offset);
         const auto& world = game->camera_.GetWorldMatrix();
         const auto& projection = game->camera_.GetProjectionMatrix();
-        const Vector3 eye = game->camera_.GetTranslate();
-        const Vector3 right{world.m[0][0], world.m[0][1], world.m[0][2]};
-        const Vector3 forward{world.m[2][0], world.m[2][1], world.m[2][2]};
+        const YanEngine::Vector3 eye = game->camera_.GetTranslate();
+        const YanEngine::Vector3 right{world.m[0][0], world.m[0][1], world.m[0][2]};
+        const YanEngine::Vector3 forward{world.m[2][0], world.m[2][1], world.m[2][2]};
         check(StageLength(anchor.position - bounceSample.origin) < 0.001f &&
             std::abs(StageLength(forward) - 1.0f) < 0.001f, "Light and camera transforms disagree");
         WeaponDefinition weapon = *game->weapons_.Find("pistol");
@@ -135,8 +135,8 @@ inline void RunMuzzleDirectionStudy(GameApp& app) {
             game->PrepareStageLighting();
             game->muzzleLightBuffer_.Update(light);
             {
-                const Object3dCommon::ScopedLightingEnvironment environment(common, game->stageLight_);
-                const Object3dCommon::ScopedLocalLight local(common, game->muzzleLightBuffer_.Address());
+                const YanEngine::Object3dCommon::ScopedLightingEnvironment environment(common, game->stageLight_);
+                const YanEngine::Object3dCommon::ScopedLocalLight local(common, game->muzzleLightBuffer_.Address());
                 game->ground_.Draw();
             }
             render.EndOffscreen();
@@ -167,11 +167,11 @@ inline void RunMuzzleDirectionStudy(GameApp& app) {
                 const auto opticalDelta = receiver - anchor.position;
                 const float opticalDistance = StageLength(opticalDelta);
                 const auto toReceiver = opticalDelta * (1.0f / opticalDistance);
-                const auto octant = [&](const Vector3& source) {
+                const auto octant = [&](const YanEngine::Vector3& source) {
                     const auto biased = receiver + hit.normal * 0.035f - source;
                     return (biased.x >= 0 ? 1 : 0) | (biased.y >= 0 ? 2 : 0) | (biased.z >= 0 ? 4 : 0);
                 };
-                const auto cutoff = [&](size_t slot, const Vector3& source) {
+                const auto cutoff = [&](size_t slot, const YanEngine::Vector3& source) {
                     const auto& visibility = light.visibility[slot];
                     return visibility.nearestOmittedRange > 0.0f ? visibility.omittedRanges[octant(source)] : 0.0f;
                 };
@@ -237,13 +237,13 @@ inline void RunMuzzleDirectionStudy(GameApp& app) {
                 wall.UpdateMatrices();
                 stage.colliders.push_back(wall);
             };
-            for (size_t i = 0; i <= LocalLighting::kMaxOccluders; ++i)
+            for (size_t i = 0; i <= YanEngine::LocalLighting::kMaxOccluders; ++i)
                 pushWall(-1.0f - static_cast<float>(i) * 0.1f);
             const auto rearOnly = game->BuildMuzzleLightParameters(1.0f, nullptr).visibility[0];
             pushWall(8.0f);
             const auto both = game->BuildMuzzleLightParameters(1.0f, nullptr).visibility[0];
             stage.colliders = std::move(colliders);
-            check(rearOnly.occluderCount == LocalLighting::kMaxOccluders && rearOnly.omittedRanges[3] > 0.0f &&
+            check(rearOnly.occluderCount == YanEngine::LocalLighting::kMaxOccluders && rearOnly.omittedRanges[3] > 0.0f &&
                 rearOnly.omittedRanges[7] == 0.0f, "Rear overflow shortened the forward range");
             check(both.omittedRanges[7] > rearOnly.omittedRanges[3] && both.omittedRanges[7] < 8.0f,
                 "Overflow on the forward path did not retain its visibility limit");

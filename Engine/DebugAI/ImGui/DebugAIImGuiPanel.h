@@ -2,6 +2,8 @@
 
 #include <string>
 
+namespace YanEngine {
+
 class DebugAIManager;
 struct DebugGameState;
 
@@ -24,3 +26,5 @@ DebugAIImGuiPanelRequests DrawDebugAIImGuiPanel(
     DebugAIManager* debugAI,
     const DebugGameState& debugState,
     DebugAIImGuiPanelState& panelState);
+
+} // namespace YanEngine

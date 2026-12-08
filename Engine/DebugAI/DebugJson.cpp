@@ -2,6 +2,8 @@
 
 #include <nlohmann/json.hpp>
 
+namespace YanEngine {
+
 namespace {
 
 using json = nlohmann::json;
@@ -211,3 +213,5 @@ bool TryParseActionResponseJson(const std::string& jsonText, DebugAction& outAct
 }
 
 }
+
+} // namespace YanEngine

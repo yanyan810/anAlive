@@ -5,17 +5,17 @@
 #include "Physics/ClothComponent.h"
 #include <array>
 
-class ClothShowroomScene final : public IScene {
+class ClothShowroomScene final : public YanEngine::IScene {
 public:
-    void OnEnter(GameApp& app) override;
-    void OnExit(GameApp& app) override;
-    void Update(GameApp& app,float dt) override;
-    void Draw3D(GameApp& app) override;
-    void Draw(GameApp&) override {}
-    void DrawImGui(GameApp& app) override;
+    void OnEnter(YanEngine::GameApp& app) override;
+    void OnExit(YanEngine::GameApp& app) override;
+    void Update(YanEngine::GameApp& app,float dt) override;
+    void Draw3D(YanEngine::GameApp& app) override;
+    void Draw(YanEngine::GameApp&) override {}
+    void DrawImGui(YanEngine::GameApp& app) override;
     void SelectModel(int index,bool wait=false);
-    ClothComponent& Cloth() { return cloth_[selected_]; }
-    Object3d& Character() { return *characters_[selected_]; }
+    YanEngine::ClothComponent& Cloth() { return cloth_[selected_]; }
+    YanEngine::Object3d& Character() { return *characters_[selected_]; }
     bool IsCharacterLoaded(int index) const { return index>=0 && index<2 && characters_[index]!=nullptr; }
     int motion=1; // Procedural Idle/Walk/Run. Source PMX/GLBs contain no clips.
     bool moving=true, paused=false;
@@ -26,11 +26,11 @@ public:
     double lastUpdateMilliseconds=0,lastClothMilliseconds=0;
 private:
     void EnsureCharacter_(int index);
-    GameApp* app_=nullptr;
+    YanEngine::GameApp* app_=nullptr;
     int pendingSelected_=-1;
-    Camera camera_;
-    std::array<std::unique_ptr<Object3d>,2> characters_;
-    std::array<ClothComponent,2> cloth_;
+    YanEngine::Camera camera_;
+    std::array<std::unique_ptr<YanEngine::Object3d>,2> characters_;
+    std::array<YanEngine::ClothComponent,2> cloth_;
     int selected_=0;
     float lastMotionTime_=-1, motionPhase_=0;
     float motionFrequency_=1.3f, motionStride_=0, motionKnee_=0, motionLean_=0, motionActivity_=0;

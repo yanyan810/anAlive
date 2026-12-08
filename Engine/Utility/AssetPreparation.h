@@ -4,6 +4,8 @@
 #include <nlohmann/json.hpp>
 #include <unordered_set>
 
+namespace YanEngine {
+
 // Headless pre-bake: import and create mipmapped DDS caches without a window/device.
 inline int PrepareAssetCaches() {
     std::filesystem::create_directories("generated/loading");
@@ -42,3 +44,5 @@ inline int PrepareAssetCaches() {
         std::ofstream("generated/loading/prepare-result.txt")<<"FAIL: "<<error.what()<<'\n'; return 1;
     }
 }
+
+} // namespace YanEngine

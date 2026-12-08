@@ -2,7 +2,7 @@
 #include "TemporarySceneTransitionCheck.h"
 #include "ScreenTransitionTests.h"
 
-inline void RunTemporarySceneTransitionCheckTests(GameApp& app, TemporarySceneTransitionCheck& checker) {
+inline void RunTemporarySceneTransitionCheckTests(YanEngine::GameApp& app, TemporarySceneTransitionCheck& checker) {
     using namespace ScreenTransitionTests;
     using Action = TemporarySceneTransitionCheck::Action;
     auto& scenes = app.Scenes();
@@ -50,7 +50,7 @@ inline void RunTemporarySceneTransitionCheckTests(GameApp& app, TemporarySceneTr
     for (int i=0; i<100 && scenes.Fade().IsActive(); ++i) {
         checker.Update(app); scenes.Update(app,.05f); Draw(app,false);
     }
-    Check(scenes.CurrentName()=="Title" && scenes.Fade().State()==TransitionState::Idle, "Temporary fade cycle stuck/changed scene");
+    Check(scenes.CurrentName()=="Title" && scenes.Fade().State()==YanEngine::TransitionState::Idle, "Temporary fade cycle stuck/changed scene");
     Check(checker.Execute(app,Action::Start), "Second temporary start rejected");
     title = dynamic_cast<TitleScene*>(scenes.Current());
     title->UpdateWorld(app,title->start_.delay,false); finish();

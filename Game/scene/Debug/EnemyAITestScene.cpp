@@ -1,6 +1,6 @@
 #include "EnemyAITestScene.h"
 #include "GameApp.h"
-#include "ImGuiManagaer.h"
+#include "ImGuiManager.h"
 #include "StageProjectile.h"
 #include <cstring>
 #include <limits>
@@ -19,7 +19,7 @@ const char* TypeName(EnemyType type) {
 #endif
 
 namespace {
-const Vector3 areas[]={{-24,0,2},{0,0,2},{24,0,2},{-24,0,32},{0,0,32},{24,0,32}};
+const YanEngine::Vector3 areas[]={{-24,0,2},{0,0,2},{24,0,2},{-24,0,32},{0,0,32},{24,0,32}};
 constexpr const char* areaNames[]={"視認距離","視野角","壁越し視認","追跡・見失い","徘徊","複数敵"};
 #ifdef USE_IMGUI
 const char* StateName(EnemyState s) {
@@ -61,8 +61,8 @@ const char* FailureName(EnemyPathFailure failure) {
 }
 #endif
 }
-void EnemyAITestScene::AddBox(GameApp& app,const char* id,const Vector3& center,const Vector3& half,const Vector4& color,bool collider) {
-    auto object=std::make_unique<Object3d>();
+void EnemyAITestScene::AddBox(YanEngine::GameApp& app,const char* id,const YanEngine::Vector3& center,const YanEngine::Vector3& half,const YanEngine::Vector4& color,bool collider) {
+    auto object=std::make_unique<YanEngine::Object3d>();
     object->Initialize(app.ObjCom(),app.Dx()); object->SetCamera(&camera_);
     object->SetModel("cube/cube.obj"); object->SetTexture("resources/white1x1.png");
     object->SetTranslate(center); object->SetScale(half); object->SetEnableLighting(0);
@@ -72,11 +72,11 @@ void EnemyAITestScene::AddBox(GameApp& app,const char* id,const Vector3& center,
         c.local={{-1,-1,-1},{1,1,1}}; c.UpdateMatrices(); world_.colliders.push_back(c);
     }
 }
-void EnemyAITestScene::OnEnter(GameApp& app) {
+void EnemyAITestScene::OnEnter(YanEngine::GameApp& app) {
     world_={}; world_.playerGravity=true; geometry_.clear(); enemies_.clear(); projectiles_.Clear();
     app.ObjCom()->SetDefaultCamera(&camera_);
     player_.Initialize(app.ObjCom(),app.Dx(),&camera_,&app.Settings());
-    player_.SetStage(&world_,areas[0]+Vector3{0,0,-12},{}); player_.RefreshVisuals();
+    player_.SetStage(&world_,areas[0]+YanEngine::Vector3{0,0,-12},{}); player_.RefreshVisuals();
     AddBox(app,"floor",{0,-.25f,16},{42,.25f,42},{.12f,.14f,.17f,1});
     AddBox(app,"west",{-42,4,16},{.4f,4,42},{.24f,.28f,.32f,1});
     AddBox(app,"east",{42,4,16},{.4f,4,42},{.24f,.28f,.32f,1});
@@ -84,7 +84,7 @@ void EnemyAITestScene::OnEnter(GameApp& app) {
     AddBox(app,"north",{0,4,58},{42,4,.4f},{.24f,.28f,.32f,1});
     for (int i=0;i<6;++i) {
         const float shade=static_cast<float>(i)*.035f;
-        AddBox(app,"zone",areas[i]+Vector3{0,.012f,0},{9,.012f,9},{.16f+shade,.22f,.26f+shade,1},false);
+        AddBox(app,"zone",areas[i]+YanEngine::Vector3{0,.012f,0},{9,.012f,9},{.16f+shade,.22f,.26f+shade,1},false);
     }
     // Solid walls exceed every enemy eye height; gaps at both ends allow investigation detours.
     AddBox(app,"sight_wall",{24,4,-2},{6,4,.4f},{.5f,.27f,.19f,1});
@@ -99,7 +99,7 @@ void EnemyAITestScene::OnEnter(GameApp& app) {
     EnemyPoolSettings settings; settings.perDefinition=2;
     pool_.Initialize(app.ObjCom(),app.Dx(),&camera_,definitions_,settings);
     for (const auto& area:areas) Spawn(app,area);
-    Spawn(app,areas[5]+Vector3{-3,0,0}); Spawn(app,areas[5]+Vector3{3,0,0}); selected_=0;
+    Spawn(app,areas[5]+YanEngine::Vector3{-3,0,0}); Spawn(app,areas[5]+YanEngine::Vector3{3,0,0}); selected_=0;
 #if defined(_DEBUG) && defined(_M_X64) && defined(USE_IMGUI)
     liveDiagnostics_.Open();
     aiSceneId_.clear();
@@ -119,7 +119,7 @@ void EnemyAITestScene::OnEnter(GameApp& app) {
     app.ImGui()->SetWeaponWorkspace(true);
 #endif
 }
-void EnemyAITestScene::OnExit(GameApp& app) {
+void EnemyAITestScene::OnExit(YanEngine::GameApp& app) {
 #if defined(_DEBUG) && defined(_M_X64) && defined(USE_IMGUI)
     if (aiReview_) StopAiChat("敵AIテストを終了したため問い合わせを破棄しました。");
     aiClient_.Cancel();
@@ -133,7 +133,7 @@ void EnemyAITestScene::OnExit(GameApp& app) {
 #endif
     // SceneManager retains this instance until submitted GPU work completes.
 }
-void EnemyAITestScene::Spawn(GameApp& app,const Vector3& position) {
+void EnemyAITestScene::Spawn(YanEngine::GameApp& app,const YanEngine::Vector3& position) {
     (void)app;
     const auto* d=definitions_.Find(definition_);
     if (!d || !EnemyNavigation::Clear(&world_,position,position,d->collisionRadius,d->collisionHeight)) {
@@ -143,7 +143,7 @@ void EnemyAITestScene::Spawn(GameApp& app,const Vector3& position) {
     enemy->Update(0,player_.GetTransform().translate,&world_,player_.Settings().cameraHeight);
     enemies_.push_back(enemy); selected_=static_cast<int>(enemies_.size())-1; status_.clear();
 }
-void EnemyAITestScene::Remove(GameApp& app,bool all) {
+void EnemyAITestScene::Remove(YanEngine::GameApp& app,bool all) {
     app.Dx()->WaitForGPU();
     if (all) { enemies_.clear(); pool_.ReleaseAll(); projectiles_.Clear(); }
     else if (!enemies_.empty()) {
@@ -151,7 +151,7 @@ void EnemyAITestScene::Remove(GameApp& app,bool all) {
     }
     selected_=enemies_.empty() ? 0 : std::clamp(selected_,0,static_cast<int>(enemies_.size())-1);
 }
-void EnemyAITestScene::Update(GameApp& app,float dt) {
+void EnemyAITestScene::Update(YanEngine::GameApp& app,float dt) {
 #if defined(_DEBUG) && defined(_M_X64) && defined(USE_IMGUI)
     if (!app.Scenes().IsTransitioning() && UpdateLiveDevelopment(app)) return;
 #endif
@@ -185,7 +185,7 @@ void EnemyAITestScene::Update(GameApp& app,float dt) {
     if (!pauseAll_ && dt > 0) EvaluateLuaPolicies();
 #endif
     float damage=pauseAll_ ? 0 : UpdateStageProjectiles(projectiles_,dt,player,world_);
-    std::vector<Vector3> correction(enemies_.size());
+    std::vector<YanEngine::Vector3> correction(enemies_.size());
     for (size_t i=0;i<enemies_.size();++i) for (size_t j=i+1;j<enemies_.size();++j) {
         if (pauseAll_ || enemies_[i]->AI().paused || enemies_[j]->AI().paused || enemies_[i]->IsDead() || enemies_[j]->IsDead()) continue;
         const auto offset=EnemySeparationOffset(enemies_[i]->GetPosition(),enemies_[i]->Definition().collisionRadius,
@@ -204,16 +204,16 @@ void EnemyAITestScene::Update(GameApp& app,float dt) {
         const float hit=e->Update(dt,player,&world_,player_.Settings().cameraHeight,
             std::numeric_limits<int>::max(),speedMultiplier); damage+=hit;
         if (e->PendingAttackCount()) {
-            if (d.IsRanged()) projectiles_.Spawn(MakeEnemyProjectile(d,e->GetPosition()+Vector3{0,1.2f,0},player));
+            if (d.IsRanged()) projectiles_.Spawn(MakeEnemyProjectile(d,e->GetPosition()+YanEngine::Vector3{0,1.2f,0},player));
             e->ConfirmAttack(hit);
         }
     }
     if (!invulnerable_) player_.ApplyDamage(damage);
     SyncProjectiles(app);
 }
-void EnemyAITestScene::SyncProjectiles(GameApp& app) {
+void EnemyAITestScene::SyncProjectiles(YanEngine::GameApp& app) {
     while (projectileVisuals_.size()<projectiles_.Projectiles().size()) {
-        auto object=std::make_unique<Object3d>(); object->Initialize(app.ObjCom(),app.Dx()); object->SetCamera(&camera_);
+        auto object=std::make_unique<YanEngine::Object3d>(); object->Initialize(app.ObjCom(),app.Dx()); object->SetCamera(&camera_);
         object->SetModel("cube/cube.obj"); object->SetTexture("resources/white1x1.png"); object->SetEnableLighting(0);
         object->SetMaterialColor({1,.4f,.1f,1}); projectileVisuals_.push_back(std::move(object));
     }
@@ -222,14 +222,14 @@ void EnemyAITestScene::SyncProjectiles(GameApp& app) {
         v.SetTranslate(p.position); v.SetScale({p.radius,p.radius,p.radius}); v.Update(0);
     }
 }
-void EnemyAITestScene::DrawRender(GameApp&) {
+void EnemyAITestScene::DrawRender(YanEngine::GameApp&) {
     for (auto& box:geometry_) box->Draw();
     for (auto* e:enemies_) { e->Draw(); e->DrawExplosion(); }
     for (size_t i=0;i<projectiles_.Projectiles().size();++i) projectileVisuals_[i]->Draw();
 }
-void EnemyAITestScene::DrawOverlay2D(GameApp&) {
-    const auto view=Matrix4x4::MakeIdentity4x4();
-    const auto projection=Matrix4x4::MakeOrthographicMatrix(0,0,1280,720,0,100);
+void EnemyAITestScene::DrawOverlay2D(YanEngine::GameApp&) {
+    const auto view=YanEngine::Matrix4x4::MakeIdentity4x4();
+    const auto projection=YanEngine::Matrix4x4::MakeOrthographicMatrix(0,0,1280,720,0,100);
     help_.Update(view,projection); help_.Draw();
 }
 #if defined(_DEBUG) && defined(_M_X64) && defined(USE_IMGUI)
@@ -251,7 +251,7 @@ EnemyAIDiagnosticsInput EnemyAITestScene::MakeDiagnosticsInput() const {
 
 #endif
 
-void EnemyAITestScene::DrawImGui(GameApp& app) {
+void EnemyAITestScene::DrawImGui(YanEngine::GameApp& app) {
 #ifdef USE_IMGUI
     const auto* viewport=ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(viewport->WorkPos); ImGui::SetNextWindowSize(viewport->WorkSize);
@@ -278,7 +278,7 @@ void EnemyAITestScene::DrawImGui(GameApp& app) {
             for (int i=0;i<6;++i) if (ImGui::Selectable(areaNames[i],area_==i)) { area_=i; spawnPosition_=areas[i]; }
             ImGui::EndCombo();
         }
-        if (ImGui::Button("このエリアへ移動")) { player_.SetStage(&world_,areas[area_]+Vector3{0,0,-12},{}); player_.RefreshVisuals(); }
+        if (ImGui::Button("このエリアへ移動")) { player_.SetStage(&world_,areas[area_]+YanEngine::Vector3{0,0,-12},{}); player_.RefreshVisuals(); }
         if (area_==3) ImGui::TextWrapped("追跡テスト: PでAIを再開。敵に姿を見せ、右側の縦壁の手前（Z=20付近）を右へ曲がると視線が切れます。最終目撃→周辺探索→徘徊を確認し、再び姿を見せてください。");
         ImGui::SeparatorText("敵管理");
         const auto* d=definitions_.Find(definition_);
@@ -388,12 +388,12 @@ void EnemyAITestScene::DrawImGui(GameApp& app) {
     (void)app;
 #endif
 }
-void EnemyAITestScene::DrawDiagnostics(GameApp& app) {
+void EnemyAITestScene::DrawDiagnostics(YanEngine::GameApp& app) {
 #ifdef USE_IMGUI
     RECT rect{}; if (!app.ImGui()->GetSceneImageRect(rect)) return;
     const auto& vp=camera_.GetViewProjectionMatrix(); auto* draw=ImGui::GetForegroundDrawList();
     draw->PushClipRect({static_cast<float>(rect.left),static_cast<float>(rect.top)},{static_cast<float>(rect.right),static_cast<float>(rect.bottom)},true);
-    const auto project=[&](const Vector3& p,ImVec2& out) {
+    const auto project=[&](const YanEngine::Vector3& p,ImVec2& out) {
         const float w=p.x*vp.m[0][3]+p.y*vp.m[1][3]+p.z*vp.m[2][3]+vp.m[3][3];
         const float z=p.x*vp.m[0][2]+p.y*vp.m[1][2]+p.z*vp.m[2][2]+vp.m[3][2];
         if (w<=.01f || z<0) return false;
@@ -401,46 +401,46 @@ void EnemyAITestScene::DrawDiagnostics(GameApp& app) {
             static_cast<float>(rect.top)+(1-(p.x*vp.m[0][1]+p.y*vp.m[1][1]+p.z*vp.m[2][1]+vp.m[3][1])/w)*.5f*(rect.bottom-rect.top)};
         return true;
     };
-    const auto line=[&](const Vector3& a,const Vector3& b,ImU32 color) { ImVec2 x,y; if (project(a,x) && project(b,y)) draw->AddLine(x,y,color,2); };
-    const auto marker=[&](const Vector3& p,ImU32 color) { line(p+Vector3{-.4f,.08f,0},p+Vector3{.4f,.08f,0},color); line(p+Vector3{0,.08f,-.4f},p+Vector3{0,.08f,.4f},color); line(p,p+Vector3{0,2,0},color); };
-    for (int i=0;i<6;++i) { ImVec2 p; if (project(areas[i]+Vector3{-6,1,0},p)) draw->AddText(p,IM_COL32(255,255,220,255),areaNames[i]); }
+    const auto line=[&](const YanEngine::Vector3& a,const YanEngine::Vector3& b,ImU32 color) { ImVec2 x,y; if (project(a,x) && project(b,y)) draw->AddLine(x,y,color,2); };
+    const auto marker=[&](const YanEngine::Vector3& p,ImU32 color) { line(p+YanEngine::Vector3{-.4f,.08f,0},p+YanEngine::Vector3{.4f,.08f,0},color); line(p+YanEngine::Vector3{0,.08f,-.4f},p+YanEngine::Vector3{0,.08f,.4f},color); line(p,p+YanEngine::Vector3{0,2,0},color); };
+    for (int i=0;i<6;++i) { ImVec2 p; if (project(areas[i]+YanEngine::Vector3{-6,1,0},p)) draw->AddText(p,IM_COL32(255,255,220,255),areaNames[i]); }
     if (!enemies_.empty()) {
         const auto& e=*enemies_[selected_]; const auto& a=e.AI(); const auto& s=a.settings.senses; const auto pos=e.GetPosition();
         if (showDistance_) for (int i=0;i<64;++i) {
             const float t=static_cast<float>(i)*6.2831853f/64,n=static_cast<float>(i+1)*6.2831853f/64;
-            line(pos+Vector3{std::sin(t)*s.viewDistance,.1f,std::cos(t)*s.viewDistance},pos+Vector3{std::sin(n)*s.viewDistance,.1f,std::cos(n)*s.viewDistance},IM_COL32(70,180,250,200));
+            line(pos+YanEngine::Vector3{std::sin(t)*s.viewDistance,.1f,std::cos(t)*s.viewDistance},pos+YanEngine::Vector3{std::sin(n)*s.viewDistance,.1f,std::cos(n)*s.viewDistance},IM_COL32(70,180,250,200));
         }
         if (showFov_) {
             // Rotation follows the current path, independent of the player's true position.
             const float yaw=e.GetRotation().y-1.57079632679f, half=s.fieldOfView*.00872664626f;
-            const auto point=[&](float angle) { return a.eye+Vector3{std::sin(angle)*s.viewDistance,0,std::cos(angle)*s.viewDistance}; };
+            const auto point=[&](float angle) { return a.eye+YanEngine::Vector3{std::sin(angle)*s.viewDistance,0,std::cos(angle)*s.viewDistance}; };
             line(a.eye,point(yaw-half),IM_COL32(255,210,50,255)); line(a.eye,point(yaw+half),IM_COL32(255,210,50,255));
             for (int i=0;i<32;++i) line(point(yaw-half+2*half*static_cast<float>(i)/32),point(yaw-half+2*half*static_cast<float>(i+1)/32),IM_COL32(255,210,50,255));
         }
         if (showRay_) line(a.eye,a.sightTarget,a.visible ? IM_COL32(80,255,100,255) : IM_COL32(255,70,70,255));
-        const auto label=[&](const Vector3& p,ImU32 color,const char* name) { ImVec2 screen; if (project(p,screen)) draw->AddText(screen,color,name); };
+        const auto label=[&](const YanEngine::Vector3& p,ImU32 color,const char* name) { ImVec2 screen; if (project(p,screen)) draw->AddText(screen,color,name); };
         if (showMemory_) for (size_t i=0;i<a.memory.count;++i) {
-            const auto p=a.memory.samples[i].position+Vector3{0,.25f,0};
+            const auto p=a.memory.samples[i].position+YanEngine::Vector3{0,.25f,0};
             ImVec2 screen; if (project(p,screen)) draw->AddCircleFilled(screen,3,IM_COL32(100,150,255,255));
             if (i>0 && a.memory.samples[i].segment==a.memory.samples[i-1].segment)
-                line(a.memory.samples[i-1].position+Vector3{0,.25f,0},p,IM_COL32(100,150,255,255));
+                line(a.memory.samples[i-1].position+YanEngine::Vector3{0,.25f,0},p,IM_COL32(100,150,255,255));
         }
         if (showEscapeDirection_ && a.hasLastSeen && a.memory.hasDirection) {
-            const auto origin=a.lastSeen+Vector3{0,.6f,0}; const auto tip=origin+a.memory.escapeDirection*3;
-            const auto side=Vector3{-a.memory.escapeDirection.z,0,a.memory.escapeDirection.x}*.35f;
+            const auto origin=a.lastSeen+YanEngine::Vector3{0,.6f,0}; const auto tip=origin+a.memory.escapeDirection*3;
+            const auto side=YanEngine::Vector3{-a.memory.escapeDirection.z,0,a.memory.escapeDirection.x}*.35f;
             const auto color=IM_COL32(255,100,120,255);
             line(origin,tip,color); line(tip,tip-a.memory.escapeDirection*.6f+side,color); line(tip,tip-a.memory.escapeDirection*.6f-side,color);
-            label(tip+Vector3{0,.4f,0},color,"推定逃走方向");
+            label(tip+YanEngine::Vector3{0,.4f,0},color,"推定逃走方向");
         }
-        if (showLast_ && a.hasLastSeen) { marker(a.lastSeen,IM_COL32(255,160,60,255)); label(a.lastSeen+Vector3{-.7f,2.2f,0},IM_COL32(255,160,60,255),a.pursuitOrdered ? "追跡対象" : "最終目撃地点"); }
+        if (showLast_ && a.hasLastSeen) { marker(a.lastSeen,IM_COL32(255,160,60,255)); label(a.lastSeen+YanEngine::Vector3{-.7f,2.2f,0},IM_COL32(255,160,60,255),a.pursuitOrdered ? "追跡対象" : "最終目撃地点"); }
         if (showGoal_ && a.hasLastSeen) {
             const bool searching=a.state==EnemyState::Search;
             const auto color=searching ? IM_COL32(70,210,255,255) : IM_COL32(220,100,255,255);
-            marker(a.moveTarget+Vector3{0,.25f,0},color);
-            label(a.moveTarget+Vector3{.5f,2.7f,0},color,searching ? "周辺探索の移動先" : a.state==EnemyState::Wander ? "徘徊の移動先" : a.pursuitOrdered ? "プレイヤーへの移動先" : "最終目撃地点への移動先");
+            marker(a.moveTarget+YanEngine::Vector3{0,.25f,0},color);
+            label(a.moveTarget+YanEngine::Vector3{.5f,2.7f,0},color,searching ? "周辺探索の移動先" : a.state==EnemyState::Wander ? "徘徊の移動先" : a.pursuitOrdered ? "プレイヤーへの移動先" : "最終目撃地点への移動先");
         }
-        if (showPath_) { auto p=pos; for (size_t i=a.navigation.next;i<a.navigation.path.size();++i) { line(p+Vector3{0,.15f,0},a.navigation.path[i]+Vector3{0,.15f,0},IM_COL32(40,255,200,255)); p=a.navigation.path[i]; } }
-        if (showState_) { ImVec2 p; if (project(pos+Vector3{0,e.Definition().collisionHeight+.5f,0},p)) draw->AddText(p,IM_COL32(255,255,255,255),StateName(e.GetState())); }
+        if (showPath_) { auto p=pos; for (size_t i=a.navigation.next;i<a.navigation.path.size();++i) { line(p+YanEngine::Vector3{0,.15f,0},a.navigation.path[i]+YanEngine::Vector3{0,.15f,0},IM_COL32(40,255,200,255)); p=a.navigation.path[i]; } }
+        if (showState_) { ImVec2 p; if (project(pos+YanEngine::Vector3{0,e.Definition().collisionHeight+.5f,0},p)) draw->AddText(p,IM_COL32(255,255,255,255),StateName(e.GetState())); }
     }
     draw->PopClipRect();
 #else

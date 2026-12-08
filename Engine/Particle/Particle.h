@@ -15,6 +15,8 @@
 #include <numbers>
 #include "SrvManager.h"
 
+namespace YanEngine {
+
 //class Object3dCommon;
 
 class Camera;
@@ -207,3 +209,4 @@ private:
 
 };
 
+} // namespace YanEngine

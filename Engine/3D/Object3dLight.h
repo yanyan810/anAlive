@@ -4,6 +4,8 @@
 #include <wrl.h>
 #include <array>
 
+namespace YanEngine {
+
 class Object3dLight {
 public:
     enum class DiffuseMode : int { Material = 0, Lambert = 1, HalfLambert = 2 };
@@ -112,3 +114,5 @@ private:
 	SpotLight* spotLightData_ = nullptr;
 	SpotLights* spotLightArrayData_ = nullptr;
 };
+
+} // namespace YanEngine

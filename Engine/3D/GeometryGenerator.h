@@ -3,6 +3,8 @@
 #include <cstdint>
 #include "Model.h"
 
+namespace YanEngine {
+
 namespace GeometryGenerator {
 
 	std::vector<Model::VertexData>
@@ -39,3 +41,5 @@ namespace GeometryGenerator {
 		GenerateCapsuleTriList(uint32_t sliceCount, uint32_t hemisphereStackCount, float radius, float cylinderHeight);
 
 }
+
+} // namespace YanEngine

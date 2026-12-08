@@ -24,7 +24,7 @@ Json RequestBody(const Json& format, const char* instructions, std::string messa
 }
 
 Json Schema(const Json& operations, const Json& paths, const Json& ids, const Json& hints, const Json& prior,
-    bool findingPath, std::string_view question, int readFirst, int readLines) {
+    bool findingPath, const std::string_view& question, int readFirst, int readLines) {
     Json path = {{"type", "string"}, {"maxLength", 360}};
     Json query = {{"type", "string"}, {"maxLength", 100}};
     Json extensions = Json::array({""});
@@ -91,9 +91,9 @@ Json RecentHistory(const std::vector<Turn>& history) {
     return recent;
 }
 
-bool UsesPriorContext(std::string_view question) {
+bool UsesPriorContext(const std::string_view& question) {
     constexpr std::string_view references[] = {"その", "それ", "そこ", "では", "続き", "さっき", "先ほど", "上記", "前の"};
-    return question.size() <= 30 || std::ranges::any_of(references, [&](std::string_view word) { return question.starts_with(word); });
+    return question.size() <= 30 || std::ranges::any_of(references, [&](const std::string_view& word) { return question.starts_with(word); });
 }
 
 Json Presented(const Json& observations) {
@@ -108,9 +108,9 @@ Json Presented(const Json& observations) {
     return ids;
 }
 
-Json QueryHints(std::string_view question) {
+Json QueryHints(const std::string_view& question) {
     Json hints = Json::array();
-    const auto add = [&](std::string_view word) {
+    const auto add = [&](const std::string_view& word) {
         const auto value = Json(std::string(word));
         if (hints.size() < 8 && std::ranges::find(hints, value) == hints.end()) hints.push_back(value);
     };
@@ -136,7 +136,7 @@ Json QueryHints(std::string_view question) {
     return hints;
 }
 
-std::string_view Focus(std::string_view question) {
+std::string_view Focus(const std::string_view& question) {
     if (question.find("部位") != std::string_view::npos) return "bool EnemyPartsDead";
     if (question.find("ダメージ") != std::string_view::npos) return "float Enemy::ApplyDamage";
     if (question.find("更新") != std::string_view::npos) return "float Update(";
@@ -145,7 +145,8 @@ std::string_view Focus(std::string_view question) {
     return {};
 }
 
-std::string AnswerWithoutLocations(std::string_view answer) {
+std::string AnswerWithoutLocations(const std::string_view& response) {
+    auto answer = response;
     // The host owns file/line citations. A small model may still put paths in its prose.
     constexpr std::string_view extensions[] = {".cpp", ".cxx", ".cc", ".c", ".hpp", ".h", ".inl", ".lua",
         ".json", ".md", ".vcxproj", ".sln", ".cmake", "CMakeLists.txt"};
@@ -156,7 +157,7 @@ std::string AnswerWithoutLocations(std::string_view answer) {
         const auto end = std::min(period == std::string_view::npos ? period : period + std::string_view("。").size(),
             newline == std::string_view::npos ? newline : newline + 1);
         const auto sentence = answer.substr(0, end);
-        const bool location = std::ranges::any_of(extensions, [&](std::string_view extension) {
+        const bool location = std::ranges::any_of(extensions, [&](const std::string_view& extension) {
             const auto pos = sentence.find(extension);
             if (pos == std::string_view::npos) return false;
             const auto next = pos + extension.size();
@@ -218,7 +219,7 @@ Turn Investigate(const SourceReader& source, const Limits& limits, std::string q
                 if (answer.empty() || answer.size() > 2000) throw std::runtime_error("回答の長さが無効です。");
                 turn.modelAnswer = answer;
                 if (!turn.claims.empty() && turn.claims.front().verified) {
-                    const auto has = [&](std::string_view phrase) { return answer.find(phrase) != std::string::npos; };
+                    const auto has = [&](const std::string_view& phrase) { return answer.find(phrase) != std::string::npos; };
                     if ((topic == "sight" && (has("遮蔽は考慮されていません") || has("壁が考慮されていません"))) ||
                         (topic == "death" && (has("すべての部位を破壊する必要があります") || has("全ての部位を破壊する必要があります"))))
                         turn.modelError = "モデルの結論が確認済みの分岐条件と矛盾しています。";

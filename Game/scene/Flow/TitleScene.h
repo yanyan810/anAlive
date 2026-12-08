@@ -16,55 +16,55 @@
 #endif
 
 class TemporarySceneTransitionCheck;
-class TitleScene : public IScene {
+class TitleScene : public YanEngine::IScene {
 public:
     explicit TitleScene(std::string gameStartScene="Stage03") : gameStartScene_(std::move(gameStartScene)) {}
-    void OnEnter(GameApp& app) override;
-    void OnExit(GameApp& app) override;
+    void OnEnter(YanEngine::GameApp& app) override;
+    void OnExit(YanEngine::GameApp& app) override;
     bool IsReadyForTransition() const override { return ready_; }
     std::string InitializationError() const override { return ready_ ? std::string{} : error_; }
-    void Update(GameApp& app, float dt) override;
-    void DrawRender(GameApp& app) override;
-    void DrawShadow(GameApp& app) override;
-    void DrawOverlay2D(GameApp& app) override;
-    void DrawImGui(GameApp& app) override;
-    void Draw(GameApp&) override {}
+    void Update(YanEngine::GameApp& app, float dt) override;
+    void DrawRender(YanEngine::GameApp& app) override;
+    void DrawShadow(YanEngine::GameApp& app) override;
+    void DrawOverlay2D(YanEngine::GameApp& app) override;
+    void DrawImGui(YanEngine::GameApp& app) override;
+    void Draw(YanEngine::GameApp&) override {}
 private:
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
-    Sprite enemyAITestEntry_;
-    Sprite enemyPlacementEntry_;
+    YanEngine::Sprite enemyAITestEntry_;
+    YanEngine::Sprite enemyPlacementEntry_;
 #endif
 private:
-    friend void RunTitleGameOverDemoTests(GameApp& app);
+    friend void RunTitleGameOverDemoTests(YanEngine::GameApp& app);
     std::string gameStartScene_;
     enum class Mode { GameStart, GameOver };
     bool SetMode(Mode mode);
-    void PrepareDemoText(GameApp& app);
-    std::optional<BulletHit> TraceDemoText(const Vector3& origin,const Vector3& direction,float distance) const;
-    void BeginGameOverDemo(GameApp& app);
+    void PrepareDemoText(YanEngine::GameApp& app);
+    std::optional<BulletHit> TraceDemoText(const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float distance) const;
+    void BeginGameOverDemo(YanEngine::GameApp& app);
     Mode mode_=Mode::GameStart;
-    Object3d demoText_;
+    YanEngine::Object3d demoText_;
     EnemyParts demoTextParts_;
     bool pendingDemoTransition_=false;
     friend class TemporarySceneTransitionCheck;
-    friend void RunTemporarySceneTransitionCheckTests(GameApp&, TemporarySceneTransitionCheck&);
+    friend void RunTemporarySceneTransitionCheckTests(YanEngine::GameApp&, TemporarySceneTransitionCheck&);
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
-    friend void RunTitleSceneTests(GameApp& app);
+    friend void RunTitleSceneTests(YanEngine::GameApp& app);
 #endif
     bool LoadLayout();
     void SpawnEnemy();
     void OnBulletImpact(const BulletEnemyImpact& impact);
-    void UpdateWorld(GameApp& app, float dt, bool controls);
-    void PrepareStartExplosion(GameApp& app);
-    void PrepareBackgroundExplosions(GameApp& app);
+    void UpdateWorld(YanEngine::GameApp& app, float dt, bool controls);
+    void PrepareStartExplosion(YanEngine::GameApp& app);
+    void PrepareBackgroundExplosions(YanEngine::GameApp& app);
     void BeginStartExplosion(bool preview = false);
     void BeginUnaliveExplosion(bool preview = false);
     void RestoreUnalive();
     void BeginInstructionExplosion(bool preview = false);
     void RestoreInstruction();
-    std::optional<BulletHit> TraceUnalive(const Vector3& origin,const Vector3& direction,float distance) const;
-    std::optional<BulletHit> TraceInstruction(const Vector3& origin,const Vector3& direction,float distance) const;
-    std::optional<BulletHit> TraceTitleText(const Vector3& origin,const Vector3& direction,float distance) const;
+    std::optional<BulletHit> TraceUnalive(const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float distance) const;
+    std::optional<BulletHit> TraceInstruction(const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float distance) const;
+    std::optional<BulletHit> TraceTitleText(const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float distance) const;
     void UpdateStartExplosion(float dt);
     void UpdateStartExplosionVisuals();
     void ApplyStartCameraShake();
@@ -83,24 +83,24 @@ private:
         std::array<bool,kMaxStartFragments> castsShadow{};
         size_t fragmentCount = 0;
         float elapsed = 0;
-        Vector4 color{1,1,1,1};
+        YanEngine::Vector4 color{1,1,1,1};
         EnemyParts hitParts;
         std::vector<uint32_t> meshes;
         bool destroyed = false, active = false, preview = false;
     } startExplosion_, unaliveExplosion_, instructionExplosion_;
-    void PrepareBackgroundText(GameApp& app,TextExplosion& burst,const std::string& nodePrefix,const std::string& label);
+    void PrepareBackgroundText(YanEngine::GameApp& app,TextExplosion& burst,const std::string& nodePrefix,const std::string& label);
     std::optional<BulletHit> TraceBackgroundText(const TextExplosion& burst,size_t index,
-        const Vector3& origin,const Vector3& direction,float distance) const;
-    void BeginBackgroundTextExplosion(TextExplosion& burst,const Vector3& tint,bool preview);
+        const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float distance) const;
+    void BeginBackgroundTextExplosion(TextExplosion& burst,const YanEngine::Vector3& tint,bool preview);
     void RestoreBackgroundText(TextExplosion& burst);
     void RefreshTitleEnvironment();
-    void PrepareTextExplosion(GameApp& app,TextExplosion& burst,const std::string& key,const std::string& texture);
-    void LaunchTextExplosion(TextExplosion& burst,const Vector3& tint);
+    void PrepareTextExplosion(YanEngine::GameApp& app,TextExplosion& burst,const std::string& key,const std::string& texture);
+    void LaunchTextExplosion(TextExplosion& burst,const YanEngine::Vector3& tint);
     void UpdateTextExplosion(TextExplosion& burst,float dt);
     void UpdateTextExplosionVisuals(TextExplosion& burst);
     void DrawTextExplosion(TextExplosion& burst, bool shadow);
-    Model* environmentFull_ = nullptr;
-    std::array<Model*,4> environmentTextVariants_{};
+    YanEngine::Model* environmentFull_ = nullptr;
+    std::array<YanEngine::Model*,4> environmentTextVariants_{};
     bool explosionPreview_ = false;
     void LoadLighting();
     void ResetLightFlicker();
@@ -116,15 +116,15 @@ private:
     // Independent lamp sequences; do not change weapon spread / explosion randomness.
     std::array<std::mt19937,3> flickerRandom_{{std::mt19937{std::random_device{}()},
         std::mt19937{std::random_device{}()},std::mt19937{std::random_device{}()}}};
-    Object3dLight sceneLight_;
-    DirectionalShadowMap shadowMap_;
+    YanEngine::Object3dLight sceneLight_;
+    YanEngine::DirectionalShadowMap shadowMap_;
     std::vector<uint32_t> roomShadowMeshes_;
     std::string lightingStatus_;
-    Vector4 savedClearColor_{};
+    YanEngine::Vector4 savedClearColor_{};
 #ifdef USE_IMGUI
     DebugJsonEditor lightingEditor_;
 #endif
-    Camera camera_;
+    YanEngine::Camera camera_;
     Player player_;
     StageLoader level_;
     WeaponSystem weapons_;
@@ -133,12 +133,12 @@ private:
     EnemyPool pool_;
     std::vector<Enemy*> enemies_;
     BulletManager bullets_;
-    Object3d environment_;
+    YanEngine::Object3d environment_;
     TitleStartSequence start_;
     EnemyDefinition startDefinition_;
     std::unique_ptr<Enemy> startTarget_;
-    Sprite crosshairHorizontal_, crosshairVertical_;
-    Matrix4x4 uiView_{}, uiProjection_{};
+    YanEngine::Sprite crosshairHorizontal_, crosshairVertical_;
+    YanEngine::Matrix4x4 uiView_{}, uiProjection_{};
     std::mt19937 random_{std::random_device{}()};
     std::string weaponId_ = "pistol", error_;
     uint64_t nextEnemyId_ = 0;

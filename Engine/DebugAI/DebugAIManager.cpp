@@ -15,6 +15,8 @@
 #include <string>
 #include <utility>
 
+namespace YanEngine {
+
 namespace {
 
 std::string NativePathUtf8(const std::string& pathText) {
@@ -2131,3 +2133,5 @@ bool DebugAIManager::IsSameState_(const DebugGameState& state) const {
     }
     return state.stableStateKey == lastStableStateKey_;
 }
+
+} // namespace YanEngine

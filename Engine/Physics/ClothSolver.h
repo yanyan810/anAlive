@@ -3,6 +3,8 @@
 #include <vector>
 #include <cstddef>
 
+namespace YanEngine {
+
 struct PhysicsParticle {
     Vector3 position{}, previous{}, target{}, frameTarget{};
     float inverseMass = 1.0f;
@@ -74,3 +76,5 @@ private:
     size_t segmentCount_ = 0;
     void RefreshCollisionSamples();
 };
+
+} // namespace YanEngine

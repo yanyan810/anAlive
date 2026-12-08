@@ -6,6 +6,8 @@
 #include <optional>
 #include <string>
 
+namespace YanEngine {
+
 inline constexpr std::uint32_t kDebugAIProtocolVersion = 1;
 
 namespace DebugProtocolMessageType {
@@ -41,3 +43,5 @@ std::string Serialize(const DebugProtocolMessage& message);
 bool TryParse(const std::string& jsonText, DebugProtocolMessage& outMessage, std::string* outError = nullptr);
 
 }
+
+} // namespace YanEngine

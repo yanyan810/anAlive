@@ -2,11 +2,11 @@
 #include "GameApp.h"
 #include "scene/Main/GameScene.h"
 #include "DirectXTex.h"
-#include "ImGuiManagaer.h"
+#include "ImGuiManager.h"
 #include <fstream>
 #include <stdexcept>
 
-inline void RunWeaponReloadRuntimeTests(GameApp& app) {
+inline void RunWeaponReloadRuntimeTests(YanEngine::GameApp& app) {
     const auto check=[](bool value,const char* message) { if (!value) throw std::runtime_error(message); };
     const auto capture=[&](const wchar_t* name) {
 #ifdef USE_IMGUI
@@ -79,7 +79,7 @@ inline void RunWeaponReloadRuntimeTests(GameApp& app) {
     check(std::abs(showroom->reloadRig_.poses_[0].shoulder.x-firstShoulder.x-.02f)<.0001f &&
         showroom->reloadRig_.fingerCurls_[0]==.2f && showroom->reloadRig_.armScale_==draft.armScale,
         "Preview did not apply shoulder, scale and finger adjustments");
-    const Vector3 wristDirection{.05f,0,0};
+    const YanEngine::Vector3 wristDirection{.05f,0,0};
     const auto& wristAfter=showroom->reloadRig_.wristMatrices_[0];
     check(StageLength((StagePoint(wristDirection,wristAfter)-StagePoint({},wristAfter))-
         (StagePoint(wristDirection,wristBefore)-StagePoint({},wristBefore)))>.01f,"Preview did not apply wrist correction");
@@ -107,7 +107,7 @@ inline void RunWeaponReloadRuntimeTests(GameApp& app) {
     check(runtime.Equip(*rifle) && runtime.TryFire() && runtime.StartReload(),"Could not start reload");
     game->player_.RestoreWeaponForDebug(runtime);
     float previous=0;
-    Vector3 previousLeftPlane{};
+    YanEngine::Vector3 previousLeftPlane{};
     const std::pair<float,const wchar_t*> snapshots[]={{0.f,L"01-held.png"},{.235f,L"01b-transfer.png"},{.31f,L"02-grip.png"},
         {.49f,L"03-extracted.png"},{.56f,L"04-hidden.png"},{.66f,L"05-replacement.png"},{.81f,L"06-inserted.png"},{1.001f,L"07-ready.png"}};
     for (const auto& [progress,name]:snapshots) {
@@ -148,14 +148,14 @@ inline void RunWeaponReloadRuntimeTests(GameApp& app) {
     const auto readyWrist=game->reloadRig_.poses_[0].wrist;
     WeaponShotTimes shot;
     shot.Add(0);
-    std::array<Vector3,1> muzzle{};
+    std::array<YanEngine::Vector3,1> muzzle{};
     game->UpdateWeaponEffects(.012f,shot,muzzle);
     capture(L"08-recoil.png");
     verifyRig(*game);
     check(StageLength(game->reloadRig_.poses_[0].wrist-readyWrist)>.004f,"EMA hand did not follow recoil");
 
     const auto beforeJump=game->player_.GetTransform();
-    game->player_.SetStage(&game->level_.collision,beforeJump.translate+Vector3{0,.7f,0},beforeJump.rotate);
+    game->player_.SetStage(&game->level_.collision,beforeJump.translate+YanEngine::Vector3{0,.7f,0},beforeJump.rotate);
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
     auto airborne=game->player_.CaptureDebug();
     airborne.motion.verticalSpeed=3.0f;

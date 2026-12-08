@@ -7,6 +7,8 @@
 #include <string>
 #include <vector>
 
+namespace YanEngine {
+
 // CPU stages can also be recorded by preload workers. No GPU access here.
 namespace AssetLoading {
 inline bool Option(const char* name, bool fallback=true) {
@@ -42,3 +44,5 @@ inline void SaveProfile(const std::filesystem::path& path) {
     }
 }
 }
+
+} // namespace YanEngine

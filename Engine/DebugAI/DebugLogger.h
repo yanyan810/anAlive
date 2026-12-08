@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+namespace YanEngine {
+
 class DebugLogger {
 public:
     bool Open(const std::string& directoryPath);
@@ -39,3 +41,5 @@ private:
     unsigned int issueRecords_ = 0;
     unsigned int eventRecords_ = 0;
 };
+
+} // namespace YanEngine

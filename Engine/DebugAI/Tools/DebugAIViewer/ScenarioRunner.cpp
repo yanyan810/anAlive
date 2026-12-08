@@ -10,6 +10,8 @@
 #include <map>
 #include <sstream>
 
+namespace YanEngine {
+
 namespace {
 using json = nlohmann::json;
 
@@ -521,3 +523,5 @@ std::filesystem::path ScenarioRunner::ResultPath() const {
     std::lock_guard lock(mutex_);
     return resultPath_;
 }
+
+} // namespace YanEngine

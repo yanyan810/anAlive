@@ -3,6 +3,8 @@
 #include <Windows.h>
 #include <filesystem>
 
+namespace YanEngine {
+
 namespace Storage {
 class VerificationLease {
 public:
@@ -44,3 +46,5 @@ private:
     HANDLE handle_ = nullptr;
 };
 }
+
+} // namespace YanEngine

@@ -6,7 +6,7 @@
 #include <algorithm>
 int main() {
     // Off-center Boss-like mesh bounds: depth X, height Y, span Z.
-    const AABB bounds{{-.38f,.016f,-1.02f},{.22f,2.482f,1.02f}};
+    const YanEngine::AABB bounds{{-.38f,.016f,-1.02f},{.22f,2.482f,1.02f}};
     const auto parts=MakeEnemyParts(bounds);
     // Shared-only limbs kill the whole enemy; invincible and nonbreakable pieces
     // must also disappear from hit tests without rewriting their HP configuration.
@@ -27,7 +27,7 @@ int main() {
         assert(!part.usesLocalHp && !part.breakable);
     }
     EnemyPartHit deathHit;
-    assert(!RaycastEnemyParts(shared,Matrix4x4::MakeIdentity4x4(),{-3,1,0},{1,0,0},100,deathHit));
+    assert(!RaycastEnemyParts(shared,YanEngine::Matrix4x4::MakeIdentity4x4(),{-3,1,0},{1,0,0},100,deathHit));
     assert(DamageEnemyPart(shared,size_t(2),50)==0);
     auto rewound=beforeDeath;
     assert(!rewound.deathProcessed && BeginEnemyDeath(rewound));
@@ -44,15 +44,15 @@ int main() {
     harmlessGroup.hpGroups[0].deathOnZero=false;
     assert(!EnemyPartsDead(harmlessGroup));
     assert(!parts.deathProcessed); // A new/reset instance is unaffected.
-    const std::array<Transform,4> transforms{{{{1,1,1},{},{0,0,0}},
+    const std::array<YanEngine::Transform,4> transforms{{{{1,1,1},{},{0,0,0}},
         {{2,2,2},{0,1.5707963f,0},{3,0,2}},
         {{.5f,3,1.4f},{.3f,-.7f,.2f},{-8,4,10}},
         {{-2,1,3},{-.4f,1.2f,.1f},{5,-2,-7}}}};
     for(const auto& transform:transforms) {
-        const auto world=Matrix4x4::MakeAffineMatrix(transform.scale,transform.rotate,transform.translate);
+        const auto world=YanEngine::Matrix4x4::MakeAffineMatrix(transform.scale,transform.rotate,transform.translate);
         for(const auto& part:parts) {
             const auto center=(part.bounds.min+part.bounds.max)*.5f;
-            const Vector3 originLocal{bounds.min.x-2,center.y,center.z};
+            const YanEngine::Vector3 originLocal{bounds.min.x-2,center.y,center.z};
             const auto origin=EnemyPartTransformPoint(originLocal,world);
             const auto target=EnemyPartTransformPoint(center,world);
             EnemyPartHit hit;
@@ -70,7 +70,7 @@ int main() {
         const auto& arm = damaged[3];
         const auto center = (arm.bounds.min + arm.bounds.max) * .5f;
         EnemyPartHit shotHit;
-        assert(RaycastEnemyParts(damaged, Matrix4x4::MakeIdentity4x4(),
+        assert(RaycastEnemyParts(damaged, YanEngine::Matrix4x4::MakeIdentity4x4(),
             {bounds.min.x - 2, center.y, center.z}, {1,0,0}, 100, shotHit));
         assert(shotHit.part == EnemyPartType::RightArm);
         assert(DamageEnemyPart(damaged, shotHit.part, 25) == lost[shot]);
@@ -111,8 +111,8 @@ int main() {
             motion.position.z-slow.position.z) < .001f);
         for (int i=0; i<240; ++i) {
             motion.Update(1.0f/60);
-            const auto world = Matrix4x4::MakeAffineMatrix(motion.scale,motion.rotation,motion.Translation());
-            assert(TransformAABB(motion.bounds,world).min.y >= -.0001f);
+            const auto world = YanEngine::Matrix4x4::MakeAffineMatrix(motion.scale,motion.rotation,motion.Translation());
+            assert(YanEngine::TransformAABB(motion.bounds,world).min.y >= -.0001f);
         }
         motion.Update(.1f);
         assert(!motion.Active() && motion.settled);
@@ -120,29 +120,29 @@ int main() {
     std::puts("Detached tests passed: six parts, spawn continuity, weights, 30/144Hz ballistic agreement, ground support, settle and expiry.");
     // Asymmetric triangle: centroid, not AABB center, is the rotation pivot.
     DetachedPartMotion face;
-    const std::array<Vector3,3> offsets{{{-2,-1,0},{2,-1,0},{0,2,0}}};
+    const std::array<YanEngine::Vector3,3> offsets{{{-2,-1,0},{2,-1,0},{0,2,0}}};
     DetachedPartSettings faceConfig;
     face.Initialize({{-2,-1,0},{2,2,0}}, {3,8,5}, {}, {1,1,1}, {0,0,1},
         EnemyPartType::RightArm,{2,3,4},faceConfig);
     face.pivot={}; face.position={3,8,5};
-    auto triangleWorld=Matrix4x4::MakeAffineMatrix({1,1,1},face.rotation,face.Translation());
-    auto sum=Vector3{};
+    auto triangleWorld=YanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},face.rotation,face.Translation());
+    auto sum=YanEngine::Vector3{};
     for (auto v:offsets) sum=sum+EnemyPartTransformPoint(v,triangleWorld);
     assert(std::hypot(sum.x/3-3,sum.y/3-8,sum.z/3-5)<.0001f);
     face.Update(.1f);
-    triangleWorld=Matrix4x4::MakeAffineMatrix({1,1,1},face.rotation,face.Translation());
+    triangleWorld=YanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},face.rotation,face.Translation());
     sum={};
     for (auto v:offsets) sum=sum+EnemyPartTransformPoint(v,triangleWorld);
     assert(std::hypot(sum.x/3-face.position.x,sum.y/3-face.position.y,sum.z/3-face.position.z)<.0001f);
     std::puts("Face centroid-pivot test passed.");
     EnemyAI ai;
     ai.settings.senses.detectionTime=0; ai.settings.senses.fieldOfView=360;
-    Vector3 aiPosition{0,0,24}, aiRotation{};
+    YanEngine::Vector3 aiPosition{0,0,24}, aiRotation{};
     assert(ai.Update(aiPosition,aiRotation,{},.1f,false)==0 && ai.state==EnemyState::Idle);
     aiPosition={0,0,10};
     ai.Update(aiPosition,aiRotation,{},1,false);
     assert(ai.state==EnemyState::Chase && std::abs(aiPosition.z-7.5f)<.0001f && aiPosition.y==0);
-    const auto facing=Matrix4x4::MakeAffineMatrix({1,1,1},aiRotation,{});
+    const auto facing=YanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},aiRotation,{});
     const auto forward=EnemyPartTransformPoint({-1,0,0},facing);
     assert(std::abs(forward.z+1)<.0001f);
     aiPosition={0,0,1.5f};
@@ -156,12 +156,12 @@ int main() {
     DamageEnemyPart(deadParts,EnemyPartType::Head,1000); assert(EnemyPartsDead(deadParts));
     deadParts=parts; DamageEnemyPart(deadParts,EnemyPartType::Body,1000); assert(EnemyPartsDead(deadParts));
     for(int fps : {30,60,144}) {
-        EnemyAI chase; Vector3 pos{0,0,10}, rot{}; float dealt=0;
+        EnemyAI chase; YanEngine::Vector3 pos{0,0,10}, rot{}; float dealt=0;
         chase.settings.senses.detectionTime=0; chase.settings.senses.fieldOfView=360;
         for(int i=0;i<fps*5;++i)dealt+=chase.Update(pos,rot,{},1.0f/static_cast<float>(fps),false);
         assert(std::abs(pos.z-1.5f)<.0001f && dealt==20);
     }
-    EnemyAI far; Vector3 zero{}, rotate{};
+    EnemyAI far; YanEngine::Vector3 zero{}, rotate{};
     far.settings.senses.detectionTime=0; far.settings.senses.fieldOfView=360;
     assert(far.Update(zero,rotate,{},.01f,false)==10);
     assert(std::isfinite(rotate.y));
@@ -169,9 +169,9 @@ int main() {
     assert(far.Update(zero,rotate,{},.1f,false)==0); // range reentry cannot reset cooldown
     EnemyAI moving;
     moving.settings.senses.detectionTime=0; moving.settings.senses.fieldOfView=360;
-    Vector3 movingPosition{7,0,12}, movingRotation{};
+    YanEngine::Vector3 movingPosition{7,0,12}, movingRotation{};
     moving.Update(movingPosition,movingRotation,{-3,0,-4},2,false);
-    const auto movedWorld=Matrix4x4::MakeAffineMatrix({2,2,2},movingRotation,movingPosition);
+    const auto movedWorld=YanEngine::Matrix4x4::MakeAffineMatrix({2,2,2},movingRotation,movingPosition);
     for(const auto& part:parts) {
         const auto center=(part.bounds.min+part.bounds.max)*.5f;
         const auto rayOrigin=EnemyPartTransformPoint({bounds.min.x-2,center.y,center.z},movedWorld);
@@ -189,8 +189,8 @@ int main() {
     // Two independently ticking attackers; no per-frame damage and no shared cooldown.
     std::array<EnemyAI,2> attackers{};
     for (auto& attacker:attackers) { attacker.settings.senses.detectionTime=0; attacker.settings.senses.fieldOfView=360; }
-    std::array<Vector3,2> attackPositions{{{0,0,1},{1,0,0}}};
-    std::array<Vector3,2> attackRotations{};
+    std::array<YanEngine::Vector3,2> attackPositions{{{0,0,1},{1,0,0}}};
+    std::array<YanEngine::Vector3,2> attackRotations{};
     attackers[1].cooldown=.5f;
     std::array<int,2> attackCounts{};
     std::array<int,2> previousTick{{-10000,-10000}};
@@ -213,7 +213,7 @@ int main() {
         for(int n=0;n<2;++n) {
             const int i=reverse?1-n:n;
             EnemyPartHit candidate;
-            const auto world=Matrix4x4::MakeAffineMatrix({1,1,1},{},{static_cast<float>(i*5),0,0});
+            const auto world=YanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},{},{static_cast<float>(i*5),0,0});
             if(RaycastEnemyParts(individuals[i],world,{-3,armCenter.y,armCenter.z},{1,0,0},closest,candidate)) {
                 closest=candidate.distance; selected=i; nearest=candidate;
             }
@@ -228,8 +228,8 @@ int main() {
     // Every destroyed part stops occluding a second enemy, including after transforms.
     for (const auto& transform : transforms) for (const auto& part : parts) {
         auto front = parts;
-        const auto world = Matrix4x4::MakeAffineMatrix(transform.scale,transform.rotate,transform.translate);
-        const auto behind = Matrix4x4::Multiply(Matrix4x4::MakeAffineMatrix({1,1,1},{},{5,0,0}),world);
+        const auto world = YanEngine::Matrix4x4::MakeAffineMatrix(transform.scale,transform.rotate,transform.translate);
+        const auto behind = YanEngine::Matrix4x4::Multiply(YanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},{},{5,0,0}),world);
         const auto center=(part.bounds.min+part.bounds.max)*.5f;
         const auto origin=EnemyPartTransformPoint({bounds.min.x-2,center.y,center.z},world);
         const auto direction=EnemyPartTransformPoint(center,world)-origin;
@@ -253,24 +253,24 @@ int main() {
     for(auto& p:stacked)p={EnemyPartType::Head,{{5,0,0},{6,1,1}}};
     stacked[5]={EnemyPartType::Body,{{2,0,0},{3,1,1}}};
     EnemyPartHit hit;
-    const auto identity=Matrix4x4::MakeIdentity4x4();
+    const auto identity=YanEngine::Matrix4x4::MakeIdentity4x4();
     assert(RaycastEnemyParts(stacked,identity,{0,.5f,.5f},{1,0,0},100,hit));
     assert(hit.part==EnemyPartType::Body && hit.distance==2);
     std::reverse(stacked.begin(),stacked.end());
     assert(RaycastEnemyParts(stacked,identity,{0,.5f,.5f},{1,0,0},100,hit) && hit.part==EnemyPartType::Body);
     assert(!RaycastEnemyParts(parts,identity,{0,10,10},{1,0,0},100,hit));
     assert(!RaycastEnemyParts(parts,identity,{},{},100,hit));
-    const auto singular=Matrix4x4::MakeAffineMatrix({0,1,1},{},{});
+    const auto singular=YanEngine::Matrix4x4::MakeAffineMatrix({0,1,1},{},{});
     assert(!RaycastEnemyParts(parts,singular,{},{1,0,0},100,hit));
     // Each part has its own animated matrix. Mesh triangles, not the surrounding
     // box, define the silhouette; nearest ordering stays in world-space units.
     auto surface=std::make_shared<EnemyPartGeometry>();
-    surface->faces.push_back({Vector3{0,0,0},Vector3{0,1,0},Vector3{0,0,1}});
+    surface->faces.push_back({YanEngine::Vector3{0,0,0},YanEngine::Vector3{0,1,0},YanEngine::Vector3{0,0,1}});
     EnemyParts surfaces(2);
     for (auto& part:surfaces) {
         part={EnemyPartType::LeftArm,{{0,0,0},{0,1,1}}}; part.geometry=surface;
     }
-    std::array<Matrix4x4,2> matrices{Matrix4x4::Translation({5,0,0}),Matrix4x4::Translation({2,0,0})};
+    std::array<YanEngine::Matrix4x4,2> matrices{YanEngine::Matrix4x4::Translation({5,0,0}),YanEngine::Matrix4x4::Translation({2,0,0})};
     const auto matrixFor=[&](size_t index) { return &matrices[index]; };
     assert(RaycastEnemyPartsTransformed(surfaces,matrixFor,{0,.2f,.2f},{7,0,0},10,hit));
     assert(hit.partIndex==1 && std::abs(hit.distance-2)<1e-5f);
@@ -279,20 +279,20 @@ int main() {
     DamageEnemyPart(surfaces,size_t{1},1000);
     assert(RaycastEnemyPartsTransformed(surfaces,matrixFor,{0,.2f,.2f},{1,0,0},10,hit) && hit.partIndex==0);
     surfaces[1].hp=surfaces[1].maxHp;
-    assert(RaycastEnemyPartsTransformed(surfaces,[&](size_t index) -> const Matrix4x4* {
+    assert(RaycastEnemyPartsTransformed(surfaces,[&](size_t index) -> const YanEngine::Matrix4x4* {
         return index==1 ? nullptr : &matrices[index];
     },{0,.2f,.2f},{1,0,0},10,hit) && hit.partIndex==0);
     matrices[1]=singular;
     assert(RaycastEnemyPartsTransformed(surfaces,matrixFor,{0,.2f,.2f},{1,0,0},10,hit) && hit.partIndex==0);
     for (const auto& transform:transforms) {
-        matrices[1]=Matrix4x4::MakeAffineMatrix(transform.scale,transform.rotate,transform.translate);
+        matrices[1]=YanEngine::Matrix4x4::MakeAffineMatrix(transform.scale,transform.rotate,transform.translate);
         const auto& triangle=surface->faces[0];
         const auto a=EnemyPartTransformPoint(triangle[0],matrices[1]);
         const auto b=EnemyPartTransformPoint(triangle[1],matrices[1]);
         const auto c=EnemyPartTransformPoint(triangle[2],matrices[1]);
         const auto target=(a+b+c)*(1.0f/3);
-        const auto normal=Matrix4x4::Normalize(Matrix4x4::Cross(b-a,c-a));
-        assert(RaycastEnemyPartsTransformed(surfaces,[&](size_t index) -> const Matrix4x4* {
+        const auto normal=YanEngine::Matrix4x4::Normalize(YanEngine::Matrix4x4::Cross(b-a,c-a));
+        assert(RaycastEnemyPartsTransformed(surfaces,[&](size_t index) -> const YanEngine::Matrix4x4* {
             return index==1 ? &matrices[index] : nullptr;
         },target+normal*.01f,normal*-3,1,hit));
         assert(hit.partIndex==1 && std::abs(hit.distance-.01f)<.001f);

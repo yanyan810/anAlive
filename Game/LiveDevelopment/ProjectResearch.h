@@ -49,9 +49,9 @@ struct Turn {
 class SourceReader {
 public:
     SourceReader(const std::filesystem::path& root, std::function<void()> check);
-    nlohmann::json Execute(const nlohmann::json& operation, const Limits& limits, std::string_view focus = {}) const;
-    Evidence Read(std::string_view path, int first, int lines) const;
-    std::optional<Evidence> FindRange(std::string_view path, std::string_view marker, int lines, int before = 0) const;
+    nlohmann::json Execute(const nlohmann::json& operation, const Limits& limits, const std::string_view& focus = {}) const;
+    Evidence Read(const std::string_view& path, int first, int lines) const;
+    std::optional<Evidence> FindRange(const std::string_view& path, const std::string_view& marker, int lines, int before = 0) const;
     bool StillCurrent(const Evidence& evidence) const;
 
 private:
@@ -65,8 +65,8 @@ private:
 // Transport receives an Ollama request body and returns the validated JSON object.
 using Ask = std::function<nlohmann::json(nlohmann::json)>;
 using Report = std::function<void(const Progress&)>;
-std::string EvidenceTopic(std::string_view question);
-bool InvestigateEvidence(const SourceReader& source, const Limits& limits, std::string_view topic, Turn& turn, const Report& report);
+std::string EvidenceTopic(const std::string_view& question);
+bool InvestigateEvidence(const SourceReader& source, const Limits& limits, const std::string_view& topic, Turn& turn, const Report& report);
 void Validate(const Limits& limits);
 Turn Investigate(const SourceReader& source, const Limits& limits, std::string question,
     const std::vector<Turn>& history, const Ask& ask, const Report& report);

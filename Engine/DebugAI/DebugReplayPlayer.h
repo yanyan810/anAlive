@@ -5,6 +5,8 @@
 #include <string>
 #include <vector>
 
+namespace YanEngine {
+
 struct DebugReplayAction {
     unsigned long long recordedFrame = 0;
     unsigned int durationFrames = 1;
@@ -70,3 +72,5 @@ private:
     unsigned long long replayStartFrame_ = 0;
     unsigned long long firstRecordedFrame_ = 0;
 };
+
+} // namespace YanEngine

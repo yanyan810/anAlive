@@ -6,18 +6,18 @@
 #include "GameOverPostEffectRuntimeTests.h"
 #include <fstream>
 
-inline void RunGameOverSequenceRuntimeTests(GameApp& app) {
+inline void RunGameOverSequenceRuntimeTests(YanEngine::GameApp& app) {
     const auto check=[](bool ok,const char* message) { if (!ok) throw std::runtime_error(message); };
-    const auto viewHeading=[](const Vector3& r) {
-        const auto m=Matrix4x4::RotateXYZ(r.x,r.y,r.z); return std::atan2(m.m[2][0],m.m[2][2]);
+    const auto viewHeading=[](const YanEngine::Vector3& r) {
+        const auto m=YanEngine::Matrix4x4::RotateXYZ(r.x,r.y,r.z); return std::atan2(m.m[2][0],m.m[2][2]);
     };
-    const auto rotationDistance=[](const Vector3& a,const Vector3& b) {
-        const auto x=Matrix4x4::RotateXYZ(a.x,a.y,a.z),y=Matrix4x4::RotateXYZ(b.x,b.y,b.z);
+    const auto rotationDistance=[](const YanEngine::Vector3& a,const YanEngine::Vector3& b) {
+        const auto x=YanEngine::Matrix4x4::RotateXYZ(a.x,a.y,a.z),y=YanEngine::Matrix4x4::RotateXYZ(b.x,b.y,b.z);
         float distance=0;
         for (int i=0;i<3;++i) for (int j=0;j<3;++j) distance=std::max(distance,std::abs(x.m[i][j]-y.m[i][j]));
         return distance;
     };
-    const auto postDistance=[](const DeathPostEffectParameters& a,const DeathPostEffectParameters& b) {
+    const auto postDistance=[](const YanEngine::DeathPostEffectParameters& a,const YanEngine::DeathPostEffectParameters& b) {
         return std::max({std::abs(a.vignette-b.vignette),std::abs(a.desaturation-b.desaturation),
             std::abs(a.blurPixels-b.blurPixels),std::abs(a.chromaticPixels-b.chromaticPixels),
             std::abs(a.doubleVisionStrength-b.doubleVisionStrength),std::abs(a.impactBlurPixels-b.impactBlurPixels),
@@ -114,7 +114,7 @@ inline void RunGameOverSequenceRuntimeTests(GameApp& app) {
     game->initialCapturePending_=false;
     const auto start=game->level_.playerPosition;
     // Deliberately die away from the spawn point. Retry must use saved stage data.
-    const auto deathPoint=game->level_.collision.Move(start,start+Vector3{.25f,0,.25f},.4f,1.8f,true);
+    const auto deathPoint=game->level_.collision.Move(start,start+YanEngine::Vector3{.25f,0,.25f},.4f,1.8f,true);
     game->player_.SetStage(&game->level_.collision,deathPoint,game->level_.playerRotation);
     game->player_.RefreshVisuals();
     const auto previewReference=capture("preview-00-original");
@@ -163,7 +163,7 @@ inline void RunGameOverSequenceRuntimeTests(GameApp& app) {
     float previous=0;
     const auto& seq=game->gameOver_;
     struct Checkpoint { float first; const char* second; State phase; };
-    Vector3 floorPosition{},floorRotation{};
+    YanEngine::Vector3 floorPosition{},floorRotation{};
     for (const auto& checkpoint:std::vector<Checkpoint>{
         {timeAt(seq,State::Death,.2f),"00-death-impact-post",State::Death},
         {timeAt(seq,State::Death,.5f),"01-stagger",State::Death},
@@ -190,7 +190,7 @@ inline void RunGameOverSequenceRuntimeTests(GameApp& app) {
         game->Update(app,checkpoint.first-previous); previous=checkpoint.first;
         check(game->gameOver_.Phase()==checkpoint.phase,"Consciousness state transition is mistimed");
         check(seq.EnemiesVisible()==(checkpoint.first<timeAt(seq,State::Awake,0)+.45f),"Enemy draw gate changed outside the noise endpoint");
-        check(scenes.Fade().State()==TransitionState::Idle,"Consciousness overlay altered scene transition fade");
+        check(scenes.Fade().State()==YanEngine::TransitionState::Idle,"Consciousness overlay altered scene transition fade");
         check(game->gameOver_.MenuReady()==(checkpoint.phase==State::Wander),"Menu appeared before Wander");
         check(game->gameOver_.body_.get()==body,"Corpse was replaced during reanimation");
         check(!game->gameOver_.bodyVisible_,"First-person body appeared during reanimation");
@@ -209,7 +209,7 @@ inline void RunGameOverSequenceRuntimeTests(GameApp& app) {
             floorPosition=game->camera_.GetTranslate(); floorRotation=game->camera_.GetRotate();
         }
         if (game->gameOver_.Phase()==GameOverSequence::State::Corpse) {
-            const auto r=body->Rotation(); const auto matrix=Matrix4x4::RotateXYZ(r.x,r.y,r.z);
+            const auto r=body->Rotation(); const auto matrix=YanEngine::Matrix4x4::RotateXYZ(r.x,r.y,r.z);
             check(std::abs(matrix.m[1][1])<.001f && std::abs(matrix.m[2][1])<.001f,"Supine/prone corpse is not flat at this player heading");
         }
         if (checkpoint.phase==State::Closing || checkpoint.phase==State::Corpse || checkpoint.phase==State::Opening || checkpoint.phase==State::Awake)
@@ -258,7 +258,7 @@ inline void RunGameOverSequenceRuntimeTests(GameApp& app) {
         check(EnemyNavigation::Clear(&game->level_.collision,before,after,game->gameOver_.settings.collisionRadius,game->player_.Settings().cameraHeight+.18f),"Possessed actor crossed a wall/unsupported floor");
     }
     check(StageLength(beforeWander-game->gameOver_.Position())>.1f,"Wander actor is stuck at stage start");
-    check(StageLength(game->camera_.GetTranslate()-(game->gameOver_.Position()+Vector3{0,game->player_.Settings().cameraHeight,0}))<.001f,"Camera not at possessed eye");
+    check(StageLength(game->camera_.GetTranslate()-(game->gameOver_.Position()+YanEngine::Vector3{0,game->player_.Settings().cameraHeight,0}))<.001f,"Camera not at possessed eye");
     check(rotationDistance(game->camera_.GetRotate(),{0,game->gameOver_.heading_,0})<.001f,"Post-rise camera shake did not settle");
     capture("17-wander");
     check(game->LeaveGameOver(app,true) && !game->LeaveGameOver(app,true),"Retry duplicate guard failed");
@@ -352,15 +352,15 @@ inline void RunGameOverSequenceRuntimeTests(GameApp& app) {
     check(game && game->gameOver_.EnemiesVisible(),"New scene inherited hidden enemies");
     // Compare sequence phase/camera at different update rates on a stationary world.
     const GameOverSequence::DeathContext death{game->player_.GetTransform(),{game->player_.EyePosition(),{},1.04719755f},{},game->player_.Settings().cameraHeight};
-    Camera aCamera,bCamera,cCamera; GameOverSequence a,b,c; StageWorld flat;
-    std::vector<DeathPostEffectParameters> fpsProbes;
-    DoubleVisionSettings steadyVision; steadyVision.swayPixels=0;
-    const auto steady=EvaluateViewPostEffects(steadyVision,1,{},-1,.3);
+    YanEngine::Camera aCamera,bCamera,cCamera; GameOverSequence a,b,c; StageWorld flat;
+    std::vector<YanEngine::DeathPostEffectParameters> fpsProbes;
+    YanEngine::DoubleVisionSettings steadyVision; steadyVision.swayPixels=0;
+    const auto steady=YanEngine::EvaluateViewPostEffects(steadyVision,1,{},-1,.3);
     check(steady.doubleVisionOffsetPixels.x==10 && steady.doubleVisionOffsetPixels.y==3,"Zero sway amount did not preserve the fixed offset");
     steadyVision.swayPixels=12; steadyVision.swaySpeed=0;
-    const auto stopped=EvaluateViewPostEffects(steadyVision,1,{},-1,.3);
+    const auto stopped=YanEngine::EvaluateViewPostEffects(steadyVision,1,{},-1,.3);
     check(stopped.doubleVisionOffsetPixels.x==10 && stopped.doubleVisionOffsetPixels.y==3,"Zero sway speed did not stop motion");
-    const auto moving=EvaluateViewPostEffects({},1,{},-1,.2), fading=EvaluateViewPostEffects({},.5f,{},-1,.2);
+    const auto moving=YanEngine::EvaluateViewPostEffects({},1,{},-1,.2), fading=YanEngine::EvaluateViewPostEffects({},.5f,{},-1,.2);
     check(std::abs((moving.doubleVisionOffsetPixels.x-10)*.5f-(fading.doubleVisionOffsetPixels.x-10))<.0001f,
         "Double Vision sway did not fade with death exposure");
     a.settings={}; a.Begin(app.ObjCom(),app.Dx(),&aCamera,game->enemyDefinitions_.Find("normal"),{},death);
@@ -438,12 +438,12 @@ inline void RunGameOverSequenceRuntimeTests(GameApp& app) {
     check(a.Phase()==b.Phase() && StageLength(aCamera.GetTranslate()-bCamera.GetTranslate())<.002f && StageLength(aCamera.GetRotate()-bCamera.GetRotate())<.002f,"Sequence depends on FPS");
     // All camera phases in a translated/rotated room: floor, corner, corridor,
     // low ceiling, spawn gate, initial overlap and an airborne death.
-    const Vector3 origin{17,2,-11};
-    const auto box=[&](StageWorld& world,const Vector3& low,const Vector3& high,float yaw,bool gate=false) {
+    const YanEngine::Vector3 origin{17,2,-11};
+    const auto box=[&](StageWorld& world,const YanEngine::Vector3& low,const YanEngine::Vector3& high,float yaw,bool gate=false) {
         StageCollider c; c.local={low,high}; c.position=origin; c.rotation={0,yaw,0};
         c.playerOnly=gate; c.UpdateMatrices(); world.colliders.push_back(c);
     };
-    const auto clear=[&](const StageWorld& world,const Vector3& point,float radius) {
+    const auto clear=[&](const StageWorld& world,const YanEngine::Vector3& point,float radius) {
         for (const auto& c:world.colliders) {
             const auto local=StagePoint(point,c.inverse), pad=FirstPersonCamera::Padding(c,radius-.003f);
             const auto low=c.local.min-pad, high=c.local.max+pad;
@@ -458,17 +458,17 @@ inline void RunGameOverSequenceRuntimeTests(GameApp& app) {
         if (scenario==2) box(room,{-.7f,0,-8},{-.34f,2.3f,8},yaw);
         if (scenario==3) box(room,{-8,1.95f,-8},{8,2.4f,8},yaw);
         if (scenario==2) { room.colliders[1].scale={1.1f,1,.8f}; room.colliders[1].UpdateMatrices(); }
-        const auto swept=FirstPersonCamera::Move(room,origin+Vector3{0,1,0},
-            origin+Vector3{20*std::cos(yaw),-4,-20*std::sin(yaw)},.12f);
+        const auto swept=FirstPersonCamera::Move(room,origin+YanEngine::Vector3{0,1,0},
+            origin+YanEngine::Vector3{20*std::cos(yaw),-4,-20*std::sin(yaw)},.12f);
         clear(room,swept,.12f);
         const auto& wall=room.colliders[1];
         check(StagePoint(swept,wall.inverse).x<=wall.local.min.x-FirstPersonCamera::Padding(wall,.12f).x+.003f,
             "Long 3D camera sweep tunnelled through wall/gate");
         auto context=death; context.player.translate=origin; context.player.rotate.y=yaw+1.1f;
         const float pitch=scenario==0 ? -1.5533f : scenario==1 ? 1.5533f : -.6f;
-        context.camera={origin+Vector3{0,context.eyeHeight,0},{pitch,yaw,scenario==4 ? .08f : 0},.75f};
+        context.camera={origin+YanEngine::Vector3{0,context.eyeHeight,0},{pitch,yaw,scenario==4 ? .08f : 0},.75f};
         if (scenario==4) { // The camera begins slightly inside a wall after an external teleport.
-            context.camera.position+=Vector3{std::cos(yaw)*.3f,0,-std::sin(yaw)*.3f};
+            context.camera.position+=YanEngine::Vector3{std::cos(yaw)*.3f,0,-std::sin(yaw)*.3f};
         }
         if (scenario==5) { context.player.translate.y+=.8f; context.camera.position.y+=.8f; }
         a.Reset(); b.Reset(); c.Reset(); a.settings={}; b.settings={}; c.settings={};
@@ -494,7 +494,7 @@ inline void RunGameOverSequenceRuntimeTests(GameApp& app) {
         sampleTimes.push_back(timeAt(a,State::FloorHold,0)+a.settings.post.landingPulseDelay+a.settings.post.landingPulseSeconds*.5f);
         std::sort(sampleTimes.begin(),sampleTimes.end());
         for (float time:sampleTimes) {
-            const auto advance=[&](GameOverSequence& seq,Camera& cam,float tick) {
+            const auto advance=[&](GameOverSequence& seq,YanEngine::Camera& cam,float tick) {
                 float left=time-sampleTime;
                 while (left>0) {
                     const float step=std::min(left,tick); const auto prev=cam.GetTranslate(); const auto rot=cam.GetRotate();
@@ -529,7 +529,7 @@ inline void RunGameOverSequenceRuntimeTests(GameApp& app) {
                 std::abs(a.Vision().opening-other->Vision().opening)<.001f,"Darkness/eyelids depend on FPS");
             for (const auto* other:{&b,&c}) check(postDistance(a.PostEffect(),other->PostEffect())<.003f,"Death post effect depends on FPS");
             if (a.PostEffect().mosaicStrength>0) {
-                const auto epoch=[](const DeathPostEffectParameters& p) { return std::floor(p.mosaicTime*p.mosaicChangeRate+.0001f); };
+                const auto epoch=[](const YanEngine::DeathPostEffectParameters& p) { return std::floor(p.mosaicTime*p.mosaicChangeRate+.0001f); };
                 check(epoch(a.PostEffect())==epoch(b.PostEffect()) && epoch(a.PostEffect())==epoch(c.PostEffect()),"Random noise epoch depends on FPS");
                 if (scenario==0 && yaw==0 && (std::abs(time-timeAt(a,State::Opening,.75f))<.00001f ||
                     std::abs(time-timeAt(a,State::Awake,.5f))<.00001f || std::abs(time-timeAt(a,State::Rising,.5f))<.00001f)) {
@@ -638,11 +638,11 @@ inline void RunGameOverSequenceRuntimeTests(GameApp& app) {
             auto heap=dx->CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_RTV,1,false);
             D3D12_RENDER_TARGET_VIEW_DESC rtv{}; rtv.Format=format; rtv.ViewDimension=D3D12_RTV_DIMENSION_TEXTURE2D;
             const auto handle=heap->GetCPUDescriptorHandleForHeapStart(); dx->GetDevice()->CreateRenderTargetView(target.Get(),&rtv,handle);
-            Sprite background; background.Initialize(app.SpriteCom(),dx,"resources/white1x1.png");
-            const auto& white=TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
+            YanEngine::Sprite background; background.Initialize(app.SpriteCom(),dx,"resources/white1x1.png");
+            const auto& white=YanEngine::TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
             background.SetScale({1.0f/static_cast<float>(white.width),1.0f/static_cast<float>(white.height),1});
             background.SetColor({0,1,0,1});
-            background.Update(Matrix4x4::MakeIdentity4x4(),Matrix4x4::MakeOrthographicMatrix(0,0,1,1,0,100));
+            background.Update(YanEngine::Matrix4x4::MakeIdentity4x4(),YanEngine::Matrix4x4::MakeOrthographicMatrix(0,0,1,1,0,100));
             dx->PreDraw(false); auto* command=dx->GetCommandList(); command->OMSetRenderTargets(1,&handle,FALSE,nullptr);
             const float red[]={1,0,0,1}; command->ClearRenderTargetView(handle,red,0,nullptr);
             const D3D12_VIEWPORT viewport{0,0,static_cast<float>(width),static_cast<float>(height),0,1};
@@ -680,7 +680,7 @@ inline void RunGameOverSequenceRuntimeTests(GameApp& app) {
             for (float left=corpseTime;left>0;) {
                 const float tick=std::min(left,1.0f/30); worldTime+=a.WorldDelta(tick); a.Update(tick,flat,aCamera); left-=tick;
             }
-            const auto r=a.body_->Rotation(); const auto m=Matrix4x4::RotateXYZ(r.x,r.y,r.z);
+            const auto r=a.body_->Rotation(); const auto m=YanEngine::Matrix4x4::RotateXYZ(r.x,r.y,r.z);
             const bool side=pose==GameOverSequence::DeathPose::LeftSide || pose==GameOverSequence::DeathPose::RightSide;
             check(a.Phase()==GameOverSequence::State::Corpse && std::abs(m.m[1][1])<.001f && std::abs(m.m[side ? 0 : 2][1])<.001f,"Death pose changed with player heading");
             check(!a.bodyVisible_ && std::abs(std::remainder(viewHeading(aCamera.GetRotate())-viewHeading(context.camera.rotation),6.2831853f))<.04f,

@@ -2,6 +2,8 @@
 
 #include "DebugTypes.h"
 
+namespace YanEngine {
+
 class IDebugBot {
 public:
     virtual ~IDebugBot() = default;
@@ -9,3 +11,5 @@ public:
     virtual bool ChooseAction(const DebugGameState& state, DebugAction& outAction) = 0;
     virtual const char* Name() const { return "IDebugBot"; }
 };
+
+} // namespace YanEngine

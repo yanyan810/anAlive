@@ -2,6 +2,8 @@
 #include <cassert>
 #include <stdexcept>
 
+namespace YanEngine {
+
 const uint32_t SrvManager::kMaxSRVCount = 512;
 
 void SrvManager::Initialize(DirectXCommon* dxCommon)
@@ -175,3 +177,5 @@ void SrvManager::CreateSRVTextureCube(
         GetCPUDescriptionHandle(srvIndex)
     );
 }
+
+} // namespace YanEngine

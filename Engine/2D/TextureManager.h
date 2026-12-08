@@ -9,6 +9,8 @@
 #include <memory>
 #include <unordered_set>
 
+namespace YanEngine {
+
 class TextureManager
 {
 public:
@@ -51,12 +53,10 @@ public:
     bool HasTexture(const std::string& key) const;
 
 private:
-    static TextureManager* instance;
-
     TextureManager() = default;
     ~TextureManager() = default;
-    TextureManager(TextureManager&) = delete;
-    TextureManager& operator=(TextureManager&) = delete;
+    TextureManager(const TextureManager&) = delete;
+    TextureManager& operator=(const TextureManager&) = delete;
 
     struct TextureData {
         DirectX::TexMetadata metadata{};
@@ -79,3 +79,5 @@ private:
     TextureData& GetDataByPathOrWhite_(const std::string& filePath);
     void RegisterImage_(const std::string& key, const DirectX::ScratchImage& image);
 };
+
+} // namespace YanEngine

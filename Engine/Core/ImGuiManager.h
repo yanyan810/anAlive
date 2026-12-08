@@ -11,12 +11,13 @@
 
 #endif // USE_IMGUI
 
+namespace YanEngine {
 
 class WinApp;
 class DirectXCommon;
 class SrvManager;
 
-class ImGuiManagaer {
+class ImGuiManager {
 public:
     void Initialize(WinApp* winApp, DirectXCommon* dxCommon, SrvManager* srvManager);
     void SetSceneTexture(uint32_t srvIndex);
@@ -52,3 +53,4 @@ private:
     uint32_t imguiSrvIndex_ = 0; // SrvManager が 0番をImGui予約してる前提
 };
 
+} // namespace YanEngine

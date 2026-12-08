@@ -4,6 +4,8 @@
 #include <filesystem>
 #include <sstream>
 
+namespace YanEngine {
+
 bool DebugLogger::Open(const std::string& directoryPath) {
     Close();
     directoryPath_ = std::filesystem::absolute(directoryPath).string();
@@ -205,3 +207,5 @@ std::string DebugLogger::ActionToString_(const DebugAction& action) const {
     }
     return action.name + "(" + action.targetId + ")";
 }
+
+} // namespace YanEngine

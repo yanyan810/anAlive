@@ -7,6 +7,8 @@
 
 #include"MathStruct.h"
 
+namespace YanEngine {
+
 template <typename TValue>
 struct Keyframe
 {
@@ -39,3 +41,5 @@ struct Animation
     // Node名 -> そのNodeのアニメ
     std::unordered_map<std::string, NodeAnimation> nodeAnimations;
 };
+
+} // namespace YanEngine

@@ -2,6 +2,8 @@
 #include <d3d12.h>
 #include <wrl.h>
 
+namespace YanEngine {
+
 class DirectXCommon;
 
 class SpriteCommon {
@@ -58,3 +60,5 @@ private:
     MaskCB* mappedMaskCB_ = nullptr;
 
 };
+
+} // namespace YanEngine

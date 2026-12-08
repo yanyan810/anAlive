@@ -1,6 +1,8 @@
 ﻿#include "SkyboxCommon.h"
 #include <cassert>
 
+namespace YanEngine {
+
 void SkyboxCommon::Initialize(DirectXCommon* dx)
 {
 	dx_ = dx;
@@ -73,9 +75,9 @@ void SkyboxCommon::CreateGraphicsPipelineState()
 	CreateRootSignature();
 
 	Microsoft::WRL::ComPtr<IDxcBlob> vs =
-		dx_->CompilesSharder(L"resources/shaders/Skybox.VS.hlsl", L"vs_6_0");
+		dx_->CompileShader(L"resources/shaders/Skybox.VS.hlsl", L"vs_6_0");
 	Microsoft::WRL::ComPtr<IDxcBlob> ps =
-		dx_->CompilesSharder(L"resources/shaders/Skybox.PS.hlsl", L"ps_6_0");
+		dx_->CompileShader(L"resources/shaders/Skybox.PS.hlsl", L"ps_6_0");
 
 	D3D12_BLEND_DESC blendDesc{};
 	blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
@@ -121,3 +123,5 @@ void SkyboxCommon::SetGraphicsPipelineState()
 	commandList->SetPipelineState(pipelineState_.Get());
 	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 }
+
+} // namespace YanEngine

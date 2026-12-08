@@ -9,6 +9,7 @@
 
 #include "Model.h" // Model::Node
 
+namespace YanEngine {
 
 class Skeleton {
 public:
@@ -41,3 +42,5 @@ private:
     std::vector<Joint> joints_;
     std::unordered_map<std::string, int> jointMap_;
 };
+
+} // namespace YanEngine

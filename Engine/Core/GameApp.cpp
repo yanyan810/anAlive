@@ -44,7 +44,7 @@
 #include "PrimitiveCommon.h"
 #include "ParticleCommon.h"
 #include "ParticleManager.h"
-#include "ImGuiManagaer.h"
+#include "ImGuiManager.h"
 #include "../DebugAI/DebugAI.h"
 
 
@@ -71,12 +71,14 @@
 #endif
 #endif
 
+namespace YanEngine {
+
 namespace {
 #ifdef USE_IMGUI
 constexpr auto kImGuiMouseCaptureFlags = ImGuiConfigFlags_NoMouse | ImGuiConfigFlags_NoMouseCursorChange;
 #endif
 
-bool HasLaunchArgument(std::wstring_view option) {
+bool HasLaunchArgument(const std::wstring_view& option) {
     int count = 0;
     auto* arguments = CommandLineToArgvW(GetCommandLineW(),&count);
     if (!arguments) return false;
@@ -463,7 +465,7 @@ bool GameApp::Initialize_() {
 
 
 #ifdef USE_IMGUI
-    imgui_ = std::make_unique<ImGuiManagaer>();
+    imgui_ = std::make_unique<ImGuiManager>();
     imgui_->Initialize(win_.get(), dx_.get(), srv_.get());
     imgui_->SetSceneTexture(render_->GetOffscreenSrvIndex());
 #endif
@@ -782,7 +784,4 @@ void GameApp::Draw() {
     dx_->PostDraw();
 }
 
-
-
-
-
+} // namespace YanEngine

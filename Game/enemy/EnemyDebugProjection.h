@@ -36,5 +36,3 @@ inline bool ClipLine(YanEngine::Vector4& from, YanEngine::Vector4& to) {
     return from.w > kMinPerspectiveW && to.w > kMinPerspectiveW;
 }
 } // namespace EnemyDebugProjection
-
-

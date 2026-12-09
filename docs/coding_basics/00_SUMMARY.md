@@ -17,19 +17,31 @@
 ### 自作C++の追加調査
 
 - 数値トークン17,823件、単純な `case … return …` 76件、型付きの値渡し候補2,024件・型表記114種類を機械抽出した。候補数には正当な値、宣言と定義、型が共通の別の引数を含む。[数値](../../generated/logs/verification/sr1-followup-literals.tsv) · [戻り値分岐](../../generated/logs/verification/sr1-followup-return-cases.txt) · [引数](../../generated/logs/verification/sr1-followup-by-value.tsv)
-- MSVC x64で29型を実測した。Clang解析はMSBuildのDebug x64構成から本体、DebugAIViewer、診断DLLの翻訳単位を取得し、値渡し・命名・数値の候補と実装を照合した。結果には静的解析規則と課題判定の違いがある。例えば数式の係数と外部契約の値も数値候補に含まれる。[値のサイズ](../../generated/logs/verification/sr1-followup-x64-sizes.txt) · [翻訳単位の解析結果](../../generated/logs/verification/sr1-followup-tidy-Debug-complete.tsv)
+- MSVC x64で29型を実測した。Clang解析はMSBuildのDebug x64構成から本体、DebugAIViewer、診断DLLの115翻訳単位を取得し、115件すべて解析を完了した。自作のゲーム・エンジン内で命名の候補208件、マジックナンバーの候補3,647件を抽出した。読み取り専用値渡しのClang指摘2件はいずれも既存のテスト補助で検出した。結果には静的解析規則と課題判定の違いがある。例えば数式の係数と外部契約の値も数値候補に含まれる。[値のサイズ](../../generated/logs/verification/sr1-followup-x64-sizes.txt) · [翻訳単位の解析結果](../../generated/logs/verification/sr1-followup-tidy-Debug-complete.tsv) · [指摘一覧](../../generated/logs/verification/sr1-followup-tidy-findings.tsv)
 
 ### 今回のビルドと検証
 
-@@VERIFICATION@@
+初回のDebugリビルドでは前回と同じ DirectXTex の C1902 が発生した。VS2022、v143、x64で、前回と同じローカル MSBuild インポートを使い、DirectXTex と DebugAIViewer のデバッグ情報形式を `/Z7` にした。コンパイラおよびリンカの警告設定は各プロジェクトの既存値を適用した。最終Debugは先行する実行検証と出力を競合させないため `generated/outputs/SR1-Followup-Debug` にビルドした。[初回ログ](../../generated/logs/build/sr1-followup-Debug.log) · [ローカルインポート](../../generated/tmp/sr1-followup/pdb.targets)
+
+| 構成 | 結果 | コンパイラ警告 | リンカ警告 | MSBuild警告 | ログ |
+| --- | --- | ---: | ---: | ---: | --- |
+| Debug x64 | ソリューション Rebuild 成功 | 0 | 0 | 0 | [Debug](../../generated/logs/build/sr1-followup-verified-Debug.log) |
+| Release x64 | ソリューション Rebuild 成功 | 0 | 0 | 0 | [Release](../../generated/logs/build/sr1-followup-verified-Release.log) |
+| Development x64 | ソリューション Rebuild 成功 | 0 | 0 | 0 | [Development](../../generated/logs/build/sr1-followup-final-Development.log) |
+| EnemyAIDiagnostics Debug x64 | DLL個別 Rebuild 成功 | 0 | 0 | 0 | [診断DLL](../../generated/logs/build/sr1-followup-final-Diagnostics.log) |
+
+- 独立C++テスト24本が通過した。Blender 5.2.2の9ラッパー（Python検証11件）も通過した。Blenderカメラ検証の初回は並行した独立テストとの中間オブジェクト出力の競合で失敗し、単独再実行でBlender側とC++比較の両方を確認した。[独立C++](../../generated/logs/verification/sr1-followup-Cpp-Debug.tsv) · [Blender最終結果](../../generated/logs/verification/sr1-followup-Blender-final.tsv) · [Blender初回](../../generated/logs/verification/sr1-followup-Blender-Debug.tsv) · [カメラ再試行](../../generated/logs/verification/sr1-followup-Blender-Debug-test-blender-camera-retry.txt)
+- Debug実行テストのラッパー17本は15本成功、既知の失敗2本。アセットロード、カメラ、布、敵AI、F7エディター、プール、通常ゲームオーバーとRestart、現行ホテルの戦闘・階段、ローカル模擬HTTPとDebugAIViewerの名前付きパイプ、画面遷移、タイトル、Stage04脱出、リロードを確認した。[Debug実行一覧](../../generated/logs/verification/sr1-followup-Runtime-Debug.tsv)
+- 最終Debugで敵AIテストシーンと通常ゲームオーバーのD3D12テストを再実行し、引数なしの起動が10秒間稼働することを確認した。最終ReleaseとDevelopmentでも画面遷移のD3D12テストが通過した。Developmentの追加確認では投擲物、銃口照明、画面遷移確認ツール、ストレージ管理が成功した。[最終Debug](../../generated/logs/verification/sr1-followup-debug-final-smoke.tsv) · [通常ゲームオーバー詳細](../../generated/logs/verification/sr1-followup-debug-final-test-gameover-runtime.txt) · [Release](../../generated/logs/verification/sr1-followup-Runtime-Release.tsv) · [Development](../../generated/logs/verification/sr1-followup-Runtime-Development.tsv) · [追加実行](../../generated/logs/verification/sr1-followup-runtime-extra.txt)
+- 再実行した範囲で前回の記録と比較し、新たなゲーム実行テストの失敗はなかった。通常起動は非表示スモーク。カメラの実キー操作やF7の物理キーボード・マウス操作と、全ステージの手動通しプレイは未確認。
 
 ### 既知の4件
 
 | 検証 | 今回の扱い |
 | --- | --- |
-| 旧ホテルの通しテスト | 敵0体・旧スポーン数の前提で前回失敗。ユーザーの通常プレイ確認では問題なし。@@HOTEL@@ |
-| Stage03 の旧敵AI | 同一スポーンIDの敵3体を要求する戸口検査で前回失敗。ユーザーの通常プレイ確認では問題なし。@@STAGE03@@ |
-| ステージ照明 | Lambert の指定ピクセルが完全な黒にならず前回失敗。描画・照明設定を今回も使用した。@@LIGHT@@ |
+| 旧ホテルの通しテスト | 敵0体・旧スポーン数の前提で前回失敗。ユーザーの通常プレイ確認では問題なし。今回も `Hotel placeholder enemies` で失敗。現行ホテルの戦闘・階段とStage04は成功。 |
+| Stage03 の旧敵AI | 同一スポーンIDの敵3体を要求する戸口検査で前回失敗。ユーザーの通常プレイ確認では問題なし。今回も Stage01・Stage02 は通過し、Stage03 は同じ戸口条件で失敗。 |
+| ステージ照明 | Lambert の指定ピクセルが完全な黒にならず前回失敗。描画・照明設定を今回も使用した。今回も同じLambert判定で失敗。 |
 | タイトルのゲームオーバーデモ | 3秒以内の死亡条件で前回失敗。利用予定がないとの指定に従い、今回の追加検証は対象外。既存テストは保持。通常ゲームオーバーは別途検証。 |
 
 Stage03の配布JSONとBlenderの既存スポーン構成の不一致は前回資料に記録した別件として扱った。

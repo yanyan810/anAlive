@@ -40,7 +40,7 @@ x64 の実測値は Vector2 が 8 B、Vector3 が 12 B、Vector4 が 16 B、Tran
 
 `Engine/`、`Game/`、`main.cpp` の自作C++を横断し、括弧と型表記から値渡し候補を機械抽出した。候補から8バイトを超える型の利用方法を確認し、MSVC x64の `sizeof` と clang-tidy の `performance-unnecessary-value-param` を照合した。機械抽出には候補の重複宣言や正当な値渡しも含まれる。[引数の候補一覧](../../generated/logs/verification/sr1-followup-by-value.tsv) · [型の分類](../../generated/logs/verification/sr1-followup-by-value-types.tsv) · [x64サイズ実測](../../generated/logs/verification/sr1-followup-x64-sizes.txt)
 
-テスト側のC++ 59ファイルも別途機械抽出し、値渡しの候補189件・型表記27種類を得た。 [テスト側の候補](../../generated/logs/verification/sr1-followup-test-by-value.tsv)
+テスト側のC++ 59ファイルも別途機械抽出し、値渡しの候補189件・型表記27種類を得た。[テスト側の候補](../../generated/logs/verification/sr1-followup-test-by-value.tsv)
 
 **修正11件（定義ごとの引数単位）。** `SampleWeaponReload` 1、`WeaponViewRig::Draw` 2、`SetArmProfiles`・`FittingFor`・`ValidArmProfileId` 各1、`Enemy::PrepareAssetModels`・`BuildAssetModels` 各1、敵デバッグ投影の旧ラムダ3。敵の共有アセットは `BuildAssetModels` の返却オブジェクトが必要な所有権をコピーする。
 
@@ -62,4 +62,4 @@ inline WeaponReloadPose SampleWeaponReload(const WeaponReloadMotion& motion, con
 
 `LiveAiClient::StartResearch` は別スレッドへ引き渡す設定と入力を値で所有する。`SceneManager::Register` はファクトリを登録先へ移す。`Storage::Plan` と `CameraSequenceOverrides::Merge` は値の作業コピーを並び替え・合成する。デバッグ描画のクリッピングは端点を書き戻すため非const参照を使う。診断DLLのABIと外部APIのコールバック署名は呼び出し規約に従う。
 
-**残存件数は未確定。最終判定は一部対応済み。** 構成ごとの条件付き実装とテンプレートの全実体化のサイズは照合できていない。確認が残る例は Game/enemy/EnemyNavigation.h の Grid::Each の F visit。コールバック実体型のサイズは呼び出しによって異なる。テスト側に確認済みの残存1件として、tests/WeaponReloadRuntimeTests.h の読み取り専用ラムダ引数 std::string_view profile がある。今回のゲーム・エンジンの実装改修とは分けて記録する。[解析範囲・実行結果](00_SUMMARY.md#残存5課題の追加改修2026-12-09)
+**残存件数は未確定。最終判定は一部対応済み。** 構成ごとの条件付き実装とテンプレートの全実体化のサイズは照合できていない。確認が残る例は Game/enemy/EnemyNavigation.h の Grid::Each の F visit。コールバック実体型のサイズは呼び出しによって異なる。テスト側の残存候補は少なくとも3件。 `tests/WeaponReloadRuntimeTests.h` の `std::string_view profile` 1件と、Clang が指摘した `tests/EnemyAiResearchTests.h` の読み取り専用ラムダ引数2件（例外メッセージ用の `std::string`、未使用の JSON）。今回のゲーム・エンジンの実装改修とは分けて記録する。[解析範囲・実行結果](00_SUMMARY.md#残存5課題の追加改修2026-12-09)

@@ -48,6 +48,6 @@ static float DistanceXZ(const YanEngine::Vector3& a, const YanEngine::Vector3& b
 
 Win32、Assimp、XAudio2、nlohmann、診断DLL・デバッグプロトコルが指定する名前と文字列は互換契約。HLSL の `WVP` などの名前とレジスタ・並び順は契約に従い、C++ 側の対応するフィールド名だけを改めた。BlenderとJSONの保存名に改名は適用していない。
 
-**残存は少なくとも6件、総数未確定。** [DirectXCommon.h](../../Engine/Core/DirectXCommon.h) の `commandQueue`・`commandList`・`commandAllocator`、[WinApp.h](../../Engine/Core/WinApp.h) の `hwnd`・`wc`、[StorageManager.h](../../Engine/Utility/StorageManager.h) の `GroupCount`。大きなクラスの旧名とビューアUIの局所名は周辺の既存名やマクロを照合し、宣言と各利用側を安全に改名する確認が残る。
+**残存は少なくとも6件、総数未確定。** [DirectXCommon.h](../../Engine/Core/DirectXCommon.h) の `commandQueue`・`commandList`・`commandAllocator`、[WinApp.h](../../Engine/Core/WinApp.h) の `hwnd`・`wc`、[StorageManager.h](../../Engine/Utility/StorageManager.h) の `GroupCount`。Clang のゲーム・エンジン内の指摘は208件。型・名前空間の略称や外部契約の識別子も含む。大きなクラスの旧名とビューアUIの局所名は、周辺の既存名やマクロと照合して宣言と利用側を改名する確認が残る。[静的解析の指摘一覧](../../generated/logs/verification/sr1-followup-tidy-findings.tsv)
 
 **最終判定は一部対応済み。** [解析範囲・実行結果](00_SUMMARY.md#残存5課題の追加改修2026-12-09)

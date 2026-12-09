@@ -46,6 +46,6 @@ if (rate >= kCriticalDamageRate) return EnemyPartDamageState::Critical;
 
 単位区間の端点、中心を求める `/ 2`、補間関数・三角関数の定義に従う係数、設定構造体の名前付き既定値、HLSLと照合するレイアウトの数値は用途が式や契約から分かる。マスクは Win32 と DirectInput で型と用途が異なるため、別の定数とした。
 
-**残存は少なくとも6件、総数未確定。** [GameOverSequence.cpp](../../Game/GameOverSequence.cpp) の回転特異点のしきい値・上体を起こす区間の上下限、[EnemyAI.h](../../Game/enemy/EnemyAI.h) の探索候補の最短距離、[Enemy.cpp](../../Game/enemy/Enemy.cpp) の移動コライダーの円周分割数、[DebugAIViewer.cpp](../../Engine/DebugAI/Tools/DebugAIViewer/DebugAIViewer.cpp) の操作間隔の上限、[EffectManager.cpp](../../Engine/Effect/EffectManager.cpp) の球生成の分割設定に直値が残る。抽出結果には常識的な値と調整値が混在しており、判定には使用箇所と設定契約の確認が要る。
+**残存は少なくとも6件、総数未確定。** [GameOverSequence.cpp](../../Game/GameOverSequence.cpp) の回転特異点のしきい値・上体を起こす区間の上下限、[EnemyAI.h](../../Game/enemy/EnemyAI.h) の探索候補の最短距離、[Enemy.cpp](../../Game/enemy/Enemy.cpp) の移動コライダーの円周分割数、[DebugAIViewer.cpp](../../Engine/DebugAI/Tools/DebugAIViewer/DebugAIViewer.cpp) の操作間隔の上限、[EffectManager.cpp](../../Engine/Effect/EffectManager.cpp) の球生成の分割設定に直値が残る。Clang のゲーム・エンジン内の指摘は3,647件。数学式や既定値も含まれるため、残存違反の総数には換算していない。使用箇所と設定契約を照合する確認が残る。[静的解析の指摘一覧](../../generated/logs/verification/sr1-followup-tidy-findings.tsv)
 
 **最終判定は一部対応済み。** [ゲーム実行・自動テスト結果](00_SUMMARY.md#残存5課題の追加改修2026-12-09)

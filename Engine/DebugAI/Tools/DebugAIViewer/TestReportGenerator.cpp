@@ -17,7 +17,7 @@
 namespace YanEngine {
 
 namespace {
-using json = nlohmann::json;
+using Json = nlohmann::json;
 
 std::string Utf8Path(const std::filesystem::path& path) {
     const auto bytes = path.u8string();
@@ -33,14 +33,14 @@ std::filesystem::path PathFromUtf8(const std::string& value) {
     return std::filesystem::path(utf8);
 }
 
-bool ReadJson(const std::filesystem::path& path, json& value) {
+bool ReadJson(const std::filesystem::path& path, Json& value) {
     std::ifstream input(path);
     if (!input) return false;
-    value = json::parse(input, nullptr, false);
+    value = Json::parse(input, nullptr, false);
     return !value.is_discarded() && value.is_object();
 }
 
-bool WriteJson(const std::filesystem::path& path, const json& value) {
+bool WriteJson(const std::filesystem::path& path, const Json& value) {
     std::ofstream output(path, std::ios::trunc);
     if (!output) return false;
     output << value.dump(2) << '\n';
@@ -57,7 +57,7 @@ std::string Timestamp() {
 }
 
 std::string StringValue(
-    const json& value,
+    const Json& value,
     const char* key,
     const std::string& fallback = {}) {
     if (!value.is_object() || !value.contains(key) || !value[key].is_string()) {
@@ -66,7 +66,7 @@ std::string StringValue(
     return value[key].get<std::string>();
 }
 
-std::size_t SizeValue(const json& value, const char* key) {
+std::size_t SizeValue(const Json& value, const char* key) {
     if (!value.is_object() || !value.contains(key) ||
         !value[key].is_number_unsigned()) {
         if (value.is_object() && value.contains(key) && value[key].is_number_integer()) {
@@ -78,7 +78,7 @@ std::size_t SizeValue(const json& value, const char* key) {
     return value[key].get<std::size_t>();
 }
 
-double NumberValue(const json& value, const char* key) {
+double NumberValue(const Json& value, const char* key) {
     return value.is_object() && value.contains(key) && value[key].is_number()
         ? value[key].get<double>() : 0.0;
 }
@@ -149,14 +149,14 @@ std::string FileUri(const std::filesystem::path& path) {
     return uri.str();
 }
 
-std::string ArtifactLink(const json& artifacts, const char* key, const char* label) {
+std::string ArtifactLink(const Json& artifacts, const char* key, const char* label) {
     const std::string value = StringValue(artifacts, key);
     if (value.empty()) return {};
     const std::filesystem::path path = PathFromUtf8(value);
     return "<a href=\"" + FileUri(path) + "\">" + label + "</a>";
 }
 
-std::string JoinLinks(const json& artifacts) {
+std::string JoinLinks(const Json& artifacts) {
     std::vector<std::string> links;
     for (const auto& [key, label] : std::vector<std::pair<const char*, const char*>>{
         { "scenarioResult", "Scenario JSON" },
@@ -199,7 +199,7 @@ std::filesystem::path FindPreviousReportJson(
             path == currentReportPath) {
             continue;
         }
-        json candidate;
+        Json candidate;
         if (!ReadJson(path, candidate) ||
             StringValue(candidate, "type") != "debugAITestReport") {
             continue;
@@ -214,35 +214,35 @@ std::filesystem::path FindPreviousReportJson(
     return newest;
 }
 
-double ActionCoverageRatio(const json& report) {
+double ActionCoverageRatio(const Json& report) {
     if (!report.is_object() || !report.contains("summary")) return 0.0;
-    const json& summary = report["summary"];
+    const Json& summary = report["summary"];
     const std::size_t expected = SizeValue(summary, "expectedActions");
     if (expected == 0) return 0.0;
     return static_cast<double>(SizeValue(summary, "coveredActions")) /
         static_cast<double>(expected);
 }
 
-json BuildComparison(
-    const json& current,
-    const json& previous,
+Json BuildComparison(
+    const Json& current,
+    const Json& previous,
     const std::filesystem::path& previousPath) {
-    json comparison = {
+    Json comparison = {
         { "available", !previousPath.empty() },
         { "baselineReportPath", Utf8Path(previousPath) },
         { "baselineGeneratedAt", StringValue(previous, "generatedAt") },
         { "verdict", previousPath.empty() ? "no_baseline" : "stable" },
         { "regressionCount", 0 },
         { "improvementCount", 0 },
-        { "items", json::array() },
+        { "items", Json::array() },
     };
     if (previousPath.empty()) return comparison;
 
     std::size_t regressions = 0;
     std::size_t improvements = 0;
     const auto addItem = [&](const char* kind, const std::string& metric,
-        const std::string& message, const json& previousValue,
-        const json& currentValue) {
+        const std::string& message, const Json& previousValue,
+        const Json& currentValue) {
         comparison["items"].push_back({
             { "kind", kind },
             { "metric", metric },
@@ -289,8 +289,8 @@ json BuildComparison(
         }
     }
 
-    const json& previousSummary = previous.value("summary", json::object());
-    const json& currentSummary = current.value("summary", json::object());
+    const Json& previousSummary = previous.value("summary", Json::object());
+    const Json& currentSummary = current.value("summary", Json::object());
     const auto compareCount = [&](const char* key, const char* metric,
         const char* increasedMessage, const char* decreasedMessage) {
         const std::size_t before = SizeValue(previousSummary, key);
@@ -339,7 +339,7 @@ json BuildComparison(
     return comparison;
 }
 
-std::string JsonDisplay(const json& value) {
+std::string JsonDisplay(const Json& value) {
     if (value.is_string()) return value.get<std::string>();
     if (value.is_number_float()) {
         std::ostringstream output;
@@ -349,8 +349,8 @@ std::string JsonDisplay(const json& value) {
     return value.dump();
 }
 
-std::string BuildHtml(const json& report) {
-    const json& summary = report["summary"];
+std::string BuildHtml(const Json& report) {
+    const Json& summary = report["summary"];
     const std::string status = StringValue(report, "status", "unknown");
     const std::size_t coveredActions = SizeValue(summary, "coveredActions");
     const std::size_t expectedActions = SizeValue(summary, "expectedActions");
@@ -391,7 +391,7 @@ std::string BuildHtml(const json& report) {
         std::to_string(expectedActions) + " (" + Percent(coveredActions, expectedActions) + "%)");
     card("Replay verification", std::to_string(SizeValue(summary, "replayVerified")) +
         " / " + std::to_string(SizeValue(summary, "scenarioCount")) + " passed");
-    const json comparison = report.value("comparison", json::object());
+    const Json comparison = report.value("comparison", Json::object());
     const std::string comparisonVerdict = StringValue(comparison, "verdict", "no_baseline");
     card("Previous report", HtmlEscape(comparisonVerdict), comparisonVerdict);
     html << "</div><h2>Comparison with previous report</h2><section>";
@@ -406,7 +406,7 @@ std::string BuildHtml(const json& report) {
             << "<p>Baseline: <a href=\"" << FileUri(baselinePath) << "\">"
             << HtmlEscape(StringValue(comparison, "baselineGeneratedAt", "previous report"))
             << "</a></p>";
-        const json items = comparison.value("items", json::array());
+        const Json items = comparison.value("items", Json::array());
         if (items.empty()) {
             html << "<p>No material changes were detected.</p>";
         } else {
@@ -416,8 +416,8 @@ std::string BuildHtml(const json& report) {
                 html << "<tr><td class=\"" << HtmlEscape(kind) << "\">"
                     << HtmlEscape(kind) << "</td><td>"
                     << HtmlEscape(StringValue(item, "metric")) << "</td><td>"
-                    << HtmlEscape(JsonDisplay(item.value("previous", json()))) << "</td><td>"
-                    << HtmlEscape(JsonDisplay(item.value("current", json()))) << "</td><td>"
+                    << HtmlEscape(JsonDisplay(item.value("previous", Json()))) << "</td><td>"
+                    << HtmlEscape(JsonDisplay(item.value("current", Json()))) << "</td><td>"
                     << HtmlEscape(StringValue(item, "message")) << "</td></tr>";
             }
             html << "</tbody></table>";
@@ -533,15 +533,15 @@ std::string BuildHtml(const json& report) {
     return html.str();
 }
 
-void AddStringArray(const json& value, std::set<std::string>& output) {
+void AddStringArray(const Json& value, std::set<std::string>& output) {
     if (!value.is_array()) return;
     for (const auto& item : value) {
         if (item.is_string()) output.insert(item.get<std::string>());
     }
 }
 
-json SetAsArray(const std::set<std::string>& values) {
-    return json(values);
+Json SetAsArray(const std::set<std::string>& values) {
+    return Json(values);
 }
 }
 
@@ -551,7 +551,7 @@ TestReportGenerationResult TestReportGenerator::Generate(
     TestReportGenerationResult result;
     std::string stage = "reading batch result";
     try {
-    json batch;
+    Json batch;
     if (projectRoot.empty() || !ReadJson(batchResultPath, batch)) {
         result.message = "Test report generation failed: batch result JSON is invalid.";
         return result;
@@ -575,11 +575,11 @@ TestReportGenerationResult TestReportGenerator::Generate(
     std::set<std::string> expectedActions;
     std::set<std::string> scenes;
     std::set<std::string> phases;
-    json enrichedScenarios = json::array();
+    Json enrichedScenarios = Json::array();
     if (batch.contains("scenarios") && batch["scenarios"].is_array()) {
         for (const auto& item : batch["scenarios"]) {
-            json enriched = item;
-            json details;
+            Json enriched = item;
+            Json details;
             const auto scenarioResultPath = ResolveArtifactPath(
                 projectRoot, StringValue(item, "resultPath"));
             ReadJson(scenarioResultPath, details);
@@ -595,7 +595,7 @@ TestReportGenerationResult TestReportGenerator::Generate(
                 projectRoot, LineValue(replaySummary, "Event timeline"));
             const auto eventSummary = ResolveArtifactPath(
                 projectRoot, LineValue(replaySummary, "Event summary:"));
-            json coverage;
+            Json coverage;
             ReadJson(coveragePath, coverage);
             if (coverage.contains("executedActions") && coverage["executedActions"].is_object()) {
                 for (const auto& [action, unused] : coverage["executedActions"].items()) {
@@ -603,9 +603,9 @@ TestReportGenerationResult TestReportGenerator::Generate(
                     coveredActions.insert(action);
                 }
             } else {
-                AddStringArray(details.value("executedActions", json::array()), coveredActions);
+                AddStringArray(details.value("executedActions", Json::array()), coveredActions);
             }
-            AddStringArray(coverage.value("expectedActions", json::array()), expectedActions);
+            AddStringArray(coverage.value("expectedActions", Json::array()), expectedActions);
             if (coverage.contains("scenes") && coverage["scenes"].is_object()) {
                 for (const auto& [scene, unused] : coverage["scenes"].items()) {
                     (void)unused;
@@ -623,9 +623,9 @@ TestReportGenerationResult TestReportGenerator::Generate(
             enriched["sceneId"] = StringValue(details, "sceneId");
             enriched["failureReason"] = StringValue(details, "failureReason",
                 StringValue(item, "detail"));
-            enriched["goals"] = details.value("goals", json::array());
-            enriched["executedActions"] = details.value("executedActions", json::array());
-            enriched["evidence"] = details.value("evidence", json::array());
+            enriched["goals"] = details.value("goals", Json::array());
+            enriched["executedActions"] = details.value("executedActions", Json::array());
+            enriched["evidence"] = details.value("evidence", Json::array());
             enriched["evidenceCount"] = enriched["evidence"].is_array()
                 ? enriched["evidence"].size() : 0;
             std::size_t passedGoals = 0;
@@ -652,7 +652,7 @@ TestReportGenerationResult TestReportGenerator::Generate(
     std::set_difference(expectedActions.begin(), expectedActions.end(),
         coveredActions.begin(), coveredActions.end(),
         std::inserter(uncoveredActions, uncoveredActions.end()));
-    json summary = {
+    Json summary = {
         { "scenarioCount", SizeValue(batch, "scenarioCount") },
         { "passed", SizeValue(batch, "passed") },
         { "failed", SizeValue(batch, "failed") },
@@ -667,7 +667,7 @@ TestReportGenerationResult TestReportGenerator::Generate(
         { "scenes", SetAsArray(scenes) },
         { "phases", SetAsArray(phases) },
     };
-    json report = {
+    Json report = {
         { "schemaVersion", 1 },
         { "type", "debugAITestReport" },
         { "generatedAt", Timestamp() },
@@ -682,7 +682,7 @@ TestReportGenerationResult TestReportGenerator::Generate(
     stage = "comparing with previous report";
     const auto previousReportPath = FindPreviousReportJson(
         reportDirectory, result.jsonPath);
-    json previousReport;
+    Json previousReport;
     if (!previousReportPath.empty()) ReadJson(previousReportPath, previousReport);
     report["comparison"] = BuildComparison(
         report, previousReport, previousReportPath);
@@ -720,7 +720,7 @@ TestReportGenerationResult TestReportGenerator::Generate(
     result.succeeded = true;
     result.message = "Test report generated.\r\nHTML: " + Utf8Path(result.htmlPath) +
         "\r\nJSON: " + Utf8Path(result.jsonPath);
-    const json& comparison = report["comparison"];
+    const Json& comparison = report["comparison"];
     if (comparison.value("available", false)) {
         result.message += "\r\nComparison: " +
             StringValue(comparison, "verdict", "stable") + " (" +

@@ -13,7 +13,7 @@
 namespace YanEngine {
 
 namespace {
-using json = nlohmann::json;
+using Json = nlohmann::json;
 
 std::string Lower(std::string value) {
     std::transform(value.begin(), value.end(), value.begin(),
@@ -21,7 +21,7 @@ std::string Lower(std::string value) {
     return value;
 }
 
-std::vector<std::string> StringList(const json& value) {
+std::vector<std::string> StringList(const Json& value) {
     std::vector<std::string> result;
     if (!value.is_array()) return result;
     for (const auto& item : value) {
@@ -32,7 +32,7 @@ std::vector<std::string> StringList(const json& value) {
     return result;
 }
 
-std::optional<DebugVec3> JsonVec3(const json& value) {
+std::optional<DebugVec3> JsonVec3(const Json& value) {
     if (!value.is_array() || value.size() != 3 ||
         !value[0].is_number() || !value[1].is_number() || !value[2].is_number()) {
         return std::nullopt;
@@ -41,7 +41,7 @@ std::optional<DebugVec3> JsonVec3(const json& value) {
         value[0].get<double>(), value[1].get<double>(), value[2].get<double>() };
 }
 
-std::optional<DebugValue> JsonValue(const json& value) {
+std::optional<DebugValue> JsonValue(const Json& value) {
     if (value.is_boolean()) return DebugValue(value.get<bool>());
     if (value.is_number_integer()) return DebugValue(value.get<std::int64_t>());
     if (value.is_number()) return DebugValue(value.get<double>());
@@ -191,7 +191,7 @@ bool DebugAnomalyDetector::Load(const std::filesystem::path& path) {
     rulePath_ = path;
     lastError_.clear();
     std::ifstream input(path);
-    const auto source = json::parse(input, nullptr, false);
+    const auto source = Json::parse(input, nullptr, false);
     if (source.is_discarded() || !source.is_object()) {
         lastError_ = "Anomaly rule JSON is missing or invalid: " + path.string();
         return false;
@@ -220,8 +220,8 @@ bool DebugAnomalyDetector::Load(const std::filesystem::path& path) {
         rule.entityId = item.value("entityId", "");
         rule.category = item.value("category", "");
         rule.type = item.value("type", "");
-        rule.scenes = StringList(item.value("scenes", json::array()));
-        rule.phases = StringList(item.value("phases", json::array()));
+        rule.scenes = StringList(item.value("scenes", Json::array()));
+        rule.phases = StringList(item.value("phases", Json::array()));
         rule.durationFrames = item.value("durationFrames", std::uint64_t{ 0 });
         rule.cooldownFrames = item.value("cooldownFrames", std::uint64_t{ 60 });
         if (const auto value = item.find("value"); value != item.end()) rule.value = JsonValue(*value);

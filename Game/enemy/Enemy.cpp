@@ -681,7 +681,7 @@ float Enemy::Update(float dt, const YanEngine::Vector3& playerPosition,const Sta
         ai_.cooldown=std::max(0.0f,ai_.cooldown-dt);
         attractionNavigation_->Move(position_,rotation_,*attraction,ai_.settings.moveSpeed*speedMultiplier,dt,world,
             definition_.collisionRadius,definition_.collisionHeight,navigationBudget);
-        ai_.currentSpeed=dt>0 ? EnemyAI::distanceTo(previous,position_)/dt : 0;
+        ai_.currentSpeed=dt>0 ? EnemyAI::DistanceXZ(previous,position_)/dt : 0;
     } else {
         if (attractionNavigation_) {
             attractionNavigation_.reset();
@@ -821,7 +821,7 @@ void Enemy::DrawDirectionalShadow(YanEngine::DirectionalShadowMap& shadow) {
 }
 
 #ifdef USE_IMGUI
-#include "imgui.h"
+#include "EnemyDebugProjection.h"
 #endif
 void Enemy::DrawImGui() {
 #ifdef USE_IMGUI
@@ -952,28 +952,17 @@ void Enemy::DrawPartDebug(const YanEngine::Matrix4x4& vp,const YanEngine::Vector
     draw->PushClipRect({screenMin.x,screenMin.y},{screenMax.x,screenMax.y},true);
     const bool movement = !rangeOnly && (showMovementCollider_ || forceMovement) && !IsDead();
     const bool explosion = showExplosionRange_ && definition_.type == EnemyType::Bomber && !IsDead();
+    const auto project = [&](const YanEngine::Vector4& point) {
+        return EnemyDebugProjection::ToScreen(point, {screenMin.x, screenMin.y}, {screenMax.x, screenMax.y});
+    };
     if (movement || explosion) {
         // This upright cylinder represents movement/separation, not the shootable parts.
-        struct Clip { float x,y,z,w; };
-        const auto clip=[&](const YanEngine::Vector3& p) -> Clip {
-            return {p.x*vp.m[0][0]+p.y*vp.m[1][0]+p.z*vp.m[2][0]+vp.m[3][0],
-                p.x*vp.m[0][1]+p.y*vp.m[1][1]+p.z*vp.m[2][1]+vp.m[3][1],
-                p.x*vp.m[0][2]+p.y*vp.m[1][2]+p.z*vp.m[2][2]+vp.m[3][2],
-                p.x*vp.m[0][3]+p.y*vp.m[1][3]+p.z*vp.m[2][3]+vp.m[3][3]};
-        };
-        const auto project=[&](Clip p) -> ImVec2 {
-            return {screenMin.x+(p.x/p.w+1)*.5f*(screenMax.x-screenMin.x),
-                screenMin.y+(1-p.y/p.w)*.5f*(screenMax.y-screenMin.y)};
-        };
-        const auto line=[&](const YanEngine::Vector3& from,const YanEngine::Vector3& to, ImU32 color) {
-            auto a=clip(from),b=clip(to);
-            if (a.z<0 && b.z<0) return;
-            if ((a.z<0)!=(b.z<0)) {
-                const float t=a.z/(a.z-b.z);
-                const Clip intersection{a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,0,a.w+(b.w-a.w)*t};
-                if (a.z<0) a=intersection; else b=intersection;
+        const auto line = [&](const YanEngine::Vector3& from, const YanEngine::Vector3& to, ImU32 color) {
+            auto a = EnemyDebugProjection::ToClip(from, vp);
+            auto b = EnemyDebugProjection::ToClip(to, vp);
+            if (EnemyDebugProjection::ClipLine(a, b)) {
+                draw->AddLine(project(a), project(b), color, EnemyDebugProjection::kWireLineWidthPixels);
             }
-            if (a.w>1e-5f && b.w>1e-5f) draw->AddLine(project(a),project(b),color,1.5f);
         };
         if (movement) {
         constexpr int segments=32;
@@ -1011,14 +1000,11 @@ void Enemy::DrawPartDebug(const YanEngine::Matrix4x4& vp,const YanEngine::Vector
         if (splitVisuals_ && (index>=visuals_.size() || !visuals_[index].visible || !visuals_[index].object)) continue;
         if (!(showPartColliders_ || forceParts) && part.flashRemaining<=0) continue;
         const auto matrix=YanEngine::Matrix4x4::Multiply(PartWorldMatrix(index),vp);
-        struct Clip { float x,y,z,w; } corners[8];
+        YanEngine::Vector4 corners[8];
         for (int i=0;i<8;++i) {
             const YanEngine::Vector3 p{(i&1)?part.bounds.max.x:part.bounds.min.x,
                 (i&2)?part.bounds.max.y:part.bounds.min.y,(i&4)?part.bounds.max.z:part.bounds.min.z};
-            corners[i]={p.x*matrix.m[0][0]+p.y*matrix.m[1][0]+p.z*matrix.m[2][0]+matrix.m[3][0],
-                p.x*matrix.m[0][1]+p.y*matrix.m[1][1]+p.z*matrix.m[2][1]+matrix.m[3][1],
-                p.x*matrix.m[0][2]+p.y*matrix.m[1][2]+p.z*matrix.m[2][2]+matrix.m[3][2],
-                p.x*matrix.m[0][3]+p.y*matrix.m[1][3]+p.z*matrix.m[2][3]+matrix.m[3][3]};
+            corners[i] = EnemyDebugProjection::ToClip(p, matrix);
         }
         ImU32 color = IM_COL32(255,255,255,255);
         switch (part.DamageState()) {
@@ -1028,21 +1014,14 @@ void Enemy::DrawPartDebug(const YanEngine::Matrix4x4& vp,const YanEngine::Vector
         case EnemyPartDamageState::Destroyed: color = IM_COL32(160,80,255,255); break;
         default: break;
         }
-        auto project=[&](Clip p) {return ImVec2{screenMin.x+(p.x/p.w+1)*.5f*(screenMax.x-screenMin.x),
-            screenMin.y+(1-p.y/p.w)*.5f*(screenMax.y-screenMin.y)};};
         for(int i=0;i<8;++i) for(int bit:{1,2,4}) {
             if (i&bit) continue;
-            Clip a=corners[i], b=corners[i|bit];
-            // Clip crossing edges against the near plane before perspective division.
-            if (a.z<0 && b.z<0) continue;
-            if ((a.z<0)!=(b.z<0)) {
-                const float t=a.z/(a.z-b.z);
-                const Clip intersection{a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,0,a.w+(b.w-a.w)*t};
-                if(a.z<0)a=intersection;else b=intersection;
+            auto a = corners[i], b = corners[i|bit];
+            if (EnemyDebugProjection::ClipLine(a, b)) {
+                draw->AddLine(project(a), project(b), color, part.flashRemaining>0?3.0f:1.0f);
             }
-            if(a.w>1e-5f && b.w>1e-5f) draw->AddLine(project(a),project(b),color,part.flashRemaining>0?3.0f:1.0f);
         }
-        if((showPartColliders_ || forceParts) && corners[7].z>=0 && corners[7].w>1e-5f)
+        if((showPartColliders_ || forceParts) && corners[7].z>=0 && corners[7].w>EnemyDebugProjection::kMinPerspectiveW)
             draw->AddText(project(corners[7]),color,part.name.c_str());
     }
     draw->PopClipRect();
@@ -1224,15 +1203,15 @@ void Enemy::PrepareFaceBatch() {
     faceBatch_->Update(0);
 }
 
-std::shared_ptr<const EnemyRenderAsset> Enemy::PrepareAssetModels(std::shared_ptr<const EnemyAsset> asset) {
-    if (asset->model) return BuildAssetModels(std::move(asset));
+std::shared_ptr<const EnemyRenderAsset> Enemy::PrepareAssetModels(const std::shared_ptr<const EnemyAsset>& asset) {
+    if (asset->model) return BuildAssetModels(asset);
     if (const auto found=assetModels_.find(asset->path);found!=assetModels_.end()) return found->second;
     auto result=BuildAssetModels(asset);
     assetModels_[asset->path]=result;
     return result;
 }
 
-std::shared_ptr<const EnemyRenderAsset> Enemy::BuildAssetModels(std::shared_ptr<const EnemyAsset> asset) {
+std::shared_ptr<const EnemyRenderAsset> Enemy::BuildAssetModels(const std::shared_ptr<const EnemyAsset>& asset) {
     auto result=std::make_shared<EnemyRenderAsset>(); result->source=asset;
     if (asset->model) {
         const auto textures=BuildEnemyModelTextures(*asset->model);

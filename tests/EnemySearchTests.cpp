@@ -49,14 +49,14 @@ int main() try {
         for (int i=0;i<100 && ai.state==EnemyState::Search;++i) {
             ai.Update(p,r,hidden,.1f,false);
             if (ai.state==EnemyState::Search && !ai.navigation.path.empty()) {
-                Check(EnemyAI::distanceTo(ai.moveTarget,memory)<=ai.settings.senses.searchRadius+.01f,"search goal outside radius");
+                Check(EnemyAI::DistanceXZ(ai.moveTarget,memory)<=ai.settings.senses.searchRadius+.01f,"search goal outside radius");
                 Check(ai.currentSpeed>0 && ai.currentSpeed<=2.126f,"search speed wrong");
             }
             Check(ai.attacksThisUpdate==0 && ai.lastSeen.z==memory.z,"search attacked hidden target or changed memory");
         }
         Check(ai.state==EnemyState::Wander && ai.searchPointsVisited>=2,"search did not visit multiple points then wander");
         for (int i=0;i<100;++i) ai.Update(p,r,hidden,.1f,false);
-        Check(ai.state==EnemyState::Wander && EnemyAI::distanceTo(ai.moveTarget,ai.wanderCenter)<=6.01f,"wander left its current-area center");
+        Check(ai.state==EnemyState::Wander && EnemyAI::DistanceXZ(ai.moveTarget,ai.wanderCenter)<=6.01f,"wander left its current-area center");
     }
     {
         // Keep the existing A* algorithm and consume the full frame movement budget across nodes.
@@ -112,7 +112,7 @@ int main() try {
         ai.navigation.Plan(nullptr,p,{2,0,0},.4f,1.8f); ai.moveTarget={2,0,0};
         ai.settings.senses.searchRadius=.5f;
         ai.Update(p,r,hidden,.1f,false);
-        Check(EnemyAI::distanceTo(ai.moveTarget,ai.searchCenter)<=.501f,"live search radius reduction ignored");
+        Check(EnemyAI::DistanceXZ(ai.moveTarget,ai.searchCenter)<=.501f,"live search radius reduction ignored");
     }
     {
         auto ai=Ready(); YanEngine::Vector3 p{},r{};

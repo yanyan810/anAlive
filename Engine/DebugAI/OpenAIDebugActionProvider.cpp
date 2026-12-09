@@ -20,7 +20,7 @@ namespace YanEngine {
 
 namespace {
 
-using json = nlohmann::json;
+using Json = nlohmann::json;
 
 std::string GetEnvironmentString(const char* name) {
     const int nameSize = MultiByteToWideChar(CP_UTF8, 0, name, -1, nullptr, 0);
@@ -177,9 +177,9 @@ std::string BuildReferencedSourceText(
         return {};
     }
 
-    json value;
+    Json value;
     try {
-        value = json::parse(goal);
+        value = Json::parse(goal);
     } catch (...) {
         return {};
     }
@@ -197,7 +197,7 @@ std::string BuildReferencedSourceText(
             continue;
         }
 
-        for (const json& item : *it) {
+        for (const Json& item : *it) {
             if (!item.is_string()) {
                 continue;
             }
@@ -222,9 +222,9 @@ std::vector<std::string> ExtractReferencedSourcePaths(const std::string& goal) {
         return paths;
     }
 
-    json value;
+    Json value;
     try {
-        value = json::parse(goal);
+        value = Json::parse(goal);
     } catch (...) {
         return paths;
     }
@@ -238,7 +238,7 @@ std::vector<std::string> ExtractReferencedSourcePaths(const std::string& goal) {
         if (it == value.end() || !it->is_array()) {
             continue;
         }
-        for (const json& item : *it) {
+        for (const Json& item : *it) {
             if (item.is_string()) {
                 const std::string path = item.get<std::string>();
                 if (std::find(paths.begin(), paths.end(), path) == paths.end()) {
@@ -468,7 +468,7 @@ std::string OpenAIDebugActionProvider::BuildRequestBody_(const DebugGameState& s
         actionNames.push_back("Wait");
     }
 
-    json schema = {
+    Json schema = {
         { "type", "object" },
         { "properties", {
             { "reason", {
@@ -516,13 +516,13 @@ std::string OpenAIDebugActionProvider::BuildRequestBody_(const DebugGameState& s
         << "Current state JSON:\n"
         << DebugJson::ToAiStateJsonString(state, goal_);
 
-    json request = {
+    Json request = {
         { "model", model_ },
         { "instructions", "Return a single valid DebugAI action for the current game state." },
-        { "input", json::array({
+        { "input", Json::array({
             {
                 { "role", "user" },
-                { "content", json::array({
+                { "content", Json::array({
                     {
                         { "type", "input_text" },
                         { "text", prompt.str() },
@@ -668,20 +668,20 @@ bool OpenAIDebugActionProvider::ExtractOutputText_(const std::string& responseBo
     outText.clear();
 
     try {
-        const json response = json::parse(responseBody);
+        const Json response = Json::parse(responseBody);
         if (const auto it = response.find("output_text"); it != response.end() && it->is_string()) {
             outText = it->get<std::string>();
             return !outText.empty();
         }
 
         if (const auto outputIt = response.find("output"); outputIt != response.end() && outputIt->is_array()) {
-            for (const json& outputItem : *outputIt) {
+            for (const Json& outputItem : *outputIt) {
                 const auto contentIt = outputItem.find("content");
                 if (contentIt == outputItem.end() || !contentIt->is_array()) {
                     continue;
                 }
 
-                for (const json& contentItem : *contentIt) {
+                for (const Json& contentItem : *contentIt) {
                     const auto typeIt = contentItem.find("type");
                     if (typeIt == contentItem.end() || !typeIt->is_string() || typeIt->get<std::string>() != "output_text") {
                         continue;

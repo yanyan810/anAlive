@@ -33,7 +33,7 @@ inline void RunHotelCombatPlacementTests(YanEngine::GameApp& app) {
         enemy->SetAIPaused(true);
         if (enemy->Definition().type==EnemyType::Tank) { ++tanks; check(enemy->GetPosition().y==12 && enemy->Definition().collisionHeight<3,"Tank must fit the third-floor room"); }
         if (enemy->GetPosition().y==12) ++rooms;
-        check(EnemyAI::distanceTo(enemy->GetPosition(),game->level_.playerPosition)>3,"Enemy inside respawn room");
+        check(EnemyAI::DistanceXZ(enemy->GetPosition(),game->level_.playerPosition)>3,"Enemy inside respawn room");
     }
     check(rooms==8 && tanks==1,"Room enemy/tank count mismatch");
     // The stair-lobby doorway is sealed; the foyer entrance remains usable.

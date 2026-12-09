@@ -19,7 +19,7 @@
 namespace ProjectResearch {
 namespace {
 using Json = nlohmann::json;
-namespace fs = std::filesystem;
+namespace FileSystem = std::filesystem;
 constexpr size_t kFileBytes = 2 * 1024 * 1024;
 constexpr size_t kScanBytes = 24 * 1024 * 1024;
 constexpr size_t kScanEntries = 6000;
@@ -41,7 +41,7 @@ std::string Lower(const std::string_view& text) {
     return value;
 }
 
-std::string Utf8(const fs::path& path) {
+std::string Utf8(const FileSystem::path& path) {
     const auto bytes = path.generic_u8string();
     return {bytes.begin(), bytes.end()};
 }
@@ -56,7 +56,7 @@ std::wstring FinalPath(HANDLE handle) {
     return path;
 }
 
-bool FileExtension(const fs::path& path) {
+bool FileExtension(const FileSystem::path& path) {
     static constexpr std::string_view extensions[] = {
         ".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".inl", ".lua", ".json",
         ".cmake", ".sln", ".slnx", ".vcxproj", ".filters", ".props", ".targets", ".md"
@@ -65,7 +65,7 @@ bool FileExtension(const fs::path& path) {
         std::ranges::find(extensions, Lower(Utf8(path.extension()))) != std::end(extensions);
 }
 
-bool AllowedComponents(const fs::path& path) {
+bool AllowedComponents(const FileSystem::path& path) {
     if (path.empty() || path.has_root_path() || YanEngine::IsExcludedProjectPath(path, true)) return false;
     for (const auto& part : path) {
         const auto name = Lower(Utf8(part));
@@ -87,11 +87,11 @@ bool AllowedComponents(const fs::path& path) {
     return true;
 }
 
-fs::path RelativePath(const std::string_view& raw) {
+FileSystem::path RelativePath(const std::string_view& raw) {
     if (raw.empty() || raw.size() > 512 || raw.find('\0') != std::string_view::npos)
         throw SourceUnavailable("プロジェクト相対パスを指定してください。");
     for (unsigned char c : raw) if (c < 32 || c == 127) throw SourceUnavailable("パスに無効な文字があります。");
-    fs::path path = fs::path(std::u8string(raw.begin(), raw.end()));
+    FileSystem::path path = FileSystem::path(std::u8string(raw.begin(), raw.end()));
     if (!AllowedComponents(path))
         throw SourceUnavailable("対象外のパスです。");
     return path.lexically_normal();
@@ -202,17 +202,17 @@ struct SourceReader::File {
     std::string bytes;
 };
 
-SourceReader::SourceReader(const fs::path& root, std::function<void()> check) :
-    root_(fs::canonical(root)), check_(std::move(check)) {
+SourceReader::SourceReader(const FileSystem::path& root, std::function<void()> check) :
+    root_(FileSystem::canonical(root)), check_(std::move(check)) {
     const Handle handle{CreateFileW(root_.c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
         nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr)};
-    if (handle.value == INVALID_HANDLE_VALUE || !fs::is_directory(root_))
+    if (handle.value == INVALID_HANDLE_VALUE || !FileSystem::is_directory(root_))
         throw SourceUnavailable("プロジェクトルートを開けません。");
     physicalRoot_ = FinalPath(handle.value);
     if (!physicalRoot_.ends_with(L'\\')) physicalRoot_ += L'\\';
 }
 
-SourceReader::File SourceReader::Load(const fs::path& relative) const {
+SourceReader::File SourceReader::Load(const FileSystem::path& relative) const {
     check_();
     if (!AllowedComponents(relative) || !FileExtension(relative)) throw SourceUnavailable("対象外のファイルです。");
     auto target = root_;
@@ -237,7 +237,7 @@ SourceReader::File SourceReader::Load(const fs::path& relative) const {
     if (physical.size() <= physicalRoot_.size() ||
         CompareStringOrdinal(physical.data(), prefix, physicalRoot_.data(), prefix, TRUE) != CSTR_EQUAL)
         throw SourceUnavailable("プロジェクト外の参照です。");
-    const auto finalRelative = fs::path(physical.substr(physicalRoot_.size()));
+    const auto finalRelative = FileSystem::path(physical.substr(physicalRoot_.size()));
     if (!AllowedComponents(finalRelative) || !FileExtension(finalRelative)) throw SourceUnavailable("参照先は対象外です。");
     File file;
     file.bytes.resize(info.nFileSizeLow);
@@ -316,7 +316,7 @@ Json SourceReader::Execute(const Json& operation, const Limits& limits, const st
         if ((query.empty() && (!filenames || (rawPath.empty() && extension.empty()))) ||
             query.size() > 100 || query.find('\0') != std::string::npos || extension.size() > 12)
             throw SourceUnavailable("検索キーワードが無効です。");
-        const auto relative = rawPath.empty() ? fs::path{} : RelativePath(rawPath);
+        const auto relative = rawPath.empty() ? FileSystem::path{} : RelativePath(rawPath);
         const auto directory = root_ / relative;
         const bool singleFile = !relative.empty() && FileExtension(relative) && !filenames;
         if (!singleFile) {
@@ -340,7 +340,7 @@ Json SourceReader::Execute(const Json& operation, const Limits& limits, const st
             }
         };
         size_t scannedBytes = 0;
-        const auto record = [&](const fs::path& path) {
+        const auto record = [&](const FileSystem::path& path) {
             if (!FileExtension(path) || (!extension.empty() && Lower(Utf8(path.extension())) != extension)) return;
             const auto name = Utf8(path);
             const auto lowerName = Lower(name);
@@ -394,7 +394,7 @@ Json SourceReader::Execute(const Json& operation, const Limits& limits, const st
             record(relative);
         } else {
             std::error_code error;
-            fs::recursive_directory_iterator it(directory, fs::directory_options::skip_permission_denied, error), end;
+            FileSystem::recursive_directory_iterator it(directory, FileSystem::directory_options::skip_permission_denied, error), end;
             size_t entries = 0;
             for (; it != end; it.increment(error)) {
                 check_();

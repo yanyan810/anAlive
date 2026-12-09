@@ -16,7 +16,7 @@ namespace YanEngine {
 
 namespace Storage {
 namespace {
-namespace fs = std::filesystem;
+namespace FileSystem = std::filesystem;
 using Json = nlohmann::json;
 constexpr uint64_t day = 864000000000ull;
 constexpr uint64_t MB = 1000000;
@@ -62,19 +62,19 @@ Settings Defaults() {
     return settings;
 }
 
-fs::path Absolute(const fs::path& path) {
-    return fs::absolute(path).lexically_normal();
+FileSystem::path Absolute(const FileSystem::path& path) {
+    return FileSystem::absolute(path).lexically_normal();
 }
 
 uint64_t TimeValue(FILETIME time) {
     return (static_cast<uint64_t>(time.dwHighDateTime) << 32) | time.dwLowDateTime;
 }
 
-bool Exists(const fs::path& path) {
+bool Exists(const FileSystem::path& path) {
     return GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES;
 }
 
-std::optional<std::string> GitLegacyStatus(const fs::path& root, const std::vector<File>& files) {
+std::optional<std::string> GitLegacyStatus(const FileSystem::path& root, const std::vector<File>& files) {
     // Always use this checkout's index and worktree, including linked worktrees.
     if (GetEnvironmentVariableW(L"GIT_INDEX_FILE", nullptr, 0) ||
         GetEnvironmentVariableW(L"GIT_COMMON_DIR", nullptr, 0)) return std::nullopt;
@@ -85,7 +85,7 @@ std::optional<std::string> GitLegacyStatus(const fs::path& root, const std::vect
     if (!size || size >= pathSize) return std::nullopt;
     wchar_t executable[32768];
     const auto length = SearchPathW(searchPath.c_str(), L"git.exe", nullptr, std::size(executable), executable, nullptr);
-    if (!length || length >= std::size(executable) || !fs::path(executable).is_absolute()) return std::nullopt;
+    if (!length || length >= std::size(executable) || !FileSystem::path(executable).is_absolute()) return std::nullopt;
 
     std::wstring command = L"\"" + std::wstring(executable) + L"\" --no-optional-locks --git-dir=.git --work-tree=. "
         L"-c core.fsmonitor=false -c core.ignoreCase=true status --porcelain=v1 -z --ignored=traditional "
@@ -144,7 +144,7 @@ std::string GitPathKey(const std::string_view& name) {
     return key;
 }
 
-bool IsKept(const fs::path& root, const fs::path& path) {
+bool IsKept(const FileSystem::path& root, const FileSystem::path& path) {
     auto marker = path;
     marker += L".keep";
     if (Exists(marker)) return true;
@@ -154,7 +154,7 @@ bool IsKept(const fs::path& root, const fs::path& path) {
     return false;
 }
 
-std::optional<std::vector<File>> LegacyFiles(const fs::path& root) {
+std::optional<std::vector<File>> LegacyFiles(const FileSystem::path& root) {
     std::vector<File> files;
     const bool keepRoot = Exists(root / L".keep");
     for (const auto name : legacyLogs) {
@@ -216,14 +216,14 @@ bool CanDelete(const File& file, bool remove) {
 }
 
 template<class Visitor>
-void List(const fs::path& root, const fs::path& dir, Visitor&& visit) {
+void List(const FileSystem::path& root, const FileSystem::path& dir, Visitor&& visit) {
     if (!PlainDirectories(root, dir)) return;
     std::error_code error;
-    for (fs::directory_iterator it(dir, error), end; it != end && !error; it.increment(error)) visit(*it);
+    for (FileSystem::directory_iterator it(dir, error), end; it != end && !error; it.increment(error)) visit(*it);
 }
 
-void MatchFiles(const fs::path& root, const fs::path& dir, const std::wregex& pattern, std::vector<File>& files) {
-    List(root, dir, [&](const fs::directory_entry& item) {
+void MatchFiles(const FileSystem::path& root, const FileSystem::path& dir, const std::wregex& pattern, std::vector<File>& files) {
+    List(root, dir, [&](const FileSystem::directory_entry& item) {
         const auto name = item.path().filename().wstring();
         if (!std::regex_match(name, pattern)) return;
         File file{};
@@ -235,7 +235,7 @@ void MatchFiles(const fs::path& root, const fs::path& dir, const std::wregex& pa
 }
 
 // These are producer-owned paths and filenames. Never sweep generated/ recursively.
-std::vector<File> ManagedFiles(const fs::path& root, Group group) {
+std::vector<File> ManagedFiles(const FileSystem::path& root, Group group) {
     std::vector<File> files;
     if (group == Group::Logs) {
         static const std::wregex logs(LR"(build-(Debug|Release|Development)(\.[0-9]{8}T[0-9]{13}Z-[0-9]+)?\.log)");
@@ -251,7 +251,7 @@ std::vector<File> ManagedFiles(const fs::path& root, Group group) {
         const auto base = root / Folder(group);
         MatchFiles(root, base, diagnostics, files);
         for (auto type : {L"ai", L"player"}) {
-            List(root, base / type, [&](const fs::directory_entry& item) {
+            List(root, base / type, [&](const FileSystem::directory_entry& item) {
                 if (std::regex_match(item.path().filename().wstring(), session)) {
                     MatchFiles(root, item.path(), diagnostics, files);
                 }
@@ -272,12 +272,12 @@ std::vector<File> ManagedFiles(const fs::path& root, Group group) {
         static const std::wregex runLog(LR"(live-ai-[a-f0-9]{32}-server-error\.log)");
         MatchFiles(root, generated / L"logs/verification", runLog, files);
         const auto liveRuns = generated / L"live-ai-tests";
-        List(root, liveRuns, [&](const fs::directory_entry& item) {
+        List(root, liveRuns, [&](const FileSystem::directory_entry& item) {
             if (std::regex_match(item.path().filename().wstring(), runId)) MatchFiles(root, item.path(), runReport, files);
         });
         static const std::wregex benchmarkId(LR"([0-9]{8}-[0-9]{6}-[0-9]{3})");
         static const std::wregex benchmarkReport(LR"(report\.(md|json))");
-        List(root, generated / L"project-research-benchmark", [&](const fs::directory_entry& item) {
+        List(root, generated / L"project-research-benchmark", [&](const FileSystem::directory_entry& item) {
             if (std::regex_match(item.path().filename().wstring(), benchmarkId)) MatchFiles(root, item.path(), benchmarkReport, files);
         });
         static const std::wregex transitionImages(LR"((title|game|clear|game-over)\.png)");
@@ -326,7 +326,7 @@ const char* Label(Group group) {
     }
 }
 
-fs::path Folder(Group group) {
+FileSystem::path Folder(Group group) {
     switch (group) {
     case Group::Logs: return L"generated/logs/build";
     case Group::Errors: return L"Dumps";
@@ -337,11 +337,11 @@ fs::path Folder(Group group) {
     }
 }
 
-fs::path ProjectRoot() {
-    return fs::current_path();
+FileSystem::path ProjectRoot() {
+    return FileSystem::current_path();
 }
 
-bool PlainDirectories(const fs::path& parent, const fs::path& directory) {
+bool PlainDirectories(const FileSystem::path& parent, const FileSystem::path& directory) {
     const auto root = Absolute(parent);
     auto dir = Absolute(directory);
     const auto relative = dir.lexically_relative(root);
@@ -355,7 +355,7 @@ bool PlainDirectories(const fs::path& parent, const fs::path& directory) {
     }
 }
 
-bool ReadFile(const fs::path& path, File& result) {
+bool ReadFile(const FileSystem::path& path, File& result) {
     const auto handle = CreateFileW(path.c_str(), FILE_READ_ATTRIBUTES,
         FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
         FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
@@ -366,7 +366,7 @@ bool ReadFile(const fs::path& path, File& result) {
     return ok;
 }
 
-Settings LoadSettings(const fs::path& root) {
+Settings LoadSettings(const FileSystem::path& root) {
     auto settings = Defaults();
     try {
         const auto path = root / settingsPath;
@@ -401,13 +401,13 @@ Settings LoadSettings(const fs::path& root) {
     return settings;
 }
 
-bool SaveSettings(const fs::path& root, const Settings& settings) {
+bool SaveSettings(const FileSystem::path& root, const Settings& settings) {
     const auto path = root / settingsPath;
     auto temporary = path;
     temporary += L"." + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()) + L".tmp";
     bool created = false;
     try {
-        fs::create_directories(path.parent_path());
+        FileSystem::create_directories(path.parent_path());
         File existing{};
         if (!PlainDirectories(root, path.parent_path()) || (Exists(path) &&
             (!ReadFile(path, existing) || existing.protectedFile))) return false;
@@ -429,7 +429,7 @@ bool SaveSettings(const fs::path& root, const Settings& settings) {
         if (saved && MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) return true;
     } catch (const std::exception&) {}
     std::error_code error;
-    if (created) fs::remove(temporary, error);
+    if (created) FileSystem::remove(temporary, error);
     return false;
 }
 
@@ -473,7 +473,7 @@ Preview Plan(std::vector<File> files, const Limits& limits) {
     return result;
 }
 
-Preview Scan(const fs::path& root, Group group, const Limits& limits) {
+Preview Scan(const FileSystem::path& root, Group group, const Limits& limits) {
     const auto base = Absolute(root);
     if (group == Group::LegacyLogs) {
         if (auto files = LegacyFiles(base)) return Plan(std::move(*files), legacyLimits);
@@ -489,7 +489,7 @@ Preview Scan(const fs::path& root, Group group, const Limits& limits) {
     return Plan(std::move(files), limits);
 }
 
-CleanupResult DeleteFiles(const fs::path& root, const std::vector<File>& candidates) {
+CleanupResult DeleteFiles(const FileSystem::path& root, const std::vector<File>& candidates) {
     CleanupResult result;
     const auto base = Absolute(root);
     for (const auto& file : candidates) {
@@ -505,7 +505,7 @@ CleanupResult DeleteFiles(const fs::path& root, const std::vector<File>& candida
     return result;
 }
 
-CleanupResult Apply(const fs::path& root, Group group, const Preview& preview) {
+CleanupResult Apply(const FileSystem::path& root, Group group, const Preview& preview) {
     if (preview.candidates.empty()) return {};
     std::optional<VerificationLease> lease;
     if (group == Group::Verification) {
@@ -530,7 +530,7 @@ CleanupResult Apply(const fs::path& root, Group group, const Preview& preview) {
     return result;
 }
 
-void RunAutomatic(const fs::path& root) {
+void RunAutomatic(const FileSystem::path& root) {
     try {
         const auto settings = LoadSettings(root);
         if (!settings.valid) return;

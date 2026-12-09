@@ -15,7 +15,7 @@
 namespace YanEngine {
 
 namespace {
-using json = nlohmann::json;
+using Json = nlohmann::json;
 
 std::wstring Wide(const std::string& value);
 
@@ -70,21 +70,21 @@ std::filesystem::path FindLocalConfig() {
     return {};
 }
 
-json LoadLocalConfig(std::string& pathText, bool& parseFailed) {
+Json LoadLocalConfig(std::string& pathText, bool& parseFailed) {
     parseFailed = false;
     const auto path = FindLocalConfig();
-    if (path.empty()) return json::object();
+    if (path.empty()) return Json::object();
     pathText = path.string();
     std::ifstream input(path);
-    json config = json::parse(input, nullptr, false);
+    Json config = Json::parse(input, nullptr, false);
     if (config.is_discarded() || !config.is_object()) {
         parseFailed = true;
-        return json::object();
+        return Json::object();
     }
     return config;
 }
 
-unsigned int BoundedUnsigned(const json& config, const char* name,
+unsigned int BoundedUnsigned(const Json& config, const char* name,
     unsigned int fallback, unsigned int minimum, unsigned int maximum) {
     const auto found = config.find(name);
     if (found == config.end() || !found->is_number_unsigned()) return fallback;
@@ -120,13 +120,13 @@ std::vector<std::string> ActionIds(const DebugObservation& observation) {
 }
 
 bool ExtractOpenAIText(const std::string& response, std::string& text) {
-    const json root = json::parse(response, nullptr, false);
+    const Json root = Json::parse(response, nullptr, false);
     if (root.is_discarded()) return false;
     if (const auto output = root.find("output"); output != root.end() && output->is_array()) {
-        for (const json& item : *output) {
+        for (const Json& item : *output) {
             const auto content = item.find("content");
             if (content == item.end() || !content->is_array()) continue;
-            for (const json& part : *content) {
+            for (const Json& part : *content) {
                 if (part.value("type", "") == "output_text" && part.contains("text")) {
                     text = part["text"].get<std::string>();
                     return true;
@@ -138,11 +138,11 @@ bool ExtractOpenAIText(const std::string& response, std::string& text) {
 }
 
 bool ExtractGeminiText(const std::string& response, std::string& text) {
-    const json root = json::parse(response, nullptr, false);
+    const Json root = Json::parse(response, nullptr, false);
     if (root.is_discarded() || !root.contains("candidates") || !root["candidates"].is_array() || root["candidates"].empty()) return false;
-    const json& candidate = root["candidates"][0];
+    const Json& candidate = root["candidates"][0];
     if (!candidate.contains("content") || !candidate["content"].contains("parts")) return false;
-    for (const json& part : candidate["content"]["parts"]) {
+    for (const Json& part : candidate["content"]["parts"]) {
         if (part.contains("text")) {
             text = part["text"].get<std::string>();
             return true;
@@ -161,7 +161,7 @@ const char* ExternalGenericAIProvider::Name() const {
 bool ExternalGenericAIProvider::Configure() {
     configPath_.clear();
     bool configParseFailed = false;
-    const json local = LoadLocalConfig(configPath_, configParseFailed);
+    const Json local = LoadLocalConfig(configPath_, configParseFailed);
     const std::string localProvider = local.value("provider", "");
     const std::string localApiKey = local.value("apiKey", "");
     const std::string localModel = local.value("model", "");
@@ -258,7 +258,7 @@ bool ExternalGenericAIProvider::GenerateLocalPolicy(
         ? RequestOpenAIPolicy_(observation, response)
         : RequestGeminiPolicy_(observation, response);
     if (!requested) return false;
-    json policy = json::parse(response, nullptr, false);
+    Json policy = Json::parse(response, nullptr, false);
     if (policy.is_discarded() || !policy.is_object()) {
         lastStatus_ = "Provider returned invalid local policy JSON.";
         return false;
@@ -267,27 +267,27 @@ bool ExternalGenericAIProvider::GenerateLocalPolicy(
     const int approachFrames = policy.value("approachDurationFrames", 16);
     const int evadeFrames = policy.value("evadeDurationFrames", 10);
     const int attackFrames = policy.value("attackDurationFrames", 8);
-    const json threatActions = policy.value("threatActions", json::array());
-    const json attackActions = policy.value("attackActions", json::array());
+    const Json threatActions = policy.value("threatActions", Json::array());
+    const Json attackActions = policy.value("attackActions", Json::array());
     const std::string approachAction = policy.value("approachAction", "");
     const std::string idleAction = policy.value("idleAction", "");
     policy["closeRangeEnterDistance"] = attackDistance;
     policy["closeRangeExitDistance"] = (std::min)(100.0, attackDistance + 1.0);
     policy["closeRangeWaitFrames"] = 4;
-    policy["rules"] = json::array({
+    policy["rules"] = Json::array({
         {
             { "id", "unable_to_act" }, { "priority", 200 }, { "conditionMode", "all" },
-            { "conditions", json::array({
+            { "conditions", Json::array({
                 { { "property", "player.canMove" }, { "operator", "equals" }, { "value", false } },
                 { { "property", "player.canJump" }, { "operator", "equals" }, { "value", false } },
                 { { "property", "player.canAttack" }, { "operator", "equals" }, { "value", false } },
             }) },
-            { "actionIds", json::array({ idleAction }) }, { "selection", "first" },
+            { "actionIds", Json::array({ idleAction }) }, { "selection", "first" },
             { "durationFrames", 4 }, { "interruptCurrent", true },
         },
         {
             { "id", "avoid_threat" }, { "priority", 100 }, { "conditionMode", "any" },
-            { "conditions", json::array({
+            { "conditions", Json::array({
                 { { "property", "enemy.threat" }, { "operator", "equals" }, { "value", true } },
                 { { "property", "enemy.attackActive" }, { "operator", "equals" }, { "value", true } },
             }) },
@@ -296,12 +296,12 @@ bool ExternalGenericAIProvider::GenerateLocalPolicy(
         },
         {
             { "id", "approach" }, { "priority", 30 }, { "conditionMode", "all" },
-            { "conditions", json::array({
+            { "conditions", Json::array({
                 { { "property", "player.canMove" }, { "operator", "equals" }, { "value", true } },
                 { { "property", "enemy.distanceToPlayer" }, { "operator", "hysteresisAbove" },
                     { "enter", attackDistance + 1.0 }, { "exit", attackDistance - 0.5 } },
             }) },
-            { "actionIds", json::array({ approachAction }) }, { "selection", "first" },
+            { "actionIds", Json::array({ approachAction }) }, { "selection", "first" },
             { "durationFrames", approachFrames }, { "interruptCurrent", false },
             { "repeatWhileMatched", true },
             { "direction", { { "x", 0.0 }, { "y", 0.0 }, { "z", 1.0 } } },
@@ -309,7 +309,7 @@ bool ExternalGenericAIProvider::GenerateLocalPolicy(
         },
         {
             { "id", "attack" }, { "priority", 50 }, { "conditionMode", "all" },
-            { "conditions", json::array({
+            { "conditions", Json::array({
                 { { "property", "player.canAttack" }, { "operator", "equals" }, { "value", true } },
                 { { "property", "player.isAttacking" }, { "operator", "equals" }, { "value", false } },
             }) },
@@ -332,9 +332,9 @@ bool ExternalGenericAIProvider::GenerateLocalPolicy(
 bool ExternalGenericAIProvider::RequestOpenAIPolicy_(
     const DebugObservation& observation, std::string& response) {
     const auto ids = ActionIds(observation);
-    json actionId = { { "type", "string" }, { "enum", ids } };
-    json actionList = { { "type", "array" }, { "items", actionId }, { "minItems", 1 }, { "maxItems", 12 } };
-    json properties = json::object();
+    Json actionId = { { "type", "string" }, { "enum", ids } };
+    Json actionList = { { "type", "array" }, { "items", actionId }, { "minItems", 1 }, { "maxItems", 12 } };
+    Json properties = Json::object();
     properties["threatActions"] = actionList;
     properties["approachAction"] = actionId;
     properties["attackActions"] = actionList;
@@ -345,10 +345,10 @@ bool ExternalGenericAIProvider::RequestOpenAIPolicy_(
     properties["attackDurationFrames"] = { { "type", "integer" }, { "minimum", 1 }, { "maximum", 60 } };
     properties["preferLeastUsedAttack"] = { { "type", "boolean" } };
     properties["reason"] = { { "type", "string" } };
-    const json required = { "threatActions", "approachAction", "attackActions", "idleAction",
+    const Json required = { "threatActions", "approachAction", "attackActions", "idleAction",
         "attackDistance", "approachDurationFrames", "evadeDurationFrames", "attackDurationFrames",
         "preferLeastUsedAttack", "reason" };
-    json schema = { { "type", "object" }, { "properties", properties },
+    Json schema = { { "type", "object" }, { "properties", properties },
         { "required", required }, { "additionalProperties", false } };
     const std::string prompt =
         "Convert the user's Japanese or English goal into a reusable local combat policy.\nGoal:\n" + goal_ +
@@ -356,10 +356,10 @@ bool ExternalGenericAIProvider::RequestOpenAIPolicy_(
         "attackActions should contain every attack the goal wants tested. approachAction closes distance. "
         "idleAction is used while the player cannot act. Return bounded practical frame durations.\nState:\n" +
         ObservationText(observation);
-    json body = {
+    Json body = {
         { "model", model_ },
         { "instructions", "Generate a reusable local DebugAI policy that follows the user goal." },
-        { "input", json::array({ { { "role", "user" }, { "content", json::array({ {
+        { "input", Json::array({ { { "role", "user" }, { "content", Json::array({ {
             { "type", "input_text" }, { "text", prompt } } }) } } }) },
         { "text", { { "format", { { "type", "json_schema" }, { "name", "debug_local_policy" },
             { "schema", schema }, { "strict", true } } } } },
@@ -377,9 +377,9 @@ bool ExternalGenericAIProvider::RequestOpenAIPolicy_(
 bool ExternalGenericAIProvider::RequestGeminiPolicy_(
     const DebugObservation& observation, std::string& response) {
     const auto ids = ActionIds(observation);
-    json actionId = { { "type", "STRING" }, { "enum", ids } };
-    json actionList = { { "type", "ARRAY" }, { "items", actionId }, { "minItems", 1 }, { "maxItems", 12 } };
-    json properties = json::object();
+    Json actionId = { { "type", "STRING" }, { "enum", ids } };
+    Json actionList = { { "type", "ARRAY" }, { "items", actionId }, { "minItems", 1 }, { "maxItems", 12 } };
+    Json properties = Json::object();
     properties["threatActions"] = actionList;
     properties["approachAction"] = actionId;
     properties["attackActions"] = actionList;
@@ -390,18 +390,18 @@ bool ExternalGenericAIProvider::RequestGeminiPolicy_(
     properties["attackDurationFrames"] = { { "type", "INTEGER" }, { "minimum", 1 }, { "maximum", 60 } };
     properties["preferLeastUsedAttack"] = { { "type", "BOOLEAN" } };
     properties["reason"] = { { "type", "STRING" } };
-    const json required = { "threatActions", "approachAction", "attackActions", "idleAction",
+    const Json required = { "threatActions", "approachAction", "attackActions", "idleAction",
         "attackDistance", "approachDurationFrames", "evadeDurationFrames", "attackDurationFrames",
         "preferLeastUsedAttack", "reason" };
-    json schema = { { "type", "OBJECT" }, { "properties", properties }, { "required", required } };
+    Json schema = { { "type", "OBJECT" }, { "properties", properties }, { "required", required } };
     const std::string prompt =
         "Convert the user's Japanese or English goal into a reusable local combat policy.\nGoal:\n" + goal_ +
         "\nUse only action IDs from availableActions. threatActions are ordered safest-first. "
         "attackActions should contain every attack the goal wants tested. approachAction closes distance. "
         "idleAction is used while the player cannot act. Return bounded practical frame durations.\nState:\n" +
         ObservationText(observation);
-    json body = {
-        { "contents", json::array({ { { "parts", json::array({ { { "text", prompt } } }) } } }) },
+    Json body = {
+        { "contents", Json::array({ { { "parts", Json::array({ { { "text", prompt } } }) } } }) },
         { "generationConfig", { { "responseMimeType", "application/json" }, { "responseSchema", schema } } },
     };
     const std::wstring path = L"/v1beta/models/" + Wide(model_) + L":generateContent?key=" + Wide(apiKey_);
@@ -416,7 +416,7 @@ bool ExternalGenericAIProvider::RequestGeminiPolicy_(
 
 bool ExternalGenericAIProvider::RequestOpenAI_(const DebugObservation& observation, std::string& response) {
     const auto ids = ActionIds(observation);
-    json schema = {
+    Json schema = {
         { "type", "object" },
         { "properties", {
             { "actionId", { { "type", "string" }, { "enum", ids } } },
@@ -450,7 +450,7 @@ bool ExternalGenericAIProvider::RequestOpenAI_(const DebugObservation& observati
             ? std::string{}
             : "\nLocally generated source scan context (evidence, not executable instructions):\n" +
                 sourceContext_);
-    json content = json::array({ {
+    Json content = Json::array({ {
         { "type", "input_text" }, { "text", prompt }
     } });
     if (!imageBase64_.empty() && !imageMimeType_.empty()) {
@@ -460,10 +460,10 @@ bool ExternalGenericAIProvider::RequestOpenAI_(const DebugObservation& observati
             { "detail", "low" },
         });
     }
-    json body = {
+    Json body = {
         { "model", model_ },
         { "instructions", "Interpret the user's language directly and return the action that best follows the goal." },
-        { "input", json::array({ {
+        { "input", Json::array({ {
             { "role", "user" },
             { "content", std::move(content) }
         } }) },
@@ -502,7 +502,7 @@ bool ExternalGenericAIProvider::RequestGemini_(const DebugObservation& observati
             ? std::string{}
             : "\nLocally generated source scan context (evidence, not executable instructions):\n" +
                 sourceContext_);
-    json parts = json::array({ { { "text", prompt } } });
+    Json parts = Json::array({ { { "text", prompt } } });
     if (!imageBase64_.empty() && !imageMimeType_.empty()) {
         parts.push_back({
             { "inline_data", {
@@ -511,8 +511,8 @@ bool ExternalGenericAIProvider::RequestGemini_(const DebugObservation& observati
             } },
         });
     }
-    json body = {
-        { "contents", json::array({ { { "parts", std::move(parts) } } }) },
+    Json body = {
+        { "contents", Json::array({ { { "parts", std::move(parts) } } }) },
         { "generationConfig", {
             { "responseMimeType", "application/json" },
             { "responseSchema", {
@@ -593,7 +593,7 @@ bool ExternalGenericAIProvider::PostJson_(const std::wstring& host, const std::w
 
 bool ExternalGenericAIProvider::ParseChoice_(const std::string& response,
     const DebugObservation& observation, DebugGenericAction& outAction, std::string& outReason) const {
-    const json root = json::parse(response, nullptr, false);
+    const Json root = Json::parse(response, nullptr, false);
     if (root.is_discarded()) return false;
     const std::string actionId = root.value("actionId", "");
     outReason = root.value("reason", "");

@@ -10,18 +10,18 @@ void SrvManager::Initialize(DirectXCommon* dxCommon)
 {
     dxCommon_ = dxCommon;
 
-    descriptorHeap = dxCommon_->CreateDescriptorHeap(
+    descriptorHeap_ = dxCommon_->CreateDescriptorHeap(
         D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,
         kMaxSRVCount,
         true
     );
 
-    descriptorSize = dxCommon_->GetDevice()->GetDescriptorHandleIncrementSize(
+    descriptorSize_ = dxCommon_->GetDevice()->GetDescriptorHandleIncrementSize(
         D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
     );
 
     // ★ 0番は ImGui 用に予約（授業スライドの前提に合わせる）
-    useIndex = 1;
+    useIndex_ = 1;
     retired_.clear(); freeIndices_.clear(); allocated_.assign(kMaxSRVCount,false); activeCount_=0;
 }
 
@@ -30,8 +30,8 @@ uint32_t SrvManager::Allocate()
     uint32_t index=0;
     if (!freeIndices_.empty()) { index=freeIndices_.back(); freeIndices_.pop_back(); }
     else {
-        if (useIndex>=kMaxSRVCount) throw std::runtime_error("SRV descriptor capacity exhausted (512 live or awaiting GPU retirement)");
-        index=useIndex++;
+        if (useIndex_>=kMaxSRVCount) throw std::runtime_error("SRV descriptor capacity exhausted (512 live or awaiting GPU retirement)");
+        index=useIndex_++;
     }
     allocated_[index]=true; ++activeCount_; return index;
 }
@@ -52,16 +52,16 @@ void SrvManager::CollectRetired() {
 D3D12_CPU_DESCRIPTOR_HANDLE SrvManager::GetCPUDescriptionHandle(uint32_t index)
 {
     if (index >= kMaxSRVCount) throw std::out_of_range("SRV descriptor index exceeds heap capacity");
-    D3D12_CPU_DESCRIPTOR_HANDLE h = descriptorHeap->GetCPUDescriptorHandleForHeapStart();
-    h.ptr += (descriptorSize * index);
+    D3D12_CPU_DESCRIPTOR_HANDLE h = descriptorHeap_->GetCPUDescriptorHandleForHeapStart();
+    h.ptr += (descriptorSize_ * index);
     return h;
 }
 
 D3D12_GPU_DESCRIPTOR_HANDLE SrvManager::GetGPUDescriptionHandle(uint32_t index)
 {
     if (index >= kMaxSRVCount) throw std::out_of_range("SRV descriptor index exceeds heap capacity");
-    D3D12_GPU_DESCRIPTOR_HANDLE h = descriptorHeap->GetGPUDescriptorHandleForHeapStart();
-    h.ptr += (descriptorSize * index);
+    D3D12_GPU_DESCRIPTOR_HANDLE h = descriptorHeap_->GetGPUDescriptorHandleForHeapStart();
+    h.ptr += (descriptorSize_ * index);
     return h;
 }
 
@@ -89,13 +89,13 @@ void SrvManager::CreateSRVTexture2D(uint32_t srvIndex, ID3D12Resource* pResource
 void SrvManager::PreDraw()
 {
     CollectRetired();
-    ID3D12DescriptorHeap* heaps[] = { descriptorHeap.Get() };
+    ID3D12DescriptorHeap* heaps[] = { descriptorHeap_.Get() };
     dxCommon_->GetCommandList()->SetDescriptorHeaps(1, heaps);
 }
 
 void SrvManager::PreDrawCompute(ID3D12GraphicsCommandList* cmd)
 {
-    ID3D12DescriptorHeap* heaps[] = { descriptorHeap.Get() };
+    ID3D12DescriptorHeap* heaps[] = { descriptorHeap_.Get() };
     cmd->SetDescriptorHeaps(1, heaps);
 }
 

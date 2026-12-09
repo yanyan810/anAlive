@@ -1,14 +1,30 @@
 ﻿#include "DebugJson.h"
 
 #include <nlohmann/json.hpp>
+#include <sstream>
 
 namespace YanEngine {
 
+std::string DebugJson::EscapeLegacyString(const std::string_view& text) {
+    std::ostringstream escaped;
+    for (char c : text) {
+        switch (c) {
+        case '\\': escaped << "\\\\"; break;
+        case '"': escaped << "\\\""; break;
+        case '\n': escaped << "\\n"; break;
+        case '\r': escaped << "\\r"; break;
+        case '\t': escaped << "\\t"; break;
+        default: escaped << c; break;
+        }
+    }
+    return escaped.str();
+}
+
 namespace {
 
-using json = nlohmann::json;
+using Json = nlohmann::json;
 
-json ToJson(const Vector3& value) {
+Json ToJson(const Vector3& value) {
     return {
         { "x", value.x },
         { "y", value.y },
@@ -16,7 +32,7 @@ json ToJson(const Vector3& value) {
     };
 }
 
-json ToJson(const DebugAction& action) {
+Json ToJson(const DebugAction& action) {
     return {
         { "name", action.name },
         { "targetId", action.targetId },
@@ -27,7 +43,7 @@ json ToJson(const DebugAction& action) {
     };
 }
 
-json ToJson(const DebugEntityState& entity) {
+Json ToJson(const DebugEntityState& entity) {
     return {
         { "id", entity.id },
         { "category", entity.category },
@@ -58,13 +74,13 @@ json ToJson(const DebugEntityState& entity) {
     };
 }
 
-json ToStateJson(const DebugGameState& state, bool includeDetailedEntities) {
-    json actions = json::array();
+Json ToStateJson(const DebugGameState& state, bool includeDetailedEntities) {
+    Json actions = Json::array();
     for (const DebugAction& action : state.availableActions) {
         actions.push_back(ToJson(action));
     }
 
-    json entities = json::array();
+    Json entities = Json::array();
     for (const DebugEntityState& entity : state.entities) {
         if (includeDetailedEntities) {
             entities.push_back(ToJson(entity));
@@ -91,7 +107,7 @@ json ToStateJson(const DebugGameState& state, bool includeDetailedEntities) {
         }
     }
 
-    json result = {
+    Json result = {
         { "scene", state.sceneName },
         { "frame", state.frameNumber },
         { "phase", state.gamePhase },
@@ -119,7 +135,7 @@ json ToStateJson(const DebugGameState& state, bool includeDetailedEntities) {
     return result;
 }
 
-bool ReadAction(const json& value, DebugAction& outAction) {
+bool ReadAction(const Json& value, DebugAction& outAction) {
     if (!value.is_object()) {
         return false;
     }
@@ -168,10 +184,10 @@ std::string ToJsonString(const DebugGameState& state) {
 }
 
 std::string ToAiStateJsonString(const DebugGameState& state, const std::string& goal) {
-    json result = ToStateJson(state, false);
+    Json result = ToStateJson(state, false);
     if (!goal.empty()) {
         try {
-            result["goal"] = json::parse(goal);
+            result["goal"] = Json::parse(goal);
         } catch (...) {
             result["goal"] = goal;
         }
@@ -181,7 +197,7 @@ std::string ToAiStateJsonString(const DebugGameState& state, const std::string& 
 
 bool TryParseActionJson(const std::string& jsonText, DebugAction& outAction) {
     try {
-        const json value = json::parse(jsonText);
+        const Json value = Json::parse(jsonText);
         return ReadAction(value, outAction);
     } catch (...) {
         return false;
@@ -190,7 +206,7 @@ bool TryParseActionJson(const std::string& jsonText, DebugAction& outAction) {
 
 bool TryParseActionResponseJson(const std::string& jsonText, DebugAction& outAction, std::string* outReason) {
     try {
-        const json value = json::parse(jsonText);
+        const Json value = Json::parse(jsonText);
         if (!value.is_object()) {
             return false;
         }

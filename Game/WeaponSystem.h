@@ -53,12 +53,10 @@ inline const char* WeaponReloadModeName(WeaponReloadMode mode) {
     return mode == WeaponReloadMode::Magazine ? "Magazine" : "PerRound";
 }
 inline const char* WeaponReloadStateName(WeaponReloadState state) {
-    switch (state) {
-    case WeaponReloadState::Starting: return "Starting";
-    case WeaponReloadState::InsertingRound: return "InsertingRound";
-    case WeaponReloadState::Finishing: return "Finishing";
-    default: return "None";
-    }
+    static constexpr std::array kStateNames{"None", "Starting", "InsertingRound", "Finishing"};
+    static_assert(kStateNames.size() == static_cast<size_t>(WeaponReloadState::Finishing) + 1);
+    const auto index = static_cast<size_t>(state);
+    return index < kStateNames.size() ? kStateNames[index] : kStateNames.front();
 }
 
 enum class WeaponSlot { Main, Sub };
@@ -201,7 +199,7 @@ struct WeaponReloadMotion : WeaponArmFitting {
     YanEngine::Vector3 partPivot{}; // Model-space origin for the moving part and reload hand target.
     std::vector<WeaponReloadKey> keys;
 
-    const WeaponArmFitting& FittingFor(std::string_view key) const {
+    const WeaponArmFitting& FittingFor(const std::string_view& key) const {
         const auto entry=armProfiles.find(key);
         return entry!=armProfiles.end() ? entry->second : *this;
     }

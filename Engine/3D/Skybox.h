@@ -11,7 +11,7 @@ namespace YanEngine {
 class Skybox {
 public:
 	struct TransformationMatrix {
-		Matrix4x4 WVP;
+		Matrix4x4 wvp;
 	};
 
 	struct VertexData {

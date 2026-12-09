@@ -8,9 +8,9 @@ namespace YanEngine {
 
 namespace AssetLoading {
 namespace {
-namespace fs = std::filesystem;
+namespace FileSystem = std::filesystem;
 
-bool IsPlainDirectory(const fs::path& path) {
+bool IsPlainDirectory(const FileSystem::path& path) {
     const auto attributes = GetFileAttributesW(path.c_str());
     return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY) &&
         !(attributes & FILE_ATTRIBUTE_REPARSE_POINT);
@@ -33,12 +33,12 @@ bool IsCacheTemporary(const std::wstring_view& name, const std::wstring_view& ex
         suffix.substr(separator + 1).find_first_not_of(L"0123456789") == std::wstring_view::npos;
 }
 
-void InspectCacheDirectory(const fs::path& directory, const std::wstring_view& extension,
+void InspectCacheDirectory(const FileSystem::path& directory, const std::wstring_view& extension,
     std::vector<Storage::File>& entries) {
     if (!IsPlainDirectory(directory)) return;
 
     std::error_code error;
-    for (fs::directory_iterator item(directory, error), end; !error && item != end; item.increment(error)) {
+    for (FileSystem::directory_iterator item(directory, error), end; !error && item != end; item.increment(error)) {
         const auto& path = item->path();
         const auto attributes = GetFileAttributesW(path.c_str());
         if (attributes == INVALID_FILE_ATTRIBUTES ||
@@ -73,7 +73,7 @@ void MaintainCache(uintmax_t newBytes) {
 }
 }
 
-std::vector<Storage::File> ListCache(const fs::path& root) {
+std::vector<Storage::File> ListCache(const FileSystem::path& root) {
     std::vector<Storage::File> entries;
     try {
         if (!IsPlainDirectory(root)) return entries;
@@ -81,7 +81,7 @@ std::vector<Storage::File> ListCache(const fs::path& root) {
         InspectCacheDirectory(root / L"textures", L".ytex", entries);
 
         std::error_code error;
-        for (fs::directory_iterator item(root, error), end; !error && item != end; item.increment(error)) {
+        for (FileSystem::directory_iterator item(root, error), end; !error && item != end; item.increment(error)) {
             const auto name = item->path().filename().wstring();
             if (!IsPlainDirectory(item->path()) ||
                 name.find_first_not_of(L"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") != std::wstring::npos)
@@ -95,7 +95,7 @@ std::vector<Storage::File> ListCache(const fs::path& root) {
     return entries;
 }
 
-void PruneCache(const fs::path& root, uintmax_t byteLimit, size_t fileLimit) {
+void PruneCache(const FileSystem::path& root, uintmax_t byteLimit, size_t fileLimit) {
     const auto preview = Storage::Plan(ListCache(root), {0, byteLimit, fileLimit});
     Storage::DeleteFiles(root, preview.candidates);
 }
@@ -107,13 +107,13 @@ bool CacheEnabled() {
     return true;
 }
 
-void WriteCacheFile(const fs::path& target, const std::span<const uint64_t>& header,
+void WriteCacheFile(const FileSystem::path& target, const std::span<const uint64_t>& header,
     const std::span<const uint8_t>& data) {
     const auto bytes = header.size_bytes() + data.size_bytes();
     if (bytes > 512ull * 1024 * 1024) return;
-    fs::path temp;
+    FileSystem::path temp;
     try {
-        fs::create_directories(target.parent_path());
+        FileSystem::create_directories(target.parent_path());
         temp = Temporary(target);
         std::ofstream file(temp, std::ios::binary);
         file.write(reinterpret_cast<const char*>(header.data()), static_cast<std::streamsize>(header.size_bytes()));
@@ -127,7 +127,7 @@ void WriteCacheFile(const fs::path& target, const std::span<const uint64_t>& hea
         // Readers fall back to the source asset if the cache cannot be saved.
     }
     std::error_code error;
-    if (!temp.empty()) fs::remove(temp, error);
+    if (!temp.empty()) FileSystem::remove(temp, error);
 }
 }
 

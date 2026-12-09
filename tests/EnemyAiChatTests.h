@@ -93,7 +93,7 @@ inline void RunEnemyAiChatTests(YanEngine::GameApp& app) {
         scene->pauseAll_ = false;
         scene->Update(app, .04f);
         scene->pauseAll_ = true;
-        const auto moved = EnemyAI::distanceTo(lowHp.position, enemy->GetPosition());
+        const auto moved = EnemyAI::DistanceXZ(lowHp.position, enemy->GetPosition());
         enemy->RestoreLiveCheckpoint(Enemy::LiveCheckpoint(lowHp));
         return moved;
     };

@@ -32,9 +32,9 @@ class Object3d
 public:
 
 	struct TransformationMatrix {
-		Matrix4x4 WVP;
-		Matrix4x4 World;
-		Matrix4x4 WorldInverseTranspose;
+		Matrix4x4 wvp;
+		Matrix4x4 world;
+		Matrix4x4 worldInverseTranspose;
 	};
 
 	struct CameraGPU {
@@ -92,7 +92,7 @@ public:
 	const Vector3& GetScale()     const { return transform.scale; }
 	const Vector3& GetRotate()    const { return transform.rotate; }
 	const Vector3& GetTranslate() const { return transform.translate; }
-	const Matrix4x4& GetWorldMatrix() const { return transformationMatrixDataModel->World; }
+	const Matrix4x4& GetWorldMatrix() const { return transformationMatrixDataModel->world; }
 
 	void SetLightColor(const Vector4& color) { light_->SetDirectionalLightColor(color); }
 	void SetDirection(const Vector3& direction) { light_->SetDirectionalLightDirection(direction); }

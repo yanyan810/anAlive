@@ -29,3 +29,23 @@ const float travel = std::max(0.0f, nearest.distance - kSurfaceClearance);
 
 [学校資料 02_06](https://docs.google.com/presentation/d/1JMVMJc-jU68ywYTRZsnuwWMwIAk3DLKKiYShBrBcVaE/edit)
 
+## 追加改修（2026-12-09）
+
+全自作C++から数値リテラルを機械抽出し、ゲームオーバー演出、武器のリロード、敵AIと損傷、敵AIテスト画面とデバッグのワイヤ描画、入力とDebugAI UIを重点確認した。[リテラルの抽出結果](../../generated/logs/verification/sr1-followup-literals.tsv)
+
+**修正44件（意味単位）。** 通常ゲームオーバーで18件を命名し、同じ設定が存在する8件のフォールバックを既定設定への参照にした。入力5件、敵の間隔・損傷5件、武器の角度換算1件、DebugAI画面2件、敵AIテスト画面3件、敵デバッグ投影2件を定数などに置き換えた。名前付き定数の値、数値型、境界比較、描画の線幅は従来どおり。
+
+```cpp
+// 改修前
+if (rate >= .75f) return EnemyPartDamageState::Critical;
+
+// 改修後
+constexpr float kCriticalDamageRate = .75f;
+if (rate >= kCriticalDamageRate) return EnemyPartDamageState::Critical;
+```
+
+単位区間の端点、中心を求める `/ 2`、補間関数・三角関数の定義に従う係数、設定構造体の名前付き既定値、HLSLと照合するレイアウトの数値は用途が式や契約から分かる。マスクは Win32 と DirectInput で型と用途が異なるため、別の定数とした。
+
+**残存は少なくとも6件、総数未確定。** [GameOverSequence.cpp](../../Game/GameOverSequence.cpp) の回転特異点のしきい値・上体を起こす区間の上下限、[EnemyAI.h](../../Game/enemy/EnemyAI.h) の探索候補の最短距離、[Enemy.cpp](../../Game/enemy/Enemy.cpp) の移動コライダーの円周分割数、[DebugAIViewer.cpp](../../Engine/DebugAI/Tools/DebugAIViewer/DebugAIViewer.cpp) の操作間隔の上限、[EffectManager.cpp](../../Engine/Effect/EffectManager.cpp) の球生成の分割設定に直値が残る。抽出結果には常識的な値と調整値が混在しており、判定には使用箇所と設定契約の確認が要る。
+
+**最終判定は一部対応済み。** [ゲーム実行・自動テスト結果](00_SUMMARY.md#残存5課題の追加改修2026-12-09)

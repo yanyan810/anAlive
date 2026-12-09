@@ -69,7 +69,7 @@ inline void RunEnemyAIStageSmokeTests(YanEngine::GameApp& app,const std::string&
             check(e->AI().hasLastSeen && e->GetPosition().z<12.8f,"production doorway chase stalled");
         follow({32,12,11.5f},600);
         for (auto* e:doorwayEnemies)
-            check(EnemyAI::distanceTo(e->GetPosition(),{32,12,11.5f})<2,"production chase stopped at corridor corner");
+            check(EnemyAI::DistanceXZ(e->GetPosition(),{32,12,11.5f})<2,"production chase stopped at corridor corner");
     }
     if (!game->level_.shutters.shutters.empty()) {
         auto& shutter=game->level_.shutters.shutters[0];

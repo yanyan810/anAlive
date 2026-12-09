@@ -65,7 +65,7 @@ inline void RunHotelEnemyStairTests(YanEngine::GameApp& app) {
                 check(EnemyNavigation::Clear(&game->level_.collision,p,p,d.collisionRadius,d.collisionHeight),std::string(scenario.id)+": entered wall or ceiling");
                 check(std::abs(p.y-previous[i].y)<=.36f,std::string(scenario.id)+": height teleport");
                 const auto target=game->player_.GetTransform().translate;
-                arrived=arrived && std::abs(p.y-target.y)<.4f && EnemyAI::distanceTo(p,target)<2;
+                arrived=arrived && std::abs(p.y-target.y)<.4f && EnemyAI::DistanceXZ(p,target)<2;
                 if (frame%60==0) trace<<scenario.id<<','<<frame<<','<<i<<','<<p.x<<','<<p.y<<','<<p.z<<','<<static_cast<int>(enemy->AI().state)<<','<<static_cast<int>(enemy->AI().navigation.failure)<<std::endl;
             }
             if (frame==60) { capture(L"generated/enemy-stairs-tests/"+std::wstring(scenario.id,scenario.id+std::strlen(scenario.id))+L".png"); captured=true; }
@@ -81,7 +81,7 @@ inline void RunHotelEnemyStairTests(YanEngine::GameApp& app) {
                 const auto* enemy=game->enemies_.front(); const auto p=enemy->GetPosition(); const auto& d=enemy->Definition();
                 check(EnemyNavigation::Clear(&game->level_.collision,p,p,d.collisionRadius,d.collisionHeight),"Moving stair target caused wall penetration");
                 if (frame%60==0) trace<<"west-moving-target,"<<frame<<",0,"<<p.x<<','<<p.y<<','<<p.z<<','<<static_cast<int>(enemy->AI().state)<<','<<static_cast<int>(enemy->AI().navigation.failure)<<std::endl;
-                if (std::abs(p.y-6)<.3f && EnemyAI::distanceTo(p,game->player_.GetTransform().translate)<2) { arrived=true; break; }
+                if (std::abs(p.y-6)<.3f && EnemyAI::DistanceXZ(p,game->player_.GetTransform().translate)<2) { arrived=true; break; }
             }
             check(arrived,"Enemy did not resume stair pursuit after player moved farther downstairs");
         }

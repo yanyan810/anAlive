@@ -1,9 +1,38 @@
 #include "GameOverSequence.h"
 #include "FirstPersonCamera.h"
+#include <array>
 #include <numbers>
 
 namespace {
-constexpr float pi=std::numbers::pi_v<float>;
+constexpr float kPi = std::numbers::pi_v<float>;
+constexpr float kCameraNearPlane = .05f;
+constexpr float kMinPhaseSeconds = .01f;
+constexpr float kMinWanderRadius = .5f;
+constexpr float kMaxDisappearDelaySeconds = 10.0f;
+constexpr float kMaxDisappearNoiseSeconds = 2.0f;
+constexpr float kMinPostDisappearHoldSeconds = .15f;
+constexpr float kMaxVignetteStrength = .85f;
+constexpr float kMaxBlurPixels = 3.0f;
+constexpr float kMaxChromaticPixels = 2.0f;
+constexpr float kMaxMosaicChangeRate = 120.0f;
+constexpr float kStaggerDoubleExposure = .35f;
+constexpr float kCollapseDoubleExposureIncrease = .65f;
+constexpr float kBodyClearanceAboveEyes = .18f;
+constexpr float kWanderTargetDrop = 10000.0f;
+constexpr float kWanderHeadingResponse = 4.0f;
+constexpr float kMaxUpdateSeconds = 30.0f;
+constexpr float kMaxIntegrationStepSeconds = 1.0f / 60;
+constexpr float kPhaseEndToleranceSeconds = 1e-6f;
+const GameOverSequence::Settings kDefaultSettings{};
+
+using Phase = GameOverSequence::State;
+using Settings = GameOverSequence::Settings;
+constexpr std::array kPhaseDurations{
+    &Settings::staggerSeconds, &Settings::collapseSeconds, &Settings::floorHoldSeconds,
+    &Settings::closeSeconds, &Settings::corpseSeconds, &Settings::openSeconds,
+    &Settings::awakeSeconds, &Settings::riseSeconds, &Settings::possessSeconds,
+};
+static_assert(kPhaseDurations.size() == static_cast<size_t>(Phase::Wander) - static_cast<size_t>(Phase::Death));
 YanEngine::Vector3 Mix(const YanEngine::Vector3& a,const YanEngine::Vector3& b,float t) { return a+(b-a)*t; }
 YanEngine::Vector3 RollView(const YanEngine::Vector3& view,float roll,const YanEngine::Vector3& previous) {
     // Engine Euler order is X*Y*Z: adding Z would roll around world Z and
@@ -14,10 +43,10 @@ YanEngine::Vector3 RollView(const YanEngine::Vector3& view,float roll,const YanE
     if (std::abs(std::cos(y))>1e-5f) {
         a.x=std::atan2(m.m[1][2],m.m[2][2]); a.z=std::atan2(m.m[0][1],m.m[0][0]);
     }
-    YanEngine::Vector3 b{a.x+pi,pi-a.y,a.z+pi};
+    YanEngine::Vector3 b{a.x+kPi,kPi-a.y,a.z+kPi};
     const auto unwrap=[&](const YanEngine::Vector3& r) {
-        return previous+YanEngine::Vector3{std::remainder(r.x-previous.x,2*pi),
-            std::remainder(r.y-previous.y,2*pi),std::remainder(r.z-previous.z,2*pi)};
+        return previous+YanEngine::Vector3{std::remainder(r.x-previous.x,2*kPi),
+            std::remainder(r.y-previous.y,2*kPi),std::remainder(r.z-previous.z,2*kPi)};
     };
     a=unwrap(a); b=unwrap(b);
     return StageLength(a-previous)<=StageLength(b-previous) ? a : b;
@@ -46,58 +75,62 @@ void GameOverSequence::Begin(YanEngine::Object3dCommon* common,YanEngine::Direct
         pose=StageDot(death.impactDirection,forward)>0 ? DeathPose::Prone : DeathPose::Supine;
     }
     switch (pose) {
-    case DeathPose::Prone: fallRotation_={0,0,pi*.5f}; break;
-    case DeathPose::LeftSide: fallRotation_={pi*.5f,0,0}; break;
-    case DeathPose::RightSide: fallRotation_={-pi*.5f,0,0}; break;
-    default: fallRotation_={0,0,-pi*.5f}; break;
+    case DeathPose::Prone: fallRotation_={0,0,kPi*.5f}; break;
+    case DeathPose::LeftSide: fallRotation_={kPi*.5f,0,0}; break;
+    case DeathPose::RightSide: fallRotation_={-kPi*.5f,0,0}; break;
+    default: fallRotation_={0,0,-kPi*.5f}; break;
     }
     rollSign_=pose==DeathPose::LeftSide || pose==DeathPose::Prone ? -1.0f : 1.0f;
     ai_={};
     if (normal) ai_.settings.senses=normal->senses;
     ai_.settings.moveSpeed=std::max(0.0f,settings.wanderSpeed);
     ai_.settings.senses.wanderSpeedMultiplier=1;
-    ai_.settings.senses.wanderRadius=std::max(.5f,settings.wanderRadius);
+    ai_.settings.senses.wanderRadius=std::max(kMinWanderRadius,settings.wanderRadius);
     // This actor has no combat target. Retain EnemyAI's normal Wander/path logic.
     ai_.settings.senses.viewDistance=0;
     ai_.hasLastSeen=true; ai_.lastSeen=position_; ai_.BeginWander(position_);
     state_=State::Death;
-    camera->SetNearZ(.05f);
+    camera->SetNearZ(kCameraNearPlane);
 }
 
 float GameOverSequence::Duration() const { return Duration(state_); }
 
 float GameOverSequence::EnemyDisappearDelay() const {
-    return std::isfinite(settings.enemyDisappearDelaySeconds) ? std::clamp(settings.enemyDisappearDelaySeconds,0.0f,10.0f) : .3f;
+    return std::isfinite(settings.enemyDisappearDelaySeconds) ? std::clamp(settings.enemyDisappearDelaySeconds,0.0f,kMaxDisappearDelaySeconds) : kDefaultSettings.enemyDisappearDelaySeconds;
 }
 
 float GameOverSequence::EnemyDisappearNoiseDuration() const {
-    return std::isfinite(settings.enemyDisappearNoiseSeconds) ? std::clamp(settings.enemyDisappearNoiseSeconds,.01f,2.0f) : .15f;
+    return std::isfinite(settings.enemyDisappearNoiseSeconds) ? std::clamp(settings.enemyDisappearNoiseSeconds,kMinPhaseSeconds,kMaxDisappearNoiseSeconds) : kDefaultSettings.enemyDisappearNoiseSeconds;
 }
 
 float GameOverSequence::Duration(State state) const {
-    float d=0;
-    switch (state) {
-    case State::Death: d=settings.staggerSeconds; break;
-    case State::Collapse: d=settings.collapseSeconds; break;
-    case State::FloorHold: d=settings.floorHoldSeconds; break;
-    case State::Closing: d=settings.closeSeconds; break;
-    case State::Corpse: d=settings.corpseSeconds; break;
-    case State::Opening: d=settings.openSeconds; break;
-    case State::Awake:
-        // Retiming the anomaly must not let Rising interrupt observation of it.
-        d=std::max(std::isfinite(settings.awakeSeconds) ? settings.awakeSeconds : .6f,
-            EnemyDisappearDelay()+EnemyDisappearNoiseDuration()+std::max(.15f,EnemyDisappearNoiseDuration()*.5f)); break;
-    case State::Rising: d=settings.riseSeconds; break;
-    case State::Possess: d=settings.possessSeconds; break;
-    default: return std::numeric_limits<float>::infinity();
+    if (state < State::Death || state >= State::Wander) return std::numeric_limits<float>::infinity();
+
+    const auto index = static_cast<size_t>(state) - static_cast<size_t>(State::Death);
+    float seconds = settings.*kPhaseDurations[index];
+    if (state == State::Awake) {
+        // Retiming the anomaly must leave time to observe it before Rising.
+        const float noiseSeconds = EnemyDisappearNoiseDuration();
+        seconds = std::max(std::isfinite(seconds) ? seconds : kDefaultSettings.awakeSeconds,
+            EnemyDisappearDelay() + noiseSeconds + std::max(kMinPostDisappearHoldSeconds, noiseSeconds * .5f));
     }
-    return std::isfinite(d) ? std::max(.01f,d) : .01f;
+    return std::isfinite(seconds) ? std::max(kMinPhaseSeconds, seconds) : kMinPhaseSeconds;
 }
 
 float GameOverSequence::MenuDelay() const {
-    float time=0;
-    for (auto state:{State::Death,State::Collapse,State::FloorHold,State::Closing,State::Corpse,State::Opening,State::Awake,State::Rising,State::Possess}) time+=Duration(state);
+    float time = 0;
+    for (int phase = static_cast<int>(State::Death); phase < static_cast<int>(State::Wander); ++phase) {
+        time += Duration(static_cast<State>(phase));
+    }
     return time;
+}
+
+double GameOverSequence::ElapsedSince(State firstPhase) const {
+    double seconds = phaseTime_;
+    for (int phase = static_cast<int>(firstPhase); phase < static_cast<int>(state_); ++phase) {
+        seconds += Duration(static_cast<State>(phase));
+    }
+    return seconds;
 }
 
 GameOverSequence::VisionState GameOverSequence::Vision() const {
@@ -129,13 +162,13 @@ YanEngine::DeathPostEffectParameters GameOverSequence::PostEffect() const {
         if (!std::isfinite(seconds) || seconds<=0) return 0.0f;
         const float p=(time-std::max(0.0f,delay))/seconds;
         if (p<=0 || p>=1) return 0.0f;
-        const float v=std::sin(pi*p); return v*v;
+        const float v=std::sin(kPi*p); return v*v;
     };
     // Keep the death tint underneath the opaque eyelids until full closure.
     // Opening starts with the existing black vignette; never revive the red.
     const float red=state_<=State::Closing ? 1.0f : 0.0f;
     if (state_==State::Death) {
-        const float fadeSeconds=std::clamp(s.staggerVignetteFadeSeconds,.01f,Duration(State::Death));
+        const float fadeSeconds=std::clamp(s.staggerVignetteFadeSeconds,kMinPhaseSeconds,Duration(State::Death));
         result.vignette=s.staggerVignette*Ease(static_cast<float>(phaseTime_)/fadeSeconds,s.curve);
         const float available=std::max(0.0f,Duration(State::Death)-std::max(0.0f,s.staggerPulseDelay));
         result.chromaticPixels=s.staggerChromaticPixels*pulse(static_cast<float>(phaseTime_),s.staggerPulseDelay,std::min(s.staggerPulseSeconds,available));
@@ -163,33 +196,31 @@ YanEngine::DeathPostEffectParameters GameOverSequence::PostEffect() const {
     result.chromaticPixels+=s.landingChromaticPixels*impact;
     result.blurPixels+=s.landingBlurPixels*impact;
     result.vignetteColor={s.red.x*red,s.red.y*red,s.red.z*red,1};
-    result.vignette=s.vignetteEnabled ? std::clamp(result.vignette,0.0f,.85f) : 0;
+    result.vignette=s.vignetteEnabled ? std::clamp(result.vignette,0.0f,kMaxVignetteStrength) : 0;
     result.desaturation=s.desaturationEnabled ? std::clamp(result.desaturation,0.0f,1.0f) : 0;
-    result.blurPixels=s.blurEnabled ? std::clamp(result.blurPixels,0.0f,3.0f) : 0;
-    result.chromaticPixels=s.chromaticEnabled ? std::clamp(result.chromaticPixels,0.0f,2.0f) : 0;
+    result.blurPixels=s.blurEnabled ? std::clamp(result.blurPixels,0.0f,kMaxBlurPixels) : 0;
+    result.chromaticPixels=s.chromaticEnabled ? std::clamp(result.chromaticPixels,0.0f,kMaxChromaticPixels) : 0;
     result.edgeInner=std::clamp(s.edgeInner,0.0f,.95f);
     result.edgeOuter=std::clamp(s.edgeOuter,result.edgeInner+.05f,1.5f);
     float doubleExposure=0;
-    if (state_==State::Death) doubleExposure=.35f*Smooth(t);
-    else if (state_==State::Collapse) doubleExposure=.35f+.65f*CollapseProgress();
+    if (state_==State::Death) doubleExposure=kStaggerDoubleExposure*Smooth(t);
+    else if (state_==State::Collapse) doubleExposure=kStaggerDoubleExposure+kCollapseDoubleExposureIncrease*CollapseProgress();
     else if (state_==State::FloorHold || state_==State::Closing) {
         const float recovery=Duration(State::FloorHold)+Duration(State::Closing);
         doubleExposure=1-Smooth(LandingTime()/recovery);
     }
-    double viewTime=phaseTime_;
-    for (int i=static_cast<int>(State::Death);i<static_cast<int>(state_);++i) viewTime+=Duration(static_cast<State>(i));
+    const double viewTime = ElapsedSince(State::Death);
     YanEngine::ApplyViewPostEffects(result,YanEngine::EvaluateViewPostEffects(s.doubleVision,doubleExposure,s.impactBlur,
         state_<=State::Closing ? LandingTime() : -1,viewTime));
     if (s.mosaicEnabled && state_>=State::Opening) {
         // The strength envelope retains its existing opening/decay settings.
-        double awakeTime=phaseTime_;
-        for (int i=static_cast<int>(State::Opening);i<static_cast<int>(state_);++i) awakeTime+=Duration(static_cast<State>(i));
+        const double awakeTime = ElapsedSince(State::Opening);
         const auto finite=[](float value,float fallback) { return std::isfinite(value) ? value : fallback; };
         const float risingAt=Duration(State::Opening)+Duration(State::Awake);
-        const float start=std::clamp(finite(s.mosaicStartSeconds,.35f),0.0f,Duration(State::Opening)-.01f);
-        const float peak=std::clamp(finite(s.mosaicPeakSeconds,1.95f),start+.01f,risingAt);
+        const float start=std::clamp(finite(s.mosaicStartSeconds,kDefaultSettings.post.mosaicStartSeconds),0.0f,Duration(State::Opening)-.01f);
+        const float peak=std::clamp(finite(s.mosaicPeakSeconds,kDefaultSettings.post.mosaicPeakSeconds),start+.01f,risingAt);
         // Even an excessively long configured fade finishes before Wander.
-        const float decay=std::clamp(finite(s.mosaicDecaySeconds,3.5f),.01f,Duration(State::Rising)+Duration(State::Possess));
+        const float decay=std::clamp(finite(s.mosaicDecaySeconds,kDefaultSettings.post.mosaicDecaySeconds),.01f,Duration(State::Rising)+Duration(State::Possess));
         const float time=static_cast<float>(awakeTime);
         result.mosaicStrength=std::clamp(finite(s.mosaicStrength,0),0.0f,1.0f)
             *Smooth((time-start)/(peak-start))*(1-Smooth((time-risingAt)/decay));
@@ -207,10 +238,10 @@ YanEngine::DeathPostEffectParameters GameOverSequence::PostEffect() const {
             result.mosaicOcclusion=std::clamp(finite(s.enemyDisappearNoiseOcclusion,0),0.0f,1.0f)
                 *Smooth(cover*6)*(1-Smooth((cover-5.0f/6)*6));
         }
-        result.mosaicCellSize=std::clamp(finite(s.mosaicCellSize,.006f),.001f,.05f);
+        result.mosaicCellSize=std::clamp(finite(s.mosaicCellSize,kDefaultSettings.post.mosaicCellSize),.001f,.05f);
         result.mosaicColorStrength=std::clamp(finite(s.mosaicColorStrength,0),0.0f,1.0f);
         result.mosaicDensity=std::clamp(finite(s.mosaicDensity,1),0.0f,1.0f);
-        result.mosaicChangeRate=std::clamp(finite(s.mosaicChangeRate,0),0.0f,120.0f);
+        result.mosaicChangeRate=std::clamp(finite(s.mosaicChangeRate,0),0.0f,kMaxMosaicChangeRate);
         // Analytically integrate the rate envelope, rather than multiplying
         // elapsed time by a falling rate (which could run epochs backwards).
         // Integral of smoothstep(x) on [0,1] is x^3 - x^4/2. No per-frame
@@ -218,7 +249,7 @@ YanEngine::DeathPostEffectParameters GameOverSequence::PostEffect() const {
         const double riseDuration=Duration(State::Rising), possessDuration=Duration(State::Possess);
         const double riseTime=std::clamp(awakeTime-risingAt,0.0,riseDuration);
         const double possessTime=std::clamp(awakeTime-risingAt-riseDuration,0.0,possessDuration);
-        const double rateScale=std::clamp(finite(s.mosaicRiseEndRateScale,.15f),0.0f,1.0f);
+        const double rateScale=std::clamp(finite(s.mosaicRiseEndRateScale,kDefaultSettings.post.mosaicRiseEndRateScale),0.0f,1.0f);
         const auto integratedSmooth=[](double x) { return x*x*x*(1-x*.5); };
         result.mosaicTime=static_cast<float>(std::min(awakeTime,static_cast<double>(risingAt))
             +riseTime-(1-rateScale)*riseDuration*integratedSmooth(riseTime/riseDuration)
@@ -244,9 +275,7 @@ float GameOverSequence::CollapseProgress() const {
 
 float GameOverSequence::LandingTime() const {
     if (state_<State::FloorHold) return -1;
-    double time=phaseTime_;
-    for (int i=static_cast<int>(State::FloorHold);i<static_cast<int>(state_);++i) time+=Duration(static_cast<State>(i));
-    return static_cast<float>(time);
+    return static_cast<float>(ElapsedSince(State::FloorHold));
 }
 
 float GameOverSequence::RiseProgress() const {
@@ -269,17 +298,17 @@ void GameOverSequence::Advance() {
 void GameOverSequence::Step(float dt,const StageWorld& world) {
     if (state_!=State::Wander) {
         // Reuse the player's swept floor/gravity solver for airborne deaths.
-        position_=world.MovePlayer(position_,position_,dt,floorMotion_,settings.collisionRadius,death_.eyeHeight+.18f);
+        position_=world.MovePlayer(position_,position_,dt,floorMotion_,settings.collisionRadius,death_.eyeHeight+kBodyClearanceAboveEyes);
     }
     if (state_==State::Wander) {
         wanderTime_+=dt;
-        auto rotation=YanEngine::Vector3{0,heading_+pi*.5f,0};
+        auto rotation=YanEngine::Vector3{0,heading_+kPi*.5f,0};
         const auto before=position_;
-        ai_.Update(position_,rotation,position_+YanEngine::Vector3{0,-10000,0},dt,false,&world,
-            settings.collisionRadius,death_.eyeHeight+.18f,death_.eyeHeight);
-        position_=world.Move(before,position_,settings.collisionRadius,death_.eyeHeight+.18f);
-        const float target=rotation.y-pi*.5f;
-        heading_+=std::remainder(target-heading_,2*pi)*(1-std::exp(-dt*4));
+        ai_.Update(position_,rotation,position_+YanEngine::Vector3{0,-kWanderTargetDrop,0},dt,false,&world,
+            settings.collisionRadius,death_.eyeHeight+kBodyClearanceAboveEyes,death_.eyeHeight);
+        position_=world.Move(before,position_,settings.collisionRadius,death_.eyeHeight+kBodyClearanceAboveEyes);
+        const float target=rotation.y-kPi*.5f;
+        heading_+=std::remainder(target-heading_,2*kPi)*(1-std::exp(-dt*kWanderHeadingResponse));
     }
 }
 
@@ -288,14 +317,14 @@ void GameOverSequence::Update(float dt,const StageWorld& world,YanEngine::Camera
     dt=std::isfinite(dt) ? std::max(0.0f,dt) : 0;
     // Fixed maximum integration step; phase boundaries consume leftover time.
     // Bound pathological loading deltas without discarding normal frame time.
-    float remaining=std::min(dt,30.0f);
+    float remaining=std::min(dt,kMaxUpdateSeconds);
     while (remaining>0) {
-        const float step=std::min({remaining,1.0f/60,static_cast<float>(Duration()-phaseTime_)});
+        const float step=std::min({remaining,kMaxIntegrationStepSeconds,static_cast<float>(Duration()-phaseTime_)});
         Step(step,world); elapsed_+=step; phaseTime_+=step; remaining=std::max(0.0f,remaining-step);
         // Latch once, independent of enemy count, visibility, post toggles or frame rate.
         if (state_==State::Awake && phaseTime_>=static_cast<double>(EnemyDisappearDelay())+EnemyDisappearNoiseDuration())
             enemiesHidden_=true;
-        if (phaseTime_>=Duration()-1e-6f && state_!=State::Wander) Advance();
+        if (phaseTime_>=Duration()-kPhaseEndToleranceSeconds && state_!=State::Wander) Advance();
         // Sweep along the entire fall/rise path, also when one frame spans phases.
         UpdateCamera(world);
     }
@@ -326,10 +355,10 @@ void GameOverSequence::UpdateCamera(const StageWorld& world) {
         wanted=Mix(startEye,loweredEye,p);
         view=Mix(death_.camera.rotation,deathRotation,p);
         const float t=static_cast<float>(phaseTime_/Duration());
-        const float pulse=std::pow(std::sin(pi*t),2.0f);
-        const float wave=2*pi*std::max(0.0f,settings.staggerShakeHz)*static_cast<float>(phaseTime_);
+        const float pulse=std::pow(std::sin(kPi*t),2.0f);
+        const float wave=2*kPi*std::max(0.0f,settings.staggerShakeHz)*static_cast<float>(phaseTime_);
         view.x+=std::sin(wave)*settings.staggerShake*.5f*pulse;
-        roll=std::sin(wave+pi*.25f)*settings.staggerShake*pulse;
+        roll=std::sin(wave+kPi*.25f)*settings.staggerShake*pulse;
     } else if (state_==State::Collapse) {
         const float fall=CollapseProgress();
         wanted=Mix(loweredEye,floorEye,fall);
@@ -342,7 +371,7 @@ void GameOverSequence::UpdateCamera(const StageWorld& world) {
         if (state_==State::Rising) {
             const float head=RiseHeadEnd();
             const float t=static_cast<float>(phaseTime_/Duration());
-            const float motion=t<head ? std::sin(pi*Smooth(t/head)) : 0;
+            const float motion=t<head ? std::sin(kPi*Smooth(t/head)) : 0;
             view.x=std::clamp(view.x+settings.riseHeadPitch*motion,-1.553343f,1.553343f);
             roll+=settings.riseHeadRoll*motion*rollSign_;
         }
@@ -359,8 +388,8 @@ void GameOverSequence::UpdateCamera(const StageWorld& world) {
     const float contact=LandingTime();
     if (std::isfinite(settings.landingSeconds) && settings.landingSeconds>0 && contact>=0 && contact<settings.landingSeconds) {
         const float t=contact/settings.landingSeconds;
-        const float envelope=std::pow(std::sin(pi*t),2.0f)*(1-t);
-        const float wave=2*pi*std::max(0.0f,settings.landingShakeHz)*contact;
+        const float envelope=std::pow(std::sin(kPi*t),2.0f)*(1-t);
+        const float wave=2*kPi*std::max(0.0f,settings.landingShakeHz)*contact;
         wanted.y+=std::max(0.0f,settings.landingLift)*envelope;
         view.x+=std::sin(wave)*settings.landingShake*envelope;
         roll+=std::cos(wave)*settings.landingShake*.65f*envelope*rollSign_;
@@ -372,7 +401,7 @@ void GameOverSequence::UpdateCamera(const StageWorld& world) {
 
 void GameOverSequence::Present(const StageWorld&,YanEngine::Camera& camera) {
     camera.SetTranslate(cameraPosition_); camera.SetRotate(cameraRotation_);
-    camera.SetFovY(death_.camera.fov+(pi/3-death_.camera.fov)*Smooth(elapsed_/Duration(State::Death)));
+    camera.SetFovY(death_.camera.fov+(kPi/3-death_.camera.fov)*Smooth(elapsed_/Duration(State::Death)));
     camera.Update();
     const float rise=state_==State::Rising ? RiseProgress() : 0;
     const float tilt=state_==State::Collapse ? CollapseProgress() : state_==State::FloorHold || state_==State::Closing || state_==State::Corpse || state_==State::Opening || state_==State::Awake ? 1 : state_==State::Rising ? 1-rise : 0;

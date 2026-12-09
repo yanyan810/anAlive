@@ -18,7 +18,7 @@
 
 namespace YanEngine {
 
-using json = nlohmann::json;
+using Json = nlohmann::json;
 
 ParticleManager* ParticleManager::GetInstance() {
     static ParticleManager instance;
@@ -1731,13 +1731,13 @@ void ParticleManager::Save(const std::string& filename) {
 }
 
 void ParticleManager::SaveInternal_(const std::string& filename, bool onlyGroupsFromFile) {
-    json root = json::array();
+    Json root = Json::array();
 
     for (const auto& [name, group] : particleGroups_) {
         if (onlyGroupsFromFile && group.fromFile != filename) {
             continue;
         }
-        json g;
+        Json g;
         g["name"] = name;
         g["texturePath"] = group.texturePath;
         g["modelType"] = group.modelType;
@@ -1764,7 +1764,7 @@ void ParticleManager::SaveInternal_(const std::string& filename, bool onlyGroups
         g["outlineBloomColor"] = { group.outlineBloomColor.x, group.outlineBloomColor.y, group.outlineBloomColor.z, group.outlineBloomColor.w };
 
         if (group.mappedEmitter) {
-            json e;
+            Json e;
             e["count"] = group.mappedEmitter->count;
             e["frequency"] = group.mappedEmitter->frequency;
             e["translate"] = { group.mappedEmitter->translate.x, group.mappedEmitter->translate.y, group.mappedEmitter->translate.z };
@@ -1826,7 +1826,7 @@ void ParticleManager::LoadInternal_(const std::string& filename, bool clearExist
     std::ifstream file(path);
     if (!file.is_open()) return;
 
-    json root;
+    Json root;
     file >> root;
 
     if (clearExisting) {
@@ -2040,7 +2040,7 @@ std::vector<std::string> ParticleManager::GetGroupNamesInFile(const std::string&
     std::ifstream file(path);
     if (!file.is_open()) return names;
 
-    json root;
+    Json root;
     try {
         file >> root;
         for (const auto& g : root) {

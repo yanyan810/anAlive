@@ -1,6 +1,8 @@
 ﻿#include "Input.h"
+#include <array>
 #include <cassert>
 #include <cstring>
+#include <limits>
 
 #include <dinput.h>
 #pragma comment(lib, "dinput8.lib")
@@ -11,15 +13,20 @@ namespace YanEngine {
 
 namespace {
 
+constexpr DWORD kPrimaryGamepadIndex = 0;
+constexpr DWORD kKeyboardAcquireIntervalMs = 1000;
+constexpr BYTE kDirectInputKeyDownMask = 0x80;
+constexpr unsigned int kAsyncKeyDownMask = 0x8000;
+
 WORD ToXInputButton(Input::GamepadButton button) {
-    switch (button) {
-    case Input::GamepadButton::A:
-        return XINPUT_GAMEPAD_A;
-    case Input::GamepadButton::B:
-        return XINPUT_GAMEPAD_B;
-    default:
-        return 0;
-    }
+    static constexpr std::array<WORD, 2> kNativeMasks{XINPUT_GAMEPAD_A, XINPUT_GAMEPAD_B};
+    static_assert(kNativeMasks.size() == static_cast<size_t>(Input::GamepadButton::B) + 1);
+    const auto index = static_cast<size_t>(button);
+    return index < kNativeMasks.size() ? kNativeMasks[index] : 0;
+}
+
+POINT CaptureCenter(const RECT& rect) {
+    return {(rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2};
 }
 
 float NormalizeThumbAxis(SHORT value, SHORT deadZone) {
@@ -29,7 +36,7 @@ float NormalizeThumbAxis(SHORT value, SHORT deadZone) {
     }
 
     const float sign = value < 0 ? -1.0f : 1.0f;
-    const float range = static_cast<float>(32767 - deadZone);
+    const float range = static_cast<float>(std::numeric_limits<SHORT>::max() - deadZone);
     const float normalized = static_cast<float>(magnitude - deadZone) / range;
     return sign * (normalized > 1.0f ? 1.0f : normalized);
 }
@@ -108,7 +115,7 @@ void Input::UpdateMouseDelta() {
     if (!ClipCursor(&rect)) { SetCameraControlEnabled(false); return; }
     POINT cursor{};
     if (!GetCursorPos(&cursor)) return;
-    POINT center{(rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2};
+    const POINT center = CaptureCenter(rect);
     if (!firstMouseUpdate_) {
         mouseDelta_ = {cursor.x - prevMousePos_.x, cursor.y - prevMousePos_.y};
     }
@@ -122,7 +129,7 @@ void Input::Update(bool allowCameraToggle) {
     memcpy(prevKeys_, keys_, sizeof(keys_));
     prevGamepadState_ = gamepadState_;
     XINPUT_STATE newGamepadState{};
-    gamepadConnected_ = XInputGetState(0, &newGamepadState) == ERROR_SUCCESS;
+    gamepadConnected_ = XInputGetState(kPrimaryGamepadIndex, &newGamepadState) == ERROR_SUCCESS;
     gamepadState_ = gamepadConnected_ ? newGamepadState : XINPUT_STATE{};
 
     HRESULT hr = keyboardDevice_->GetDeviceState(sizeof(keys_), keys_);
@@ -130,7 +137,7 @@ void Input::Update(bool allowCameraToggle) {
         // Acquireを毎フレーム実行すると極めて重くなるため、1秒のインターバルを設ける
         static DWORD lastAcquireTime = 0;
         DWORD currentTime = GetTickCount();
-        if (currentTime - lastAcquireTime > 1000) {
+        if (currentTime - lastAcquireTime > kKeyboardAcquireIntervalMs) {
             keyboardDevice_->Acquire();
             lastAcquireTime = currentTime;
         }
@@ -141,8 +148,8 @@ void Input::Update(bool allowCameraToggle) {
 
     const bool focused = HasFocus();
 
-    const bool leftHeld = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
-    const bool rightHeld = (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
+    const bool leftHeld = (GetAsyncKeyState(VK_LBUTTON) & kAsyncKeyDownMask) != 0;
+    const bool rightHeld = (GetAsyncKeyState(VK_RBUTTON) & kAsyncKeyDownMask) != 0;
     leftMouseDown_ = focused && leftHeld && !suppressLeftMouse_;
     rightMouseDown_ = focused && rightHeld && !suppressRightMouse_;
     suppressLeftMouse_ &= leftHeld;
@@ -181,7 +188,7 @@ void Input::SetCameraControlEnabled(bool enabled) {
     firstMouseUpdate_ = true;
     mouseDelta_ = {};
     if (enabled) {
-        POINT center{(rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2};
+        const POINT center = CaptureCenter(rect);
         SetCursorPos(center.x, center.y);
         prevMousePos_ = center;
         // Balance our ShowCursor calls exactly when releasing control.
@@ -195,15 +202,15 @@ void Input::SetCameraControlEnabled(bool enabled) {
 
 bool Input::IsKeyTrigger(BYTE keyCode) const {
     // DirectInput は 0x80 が押下
-    return (keys_[keyCode] & 0x80) && !(prevKeys_[keyCode] & 0x80);
+    return (keys_[keyCode] & kDirectInputKeyDownMask) && !(prevKeys_[keyCode] & kDirectInputKeyDownMask);
 }
 
 bool Input::IsKeyPressed(BYTE keyCode) const {
-    return (keys_[keyCode] & 0x80) != 0;
+    return (keys_[keyCode] & kDirectInputKeyDownMask) != 0;
 }
 
 bool Input::IsKeyReleased(BYTE keyCode) const {
-    return !(keys_[keyCode] & 0x80) && (prevKeys_[keyCode] & 0x80);
+    return !(keys_[keyCode] & kDirectInputKeyDownMask) && (prevKeys_[keyCode] & kDirectInputKeyDownMask);
 }
 
 bool Input::IsGamepadButtonPressed(GamepadButton button) const {
@@ -251,10 +258,10 @@ bool Input::IsLeftStickUpTrigger(float threshold) const {
 
 //
 //bool Input::IsKeyPressed(BYTE keyCode) const {
-//    return (keys_[keyCode] & 0x80) != 0;
+//    return (keys_[keyCode] & kDirectInputKeyDownMask) != 0;
 //}
 //bool Input::IsKeyReleased(BYTE keyCode) const {
-//    return (keys_[keyCode] & 0x80) == 0;
+//    return (keys_[keyCode] & kDirectInputKeyDownMask) == 0;
 //}
 
 } // namespace YanEngine

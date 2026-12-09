@@ -117,12 +117,12 @@ private:
         cache.Refresh(world,radius); return cache;
     }
     static bool Ground(const Geometry& g,const YanEngine::Vector3& sample,float reference,float& y) {
-        constexpr float rise=.35f,drop=.5f;
-        const YanEngine::Vector3 origin{sample.x,reference+rise,sample.z};
+        constexpr float kMaxFloorProbeRise=.35f,kMaxFloorProbeDrop=.5f;
+        const YanEngine::Vector3 origin{sample.x,reference+kMaxFloorProbeRise,sample.z};
         bool found=false; y=-std::numeric_limits<float>::infinity();
         g.Each(sample,sample,[&](size_t i) {
             const auto& bounds=g.boxes[i].bounds;
-            if (sample.x<bounds.min.x-.001f || sample.x>bounds.max.x+.001f || sample.z<bounds.min.z-.001f || sample.z>bounds.max.z+.001f || bounds.max.y<reference-drop || bounds.min.y>reference+rise) return true;
+            if (sample.x<bounds.min.x-.001f || sample.x>bounds.max.x+.001f || sample.z<bounds.min.z-.001f || sample.z>bounds.max.z+.001f || bounds.max.y<reference-kMaxFloorProbeDrop || bounds.min.y>reference+kMaxFloorProbeRise) return true;
             const auto& c=g.world->colliders[i];
             if (!c.enabled) return true;
             const auto local=StagePoint(origin,c.inverse);
@@ -130,7 +130,7 @@ private:
             // a tall solid block cannot become a series of upward teleports.
             if (local.x>c.local.min.x+1e-5f && local.x<c.local.max.x-1e-5f && local.y>c.local.min.y+1e-5f && local.y<c.local.max.y-1e-5f && local.z>c.local.min.z+1e-5f && local.z<c.local.max.z-1e-5f) return true;
             StageHit hit;
-            if (StageWorld::CastBox(c,origin,{0,-1,0},rise+drop,{},hit) && hit.normal.y>=.7f) { y=std::max(y,origin.y-hit.distance); found=true; }
+            if (StageWorld::CastBox(c,origin,{0,-1,0},kMaxFloorProbeRise+kMaxFloorProbeDrop,{},hit) && hit.normal.y>=.7f) { y=std::max(y,origin.y-hit.distance); found=true; }
             return true;
         });
         return found;

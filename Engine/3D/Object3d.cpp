@@ -75,8 +75,8 @@ void Object3d::Initialize(Object3dCommon* object3dCommon, DirectXCommon* dx, Srv
 	}
 
 	transformationMatrixResourceModel = dx_->CreateMappedBuffer(transformationMatrixDataModel);
-	transformationMatrixDataModel->WVP = Matrix4x4::MakeIdentity4x4();
-	transformationMatrixDataModel->World = Matrix4x4::MakeIdentity4x4();
+	transformationMatrixDataModel->wvp = Matrix4x4::MakeIdentity4x4();
+	transformationMatrixDataModel->world = Matrix4x4::MakeIdentity4x4();
 
 	light_ = std::make_unique<Object3dLight>();
 	light_->Initialize(dx);
@@ -266,12 +266,12 @@ void Object3d::Update(float dt)
 		wvpModel = Matrix4x4::Multiply(worldMatrixModel, vp);
 	}
 
-	transformationMatrixDataModel->WVP = wvpModel;
-	transformationMatrixDataModel->World = worldMatrixModel;
+	transformationMatrixDataModel->wvp = wvpModel;
+	transformationMatrixDataModel->world = worldMatrixModel;
 
 	// 4) WorldInverseTranspose
 	Matrix4x4 invW = Matrix4x4::Inverse(worldMatrixModel);
-	transformationMatrixDataModel->WorldInverseTranspose = Matrix4x4::Transpose(invW);
+	transformationMatrixDataModel->worldInverseTranspose = Matrix4x4::Transpose(invW);
 
 	if (effectParamData_) {
 		effectParamData_->outlineColor = outlineColor_;
@@ -476,7 +476,7 @@ void Object3d::Draw()
 			cmd->IASetIndexBuffer(&model_->GetIBV());
 
 			const Matrix4x4& vp = camera_->GetViewProjectionMatrix();
-			const Matrix4x4 originalWorld = transformationMatrixDataModel->World;
+			const Matrix4x4 originalWorld = transformationMatrixDataModel->world;
 			const Matrix4x4 baseWorld = CalculateWorldMatrix();
 
 			// -------------------------------------------------
@@ -510,9 +510,9 @@ void Object3d::Draw()
 				Matrix4x4 world = Matrix4x4::Multiply(nodeWorld, baseWorld);
 				Matrix4x4 wvpM = Matrix4x4::Multiply(world, vp);
 
-				transformationMatrixDataModel->World = world;
-				transformationMatrixDataModel->WVP = wvpM;
-				transformationMatrixDataModel->WorldInverseTranspose =
+				transformationMatrixDataModel->world = world;
+				transformationMatrixDataModel->wvp = wvpM;
+				transformationMatrixDataModel->worldInverseTranspose =
 					Matrix4x4::Transpose(Matrix4x4::Inverse(world));
 
 				cmd->SetGraphicsRootConstantBufferView(1, transformationMatrixResourceModel->GetGPUVirtualAddress());
@@ -532,9 +532,9 @@ void Object3d::Draw()
 				model_->DrawOneMesh(cmd, inst.meshIndex, 2, overrideTexture);
 			}
 
-			transformationMatrixDataModel->World = originalWorld;
-			transformationMatrixDataModel->WVP = Matrix4x4::Multiply(originalWorld, vp);
-			transformationMatrixDataModel->WorldInverseTranspose =
+			transformationMatrixDataModel->world = originalWorld;
+			transformationMatrixDataModel->wvp = Matrix4x4::Multiply(originalWorld, vp);
+			transformationMatrixDataModel->worldInverseTranspose =
 				Matrix4x4::Transpose(Matrix4x4::Inverse(originalWorld));
 		}
 	} else {
@@ -600,7 +600,7 @@ void Object3d::Draw()
 			model_->ComputeNodeGlobalMatrices(anim, animTime, nodeGlobals);
 
 			const Matrix4x4& vp = camera_->GetViewProjectionMatrix();
-			const Matrix4x4 originalWorld = transformationMatrixDataModel->World;
+			const Matrix4x4 originalWorld = transformationMatrixDataModel->world;
 			const Matrix4x4 baseWorld = CalculateWorldMatrix();
 
 			for (const auto& inst : model_->GetNodeInstances()) {
@@ -610,9 +610,9 @@ void Object3d::Draw()
 				Matrix4x4 world = Matrix4x4::Multiply(nodeWorld, baseWorld);
 				Matrix4x4 wvp = Matrix4x4::Multiply(world, vp);
 
-				transformationMatrixDataModel->World = world;
-				transformationMatrixDataModel->WVP = wvp;
-				transformationMatrixDataModel->WorldInverseTranspose =
+				transformationMatrixDataModel->world = world;
+				transformationMatrixDataModel->wvp = wvp;
+				transformationMatrixDataModel->worldInverseTranspose =
 					Matrix4x4::Transpose(Matrix4x4::Inverse(world));
 
 				cmd->SetGraphicsRootConstantBufferView(
@@ -628,9 +628,9 @@ void Object3d::Draw()
 				model_->DrawOneMesh(cmd, inst.meshIndex, 2, overrideTexture);
 			}
 
-			transformationMatrixDataModel->World = originalWorld;
-			transformationMatrixDataModel->WVP = Matrix4x4::Multiply(originalWorld, vp);
-			transformationMatrixDataModel->WorldInverseTranspose =
+			transformationMatrixDataModel->world = originalWorld;
+			transformationMatrixDataModel->wvp = Matrix4x4::Multiply(originalWorld, vp);
+			transformationMatrixDataModel->worldInverseTranspose =
 				Matrix4x4::Transpose(Matrix4x4::Inverse(originalWorld));
 		} else {
 			cmd->SetGraphicsRootConstantBufferView(1, transformationMatrixResourceModel->GetGPUVirtualAddress());

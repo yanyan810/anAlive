@@ -20,19 +20,6 @@ namespace YanEngine {
 
 namespace {
 
-const char* DebugIssueSeverityLabel(DebugIssueSeverity severity) {
-    switch (severity) {
-    case DebugIssueSeverity::Info:
-        return "Info";
-    case DebugIssueSeverity::Warning:
-        return "Warning";
-    case DebugIssueSeverity::Error:
-        return "Error";
-    default:
-        return "Unknown";
-    }
-}
-
 void DrawDebugActionLine(const char* label, const DebugAction& action) {
     if (action.name.empty()) {
         ImGui::Text("%s: none", label);
@@ -69,7 +56,8 @@ std::vector<DebugReplayLogEntry> CollectReplayActionLogs(const std::string& dire
         return cachedEntries;
     }
     cachedDirectory = directoryPath;
-    nextRefresh = now + std::chrono::seconds(2);
+    constexpr auto kReplayLogRefreshInterval = std::chrono::seconds(2);
+    nextRefresh = now + kReplayLogRefreshInterval;
 
     std::vector<DebugReplayLogEntry> entries;
     if (directoryPath.empty()) {
@@ -170,7 +158,8 @@ DebugAIImGuiPanelRequests DrawDebugAIImGuiPanel(
                 }
             }
 
-            ImGui::BeginChild("ReplayLogList", ImVec2(0.0f, 150.0f), true);
+            constexpr float kReplayLogListHeightPixels = 150.0f;
+            ImGui::BeginChild("ReplayLogList", ImVec2(0.0f, kReplayLogListHeightPixels), true);
             if (ImGui::Selectable("(latest)", panelState.selectedReplayPath.empty())) {
                 panelState.selectedReplayPath.clear();
             }

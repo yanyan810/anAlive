@@ -198,8 +198,8 @@ private:
 #endif
     void PrepareExplosionVisual();
     void PrepareFaceBatch();
-    static std::shared_ptr<const EnemyRenderAsset> PrepareAssetModels(std::shared_ptr<const EnemyAsset> asset);
-    static std::shared_ptr<const EnemyRenderAsset> BuildAssetModels(std::shared_ptr<const EnemyAsset> asset);
+    static std::shared_ptr<const EnemyRenderAsset> PrepareAssetModels(const std::shared_ptr<const EnemyAsset>& asset);
+    static std::shared_ptr<const EnemyRenderAsset> BuildAssetModels(const std::shared_ptr<const EnemyAsset>& asset);
     friend class EnemyPool;
     inline static std::map<std::string,std::shared_ptr<const EnemyRenderAsset>> assetModels_;
     std::shared_ptr<const EnemyRenderAsset> asset_;

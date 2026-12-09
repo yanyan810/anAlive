@@ -19,13 +19,14 @@ struct WeaponReloadPose {
 };
 
 inline ReloadPoseTransform ReloadTransform(const WeaponReloadTransform& transform) {
-    const YanEngine::Vector3 half=transform.rotationDegrees*(std::numbers::pi_v<float>/360);
+    constexpr float kDegreesPerTurn = 360.0f;
+    const YanEngine::Vector3 half=transform.rotationDegrees*(std::numbers::pi_v<float>/kDegreesPerTurn);
     const float sx=std::sin(half.x), cx=std::cos(half.x), sy=std::sin(half.y), cy=std::cos(half.y);
     const float sz=std::sin(half.z), cz=std::cos(half.z);
     return {transform.position,{sx*cy*cz-cx*sy*sz,cx*sy*cz+sx*cy*sz,cx*cy*sz-sx*sy*cz,cx*cy*cz+sx*sy*sz}};
 }
 
-inline WeaponReloadPose SampleWeaponReload(const WeaponReloadMotion& motion,WeaponReloadPlayback playback) {
+inline WeaponReloadPose SampleWeaponReload(const WeaponReloadMotion& motion,const WeaponReloadPlayback& playback) {
     float progress=playback.progress;
     const WeaponReloadKey* loopStart=nullptr;
     const WeaponReloadKey* loopEnd=nullptr;

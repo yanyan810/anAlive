@@ -1,4 +1,5 @@
 ﻿#include "DebugReplayRecorder.h"
+#include "DebugJson.h"
 
 #include <filesystem>
 #include <iomanip>
@@ -157,9 +158,9 @@ std::string DebugReplayRecorder::SaveRecentReplayForIssue(const DebugIssue& issu
 
     out << "{"
         << "\"type\":\"issue\","
-        << "\"message\":\"" << EscapeJson_(issue.message) << "\","
+        << "\"message\":\"" << DebugJson::EscapeLegacyString(issue.message) << "\","
         << "\"frame\":" << issue.frameNumber << ","
-        << "\"scene\":\"" << EscapeJson_(issue.sceneName) << "\","
+        << "\"scene\":\"" << DebugJson::EscapeLegacyString(issue.sceneName) << "\","
         << "\"lastAction\":";
     WriteActionJson_(out, issue.lastAction);
     out << "}\n";
@@ -350,7 +351,7 @@ void DebugReplayRecorder::WriteRecord_(std::ostream& out, const DebugActionRecor
         << "\"frame\":" << record.frameNumber << ","
         << "\"endFrame\":" << (record.frameNumber + record.durationFrames - 1) << ","
         << "\"durationFrames\":" << record.durationFrames << ","
-        << "\"scene\":\"" << EscapeJson_(record.sceneName) << "\","
+        << "\"scene\":\"" << DebugJson::EscapeLegacyString(record.sceneName) << "\","
         << "\"action\":";
     WriteActionJson_(out, record.action);
     out << ",\"before\":";
@@ -362,11 +363,11 @@ void DebugReplayRecorder::WriteRecord_(std::ostream& out, const DebugActionRecor
 
 void DebugReplayRecorder::WriteActionJson_(std::ostream& out, const DebugAction& action) const {
     out << "{"
-        << "\"name\":\"" << EscapeJson_(action.name) << "\","
-        << "\"targetId\":\"" << EscapeJson_(action.targetId) << "\","
+        << "\"name\":\"" << DebugJson::EscapeLegacyString(action.name) << "\","
+        << "\"targetId\":\"" << DebugJson::EscapeLegacyString(action.targetId) << "\","
         << "\"intParam\":" << action.intParam << ","
         << "\"floatParam\":" << action.floatParam << ","
-        << "\"stringParam\":\"" << EscapeJson_(action.stringParam) << "\","
+        << "\"stringParam\":\"" << DebugJson::EscapeLegacyString(action.stringParam) << "\","
         << "\"holdFrames\":" << action.holdFrames
         << "}";
 }
@@ -374,7 +375,7 @@ void DebugReplayRecorder::WriteActionJson_(std::ostream& out, const DebugAction&
 void DebugReplayRecorder::WriteStateSummaryJson_(std::ostream& out, const DebugGameState& state) const {
     out << "{"
         << "\"frame\":" << state.frameNumber << ","
-        << "\"scene\":\"" << EscapeJson_(state.sceneName) << "\","
+        << "\"scene\":\"" << DebugJson::EscapeLegacyString(state.sceneName) << "\","
         << "\"playerHp\":" << state.playerHp << ","
         << "\"enemyHp\":" << state.enemyHp << ","
         << "\"enemyCount\":" << state.enemyCount << ","
@@ -384,7 +385,7 @@ void DebugReplayRecorder::WriteStateSummaryJson_(std::ostream& out, const DebugG
         << "\"z\":" << state.playerPosition.z
         << "},"
         << "\"fps\":" << state.fps << ","
-        << "\"phase\":\"" << EscapeJson_(state.gamePhase) << "\","
+        << "\"phase\":\"" << DebugJson::EscapeLegacyString(state.gamePhase) << "\","
         << "\"randomSeed\":" << state.randomSeed << ","
         << "\"entities\":[";
     for (size_t i = 0; i < state.entities.size(); ++i) {
@@ -393,9 +394,9 @@ void DebugReplayRecorder::WriteStateSummaryJson_(std::ostream& out, const DebugG
             out << ",";
         }
         out << "{"
-            << "\"id\":\"" << EscapeJson_(entity.id) << "\","
-            << "\"category\":\"" << EscapeJson_(entity.category) << "\","
-            << "\"type\":\"" << EscapeJson_(entity.type) << "\","
+            << "\"id\":\"" << DebugJson::EscapeLegacyString(entity.id) << "\","
+            << "\"category\":\"" << DebugJson::EscapeLegacyString(entity.category) << "\","
+            << "\"type\":\"" << DebugJson::EscapeLegacyString(entity.type) << "\","
             << "\"hp\":" << entity.hp << ","
             << "\"damage\":" << entity.damage << ","
             << "\"alive\":" << (entity.alive ? "true" : "false") << ","
@@ -433,21 +434,6 @@ void DebugReplayRecorder::WriteStateSummaryJson_(std::ostream& out, const DebugG
     }
     out << "]"
         << "}";
-}
-
-std::string DebugReplayRecorder::EscapeJson_(const std::string& text) const {
-    std::ostringstream escaped;
-    for (char c : text) {
-        switch (c) {
-        case '\\': escaped << "\\\\"; break;
-        case '"': escaped << "\\\""; break;
-        case '\n': escaped << "\\n"; break;
-        case '\r': escaped << "\\r"; break;
-        case '\t': escaped << "\\t"; break;
-        default: escaped << c; break;
-        }
-    }
-    return escaped.str();
 }
 
 } // namespace YanEngine

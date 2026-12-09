@@ -53,8 +53,8 @@ public:
         moving_ = moving;
         if (!moving || !settings.enabled) return;
         const float hz = Classify(parts) == EnemyLocomotionPose::Crawl ? settings.crawlHz : settings.walkHz;
-        constexpr double tau = 6.283185307179586;
-        phase_ = std::fmod(phase_ + static_cast<double>(dt) * std::max(0.0f, hz) * tau, tau);
+        constexpr double kRadiansPerTurn = 6.283185307179586;
+        phase_ = std::fmod(phase_ + static_cast<double>(dt) * std::max(0.0f, hz) * kRadiansPerTurn, kRadiansPerTurn);
     }
     Pose Sample(const EnemyParts& parts, const YanEngine::Vector3& scale, bool alive) const {
         Pose pose;

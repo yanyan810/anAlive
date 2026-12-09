@@ -1,4 +1,5 @@
 ﻿#include "DebugLogger.h"
+#include "DebugJson.h"
 
 #include <Windows.h>
 #include <filesystem>
@@ -79,7 +80,7 @@ void DebugLogger::LogFrame(const DebugGameState& state, const DebugAction* actio
     frameLog_
         << "{"
         << "\"frame\":" << state.frameNumber << ","
-        << "\"scene\":\"" << EscapeJson_(state.sceneName) << "\","
+        << "\"scene\":\"" << DebugJson::EscapeLegacyString(state.sceneName) << "\","
         << "\"playerHp\":" << state.playerHp << ","
         << "\"enemyHp\":" << state.enemyHp << ","
         << "\"enemyCount\":" << state.enemyCount << ","
@@ -91,7 +92,7 @@ void DebugLogger::LogFrame(const DebugGameState& state, const DebugAction* actio
         << "\"fps\":" << state.fps << ","
         << "\"entityCount\":" << state.entities.size() << ","
         << "\"randomSeed\":" << state.randomSeed << ","
-        << "\"action\":\"" << EscapeJson_(action ? ActionToString_(*action) : "") << "\""
+        << "\"action\":\"" << DebugJson::EscapeLegacyString(action ? ActionToString_(*action) : "") << "\""
         << "}\n";
     ++frameLogWriteCount_;
     if (frameLogWriteCount_ >= 60) {
@@ -108,9 +109,9 @@ void DebugLogger::LogEvent(const DebugGameState& state, const std::string& event
     eventLog_
         << "{"
         << "\"frame\":" << state.frameNumber << ","
-        << "\"scene\":\"" << EscapeJson_(state.sceneName) << "\","
-        << "\"event\":\"" << EscapeJson_(eventName) << "\","
-        << "\"message\":\"" << EscapeJson_(message) << "\","
+        << "\"scene\":\"" << DebugJson::EscapeLegacyString(state.sceneName) << "\","
+        << "\"event\":\"" << DebugJson::EscapeLegacyString(eventName) << "\","
+        << "\"message\":\"" << DebugJson::EscapeLegacyString(message) << "\","
         << "\"playerHp\":" << state.playerHp << ","
         << "\"enemyHp\":" << state.enemyHp << ","
         << "\"enemyCount\":" << state.enemyCount << ","
@@ -129,12 +130,12 @@ void DebugLogger::LogIssue(const DebugIssue& issue) {
 
     issueLog_
         << "{"
-        << "\"severity\":\"" << SeverityToString_(issue.severity) << "\","
-        << "\"message\":\"" << EscapeJson_(issue.message) << "\","
+        << "\"severity\":\"" << DebugIssueSeverityLabel(issue.severity) << "\","
+        << "\"message\":\"" << DebugJson::EscapeLegacyString(issue.message) << "\","
         << "\"frame\":" << issue.frameNumber << ","
-        << "\"scene\":\"" << EscapeJson_(issue.sceneName) << "\","
-        << "\"lastAction\":\"" << EscapeJson_(ActionToString_(issue.lastAction)) << "\","
-        << "\"replayPath\":\"" << EscapeJson_(issue.replayPath) << "\""
+        << "\"scene\":\"" << DebugJson::EscapeLegacyString(issue.sceneName) << "\","
+        << "\"lastAction\":\"" << DebugJson::EscapeLegacyString(ActionToString_(issue.lastAction)) << "\","
+        << "\"replayPath\":\"" << DebugJson::EscapeLegacyString(issue.replayPath) << "\""
         << "}\n";
     issueLog_.flush();
     WriteReport_();
@@ -161,40 +162,12 @@ void DebugLogger::WriteReport_() {
     if (first) report << "Showing the most recent " << reportLimit << " issues. See the issue log for earlier entries.\n\n";
     for (size_t i = first; i < issues_.size(); ++i) {
         const auto& issue = issues_[i];
-        report << "Severity: " << SeverityToString_(issue.severity) << "\n";
+        report << "Severity: " << DebugIssueSeverityLabel(issue.severity) << "\n";
         report << "Message: " << issue.message << "\n";
         report << "Frame: " << issue.frameNumber << "\n";
         report << "Scene: " << issue.sceneName << "\n";
         report << "LastAction: " << ActionToString_(issue.lastAction) << "\n\n";
         report << "ReplayPath: " << issue.replayPath << "\n\n";
-    }
-}
-
-std::string DebugLogger::EscapeJson_(const std::string& text) const {
-    std::ostringstream escaped;
-    for (char c : text) {
-        switch (c) {
-        case '\\': escaped << "\\\\"; break;
-        case '"': escaped << "\\\""; break;
-        case '\n': escaped << "\\n"; break;
-        case '\r': escaped << "\\r"; break;
-        case '\t': escaped << "\\t"; break;
-        default: escaped << c; break;
-        }
-    }
-    return escaped.str();
-}
-
-std::string DebugLogger::SeverityToString_(DebugIssueSeverity severity) const {
-    switch (severity) {
-    case DebugIssueSeverity::Info:
-        return "Info";
-    case DebugIssueSeverity::Warning:
-        return "Warning";
-    case DebugIssueSeverity::Error:
-        return "Error";
-    default:
-        return "Unknown";
     }
 }
 

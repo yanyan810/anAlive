@@ -30,3 +30,24 @@ dx_->CompileShader(shaderPath, L"vs_6_0");
 
 [学校資料 02_08](https://docs.google.com/presentation/d/18SKrBG97mJTJ7P61TAR3iR3bpYSUAturEEJp0GwXDIg/edit)
 
+## 追加改修（2026-12-09）
+
+`CODING_STYLE.md` の規則を採用し、MSBuildのプロジェクト情報から得た翻訳単位を clang-tidy の `readability-identifier-naming` で点検した。ヘッダーとインライン実装、条件付きコンパイル、テストからの参照、GPUへのデータ転送に使う型のフィールドも確認した。
+
+**修正39件（旧宣言単位、同じ識別子の利用箇所と条件違いを二重計上しない）。** 型エイリアス11件と名前空間エイリアス3件、敵AIの距離関数1件、各種の定数7件、敵AIテストエリアの旧定義2件、Sprite・Object3d・Skybox・Particle のフィールド11件、SrvManager の内部状態・引数4件。テスト6ファイルは距離関数の呼び出し名を追従させた。
+
+```cpp
+// 改修前
+using json = nlohmann::json;
+static float distanceTo(const YanEngine::Vector3& a, const YanEngine::Vector3& b);
+
+// 改修後
+using Json = nlohmann::json;
+static float DistanceXZ(const YanEngine::Vector3& a, const YanEngine::Vector3& b);
+```
+
+Win32、Assimp、XAudio2、nlohmann、診断DLL・デバッグプロトコルが指定する名前と文字列は互換契約。HLSL の `WVP` などの名前とレジスタ・並び順は契約に従い、C++ 側の対応するフィールド名だけを改めた。BlenderとJSONの保存名に改名は適用していない。
+
+**残存は少なくとも6件、総数未確定。** [DirectXCommon.h](../../Engine/Core/DirectXCommon.h) の `commandQueue`・`commandList`・`commandAllocator`、[WinApp.h](../../Engine/Core/WinApp.h) の `hwnd`・`wc`、[StorageManager.h](../../Engine/Utility/StorageManager.h) の `GroupCount`。大きなクラスの旧名とビューアUIの局所名は周辺の既存名やマクロを照合し、宣言と各利用側を安全に改名する確認が残る。
+
+**最終判定は一部対応済み。** [解析範囲・実行結果](00_SUMMARY.md#残存5課題の追加改修2026-12-09)

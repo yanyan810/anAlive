@@ -51,7 +51,6 @@ private:
     void WriteRecord_(std::ostream& out, const DebugActionRecord& record) const;
     void WriteActionJson_(std::ostream& out, const DebugAction& action) const;
     void WriteStateSummaryJson_(std::ostream& out, const DebugGameState& state) const;
-    std::string EscapeJson_(const std::string& text) const;
 
 private:
     std::ofstream actionLog_;

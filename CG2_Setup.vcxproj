@@ -680,6 +680,7 @@
     <ClInclude Include="Game\enemy\EnemyPool.h" />
     <ClInclude Include="Game\enemy\EnemyExplosion.h" />
     <ClInclude Include="Game\enemy\EnemySpawnSystem.h" />
+    <ClInclude Include="Game\enemy\EnemyDebugProjection.h" />
     <ClInclude Include="Game\enemy\EnemySpawnDebug.h" />
     <ClCompile Include="Game\scene\Main\GameScene.cpp">
       <AdditionalOptions Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">/bigobj %(AdditionalOptions)</AdditionalOptions>

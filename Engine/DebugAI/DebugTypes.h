@@ -2,6 +2,7 @@
 
 #include "../math/Vector3.h"
 
+#include <array>
 #include <string>
 #include <vector>
 
@@ -90,6 +91,13 @@ enum class DebugIssueSeverity {
     Warning,
     Error,
 };
+
+inline const char* DebugIssueSeverityLabel(DebugIssueSeverity severity) {
+    static constexpr std::array kSeverityLabels{"Info", "Warning", "Error"};
+    static_assert(kSeverityLabels.size() == static_cast<size_t>(DebugIssueSeverity::Error) + 1);
+    const auto index = static_cast<size_t>(severity);
+    return index < kSeverityLabels.size() ? kSeverityLabels[index] : "Unknown";
+}
 
 struct DebugIssue {
     DebugIssueSeverity severity = DebugIssueSeverity::Warning;

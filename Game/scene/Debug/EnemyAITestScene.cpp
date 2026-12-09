@@ -2,62 +2,58 @@
 #include "GameApp.h"
 #include "ImGuiManager.h"
 #include "StageProjectile.h"
+#include <array>
 #include <cstring>
 #include <limits>
 #include <utility>
 #ifdef USE_IMGUI
-const char* TypeName(EnemyType type) {
-    switch(type) {
-    case EnemyType::Normal:return "通常型";
-    case EnemyType::Ranged:return "遠距離型";
-    case EnemyType::Fast:return "高速型";
-    case EnemyType::Tank:return "重装型";
-    default:return "爆発型";
-    }
+const char* TypeName(EnemyType value) {
+    static constexpr std::array kLabels{"通常型", "遠距離型", "高速型", "重装型", "爆発型"};
+    const auto index = static_cast<size_t>(value);
+    return index < kLabels.size() ? kLabels[index] : kLabels.back();
 }
 #include "imgui.h"
 #endif
 
 namespace {
-const YanEngine::Vector3 areas[]={{-24,0,2},{0,0,2},{24,0,2},{-24,0,32},{0,0,32},{24,0,32}};
-constexpr const char* areaNames[]={"視認距離","視野角","壁越し視認","追跡・見失い","徘徊","複数敵"};
+struct TestArea {
+    YanEngine::Vector3 center;
+    const char* label;
+};
+
+const auto kTestAreas = std::to_array<TestArea>({
+    {{-24, 0, 2}, "視認距離"},
+    {{0, 0, 2}, "視野角"},
+    {{24, 0, 2}, "壁越し視認"},
+    {{-24, 0, 32}, "追跡・見失い"},
+    {{0, 0, 32}, "徘徊"},
+    {{24, 0, 32}, "複数敵"},
+});
+const YanEngine::Vector3 kPlayerEntryOffset{0, 0, -12};
+constexpr float kZoneShadeStep = .035f;
+constexpr size_t kMultipleEnemyAreaIndex = 5;
+
 #ifdef USE_IMGUI
-const char* StateName(EnemyState s) {
-    switch(s) {
-    case EnemyState::Idle:return "待機";
-    case EnemyState::Chase:return "追跡";
-    case EnemyState::Investigate:return "最終目撃地点へ移動";
-    case EnemyState::Search:return "周辺探索";
-    case EnemyState::Wander:return "徘徊";
-    case EnemyState::Attack:return "攻撃";
-    default:return "死亡";
-    }
+const char* StateName(EnemyState value) {
+    static constexpr std::array kLabels{"待機", "追跡", "最終目撃地点へ移動", "周辺探索", "徘徊", "攻撃", "死亡"};
+    const auto index = static_cast<size_t>(value);
+    return index < kLabels.size() ? kLabels[index] : kLabels.back();
 }
-const char* PathName(EnemyPathState s) {
-    switch(s) {
-    case EnemyPathState::None:return "待機（経路なし）";
-    case EnemyPathState::Direct:return "直線移動";
-    case EnemyPathState::Following:return "迂回経路を移動中";
-    case EnemyPathState::Arrived:return "到着";
-    case EnemyPathState::NoPath:return "経路なし・安全停止／再試行";
-    case EnemyPathState::Limited:return "探索範囲・計算上限に到達";
-    default:return "未対応：高低差・床のない経路";
-    }
+
+const char* PathName(EnemyPathState value) {
+    static constexpr std::array kLabels{"待機（経路なし）", "直線移動", "迂回経路を移動中",
+        "到着", "経路なし・安全停止／再試行", "探索範囲・計算上限に到達", "未対応：高低差・床のない経路"};
+    const auto index = static_cast<size_t>(value);
+    return index < kLabels.size() ? kLabels[index] : kLabels.back();
 }
-const char* FailureName(EnemyPathFailure failure) {
-    switch(failure) {
-    case EnemyPathFailure::None:return "失敗なし";
-    case EnemyPathFailure::StartOccupied:return "開始地点が障害物と重なっています";
-    case EnemyPathFailure::GoalOccupied:return "目的地が壁・障害物の内部です";
-    case EnemyPathFailure::HeightDifference:return "高低差のある経路は未対応です";
-    case EnemyPathFailure::MissingFloor:return "開始地点または目的地に床がありません";
-    case EnemyPathFailure::OutsideGrid:return "目的地が探索範囲の外です";
-    case EnemyPathFailure::NodeBudget:return "探索計算の上限に到達しました";
-    case EnemyPathFailure::Disconnected:return "通行可能な経路が見つかりません";
-    case EnemyPathFailure::BlockedSegment:return "移動区間が障害物で塞がれました";
-    case EnemyPathFailure::ExcessiveDetour:return "探索地点までの迂回が長すぎます";
-    default:return "周辺に有効な探索候補がありません";
-    }
+
+const char* FailureName(EnemyPathFailure value) {
+    static constexpr std::array kLabels{"失敗なし", "開始地点が障害物と重なっています", "目的地が壁・障害物の内部です",
+        "高低差のある経路は未対応です", "開始地点または目的地に床がありません", "目的地が探索範囲の外です",
+        "探索計算の上限に到達しました", "通行可能な経路が見つかりません", "移動区間が障害物で塞がれました",
+        "探索地点までの迂回が長すぎます", "周辺に有効な探索候補がありません"};
+    const auto index = static_cast<size_t>(value);
+    return index < kLabels.size() ? kLabels[index] : kLabels.back();
 }
 #endif
 }
@@ -76,15 +72,15 @@ void EnemyAITestScene::OnEnter(YanEngine::GameApp& app) {
     world_={}; world_.playerGravity=true; geometry_.clear(); enemies_.clear(); projectiles_.Clear();
     app.ObjCom()->SetDefaultCamera(&camera_);
     player_.Initialize(app.ObjCom(),app.Dx(),&camera_,&app.Settings());
-    player_.SetStage(&world_,areas[0]+YanEngine::Vector3{0,0,-12},{}); player_.RefreshVisuals();
+    player_.SetStage(&world_,kTestAreas[0].center+kPlayerEntryOffset,{}); player_.RefreshVisuals();
     AddBox(app,"floor",{0,-.25f,16},{42,.25f,42},{.12f,.14f,.17f,1});
     AddBox(app,"west",{-42,4,16},{.4f,4,42},{.24f,.28f,.32f,1});
     AddBox(app,"east",{42,4,16},{.4f,4,42},{.24f,.28f,.32f,1});
     AddBox(app,"south",{0,4,-26},{42,4,.4f},{.24f,.28f,.32f,1});
     AddBox(app,"north",{0,4,58},{42,4,.4f},{.24f,.28f,.32f,1});
-    for (int i=0;i<6;++i) {
-        const float shade=static_cast<float>(i)*.035f;
-        AddBox(app,"zone",areas[i]+YanEngine::Vector3{0,.012f,0},{9,.012f,9},{.16f+shade,.22f,.26f+shade,1},false);
+    for (int i = 0; i < static_cast<int>(kTestAreas.size()); ++i) {
+        const float shade=static_cast<float>(i)*kZoneShadeStep;
+        AddBox(app,"zone",kTestAreas[i].center+YanEngine::Vector3{0,.012f,0},{9,.012f,9},{.16f+shade,.22f,.26f+shade,1},false);
     }
     // Solid walls exceed every enemy eye height; gaps at both ends allow investigation detours.
     AddBox(app,"sight_wall",{24,4,-2},{6,4,.4f},{.5f,.27f,.19f,1});
@@ -98,8 +94,8 @@ void EnemyAITestScene::OnEnter(YanEngine::GameApp& app) {
     if (!definitions_.Load("resources/Data/enemies.json")) throw std::runtime_error(definitions_.Error());
     EnemyPoolSettings settings; settings.perDefinition=2;
     pool_.Initialize(app.ObjCom(),app.Dx(),&camera_,definitions_,settings);
-    for (const auto& area:areas) Spawn(app,area);
-    Spawn(app,areas[5]+YanEngine::Vector3{-3,0,0}); Spawn(app,areas[5]+YanEngine::Vector3{3,0,0}); selected_=0;
+    for (const auto& area : kTestAreas) Spawn(app,area.center);
+    Spawn(app,kTestAreas[kMultipleEnemyAreaIndex].center+YanEngine::Vector3{-3,0,0}); Spawn(app,kTestAreas[kMultipleEnemyAreaIndex].center+YanEngine::Vector3{3,0,0}); selected_=0;
 #if defined(_DEBUG) && defined(_M_X64) && defined(USE_IMGUI)
     liveDiagnostics_.Open();
     aiSceneId_.clear();
@@ -274,11 +270,11 @@ void EnemyAITestScene::DrawImGui(YanEngine::GameApp& app) {
 #if defined(_DEBUG) && defined(_M_X64)
         DrawLiveDiagnosticsPanel(app);
 #endif
-        if (ImGui::BeginCombo("テストエリア",areaNames[area_])) {
-            for (int i=0;i<6;++i) if (ImGui::Selectable(areaNames[i],area_==i)) { area_=i; spawnPosition_=areas[i]; }
+        if (ImGui::BeginCombo("テストエリア",kTestAreas[area_].label)) {
+            for (int i = 0; i < static_cast<int>(kTestAreas.size()); ++i) if (ImGui::Selectable(kTestAreas[i].label,area_==i)) { area_=i; spawnPosition_=kTestAreas[i].center; }
             ImGui::EndCombo();
         }
-        if (ImGui::Button("このエリアへ移動")) { player_.SetStage(&world_,areas[area_]+YanEngine::Vector3{0,0,-12},{}); player_.RefreshVisuals(); }
+        if (ImGui::Button("このエリアへ移動")) { player_.SetStage(&world_,kTestAreas[area_].center+kPlayerEntryOffset,{}); player_.RefreshVisuals(); }
         if (area_==3) ImGui::TextWrapped("追跡テスト: PでAIを再開。敵に姿を見せ、右側の縦壁の手前（Z=20付近）を右へ曲がると視線が切れます。最終目撃→周辺探索→徘徊を確認し、再び姿を見せてください。");
         ImGui::SeparatorText("敵管理");
         const auto* d=definitions_.Find(definition_);
@@ -403,7 +399,7 @@ void EnemyAITestScene::DrawDiagnostics(YanEngine::GameApp& app) {
     };
     const auto line=[&](const YanEngine::Vector3& a,const YanEngine::Vector3& b,ImU32 color) { ImVec2 x,y; if (project(a,x) && project(b,y)) draw->AddLine(x,y,color,2); };
     const auto marker=[&](const YanEngine::Vector3& p,ImU32 color) { line(p+YanEngine::Vector3{-.4f,.08f,0},p+YanEngine::Vector3{.4f,.08f,0},color); line(p+YanEngine::Vector3{0,.08f,-.4f},p+YanEngine::Vector3{0,.08f,.4f},color); line(p,p+YanEngine::Vector3{0,2,0},color); };
-    for (int i=0;i<6;++i) { ImVec2 p; if (project(areas[i]+YanEngine::Vector3{-6,1,0},p)) draw->AddText(p,IM_COL32(255,255,220,255),areaNames[i]); }
+    for (int i = 0; i < static_cast<int>(kTestAreas.size()); ++i) { ImVec2 p; if (project(kTestAreas[i].center+YanEngine::Vector3{-6,1,0},p)) draw->AddText(p,IM_COL32(255,255,220,255),kTestAreas[i].label); }
     if (!enemies_.empty()) {
         const auto& e=*enemies_[selected_]; const auto& a=e.AI(); const auto& s=a.settings.senses; const auto pos=e.GetPosition();
         if (showDistance_) for (int i=0;i<64;++i) {

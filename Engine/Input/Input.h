@@ -11,6 +11,7 @@ inline void RunTitleGameOverDemoTests(YanEngine::GameApp& app);
 inline void RunCameraSequenceRuntimeTests(YanEngine::GameApp& app);
 inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app);
 inline void RunMuzzleLightRuntimeTests(YanEngine::GameApp& app);
+inline void RunWeaponReloadRuntimeTests(YanEngine::GameApp& app);
 
 namespace YanEngine {
 
@@ -73,6 +74,7 @@ private:
     friend void ::RunCameraSequenceRuntimeTests(GameApp& app);
     friend void ::RunUpperHotelRuntimeTests(GameApp& app);
     friend void ::RunMuzzleLightRuntimeTests(GameApp& app);
+    friend void ::RunWeaponReloadRuntimeTests(GameApp& app);
     IDirectInput8* directInput_ = nullptr;
     IDirectInputDevice8* keyboardDevice_ = nullptr;
     BYTE keys_[256]{};

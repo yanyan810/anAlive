@@ -1,5 +1,6 @@
 #include "WeaponViewRig.h"
 #include "GameApp.h"
+#include <cstring>
 #ifdef USE_IMGUI
 #include "imgui.h"
 #endif
@@ -17,15 +18,18 @@ YanEngine::Matrix4x4 RemoveScale(const YanEngine::Matrix4x4& transform) {
 }
 }
 
-bool WeaponViewRig::InitializeArms(YanEngine::GameApp& app,YanEngine::Camera& camera) {
-    if (!armInitializationTried_) {
-        armInitializationTried_=true;
+bool WeaponViewRig::InitializeArms(YanEngine::GameApp& app,YanEngine::Camera& camera,const WeaponArmProfile& profile) {
+    if (loadedArmProfile_!=profile.id) {
+        if (arms_) app.Dx()->WaitForGPU();
+        arms_.reset();
+        armModel_.reset();
+        loadedArmProfile_=profile.id;
         try {
-            armModel_=FirstPersonArmModel::Load();
+            armModel_=FirstPersonArmModel::Load(profile);
             arms_=std::make_unique<YanEngine::Object3d>();
             arms_->SetModel(armModel_->model);
             arms_->Initialize(app.ObjCom(),app.Dx());
-            arms_->SetEnableLighting(1);
+            arms_->SetEnableLighting(armModel_->lightingMode);
             arms_->SetShininess(18);
             arms_->SetPoseModifier([this](YanEngine::Model::Skeleton& pose,const YanEngine::Matrix4x4&,float) {
                 armModel_->ApplyPose(pose,poses_,wristMatrices_,fingerCurls_,armScale_);
@@ -46,28 +50,53 @@ void WeaponViewRig::BindMovingPart(YanEngine::GameApp& app,YanEngine::Model& mod
     boundModel_=&model;
     boundPrefix_=prefix;
     partMeshes_.clear();
-    if (prefix.empty() || model.HasSkinning()) return;
-    std::vector<uint32_t> bodyMeshes;
-    for (uint32_t i=0;i<model.GetMeshCount();++i) {
-        const auto& node=model.GetNodeName(model.GetMeshOwnerNodeIndex(i));
-        (node.starts_with(prefix) ? partMeshes_ : bodyMeshes).push_back(i);
+    if (!prefix.empty() && !model.HasSkinning()) {
+        for (uint32_t i=0;i<model.GetMeshCount();++i) {
+            const auto& node=model.GetNodeName(model.GetMeshOwnerNodeIndex(i));
+            if (node.starts_with(prefix)) partMeshes_.push_back(i);
+        }
+        if (partMeshes_.size()==model.GetMeshCount()) partMeshes_.clear();
     }
-    if (bodyMeshes.empty()) partMeshes_.clear();
-    if (partMeshes_.empty()) return;
-    if (!movingPart_) {
-        movingPart_=std::make_unique<YanEngine::Object3d>();
-        movingPart_->Initialize(app.ObjCom(),app.Dx());
-        movingPart_->SetEnableLighting(1);
-        movingPart_->SetShininess(36);
+
+    // Static mesh draws consume the vertex positions as stored. Restore the
+    // glTF bind transform for the moving geometry before applying the model-space pivot.
+    struct BindGroup {
+        YanEngine::Matrix4x4 bind;
+        std::vector<uint32_t> meshes;
+    };
+    std::vector<BindGroup> groups;
+    for (const auto mesh:partMeshes_) {
+        const auto bind=model.GetNodeWorldMatrix(model.GetMeshOwnerNodeIndex(mesh));
+        const auto group=std::ranges::find_if(groups,[&](const auto& candidate) {
+            return std::memcmp(candidate.bind.m,bind.m,sizeof(bind.m))==0;
+        });
+        if (group==groups.end()) groups.push_back({bind,{mesh}});
+        else group->meshes.push_back(mesh);
     }
-    movingPart_->SetCamera(&camera);
-    movingPart_->SetModel(&model);
-    movingPart_->SetHiddenMeshes(std::move(bodyMeshes));
+    if (movingParts_.size()>groups.size()) app.Dx()->WaitForGPU();
+    movingParts_.resize(groups.size());
+    for (size_t j=0;j<groups.size();++j) {
+        const auto& group=groups[j];
+        std::vector<uint32_t> hidden;
+        for (uint32_t i=0;i<model.GetMeshCount();++i)
+            if (!std::binary_search(group.meshes.begin(),group.meshes.end(),i)) hidden.push_back(i);
+        auto& moving=movingParts_[j];
+        moving.bind=group.bind;
+        if (!moving.object) {
+            moving.object=std::make_unique<YanEngine::Object3d>();
+            moving.object->Initialize(app.ObjCom(),app.Dx());
+            moving.object->SetEnableLighting(1);
+            moving.object->SetShininess(36);
+        }
+        moving.object->SetCamera(&camera);
+        moving.object->SetModel(&model);
+        moving.object->SetHiddenMeshes(std::move(hidden));
+    }
 }
 
 YanEngine::Matrix4x4 WeaponViewRig::Draw(YanEngine::GameApp& app,YanEngine::Object3d& body,YanEngine::Camera& camera,const WeaponReloadMotion& motion,
-    const YanEngine::Matrix4x4& baseWorld,float progress) {
-    const auto reload=SampleWeaponReload(motion,progress);
+    const YanEngine::Matrix4x4& baseWorld,WeaponReloadPlayback playback,std::string_view armProfileId) {
+    const auto reload=SampleWeaponReload(motion,playback);
     const auto& cameraWorld=camera.GetWorldMatrix();
     auto weapon=baseWorld*camera.GetViewMatrix();
     const auto origin=TranslationOf(weapon);
@@ -79,20 +108,28 @@ YanEngine::Matrix4x4 WeaponViewRig::Draw(YanEngine::GameApp& app,YanEngine::Obje
     body.SetWorldMatrixOverride(world);
     body.Update(0);
     body.Draw();
-    if (!partMeshes_.empty() && reload.partVisible) {
-        movingPart_->SetWorldMatrixOverride(YanEngine::Matrix4x4::Translation(motion.partPivot*-1)*part*world);
-        movingPart_->Update(0);
-        movingPart_->Draw();
+    if (reload.partVisible) {
+        const auto partWorld=YanEngine::Matrix4x4::Translation(motion.partPivot*-1)*part*world;
+        for (const auto& moving:movingParts_) {
+            moving.object->SetWorldMatrixOverride(moving.bind*partWorld);
+            moving.object->Update(0);
+            moving.object->Draw();
+        }
     }
-    if (!InitializeArms(app,camera)) return world;
+    const auto profiles=FirstPersonArmModel::Profiles();
+    if (profiles.empty()) return world;
+    const auto selected=std::ranges::find(profiles,armProfileId,&WeaponArmProfile::id);
+    const auto& profile=selected==profiles.end() ? profiles.front() : *selected;
+    if (!InitializeArms(app,camera,profile)) return world;
+    const auto& fit=motion.FittingFor(profile.fittingKey);
 
     // Grip positions follow the weapon. Arm sizing and wrist corrections are
     // local to the hands and never enter the weapon or muzzle transforms.
-    wristMatrices_[0]=ReloadTransform({{},motion.rightWristCorrectionDegrees}).Matrix()*
-        RemoveScale(ReloadTransform(motion.rightGrip).Matrix()*weapon);
-    const auto support=ReloadTransform(motion.leftSupport);
-    const auto gripping=ReloadTransform(motion.leftReload);
-    const auto gripPosition=StagePoint(gripping.position,part);
+    wristMatrices_[0]=ReloadTransform({{},fit.rightWristCorrectionDegrees}).Matrix()*
+        RemoveScale(ReloadTransform(fit.rightGrip).Matrix()*weapon);
+    const auto support=ReloadTransform(fit.leftSupport);
+    const auto gripping=ReloadTransform(fit.leftReload);
+    const auto gripPosition=StagePoint(gripping.position+reload.leftHandOffset,part);
     const auto a=reload.part.rotation;
     const auto b=gripping.rotation;
     const YanEngine::Quaternion gripRotation{a.w*b.x+a.x*b.w+a.y*b.z-a.z*b.y,a.w*b.y-a.x*b.z+a.y*b.w+a.z*b.x,
@@ -100,12 +137,16 @@ YanEngine::Matrix4x4 WeaponViewRig::Draw(YanEngine::GameApp& app,YanEngine::Obje
     const float blend=reload.leftHandBlend;
     const ReloadPoseTransform left{support.position+(gripPosition-support.position)*blend,Slerp(support.rotation,gripRotation,blend)};
     const float clearanceEnvelope=4*blend*(1-blend);
-    wristMatrices_[1]=ReloadTransform({{},motion.leftWristCorrectionDegrees}).Matrix()*
-        RemoveScale(left.Matrix()*weapon)*YanEngine::Matrix4x4::Translation(motion.leftTransitionClearance*clearanceEnvelope);
-    armScale_=motion.armScale;
-    const YanEngine::Vector3 poles[]{motion.rightElbow,motion.leftElbow};
-    const YanEngine::Vector3 shoulderOffsets[]{motion.rightShoulderOffset,motion.leftShoulderOffset};
-    fingerCurls_={motion.rightFingerGrip,std::lerp(motion.leftSupportFingerGrip,motion.leftReloadFingerGrip,blend)};
+    wristMatrices_[1]=ReloadTransform({{},fit.leftWristCorrectionDegrees}).Matrix()*
+        RemoveScale(left.Matrix()*weapon)*YanEngine::Matrix4x4::Translation(fit.leftTransitionClearance*clearanceEnvelope);
+    armScale_=fit.armScale;
+    const YanEngine::Vector3 poles[]{fit.rightElbow,fit.leftElbow};
+    const YanEngine::Vector3 shoulderOffsets[]{fit.rightShoulderOffset,fit.leftShoulderOffset};
+    fingerCurls_={};
+    if (profile.hasFingers) {
+        fingerCurls_={fit.rightFingerGrip,std::clamp(
+            std::lerp(fit.leftSupportFingerGrip,fit.leftReloadFingerGrip,blend)+reload.leftFingerCurlOffset,0.f,1.f)};
+    }
     for (size_t i=0;i<2;++i) {
         auto& wrist=wristMatrices_[i];
         const auto& arm=armModel_->arms[i];

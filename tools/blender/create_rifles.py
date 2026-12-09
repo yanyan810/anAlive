@@ -365,6 +365,10 @@ def main():
     args = parser.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else [])
     stem = args.weapon_id
     build, reference_box, side = options[stem]
+    magazine_parts = (
+        ("Curved magazine", "Magazine floor", "Magazine pressed", "Magazine channel")
+        if stem == "rifle" else ("Flat-side ochre magazine", "Magazine base lip", "Magazine contour line")
+    )
     bpy.ops.wm.read_factory_settings(use_empty=True)
     export_asset(
         build(), (args.asset_dir or PROJECT / "resources/weapons" / stem).resolve(),
@@ -373,7 +377,7 @@ def main():
         studio_options={"size": 2.50, "side_sign": side, "fps_eye": (.255,.61,.188),
                         "fps_target": (.072,-.43,.054)},
         background=(.095,.145), thumbnail_srgb=True,
-        group_for=(lambda obj: "Magazine_" if obj.name.startswith(("Curved magazine", "Magazine floor", "Magazine pressed", "Magazine channel")) else "") if stem == "rifle" else None,
+        group_for=lambda obj: "Magazine_" if obj.name.startswith(magazine_parts) else "",
         geometry_only=args.geometry_only,
     )
 

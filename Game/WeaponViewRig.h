@@ -7,7 +7,7 @@ namespace YanEngine { class GameApp; }
 class WeaponViewRig {
 public:
     YanEngine::Matrix4x4 Draw(YanEngine::GameApp& app,YanEngine::Object3d& body,YanEngine::Camera& camera,const WeaponReloadMotion& motion,
-        const YanEngine::Matrix4x4& baseWorld,float progress);
+        const YanEngine::Matrix4x4& baseWorld,WeaponReloadPlayback playback,std::string_view armProfileId);
     void Reset();
 #ifdef USE_IMGUI
     void DrawDebug(const YanEngine::Camera& camera,const RECT& image,bool targets,bool bones) const;
@@ -16,8 +16,13 @@ public:
 private:
     friend void RunWeaponReloadRuntimeTests(YanEngine::GameApp& app);
     void BindMovingPart(YanEngine::GameApp& app,YanEngine::Model& model,YanEngine::Camera& camera,const std::string& prefix);
-    bool InitializeArms(YanEngine::GameApp& app,YanEngine::Camera& camera);
-    std::unique_ptr<YanEngine::Object3d> arms_, movingPart_;
+    bool InitializeArms(YanEngine::GameApp& app,YanEngine::Camera& camera,const WeaponArmProfile& profile);
+    struct MovingPartDraw {
+        YanEngine::Matrix4x4 bind;
+        std::unique_ptr<YanEngine::Object3d> object;
+    };
+    std::unique_ptr<YanEngine::Object3d> arms_;
+    std::vector<MovingPartDraw> movingParts_;
     std::optional<FirstPersonArmModel> armModel_;
     YanEngine::Model* boundModel_=nullptr;
     std::string boundPrefix_;
@@ -27,6 +32,6 @@ private:
     std::array<YanEngine::Matrix4x4,2> wristMatrices_{};
     std::array<float,2> fingerCurls_{};
     float armScale_=1;
-    bool armInitializationTried_=false;
+    std::string loadedArmProfile_;
     bool poseValid_=false;
 };

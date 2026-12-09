@@ -14,6 +14,8 @@ struct WeaponReloadPose {
     ReloadPoseTransform weapon, part;
     float leftHandBlend=0;
     bool partVisible=true;
+    YanEngine::Vector3 leftHandOffset{};
+    float leftFingerCurlOffset=0;
 };
 
 inline ReloadPoseTransform ReloadTransform(const WeaponReloadTransform& transform) {
@@ -23,21 +25,47 @@ inline ReloadPoseTransform ReloadTransform(const WeaponReloadTransform& transfor
     return {transform.position,{sx*cy*cz-cx*sy*sz,cx*sy*cz+sx*cy*sz,cx*cy*sz-sx*sy*cz,cx*cy*cz+sx*sy*sz}};
 }
 
-inline WeaponReloadPose SampleWeaponReload(const WeaponReloadMotion& motion,float progress) {
+inline WeaponReloadPose SampleWeaponReload(const WeaponReloadMotion& motion,WeaponReloadPlayback playback) {
+    float progress=playback.progress;
+    const WeaponReloadKey* loopStart=nullptr;
+    const WeaponReloadKey* loopEnd=nullptr;
+    if (playback.state!=WeaponReloadState::None) {
+        for (const auto& key:motion.keys) {
+            if (key.boundary==WeaponReloadKeyBoundary::LoopStart) loopStart=&key;
+            if (key.boundary==WeaponReloadKeyBoundary::LoopEnd) loopEnd=&key;
+        }
+        if (loopStart && loopEnd) {
+            switch (playback.state) {
+            case WeaponReloadState::Starting: progress=std::lerp(0.f,loopStart->time,playback.phaseProgress); break;
+            case WeaponReloadState::InsertingRound: progress=std::lerp(loopStart->time,loopEnd->time,playback.phaseProgress); break;
+            case WeaponReloadState::Finishing: progress=std::lerp(loopEnd->time,1.f,playback.phaseProgress); break;
+            default: break;
+            }
+        } else loopEnd=nullptr;
+    }
     if (motion.keys.size()<2 || !(progress>0 && progress<1)) return {};
     const auto next=std::upper_bound(motion.keys.begin()+1,motion.keys.end(),progress,
         [](float time,const WeaponReloadKey& key) { return time<key.time; });
     if (next==motion.keys.end()) return {};
-    const auto& start=*(next-1);
-    if (next->time<=start.time) return {};
-    float weight=std::clamp((progress-start.time)/(next->time-start.time),0.0f,1.0f);
-    if (start.interpolation==WeaponReloadInterpolation::Smooth) weight=weight*weight*(3-2*weight);
+    const auto& previous=*(next-1);
+    if (next->time<=previous.time) return {};
+    float weight=std::clamp((progress-previous.time)/(next->time-previous.time),0.0f,1.0f);
+    if (previous.interpolation==WeaponReloadInterpolation::Smooth) weight=weight*weight*(3-2*weight);
+    // The repeated section returns to its entry pose. Editing that pose also updates both joins.
+    const auto& start=&previous==loopEnd ? *loopStart : previous;
+    const auto& end=&*next==loopEnd ? *loopStart : *next;
     const auto blend=[weight](const WeaponReloadTransform& a,const WeaponReloadTransform& b) {
         return ReloadPoseTransform{a.position+(b.position-a.position)*weight,
             Slerp(ReloadTransform(a).rotation,ReloadTransform(b).rotation,weight)};
     };
-    return {blend(start.weapon,next->weapon),blend(start.part,next->part),
-        std::lerp(start.leftHandBlend,next->leftHandBlend,weight),start.partVisible};
+    return {blend(start.weapon,end.weapon),blend(start.part,end.part),
+        std::lerp(start.leftHandBlend,end.leftHandBlend,weight),start.partVisible,
+        start.leftHandOffset+(end.leftHandOffset-start.leftHandOffset)*weight,
+        std::lerp(start.leftFingerCurlOffset,end.leftFingerCurlOffset,weight)};
+}
+
+inline WeaponReloadPose SampleWeaponReload(const WeaponReloadMotion& motion,float progress) {
+    return SampleWeaponReload(motion,WeaponReloadPlayback{progress});
 }
 
 struct ArmIKPose {

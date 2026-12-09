@@ -233,6 +233,7 @@ def add_drum(p, forge, steel, black, polymer):
     p.slab("Drum mounting skirt",forge,
            [(427,281),(509,285),(538,296),(543,318),(532,337),(508,345),
             (449,348),(423,334),(413,310),(417,292)],35,4.4)
+    fixed = set(p.collection.objects)
     p.slab("Short sloped drum neck",steel,
            [(438,328),(519,327),(530,341),(526,365),(507,379),(449,378),(424,362),(424,345)],
            39.5,5.0)
@@ -265,6 +266,8 @@ def add_drum(p, forge, steel, black, polymer):
         if obj not in existing:
             obj.data.transform(transform)
             obj.data.update()
+        if obj not in fixed:
+            obj["moving_drum"] = True
 
 
 def add_stock(p, forge, steel, black, rubber, polymer):
@@ -465,6 +468,7 @@ def main():
     parser.add_argument("--review-dir",type=Path,default=PROJECT / "generated/weapon-models" / WEAPON_ID)
     parser.add_argument("--samples",type=int,default=48)
     parser.add_argument("--review-only",action="store_true")
+    parser.add_argument("--geometry-only",action="store_true")
     args = parser.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else [])
     asset_dir = args.asset_dir.resolve()
     review_dir = args.review_dir.resolve()
@@ -483,7 +487,11 @@ def main():
         studio_options={"size": 2.19, "oblique_eye": (1.07,.60,.52)},
         background=REVIEW_BACKGROUND, thumbnail_srgb=True, reference_view="oblique",
         comparison_background=(.24,.255,.265), studio_source=baseline, frame_views=frame_shotgun_views,
+        group_for=lambda obj: "Drum_" if obj.get("moving_drum") else "",
+        geometry_only=args.geometry_only,
     )
+    if args.geometry_only:
+        return
     if baseline:
         compare_revisions(review_dir,baseline_dir)
     review_drum_front(review_dir,args.samples,full_bounds)

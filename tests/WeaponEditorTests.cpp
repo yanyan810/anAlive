@@ -173,9 +173,50 @@ int main() {
     assert(reloadedRifle->reloadMotion->leftWristCorrectionDegrees.x==9 && reloadedRifle->reloadMotion->leftTransitionClearance.y==-.035f);
     assert(reloadedRifle->reloadMotion->keys[1].time==.17f);
     assert(editor.entries[rifleIndex].value.reloadMotion->keys[1].interpolation==WeaponReloadInterpolation::Linear);
+    auto originalFitting=Json::parse(ReadBytes(path))["weapons"][rifleIndex]["reloadMotion"];
+    originalFitting.erase("armProfiles");
+    auto& whiteFit=editor.entries[rifleIndex].value.reloadMotion->armProfiles.at("white");
+    whiteFit.rightGrip.position.z=-.526f;
+    whiteFit.armScale=.79f;
+    editor.armProfileId="ema";
+    assert(editor.Save(level,live) && editor.Open(path,level) && !editor.Dirty());
+    const auto& independent=*live.Find("rifle")->reloadMotion;
+    assert(editor.armProfileId=="ema" && live.ArmProfileId()=="ema" && independent.FittingFor("").armScale==.91f);
+    assert(independent.FittingFor("white").armScale==.79f && independent.FittingFor("white").rightGrip.position.z==-.526f);
+    assert(independent.keys[1].time==.17f);
+    auto savedFitting=Json::parse(ReadBytes(path))["weapons"][rifleIndex]["reloadMotion"];
+    savedFitting.erase("armProfiles");
+    assert(savedFitting==originalFitting);
+    editor.armProfileId.clear();
+    assert(editor.Save(level,live) && editor.Open(path,level) && live.ArmProfileId().empty());
     editor.entries[rifleIndex].value.reloadMotion.reset();
     assert(!editor.Document()["weapons"][rifleIndex].contains("reloadMotion"));
     assert(editor.Open(path,level) && editor.entries[rifleIndex].value.reloadMotion);
+
+    for (const auto* id:{"burst_rifle","smg","auto_shotgun","Revolver"}) {
+        const auto row=std::find_if(editor.entries.begin(),editor.entries.end(),
+            [id](const auto& entry) { return entry.value.id==id; });
+        assert(row!=editor.entries.end() && row->value.reloadMotion);
+        auto& motion=*row->value.reloadMotion;
+        motion.leftSupport.position.z+=.015f;
+        const float expectedSupport=motion.leftSupport.position.z;
+        motion.keys[1].leftHandOffset.y=.025f;
+        motion.keys[1].leftFingerCurlOffset=-.07f;
+        const auto before=ReadBytes(path);
+        if (row->value.reloadMode==WeaponReloadMode::PerRound) {
+            motion.keys[1].boundary=WeaponReloadKeyBoundary::LoopEnd;
+            assert(!editor.Save(level,live) && ReadBytes(path)==before);
+            motion.keys[1].boundary=WeaponReloadKeyBoundary::None;
+        }
+        assert(editor.Save(level,live) && editor.Open(path,level) && !editor.Dirty());
+        const auto& savedMotion=*live.Find(id)->reloadMotion;
+        assert(savedMotion.leftSupport.position.z==expectedSupport && savedMotion.keys[1].leftHandOffset.y==.025f &&
+            savedMotion.keys[1].leftFingerCurlOffset==-.07f);
+        if (live.Find(id)->reloadMode==WeaponReloadMode::PerRound)
+            assert(std::count_if(savedMotion.keys.begin(),savedMotion.keys.end(),[](const auto& key) {
+                return key.boundary!=WeaponReloadKeyBoundary::None;
+            })==2);
+    }
 
     const auto smgRow=std::find_if(editor.entries.begin(),editor.entries.end(),[](const auto& entry) { return entry.value.id=="smg"; });
     assert(smgRow!=editor.entries.end() && smgRow->value.shotEffects && smgRow->value.groundModel.collisionSize);

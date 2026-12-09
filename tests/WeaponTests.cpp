@@ -682,28 +682,32 @@ static void TestWeaponReloadMotion() {
     assert(weapons.Load(root+"Data/weapons.json",root+"levels/fps_spawns.json"));
     const auto& rifle=*weapons.Find("rifle");
     const auto& motion=*rifle.reloadMotion;
-    for (const int fps:{30,60,144}) {
-        WeaponRuntime runtime;
-        assert(runtime.Equip(rifle) && runtime.TryFire());
-        for (int round=0;round<2;++round) {
-            assert(runtime.StartReload() && runtime.ReloadMotionProgress()==0 && !runtime.StartReload());
-            int updates=0;
-            const auto elapsed=rifle.reloadTime*.75f;
-            const float dt=1.f/static_cast<float>(fps);
-            while (static_cast<float>(updates+1)*dt<elapsed) { runtime.Update(dt); ++updates; }
-            runtime.Update(elapsed-static_cast<float>(updates)*dt);
-            assert(std::abs(runtime.ReloadMotionProgress()-.75f)<.0001f);
-            assert(runtime.Magazine()==rifle.magazineSize-1);
-            const auto pose=SampleWeaponReload(motion,runtime.ReloadMotionProgress());
-            assert(pose.partVisible && pose.leftHandBlend==1);
-            runtime.Update(rifle.reloadTime-elapsed+.0001f);
-            assert(!runtime.Reloading() && runtime.ReloadMotionProgress()==0 && runtime.Magazine()==rifle.magazineSize);
-            assert(runtime.TryFire());
+    for (const auto* id:{"rifle","burst_rifle","smg","auto_shotgun"}) {
+        const auto& definition=*weapons.Find(id);
+        assert(definition.reloadMotion && !definition.reloadMotion->movingMeshPrefix.empty());
+        for (const int fps:{30,60,144}) {
+            WeaponRuntime runtime;
+            assert(runtime.Equip(definition) && runtime.TryFire());
+            for (int round=0;round<2;++round) {
+                assert(runtime.StartReload() && runtime.ReloadMotionProgress()==0 && !runtime.StartReload());
+                int updates=0;
+                const auto elapsed=definition.reloadTime*.75f;
+                const float dt=1.f/static_cast<float>(fps);
+                while (static_cast<float>(updates+1)*dt<elapsed) { runtime.Update(dt); ++updates; }
+                runtime.Update(elapsed-static_cast<float>(updates)*dt);
+                assert(std::abs(runtime.ReloadMotionProgress()-.75f)<.0001f);
+                assert(runtime.Magazine()==definition.magazineSize-1);
+                const auto pose=SampleWeaponReload(*definition.reloadMotion,runtime.ReloadPlayback());
+                assert(pose.partVisible && pose.leftHandBlend==1);
+                runtime.Update(definition.reloadTime-elapsed+.0001f);
+                assert(!runtime.Reloading() && runtime.ReloadMotionProgress()==0 && runtime.Magazine()==definition.magazineSize);
+                assert(runtime.TryFire());
+            }
+            assert(runtime.StartReload());
+            runtime.Update(.5f);
+            runtime.PrepareForDrop();
+            assert(runtime.ReloadMotionProgress()==0 && runtime.Magazine()==definition.magazineSize-1 && runtime.Reserve()==definition.reserveAmmo-2);
         }
-        assert(runtime.StartReload());
-        runtime.Update(.5f);
-        runtime.PrepareForDrop();
-        assert(runtime.ReloadMotionProgress()==0 && runtime.Magazine()==rifle.magazineSize-1 && runtime.Reserve()==rifle.reserveAmmo-2);
     }
     assert(!SampleWeaponReload(motion,.56f).partVisible);
     assert(SampleWeaponReload(motion,0).partVisible && SampleWeaponReload(motion,1).partVisible);
@@ -730,7 +734,48 @@ static void TestWeaponReloadMotion() {
     auto invalid=rifle;
     invalid.reloadMotion->keys[1].time=0;
     assert(!ValidateWeaponReloadMotion(invalid).empty());
-    assert(!weapons.Find("Revolver")->reloadMotion);
+    const auto& revolver=*weapons.Find("Revolver");
+    assert(revolver.reloadMode==WeaponReloadMode::PerRound && revolver.reloadMotion);
+    const auto& cylinder=*revolver.reloadMotion;
+    const auto seat=SampleWeaponReload(cylinder,{0,WeaponReloadState::Starting,1});
+    const auto insertStart=SampleWeaponReload(cylinder,{0,WeaponReloadState::InsertingRound,0});
+    const auto insertEnd=SampleWeaponReload(cylinder,{0,WeaponReloadState::InsertingRound,1});
+    const auto closeStart=SampleWeaponReload(cylinder,{0,WeaponReloadState::Finishing,0});
+    assert(seat.leftHandBlend==1 && StageLength(seat.part.position)>.01f);
+    for (const auto& join:{insertStart,insertEnd,closeStart}) {
+        assert(StageLength(join.part.position-seat.part.position)<1e-6f && join.leftHandBlend==seat.leftHandBlend);
+        assert(StageLength(join.leftHandOffset-seat.leftHandOffset)<1e-6f);
+    }
+    for (const int fps:{30,60,144}) {
+        WeaponRuntime runtime;
+        assert(runtime.Equip(revolver));
+        for (int i=0;i<3;++i) { assert(runtime.TryFire()); runtime.Update(revolver.fireInterval); }
+        assert(runtime.StartReload());
+        const double dt=1.0/fps;
+        const double elapsedToReady=revolver.reloadStartTime+2.0*revolver.reloadPerRoundTime+revolver.reloadEndTime;
+        double elapsed=0;
+        while (elapsed<elapsedToReady+.001) {
+            runtime.Update(static_cast<float>(dt));
+            elapsed+=dt;
+            const int rounds=(elapsed+1e-7>=revolver.reloadStartTime)+(elapsed+1e-7>=revolver.reloadStartTime+revolver.reloadPerRoundTime)+
+                (elapsed+1e-7>=revolver.reloadStartTime+2.0*revolver.reloadPerRoundTime);
+            assert(runtime.Magazine()==revolver.magazineSize-3+rounds);
+            if (runtime.ReloadState()==WeaponReloadState::InsertingRound) {
+                const auto playback=runtime.ReloadPlayback();
+                const auto pose=SampleWeaponReload(cylinder,playback);
+                assert(pose.leftHandBlend==1 && pose.partVisible);
+                if (playback.phaseProgress>.4f && playback.phaseProgress<.6f)
+                    assert(StageLength(pose.leftHandOffset)>.09f);
+            }
+        }
+        assert(!runtime.Reloading() && runtime.Magazine()==revolver.magazineSize);
+        assert(runtime.TryFire() && runtime.StartReload());
+        runtime.Update(revolver.reloadStartTime+.02f);
+        assert(runtime.ReloadState()==WeaponReloadState::Finishing && runtime.TryFire());
+        const auto held=SampleWeaponReload(cylinder,runtime.ReloadPlayback());
+        assert(!runtime.Reloading() && held.leftHandBlend==0 && StageLength(held.part.position)==0 && held.partVisible);
+    }
+    assert(!weapons.Find("pistol")->reloadMotion && !weapons.Find("pump_shotgun")->reloadMotion);
     std::cout<<"Reload motion passed: synchronized timeline at 30/60/144 FPS, repeat/replacement, IK limits and legacy definitions.\n";
 }
 

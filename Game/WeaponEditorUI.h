@@ -3,6 +3,7 @@
 #include "WeaponEditor.h"
 #include "imgui.h"
 #include <functional>
+#include <span>
 
 enum class WeaponEditorMode { Edit, Test, TestThrowables };
 enum class WeaponDropPreviewAction { None, Play, Reset };
@@ -13,8 +14,24 @@ public:
     bool visible=false;
     WeaponEditorMode mode=WeaponEditorMode::Edit;
     bool returnToGame=false;
+    void SetArmProfiles(std::span<const WeaponArmProfile> profiles) { armProfiles_=profiles; }
+    const std::string& ArmProfileId() const { return model_.armProfileId; }
     bool GroundPreview() const { return groundPreview_; }
     float ReloadPreviewProgress() const { return reloadPreviewProgress_; }
+    WeaponReloadPlayback ReloadPreviewPlayback(const WeaponDefinition& weapon) const {
+        const float progress=reloadPreviewProgress_;
+        if (weapon.reloadMode!=WeaponReloadMode::PerRound || progress<=0 || progress>=1) return {progress};
+        const double start=weapon.reloadStartTime, perRound=weapon.reloadPerRoundTime, finish=weapon.reloadEndTime;
+        double elapsed=progress*PreviewReloadDuration(weapon);
+        if (elapsed<start) return {progress,WeaponReloadState::Starting,static_cast<float>(elapsed/start)};
+        elapsed-=start;
+        const double inserts=(PreviewReloadRounds(weapon)-1)*perRound;
+        if (elapsed<inserts) {
+            return {progress,WeaponReloadState::InsertingRound,static_cast<float>(std::fmod(elapsed,perRound)/perRound)};
+        }
+        return {progress,WeaponReloadState::Finishing,
+            finish>0 ? static_cast<float>(std::clamp((elapsed-inserts)/finish,0.0,1.0)) : 1.f};
+    }
     bool ShowReloadTargets() const { return showReloadTargets_; }
     bool ShowReloadBones() const { return showReloadBones_; }
     void AdvanceReloadPreview(float dt) {
@@ -97,6 +114,7 @@ public:
             if (ImGui::Button("Return to Game")) returnToGame=true;
             if (showroomControls) showroomControls();
         }
+        DrawArmProfilePicker();
         if (!model_.error.empty()) ImGui::TextWrapped("Error: %s",model_.error.c_str());
         const auto validation=model_.Validate();
         if (!validation.empty()) ImGui::TextWrapped("Validation: %s",validation.c_str());
@@ -199,11 +217,13 @@ public:
 private:
     friend void RunWeaponReloadRuntimeTests(YanEngine::GameApp& app);
     WeaponEditor model_;
+    std::span<const WeaponArmProfile> armProfiles_;
     std::optional<WeaponDefinition> testRequest_;
     bool groundPreview_=false;
     bool viewModelTabActive_=false;
     bool reloadPreviewPlaying_=false, showReloadTargets_=false, showReloadBones_=false;
     float reloadPreviewProgress_=0;
+    int reloadPreviewRounds_=3;
     std::string reloadPreviewWeapon_;
     WeaponDropPreviewAction dropPreviewAction_=WeaponDropPreviewAction::None;
     ImGuiTextFilter search_;
@@ -215,25 +235,75 @@ private:
         dropPreviewAction_=WeaponDropPreviewAction::Reset;
     }
     void ResetReloadPreview() { reloadPreviewProgress_=0; reloadPreviewPlaying_=false; }
-    static float PreviewReloadDuration(const WeaponDefinition& weapon) {
+    static int MaxPreviewReloadRounds(const WeaponDefinition& weapon) {
+        return std::max(1,weapon.infiniteReserveAmmo ? weapon.magazineSize : std::min(weapon.magazineSize,weapon.reserveAmmo));
+    }
+    int PreviewReloadRounds(const WeaponDefinition& weapon) const {
+        return std::clamp(reloadPreviewRounds_,1,MaxPreviewReloadRounds(weapon));
+    }
+    float PreviewReloadDuration(const WeaponDefinition& weapon) const {
         if (weapon.reloadMode==WeaponReloadMode::Magazine) return weapon.reloadTime;
-        const int rounds=weapon.infiniteReserveAmmo ? weapon.magazineSize : std::min(weapon.magazineSize,weapon.reserveAmmo);
-        return weapon.reloadStartTime+static_cast<float>(std::max(0,rounds-1))*weapon.reloadPerRoundTime+weapon.reloadEndTime;
+        return weapon.reloadStartTime+static_cast<float>(PreviewReloadRounds(weapon)-1)*weapon.reloadPerRoundTime+weapon.reloadEndTime;
     }
     static void Text(const char* label,std::string& value) {
         std::vector<char> buffer(value.size()+256,0);
         std::copy(value.begin(),value.end(),buffer.begin());
         if (ImGui::InputText(label,buffer.data(),buffer.size())) value=buffer.data();
     }
-    static void VectorField(const char* label, YanEngine::Vector3& value) {
-        float components[]{value.x, value.y, value.z};
-        if (ImGui::InputFloat3(label, components)) value={components[0], components[1], components[2]};
+    const WeaponArmProfile* SelectedArmProfile() const {
+        if (armProfiles_.empty()) return nullptr;
+        const auto selected=std::ranges::find(armProfiles_,model_.armProfileId,&WeaponArmProfile::id);
+        return selected==armProfiles_.end() ? &armProfiles_.front() : &*selected;
     }
-    static void ReloadTransformFields(const char* label,WeaponReloadTransform& transform) {
-        if (!ImGui::TreeNode(label)) return;
-        VectorField("Position",transform.position);
-        VectorField("Rotation (degrees)",transform.rotationDegrees);
+    void DrawArmProfilePicker() {
+        const auto* selected=SelectedArmProfile();
+        if (!selected || !ImGui::BeginCombo("First-person arms",selected->displayName.c_str())) return;
+        for (const auto& profile:armProfiles_) {
+            if (ImGui::Selectable(profile.displayName.c_str(),selected==&profile))
+                model_.armProfileId=&profile==&armProfiles_.front() ? std::string{} : profile.id;
+        }
+        ImGui::EndCombo();
+    }
+    static bool VectorField(const char* label, YanEngine::Vector3& value) {
+        float components[]{value.x, value.y, value.z};
+        if (!ImGui::InputFloat3(label, components)) return false;
+        value={components[0], components[1], components[2]};
+        return true;
+    }
+    static bool ReloadTransformFields(const char* label,WeaponReloadTransform& transform) {
+        if (!ImGui::TreeNode(label)) return false;
+        bool changed=VectorField("Position",transform.position);
+        changed|=VectorField("Rotation (degrees)",transform.rotationDegrees);
         ImGui::TreePop();
+        return changed;
+    }
+    static void DrawArmFitting(WeaponReloadMotion& motion,const WeaponArmProfile* profile) {
+        const auto key=profile ? std::string_view(profile->fittingKey) : std::string_view{};
+        auto fit=motion.FittingFor(key);
+        bool changed=ReloadTransformFields("Right grip (model space)",fit.rightGrip);
+        changed|=ReloadTransformFields("Left support (model space)",fit.leftSupport);
+        changed|=ReloadTransformFields("Left reload grip (part space)",fit.leftReload);
+        changed|=VectorField("Right elbow direction",fit.rightElbow);
+        changed|=VectorField("Left elbow direction",fit.leftElbow);
+        if (ImGui::TreeNode("Arm fitting")) {
+            changed|=ImGui::SliderFloat("Arm model scale",&fit.armScale,WeaponArmFitting::kMinArmScale,
+                WeaponArmFitting::kMaxArmScale,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+            changed|=VectorField("Right shoulder offset (view m)",fit.rightShoulderOffset);
+            changed|=VectorField("Left shoulder offset (view m)",fit.leftShoulderOffset);
+            changed|=VectorField("Right wrist correction (deg)",fit.rightWristCorrectionDegrees);
+            changed|=VectorField("Left wrist correction (deg)",fit.leftWristCorrectionDegrees);
+            changed|=VectorField("Left hand transfer clearance (view m)",fit.leftTransitionClearance);
+            if (!profile || profile->hasFingers) {
+                changed|=ImGui::SliderFloat("Right hand curl",&fit.rightFingerGrip,0,1,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+                changed|=ImGui::SliderFloat("Left support curl",&fit.leftSupportFingerGrip,0,1,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+                changed|=ImGui::SliderFloat("Left reload curl",&fit.leftReloadFingerGrip,0,1,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+            }
+            ImGui::TreePop();
+        }
+        if (changed) {
+            if (key.empty()) static_cast<WeaponArmFitting&>(motion)=fit;
+            else motion.armProfiles.insert_or_assign(std::string(key),fit);
+        }
     }
     void DrawReloadMotion(WeaponDefinition& weapon,bool hasPreview) {
         if (!weapon.shotEffects) return;
@@ -249,6 +319,13 @@ private:
         }
         if (!weapon.reloadMotion) return;
         auto& motion=*weapon.reloadMotion;
+        if (hasPreview && weapon.reloadMode==WeaponReloadMode::PerRound) {
+            int rounds=PreviewReloadRounds(weapon);
+            if (ImGui::SliderInt("Preview rounds",&rounds,1,MaxPreviewReloadRounds(weapon),"%d",ImGuiSliderFlags_AlwaysClamp)) {
+                reloadPreviewRounds_=rounds;
+                ResetReloadPreview();
+            }
+        }
         const float duration=PreviewReloadDuration(weapon);
         if (hasPreview) {
             ImGui::BeginDisabled(!std::isfinite(duration) || duration<=0 || !ValidateWeaponReloadMotion(weapon).empty());
@@ -268,27 +345,13 @@ private:
                 reloadPreviewProgress_=std::clamp(seconds/duration,0.0f,1.0f);
             }
             ImGui::EndDisabled();
+            if (weapon.reloadMode==WeaponReloadMode::PerRound)
+                ImGui::Text("Phase: %s",WeaponReloadStateName(ReloadPreviewPlayback(weapon).state));
             ImGui::Checkbox("Hand targets",&showReloadTargets_);
             ImGui::SameLine(); ImGui::Checkbox("Arm bones",&showReloadBones_);
         }
-        ReloadTransformFields("Right grip (model space)",motion.rightGrip);
-        ReloadTransformFields("Left support (model space)",motion.leftSupport);
-        ReloadTransformFields("Left reload grip (part space)",motion.leftReload);
-        VectorField("Right elbow direction",motion.rightElbow);
-        VectorField("Left elbow direction",motion.leftElbow);
-        if (ImGui::TreeNode("Arm fitting")) {
-            ImGui::SliderFloat("Arm model scale",&motion.armScale,WeaponReloadMotion::kMinArmScale,
-                WeaponReloadMotion::kMaxArmScale,"%.2f",ImGuiSliderFlags_AlwaysClamp);
-            VectorField("Right shoulder offset (view m)",motion.rightShoulderOffset);
-            VectorField("Left shoulder offset (view m)",motion.leftShoulderOffset);
-            VectorField("Right wrist correction (deg)",motion.rightWristCorrectionDegrees);
-            VectorField("Left wrist correction (deg)",motion.leftWristCorrectionDegrees);
-            VectorField("Left hand transfer clearance (view m)",motion.leftTransitionClearance);
-            ImGui::SliderFloat("Right hand curl",&motion.rightFingerGrip,0,1,"%.2f",ImGuiSliderFlags_AlwaysClamp);
-            ImGui::SliderFloat("Left support curl",&motion.leftSupportFingerGrip,0,1,"%.2f",ImGuiSliderFlags_AlwaysClamp);
-            ImGui::SliderFloat("Left reload curl",&motion.leftReloadFingerGrip,0,1,"%.2f",ImGuiSliderFlags_AlwaysClamp);
-            ImGui::TreePop();
-        }
+        const auto* profile=SelectedArmProfile();
+        DrawArmFitting(motion,profile);
         Text("Moving mesh prefix",motion.movingMeshPrefix);
         VectorField("Moving part pivot (model space)",motion.partPivot);
         auto& keys=motion.keys;
@@ -299,6 +362,7 @@ private:
             auto key=keys[interval-1];
             key.time=(key.time+keys[interval].time)*.5f;
             key.label.clear();
+            key.boundary=WeaponReloadKeyBoundary::None;
             keys.insert(keys.begin()+interval,std::move(key));
         }
         std::optional<size_t> remove;
@@ -306,7 +370,10 @@ private:
             auto& key=keys[i];
             ImGui::PushID(static_cast<int>(i));
             const bool endpoint=i==0 || i+1==keys.size();
-            if (ImGui::TreeNode("Key","%.3f s | %s",key.time*duration,key.label.empty() ? "Reload key" : key.label.c_str())) {
+            const char* label=key.label.empty() ? "Reload key" : key.label.c_str();
+            const bool perRound=weapon.reloadMode==WeaponReloadMode::PerRound;
+            if (ImGui::TreeNode("Key",perRound ? "%.1f%% | %s" : "%.3f s | %s",
+                key.time*(perRound ? 100.f : duration),label)) {
                 Text("Label",key.label);
                 int interpolation=static_cast<int>(key.interpolation);
                 if (i+1<keys.size() && ImGui::Combo("Interpolation to next",&interpolation,"Linear\0Smooth\0"))
@@ -314,10 +381,27 @@ private:
                 if (!endpoint) {
                     ImGui::SliderFloat("Time (fraction)",&key.time,keys[i-1].time+.0001f,keys[i+1].time-.0001f,
                         "%.4f",ImGuiSliderFlags_AlwaysClamp);
-                    ImGui::SliderFloat("Left hand to reload grip",&key.leftHandBlend,0,1,"%.2f",ImGuiSliderFlags_AlwaysClamp);
-                    ImGui::Checkbox("Moving part visible",&key.partVisible);
-                    ReloadTransformFields("Weapon (view space)",key.weapon);
-                    ReloadTransformFields("Moving part (model space)",key.part);
+                    if (perRound || key.boundary!=WeaponReloadKeyBoundary::None) {
+                        int boundary=static_cast<int>(key.boundary);
+                        if (ImGui::Combo("Per-round loop boundary",&boundary,"None\0Loop start\0Loop end\0")) {
+                            key.boundary=static_cast<WeaponReloadKeyBoundary>(boundary);
+                            if (key.boundary!=WeaponReloadKeyBoundary::None) {
+                                for (auto& other:keys)
+                                    if (&other!=&key && other.boundary==key.boundary) other.boundary=WeaponReloadKeyBoundary::None;
+                            }
+                        }
+                    }
+                    if (key.boundary==WeaponReloadKeyBoundary::LoopEnd) {
+                        ImGui::TextUnformatted("Pose matches the loop start.");
+                    } else {
+                        ImGui::SliderFloat("Left hand to reload grip",&key.leftHandBlend,0,1,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+                        VectorField("Left hand offset (part space)",key.leftHandOffset);
+                        if (!profile || profile->hasFingers)
+                            ImGui::SliderFloat("Left finger curl offset",&key.leftFingerCurlOffset,-1,1,"%.2f",ImGuiSliderFlags_AlwaysClamp);
+                        ImGui::Checkbox("Moving part visible",&key.partVisible);
+                        ReloadTransformFields("Weapon (view space)",key.weapon);
+                        ReloadTransformFields("Moving part (model space)",key.part);
+                    }
                     if (ImGui::SmallButton("Remove key")) remove=i;
                 }
                 ImGui::TreePop();

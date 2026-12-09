@@ -1,0 +1,16 @@
+{
+  "defaultProfile": "white",
+  "profiles": [
+    {
+      "id": "white",
+      "displayName": "White Humanoid",
+      "path": "resources/Data/player_view_rig_white.json"
+    },
+    {
+      "id": "ema",
+      "displayName": "EMA",
+      "fittingKey": "",
+      "path": "resources/Data/player_view_rig.json"
+    }
+  ]
+}

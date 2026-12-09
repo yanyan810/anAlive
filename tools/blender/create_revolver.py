@@ -302,9 +302,12 @@ def main():
     parser.add_argument("--review-dir", type=Path, default=PROJECT / "generated/weapon-models" / STEM)
     parser.add_argument("--samples", type=int, default=48)
     parser.add_argument("--review-only", action="store_true")
+    parser.add_argument("--geometry-only", action="store_true")
     args = parser.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else [])
     export_asset(build_revolver(), args.asset_dir.resolve(), args.review_dir.resolve(),
-                 args.reference, STEM, args.samples, args.review_only, (20, 8, 1230, 549))
+                 args.reference, STEM, args.samples, args.review_only, (20, 8, 1230, 549),
+                 group_for=lambda obj: "Cylinder_" if obj.name.startswith(("Cylinder ", "Fluted display cylinder")) else "",
+                 geometry_only=args.geometry_only)
 
 
 if __name__ == "__main__":

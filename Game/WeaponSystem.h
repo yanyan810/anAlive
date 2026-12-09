@@ -5,9 +5,11 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <random>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 class StageWorld;
@@ -156,17 +158,27 @@ struct WeaponReloadTransform {
 };
 
 enum class WeaponReloadInterpolation { Linear, Smooth };
+enum class WeaponReloadKeyBoundary { None, LoopStart, LoopEnd };
+
+struct WeaponReloadPlayback {
+    float progress=0;
+    WeaponReloadState state=WeaponReloadState::None;
+    float phaseProgress=0;
+};
 
 struct WeaponReloadKey {
-    float time=0; // Fraction of the actual reload duration.
+    float time=0; // Fraction of the authored timeline.
     WeaponReloadTransform weapon, part;
     float leftHandBlend=0;
     bool partVisible=true;
     WeaponReloadInterpolation interpolation=WeaponReloadInterpolation::Smooth;
     std::string label;
+    YanEngine::Vector3 leftHandOffset{}; // Additional offset in moving-part space.
+    float leftFingerCurlOffset=0;
+    WeaponReloadKeyBoundary boundary=WeaponReloadKeyBoundary::None;
 };
 
-struct WeaponReloadMotion {
+struct WeaponArmFitting {
     static constexpr float kMinArmScale=.65f, kMaxArmScale=1.35f;
     WeaponReloadTransform rightGrip, leftSupport, leftReload;
     YanEngine::Vector3 rightElbow{1,-1,0}, leftElbow{-1,-1,0}; // Camera-space pole directions.
@@ -175,9 +187,24 @@ struct WeaponReloadMotion {
     YanEngine::Vector3 rightWristCorrectionDegrees{}, leftWristCorrectionDegrees{};
     YanEngine::Vector3 leftTransitionClearance{}; // View-space meters at the midpoint of the hand transfer.
     float rightFingerGrip=.72f, leftSupportFingerGrip=.55f, leftReloadFingerGrip=.78f;
+};
+
+struct WeaponArmProfile {
+    std::string id, displayName, fittingKey, path;
+    bool hasFingers=false;
+};
+
+struct WeaponReloadMotion : WeaponArmFitting {
+    // The inherited values are the original fitting and remain readable in older weapon definitions.
+    std::map<std::string,WeaponArmFitting,std::less<>> armProfiles;
     std::string movingMeshPrefix;
     YanEngine::Vector3 partPivot{}; // Model-space origin for the moving part and reload hand target.
     std::vector<WeaponReloadKey> keys;
+
+    const WeaponArmFitting& FittingFor(std::string_view key) const {
+        const auto entry=armProfiles.find(key);
+        return entry!=armProfiles.end() ? entry->second : *this;
+    }
 };
 
 struct WeaponDefinition {
@@ -335,6 +362,15 @@ public:
             reloadRemaining_+(reloadState_==WeaponReloadState::Finishing ? 0 :
                 static_cast<double>(std::max(0,ReloadRounds()-1))*definition_.reloadPerRoundTime+definition_.reloadEndTime);
         return static_cast<float>(std::clamp(1-remaining/reloadDuration_,0.0,1.0));
+    }
+    WeaponReloadPlayback ReloadPlayback() const {
+        const float progress=ReloadMotionProgress();
+        if (!Reloading() || definition_.reloadMode==WeaponReloadMode::Magazine) return {progress};
+        const float duration=reloadState_==WeaponReloadState::Starting ? definition_.reloadStartTime :
+            reloadState_==WeaponReloadState::InsertingRound ? definition_.reloadPerRoundTime : definition_.reloadEndTime;
+        const float phaseProgress=duration>0 ?
+            static_cast<float>(std::clamp(1-reloadRemaining_/duration,0.0,1.0)) : 1;
+        return {progress,reloadState_,phaseProgress};
     }
     double Cooldown() const { return cooldown_; }
     // Returns completed burst shots. Caller must produce one set of pellets per shot.
@@ -516,6 +552,7 @@ public:
         return nullptr;
     }
     const WeaponDefinition* InitialWeapon() const { return Find(initialWeaponId_); }
+    const std::string& ArmProfileId() const { return armProfileId_; }
     const std::vector<WeaponDefinition>& Definitions() const { return definitions_; }
     const std::vector<WeaponSpawnPoint>& Points() const { return points_; }
     const std::vector<WeaponPickup>& Pickups() const { return pickups_; }
@@ -555,6 +592,7 @@ private:
     std::vector<WeaponSpawnPoint> points_;
     std::vector<WeaponPickup> pickups_;
     std::string initialWeaponId_;
+    std::string armProfileId_;
     std::string error_;
     WeaponRandomSettings settings_;
     uint32_t actualSeed_ = 0;

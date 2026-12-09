@@ -1,0 +1,47 @@
+{
+  "source": "armParts",
+  "model": "resources/enemy/boss/normal.enemy.json",
+  "metersPerUnit": 0.895,
+  "bodyRotationDegrees": [0, 90, 0],
+  "lightingMode": 2,
+  "wristBendLimitDegrees": 65,
+  "wristRollInfluence": 0.30,
+  "right": {
+    "part": "RightArm",
+    "clavicle": "RightClavicle",
+    "upperArm": "RightUpperArm",
+    "forearm": "RightForearm",
+    "wrist": "RightWrist",
+    "bindPositions": {
+      "clavicle": [0.0375, 1.967, -0.253],
+      "upperArm": [0.0375, 1.967, -0.275],
+      "forearm": [0.0375, 1.967, -0.548],
+      "wrist": [0.0375, 1.967, -0.879]
+    },
+    "elbowBlendWidth": 0.057,
+    "wristBlendWidth": 0.069,
+    "handForwardAxis": [0, 0, -1],
+    "armSideAxis": [1, 0, 0],
+    "handSideAxis": [1, 0, 0],
+    "shoulderPosition": [0.221, -0.297, 0.082]
+  },
+  "left": {
+    "part": "LeftArm",
+    "clavicle": "LeftClavicle",
+    "upperArm": "LeftUpperArm",
+    "forearm": "LeftForearm",
+    "wrist": "LeftWrist",
+    "bindPositions": {
+      "clavicle": [0.0375, 1.967, 0.253],
+      "upperArm": [0.0375, 1.967, 0.275],
+      "forearm": [0.0375, 1.967, 0.548],
+      "wrist": [0.0375, 1.967, 0.879]
+    },
+    "elbowBlendWidth": 0.057,
+    "wristBlendWidth": 0.069,
+    "handForwardAxis": [0, 0, 1],
+    "armSideAxis": [-1, 0, 0],
+    "handSideAxis": [-1, 0, 0],
+    "shoulderPosition": [-0.149, -0.291, 0.13]
+  }
+}

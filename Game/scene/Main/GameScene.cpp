@@ -484,6 +484,7 @@ void GameScene::OnEnter(YanEngine::GameApp& app) {
         ResetShowroomEnemies(app);
     }
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
+    weaponEditor_.SetArmProfiles(FirstPersonArmModel::Profiles());
     if (showroom_) {
         weaponEditor_.visible=true; weaponEditor_.returnToGame=false;
         beforeWeaponTest_.reset();
@@ -1397,7 +1398,8 @@ void GameScene::DrawRender(YanEngine::GameApp& app) {
             if (!weaponEditor_.GroundPreview() && weaponPreviewBounds_ && draft->reloadMotion &&
                 ValidateWeaponReloadMotion(*draft).empty() && ValidateWeaponViewModel(*draft->shotEffects).empty()) {
                 const auto base=WeaponViewWorld(*draft->shotEffects,WeaponRecoilPose{},camera_.GetWorldMatrix());
-                reloadRig_.Draw(app,*weaponPreview_,camera_,*draft->reloadMotion,base,weaponEditor_.ReloadPreviewProgress());
+                reloadRig_.Draw(app,*weaponPreview_,camera_,*draft->reloadMotion,base,
+                    weaponEditor_.ReloadPreviewPlayback(*draft),weaponEditor_.ArmProfileId());
             } else {
                 weaponPreview_->SetHiddenMeshes({});
                 weaponPreview_->Draw();
@@ -1464,8 +1466,14 @@ YanEngine::Matrix4x4 GameScene::DrawHeldWeapon(YanEngine::GameApp& app, const Ya
         }
     }
     if (!heldWeaponVisual_ || !heldWeaponVisual_->GetModel()) return world;
-    if (weapon.reloadMotion) return reloadRig_.Draw(app,*heldWeaponVisual_,camera_,*weapon.reloadMotion,
-        world,player_.CurrentWeapon().ReloadMotionProgress());
+    if (weapon.reloadMotion) {
+        std::string_view profile=weapons_.ArmProfileId();
+#if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
+        if (showroom_ && weaponEditor_.mode==WeaponEditorMode::Test) profile=weaponEditor_.ArmProfileId();
+#endif
+        return reloadRig_.Draw(app,*heldWeaponVisual_,camera_,*weapon.reloadMotion,
+            world,player_.CurrentWeapon().ReloadPlayback(),profile);
+    }
     heldWeaponVisual_->SetHiddenMeshes({});
     heldWeaponVisual_->SetWorldMatrixOverride(world);
     heldWeaponVisual_->Update(0);
@@ -1724,7 +1732,7 @@ void GameScene::DrawImGui(YanEngine::GameApp& app) {
         definition.reloadStartTime,definition.reloadPerRoundTime,definition.reloadEndTime,definition.reloadCanInterrupt?"yes":"no");
     ImGui::Text("Ammo per shot: %d | Burst remaining: %d | Next burst shot: %.2f",definition.ammoPerShot,weapon.BurstRemaining(),weapon.BurstTimer());
     ImGui::Text("Burst count / interval: %d / %.2f",definition.burstCount,definition.burstInterval);
-    ImGui::TextUnformatted("LMB: weapon fire mode | Ctrl: Crouch | Space: Jump | E: aimed pickup | R: reload");
+    ImGui::TextUnformatted("LMB: Fire / reload at 0 rounds | Ctrl: Crouch | Space: Jump | E: aimed pickup | R: Reload");
     ImGui::SliderFloat("Pickup range (m)",&pickupRange_,.5f,6.f,"%.2f",ImGuiSliderFlags_AlwaysClamp);
     if (!weapons_.Error().empty()) ImGui::TextWrapped("Config error: %s",weapons_.Error().c_str());
     auto randomSettings = weaponSeedOverride_.value_or(weapons_.Settings());
@@ -2254,7 +2262,7 @@ void GameScene::ResetShowroomEnemies(YanEngine::GameApp& app) {
 void GameScene::DrawShowroomTools(YanEngine::GameApp& app) {
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
     ImGui::Begin("Showroom");
-    ImGui::TextUnformatted("F1: pause + mouse | ESC: mouse only | E: aimed pickup | R: reload | Ctrl: Crouch | Space: Jump");
+    ImGui::TextUnformatted("F1: pause + mouse | ESC: mouse only | E: aimed pickup | LMB at 0 rounds / R: Reload | Ctrl: Crouch | Space: Jump");
     ImGui::TextUnformatted("AI starts frozen. Damage / fragments still work. Fired projectiles continue while AI is frozen.");
     if (!stageLoaded_) ImGui::TextUnformatted("Showroom assets failed to load. Check debugger output and restart.");
     ImGui::BeginDisabled(app.GetInput()->IsCameraControlEnabled());
@@ -2503,7 +2511,7 @@ void GameScene::DrawWeaponWorkspace(YanEngine::GameApp& app) {
             ImGui::End();
             return;
         }
-        ImGui::TextWrapped("LMB: Fire | Ctrl: Crouch | Space: Jump | R: Reload | E: Equip display weapon | F10: Enemy Asset | F5: Reset | Esc: %s",
+        ImGui::TextWrapped("LMB: Fire / reload at 0 rounds | Ctrl: Crouch | Space: Jump | R: Reload | E: Equip display weapon | F10: Enemy Asset | F5: Reset | Esc: %s",
             enemyEditorTest_ ? "Enemy Editor" : "Weapon Editor");
         ImGui::Text("Hits: %llu | Last part: %s | Damage: %.1f",static_cast<unsigned long long>(hitCount_),lastHitPartName_.c_str(),lastDamage_);
         DrawEnemyPoolStats();

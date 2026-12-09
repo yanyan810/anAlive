@@ -1,6 +1,7 @@
 #pragma once
 #include "Model.h"
 #include "WeaponReloadPose.h"
+#include <span>
 
 struct FirstPersonArmModel {
     struct FingerJoint {
@@ -18,11 +19,15 @@ struct FirstPersonArmModel {
     std::string sourcePath;
     YanEngine::Model* model=nullptr;
     float metersPerUnit=1;
+    int lightingMode=1;
+    float wristBendLimitDegrees=180;
+    float wristRollInfluence=1;
     YanEngine::Vector3 bindShoulderCenter{};
     YanEngine::Matrix4x4 bodyRotation;
     std::array<Arm,2> arms{};
 
-    static FirstPersonArmModel Load();
+    static std::span<const WeaponArmProfile> Profiles();
+    static FirstPersonArmModel Load(const WeaponArmProfile& profile);
     void ApplyPose(YanEngine::Model::Skeleton& skeleton,const std::array<ArmIKPose,2>& poses,
         const std::array<YanEngine::Matrix4x4,2>& wrists,const std::array<float,2>& curls,float armScale) const;
 };

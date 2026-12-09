@@ -11,7 +11,7 @@ class WeaponEditor {
 public:
     struct Entry { WeaponDefinition value; Json source, baseline; };
     std::vector<Entry> entries;
-    std::string initialWeapon, error;
+    std::string initialWeapon, armProfileId, error;
     bool IsOpen() const { return !file_.path.empty(); }
     static Json Encode(const WeaponDefinition& w) {
         const auto vector = [](const YanEngine::Vector3& v) { return Json::array({v.x, v.y, v.z}); };
@@ -65,6 +65,7 @@ public:
         }
         file_=std::move(file); entries=std::move(next); saved_=file_.document;
         initialWeapon=loaded.InitialWeapon() ? loaded.InitialWeapon()->id : std::string{}; originalInitial_=initialWeapon;
+        armProfileId=originalArmProfile_=loaded.ArmProfileId();
         error.clear(); return true;
     }
     Json Document() const {
@@ -76,6 +77,10 @@ public:
             for (const auto& [key,value]:current.items()) {
                 if (entry.baseline.contains(key) && value == entry.baseline.at(key)) continue;
                 if (key=="reloadMotion" && value.is_null()) { item.erase(key); continue; }
+                if (key=="reloadMotion" && item.contains(key) && entry.baseline.contains(key)) {
+                    MergeReloadChanges(item[key],entry.baseline.at(key),value);
+                    continue;
+                }
                 if (key != "groundModel" && key != "drop" && key != "shotEffects") {
                     item[key] = value;
                     continue;
@@ -101,6 +106,10 @@ public:
             document["weapons"].push_back(std::move(item));
         }
         if (initialWeapon!=originalInitial_) document["initialWeapon"]=initialWeapon;
+        if (armProfileId!=originalArmProfile_) {
+            if (armProfileId.empty()) document.erase("armProfile");
+            else document["armProfile"]=armProfileId;
+        }
         return document;
     }
     bool Dirty() const { return IsOpen() && Document()!=saved_; }
@@ -170,15 +179,29 @@ public:
         if (!file_.Save([&](const std::string& temp) {
             return prepared.ReloadForEditor(temp,level) ? std::string{} : prepared.Error();
         })) { error=file_.error; return false; }
-        live=std::move(prepared); saved_=file_.document; originalInitial_=initialWeapon;
+        live=std::move(prepared); saved_=file_.document; originalInitial_=initialWeapon; originalArmProfile_=armProfileId;
         for (size_t i=0;i<entries.size();++i) {
             entries[i].source=saved_.at("weapons")[i]; entries[i].baseline=Encode(entries[i].value);
         }
         error.clear(); return true;
     }
 private:
+    static void MergeReloadChanges(Json& source,const Json& baseline,const Json& draft) {
+        if (baseline==draft) return;
+        if (!source.is_object() || !baseline.is_object() || !draft.is_object()) {
+            source=draft;
+            return;
+        }
+        for (auto setting=baseline.begin();setting!=baseline.end();++setting)
+            if (!draft.contains(setting.key())) source.erase(setting.key());
+        for (const auto& [name,value]:draft.items()) {
+            if (!baseline.contains(name)) source[name]=value;
+            else if (value!=baseline.at(name)) MergeReloadChanges(source[name],baseline.at(name),value);
+        }
+    }
     DebugJsonEditor file_;
     Json saved_;
     std::string originalInitial_;
+    std::string originalArmProfile_;
 };
 #endif

@@ -65,9 +65,11 @@ int Player::UpdateShooting(const YanEngine::Input& input, float dt, bool allowFi
         currentWeapon_.CancelBurst();
     }
     mouseButtonResetCount_ = mouseButtonResetCount;
+    const bool firePressed=allowFire && input.IsLeftMouseTrigger();
+    const bool reloadOnFire=allowReload && firePressed && currentWeapon_.Magazine()==0;
     return currentWeapon_.Step(dt,
-        allowFire && input.IsLeftMouseTrigger(), allowFire && input.IsLeftMousePressed(),
-        allowReload && input.IsKeyTrigger(DIK_R), times);
+        firePressed && !reloadOnFire, allowFire && !reloadOnFire && input.IsLeftMousePressed(),
+        reloadOnFire || (allowReload && input.IsKeyTrigger(DIK_R)), times);
 }
 void Player::SyncVisuals(float dt) {
     object_.SetTranslate(transform_.translate + YanEngine::Vector3{0.0f, 1.0f, 0.0f});

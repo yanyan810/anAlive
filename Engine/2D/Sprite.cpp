@@ -54,8 +54,8 @@ void Sprite::Initialize(SpriteCommon* spriteCommon, DirectXCommon* dx, const std
     // === 変換（※重複を削除して1回だけ作る）
     transformResource_ = dx->CreateBufferResource(sizeof(TransformationMatrix));
     transformResource_->Map(0, nullptr, reinterpret_cast<void**>(&transformData_));
-    transformData_->WVP = Matrix4x4::MakeIdentity4x4();
-    transformData_->World = Matrix4x4::MakeIdentity4x4();
+    transformData_->wvp = Matrix4x4::MakeIdentity4x4();
+    transformData_->world = Matrix4x4::MakeIdentity4x4();
 
     AdjustTextureSize();
 
@@ -78,8 +78,8 @@ void Sprite::Update(const Matrix4x4& view, const Matrix4x4& proj) {
 
     const Vector2 uv[]={{texL,texB},{texL,texT},{texR,texB},{texR,texT}};
     for (size_t i=0;i<quad_.size();++i) {
-        const float x=(quad_[i].x-anchorPoint.x)*(isFlipX_ ? -1.0f : 1.0f);
-        const float y=(quad_[i].y-anchorPoint.y)*(isFlipY_ ? -1.0f : 1.0f);
+        const float x=(quad_[i].x-anchorPoint_.x)*(isFlipX_ ? -1.0f : 1.0f);
+        const float y=(quad_[i].y-anchorPoint_.y)*(isFlipY_ ? -1.0f : 1.0f);
         v[i]={{x,y,0,1},uv[i],{0,0,-1}};
     }
 
@@ -94,8 +94,8 @@ void Sprite::Update(const Matrix4x4& view, const Matrix4x4& proj) {
     Matrix4x4 vp = Matrix4x4::Multiply(view, proj);
     Matrix4x4 wvp = Matrix4x4::Multiply(world, vp);
 
-    transformData_->World = world;
-    transformData_->WVP = wvp;
+    transformData_->world = world;
+    transformData_->wvp = wvp;
 }
 
 

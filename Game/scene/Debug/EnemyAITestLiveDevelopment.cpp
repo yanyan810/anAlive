@@ -404,7 +404,7 @@ void EnemyAITestScene::PrepareChanges(Json& changes, bool replay, PreparedChange
                     const auto scoped = prepared.overrides.find(enemy->GetSpawnId());
                     auto& policy = scoped == prepared.overrides.end() ? prepared.lua : scoped->second.policy;
                     RunLuaPolicy(*policy, PolicyFields(enemy->GetId(), EnemyTypeName(enemy->Definition().type),
-                        hp, maxHp, EnemyStateName(enemy->GetState()), EnemyAI::distanceTo(player, enemy->GetPosition()),
+                        hp, maxHp, EnemyStateName(enemy->GetState()), EnemyAI::DistanceXZ(player, enemy->GetPosition()),
                         LuaSpeed(*enemy)), budget);
                 }
                 if (after.at("generation") == "") after["generation"] = NewLiveId();
@@ -485,7 +485,7 @@ void EnemyAITestScene::EvaluateLuaPolicies() {
             if (!enemy->IsDead() && !enemy->AI().paused) {
                 const auto [hp, maxHp] = enemy->LiveHealth();
                 const auto fields = PolicyFields(enemy->GetId(), EnemyTypeName(enemy->Definition().type),
-                    hp, maxHp, EnemyStateName(enemy->GetState()), EnemyAI::distanceTo(player, enemy->GetPosition()),
+                    hp, maxHp, EnemyStateName(enemy->GetState()), EnemyAI::DistanceXZ(player, enemy->GetPosition()),
                     LuaSpeed(*enemy));
                 const auto found = luaOverrides_.find(enemy->GetSpawnId());
                 if (found == luaOverrides_.end()) {

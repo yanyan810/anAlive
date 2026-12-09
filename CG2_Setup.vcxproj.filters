@@ -715,6 +715,7 @@
     <ClInclude Include="Game\StageProgress.h" />
     <ClInclude Include="Game\StageClearOverlay.h" />
     <ClInclude Include="Game\enemy\EnemySpawnSystem.h" />
+    <ClInclude Include="Game\enemy\EnemyDebugProjection.h" />
     <ClInclude Include="Game\enemy\EnemySpawnDebug.h" />
     <ClInclude Include="Game\enemy\Enemy.h" />
     <ClInclude Include="Game\enemy\EnemyPool.h" />

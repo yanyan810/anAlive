@@ -93,21 +93,15 @@ std::string_view DiagnosticSignature(const std::string_view& text) {
 }
 
 const char* EnemyAITestScene::AiModeName(AiMode mode) {
-    switch (mode) {
-    case AiMode::Standard: return "標準";
-    case AiMode::Review: return "確認";
-    case AiMode::Automatic: return "自動実行";
-    }
-    return "";
+    static constexpr std::array kLabels{"標準", "確認", "自動実行"};
+    const auto index = static_cast<size_t>(mode);
+    return index < kLabels.size() ? kLabels[index] : "";
 }
 
 const char* EnemyAITestScene::AiVerificationName(AiVerification mode) {
-    switch (mode) {
-    case AiVerification::Human: return "人間が確認";
-    case AiVerification::Joint: return "共同確認";
-    case AiVerification::Ai: return "AI が確認";
-    }
-    return "";
+    static constexpr std::array kLabels{"人間が確認", "共同確認", "AI が確認"};
+    const auto index = static_cast<size_t>(mode);
+    return index < kLabels.size() ? kLabels[index] : "";
 }
 
 void EnemyAITestScene::RecordAi(const char* kind, bool success, const std::string& message, const std::string_view& errorType) {
@@ -196,7 +190,7 @@ void EnemyAITestScene::StartAiChat(YanEngine::GameApp& app, std::string prompt) 
         const auto [hp, maxHp] = enemy.LiveHealth();
         Json context = {{"scene", kScene}, {"enemyId", review.enemyId}, {"type", EnemyTypeName(enemy.Definition().type)},
             {"hp", hp}, {"maxHp", maxHp}, {"state", EnemyStateName(enemy.GetState())}, {"speedMultiplier", LuaSpeed(enemy)},
-            {"distance", EnemyAI::distanceTo(player_.GetTransform().translate, enemy.GetPosition())},
+            {"distance", EnemyAI::DistanceXZ(player_.GetTransform().translate, enemy.GetPosition())},
             {"baseGeneration", review.generation}, {"currentLua", review.before}, {"luaApiVersion", 1},
             {"operations", {"set_enemy_speed_lua", "unsupported"}}, {"verification", AiVerificationName(review.verification)}};
         if (review.verification != AiVerification::Human && !liveDiagnostics_.History().is_null()) {

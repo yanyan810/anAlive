@@ -35,3 +35,24 @@ const auto mode = std::ranges::find_if(kWeaponFireModes,
 
 [学校資料 02_01](https://docs.google.com/presentation/d/1W7BiutO4fMCIyR3EJLNeNd5PTKtPtQXHJf0LbDnntQY/edit)
 
+## 追加改修（2026-12-09）
+
+`Game/` の武器・敵・死亡演出と、`Engine/` の入力、粒子・エフェクト、ストレージ、DebugAI 本体・Viewer を追加調査した。自作 C++ で `switch`、条件式、列挙から値を戻す箇所を検索し、処理本体が共通かを確認した。[戻り値分岐の抽出結果](../../generated/logs/verification/sr1-followup-return-cases.txt)
+
+**修正13件（表単位）。** 敵状態・部位損傷・武器リロードの3表、通常ゲームオーバーのフェーズ時間1表、敵AIテスト画面の名称4表とエリア定義1表、AIチャットのモード・確認方法2表、DebugAIの重要度1表、XInputのボタンマスク1表。エリア名と中心座標は同じ行に持たせ、表示と配置の組を一元化した。文字列、未知の値の既定動作、入力マスク、時間設定は従来どおり。
+
+```cpp
+// 改修前（リロード状態の表示）
+case WeaponReloadState::Starting: return "Starting";
+
+// 改修後（他の状態と同じ参照処理）
+static constexpr std::array kStateNames{"None", "Starting", "InsertingRound", "Finishing"};
+const auto index = static_cast<size_t>(state);
+return index < kStateNames.size() ? kStateNames[index] : kStateNames.front();
+```
+
+例外として、死亡演出の `Awake` は敵消失とノイズの終了まで待つ必要があり、表の時間に専用計算を適用する。敵の状態遷移、各形状の生成関数選択、Win32 メッセージ処理は実行内容が異なる。
+
+**残存は少なくとも5箇所、総数未確定。** [StorageManager.cpp](../../Engine/Utility/StorageManager.cpp) の `Label` と `Folder`、[DebugAIViewer.cpp](../../Engine/DebugAI/Tools/DebugAIViewer/DebugAIViewer.cpp) のシナリオ状態名とコントロールのヘルプ、[ScenarioRunner.cpp](../../Engine/DebugAI/Tools/DebugAIViewer/ScenarioRunner.cpp) の状態名は値だけを返す分岐が残る。Viewer の表示と保存レポート、ストレージの既存グループとパスを照合する作業が残る。
+
+**最終判定は一部対応済み。** 入力・武器・敵AI・通常ゲームオーバーの検証は [今回の総括](00_SUMMARY.md#残存5課題の追加改修2026-12-09) を参照。

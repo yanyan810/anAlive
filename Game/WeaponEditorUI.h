@@ -14,7 +14,7 @@ public:
     bool visible=false;
     WeaponEditorMode mode=WeaponEditorMode::Edit;
     bool returnToGame=false;
-    void SetArmProfiles(std::span<const WeaponArmProfile> profiles) { armProfiles_=profiles; }
+    void SetArmProfiles(const std::span<const WeaponArmProfile>& profiles) { armProfiles_=profiles; }
     const std::string& ArmProfileId() const { return model_.armProfileId; }
     bool GroundPreview() const { return groundPreview_; }
     float ReloadPreviewProgress() const { return reloadPreviewProgress_; }

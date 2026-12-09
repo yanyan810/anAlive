@@ -27,3 +27,24 @@ rootSignature_ = CreateMeshRootSignature(*dx_->GetDevice(), D3D12_TEXTURE_ADDRES
 
 [学校資料 02_03](https://docs.google.com/presentation/d/18EdM2g0OvjaK9XjDjKVrAhfevSfLovcR33yu5HPHcnI/edit)
 
+## 追加改修（2026-12-09）
+
+ゲームの通常ゲームオーバー演出と敵のデバッグ描画、エンジンの入力、DebugAIのログ・リプレイ・Viewer の JSON を調査した。入力型や定数の違いも照合し、共通処理に移して呼び出し元ごとの条件を保った。
+
+**修正7組（旧18か所の処理を7関数に集約）。** `DebugJson::EscapeLegacyString` はログとリプレイで従来の5種類のエスケープを共用する。`DebugIssueSeverityLabel` はログとUIの重要度名を共用する。`CaptureCenter` はマウス捕捉開始と更新の矩形中心を共用する。`GameOverSequence::ElapsedSince` は画面効果・モザイク・着地の経過時間集計を共用する。敵の移動・爆発範囲、部位、スポーンの3描画経路が `EnemyDebugProjection` の `ToClip`・`ToScreen`・`ClipLine` を共用する。
+
+```cpp
+// 改修前（通常ゲームオーバーの描画側でループを再実装）
+double viewTime=phaseTime_;
+for (int i=static_cast<int>(State::Death);i<static_cast<int>(state_);++i)
+    viewTime+=Duration(static_cast<State>(i));
+
+// 改修後
+const double viewTime = ElapsedSince(State::Death);
+```
+
+リプレイの既存JSONエスケープでは入力バイトとエスケープ条件を継承した。敵の線の太さ・色・描画条件は呼び出し側が決める。ログのファイル構成、フレーム書式とAIプロトコル、演出メニューの `float` 集計はそれぞれ契約と精度が異なるため、個別の実装を保持する。
+
+**残存は少なくとも5組、総数未確定。** Viewer の `AdapterDiagnostics.cpp` と `TestReportGenerator.cpp` にある `Utf8Path`・`ReadJson`・`WriteJson`・`Timestamp` の4組、および `DebugJson.cpp` の詳細・簡易エンティティJSONの共通フィールド1組。Viewer のレポートI/Oと、詳細・簡易JSON双方の互換性の照合が残る。
+
+**最終判定は一部対応済み。** [ビルド・実行結果](00_SUMMARY.md#残存5課題の追加改修2026-12-09)

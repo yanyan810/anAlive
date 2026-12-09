@@ -354,8 +354,8 @@ void Particle::BuildWorld_Hit(const ParticleData& p) {
 
 	Matrix4x4 wvp = Matrix4x4::Multiply(world, vp_);
 
-	instancingData_[instanceCount_].World = world;
-	instancingData_[instanceCount_].WVP = wvp;
+	instancingData_[instanceCount_].world = world;
+	instancingData_[instanceCount_].wvp = wvp;
 	instancingData_[instanceCount_].color = p.color;
 	instancingData_[instanceCount_].color.w = 1.0f - (p.currentTime / p.lifeTime);
 
@@ -416,8 +416,8 @@ void Particle::BuildWorld_Normal(ParticleData& p) {
 
 	Matrix4x4 wvp = Matrix4x4::Multiply(world, vp_);
 
-	instancingData_[instanceCount_].World = world;
-	instancingData_[instanceCount_].WVP = wvp;
+	instancingData_[instanceCount_].world = world;
+	instancingData_[instanceCount_].wvp = wvp;
 	instancingData_[instanceCount_].color = p.color;
 
 	++instanceCount_;

@@ -97,6 +97,7 @@ private:
     float RiseProgress() const;
     float CollapseProgress() const;
     float LandingTime() const;
+    double ElapsedSince(State firstPhase) const;
     float RisePauseStart() const;
     float RisePauseEnd() const;
     float RiseHeadEnd() const;

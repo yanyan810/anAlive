@@ -12,7 +12,7 @@
 
 namespace YanEngine {
 
-using json = nlohmann::json;
+using Json = nlohmann::json;
 
 namespace {
 constexpr const char* kGeometryNames[] = {
@@ -212,20 +212,20 @@ void EffectManager::LoadEffect(const std::string& effectName, const std::string&
         return;
     }
 
-    json root;
+    Json root;
     file >> root;
 
     EffectTemplate temp;
     temp.name = effectName;
-    temp.duration = root.value("timeline", json::object()).value("duration", 1.0f);
+    temp.duration = root.value("timeline", Json::object()).value("duration", 1.0f);
 
-    for (const auto& nodeSource : root.value("particleNodes", json::array())) {
+    for (const auto& nodeSource : root.value("particleNodes", Json::array())) {
 		if (nodeSource.value("nodeType", std::string("particle")) == "effect") {
 			EffectReferenceNode node;
 			node.name = nodeSource.value("name", "EffectNode");
 			node.jsonPath = nodeSource.value("particleFileName", "");
 			node.startTime = nodeSource.value("startTime", 0.0f);
-			auto position = nodeSource.value("position", json::array({ 0.0f, 0.0f, 0.0f }));
+			auto position = nodeSource.value("position", Json::array({ 0.0f, 0.0f, 0.0f }));
 			node.position = { position[0], position[1], position[2] };
 			node.templateName = effectName + "::" + node.name + "_" + std::to_string(temp.effectNodes.size());
 			if (!node.jsonPath.empty()) LoadEffect(node.templateName, node.jsonPath);
@@ -241,9 +241,9 @@ void EffectManager::LoadEffect(const std::string& effectName, const std::string&
         }
         node.startTime = nodeSource.value("startTime", 0.0f);
         node.endTime = nodeSource.value("endTime", 1.0f);
-        auto p = nodeSource.value("position", json::array({ 0.0f, 0.0f, 0.0f }));
-        auto r = nodeSource.value("rotation", json::array({ 0.0f, 0.0f, 0.0f }));
-        auto s = nodeSource.value("scale", json::array({ 1.0f, 1.0f, 1.0f }));
+        auto p = nodeSource.value("position", Json::array({ 0.0f, 0.0f, 0.0f }));
+        auto r = nodeSource.value("rotation", Json::array({ 0.0f, 0.0f, 0.0f }));
+        auto s = nodeSource.value("scale", Json::array({ 1.0f, 1.0f, 1.0f }));
         node.position = { p[0], p[1], p[2] };
         node.rotation = { r[0], r[1], r[2] };
         node.scale = { s[0], s[1], s[2] };
@@ -255,7 +255,7 @@ void EffectManager::LoadEffect(const std::string& effectName, const std::string&
         temp.particleNodes.push_back(std::move(node));
     }
 
-    for (const auto& objSource : root.value("objects", json::array())) {
+    for (const auto& objSource : root.value("objects", Json::array())) {
         EffectObjectNode node;
         node.id = objSource.value("id", 0);
         node.name = objSource.value("name", "");
@@ -263,10 +263,10 @@ void EffectManager::LoadEffect(const std::string& effectName, const std::string&
         node.texturePath = objSource.value("texturePath", "");
         node.geometryType = objSource.value("geometryType", -1);
         
-        auto p = objSource.value("position", json::array({ 0.0f, 0.0f, 0.0f }));
-        auto r = objSource.value("rotation", json::array({ 0.0f, 0.0f, 0.0f }));
-        auto s = objSource.value("scale", json::array({ 1.0f, 1.0f, 1.0f }));
-        auto c = objSource.value("color", json::array({ 1.0f, 1.0f, 1.0f, 1.0f }));
+        auto p = objSource.value("position", Json::array({ 0.0f, 0.0f, 0.0f }));
+        auto r = objSource.value("rotation", Json::array({ 0.0f, 0.0f, 0.0f }));
+        auto s = objSource.value("scale", Json::array({ 1.0f, 1.0f, 1.0f }));
+        auto c = objSource.value("color", Json::array({ 1.0f, 1.0f, 1.0f, 1.0f }));
         node.position = { p[0], p[1], p[2] };
         node.rotation = { r[0], r[1], r[2] };
         node.scale = { s[0], s[1], s[2] };
@@ -277,13 +277,13 @@ void EffectManager::LoadEffect(const std::string& effectName, const std::string&
         node.bloomPostEffect = objSource.value("bloomPostEffect", false);
         node.outlineBloomPostEffect = objSource.value("outlineBloomPostEffect", false);
         
-        auto bc = objSource.value("bloomColor", json::array({ 1.0f, 0.72f, 0.22f, 1.0f }));
+        auto bc = objSource.value("bloomColor", Json::array({ 1.0f, 0.72f, 0.22f, 1.0f }));
         node.bloomColor = { bc[0], bc[1], bc[2], bc[3] };
         
-        auto obc = objSource.value("outlineBloomColor", json::array({ 1.0f, 0.72f, 0.22f, 1.0f }));
+        auto obc = objSource.value("outlineBloomColor", Json::array({ 1.0f, 0.72f, 0.22f, 1.0f }));
         node.outlineBloomColor = { obc[0], obc[1], obc[2], obc[3] };
         
-        for (const auto& kfSource : objSource.value("keyframes", json::array())) {
+        for (const auto& kfSource : objSource.value("keyframes", Json::array())) {
             EffectObjectKeyframe kf;
             kf.time = kfSource.value("time", 0.0f);
             auto kp = kfSource.value("position", p);
@@ -304,9 +304,9 @@ void EffectManager::LoadEffect(const std::string& effectName, const std::string&
             auto kobc = kfSource.value("outlineBloomColor", obc);
             kf.outlineBloomColor = { kobc[0], kobc[1], kobc[2], kobc[3] };
 
-            for (const auto& offsetSource : kfSource.value("vertexOffsets", json::array())) {
+            for (const auto& offsetSource : kfSource.value("vertexOffsets", Json::array())) {
                 uint32_t index = offsetSource.value("index", 0);
-                auto offsetVal = offsetSource.value("offset", json::array({ 0.0f, 0.0f, 0.0f }));
+                auto offsetVal = offsetSource.value("offset", Json::array({ 0.0f, 0.0f, 0.0f }));
                 kf.vertexOffsets[index] = { offsetVal[0], offsetVal[1], offsetVal[2] };
             }
             
@@ -318,9 +318,9 @@ void EffectManager::LoadEffect(const std::string& effectName, const std::string&
         });
 
         // vertexOffsetsの読み込み
-        for (const auto& offsetSource : objSource.value("vertexOffsets", json::array())) {
+        for (const auto& offsetSource : objSource.value("vertexOffsets", Json::array())) {
             uint32_t index = offsetSource.value("index", 0);
-            auto offsetVal = offsetSource.value("offset", json::array({ 0.0f, 0.0f, 0.0f }));
+            auto offsetVal = offsetSource.value("offset", Json::array({ 0.0f, 0.0f, 0.0f }));
             node.vertexOffsets[index] = { offsetVal[0], offsetVal[1], offsetVal[2] };
         }
         

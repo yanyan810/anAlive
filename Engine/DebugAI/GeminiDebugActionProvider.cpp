@@ -19,7 +19,7 @@ namespace YanEngine {
 
 namespace {
 
-using json = nlohmann::json;
+using Json = nlohmann::json;
 
 std::string GetEnvironmentString(const char* name) {
     const int nameSize = MultiByteToWideChar(CP_UTF8, 0, name, -1, nullptr, 0);
@@ -176,9 +176,9 @@ std::string BuildReferencedSourceText(
         return {};
     }
 
-    json value;
+    Json value;
     try {
-        value = json::parse(goal);
+        value = Json::parse(goal);
     } catch (...) {
         return {};
     }
@@ -196,7 +196,7 @@ std::string BuildReferencedSourceText(
             continue;
         }
 
-        for (const json& item : *it) {
+        for (const Json& item : *it) {
             if (!item.is_string()) {
                 continue;
             }
@@ -221,9 +221,9 @@ std::vector<std::string> ExtractReferencedSourcePaths(const std::string& goal) {
         return paths;
     }
 
-    json value;
+    Json value;
     try {
-        value = json::parse(goal);
+        value = Json::parse(goal);
     } catch (...) {
         return paths;
     }
@@ -237,7 +237,7 @@ std::vector<std::string> ExtractReferencedSourcePaths(const std::string& goal) {
         if (it == value.end() || !it->is_array()) {
             continue;
         }
-        for (const json& item : *it) {
+        for (const Json& item : *it) {
             if (item.is_string()) {
                 const std::string path = item.get<std::string>();
                 if (std::find(paths.begin(), paths.end(), path) == paths.end()) {
@@ -467,7 +467,7 @@ std::string GeminiDebugActionProvider::BuildRequestBody_(const DebugGameState& s
         actionNames.push_back("Wait");
     }
 
-    json schema = {
+    Json schema = {
         { "type", "object" },
         { "properties", {
             { "reason", {
@@ -514,17 +514,17 @@ std::string GeminiDebugActionProvider::BuildRequestBody_(const DebugGameState& s
         << "Current state JSON:\n"
         << DebugJson::ToAiStateJsonString(state, goal_);
 
-    json request = {
+    Json request = {
         { "system_instruction", {
-            { "parts", json::array({
+            { "parts", Json::array({
                 {
                     { "text", "Return a single valid DebugAI action for the current game state." },
                 },
             }) },
         }},
-        { "contents", json::array({
+        { "contents", Json::array({
             {
-                { "parts", json::array({
+                { "parts", Json::array({
                     {
                         { "text", prompt.str() },
                     },
@@ -666,13 +666,13 @@ bool GeminiDebugActionProvider::ExtractOutputText_(const std::string& responseBo
     outText.clear();
 
     try {
-        const json response = json::parse(responseBody);
+        const Json response = Json::parse(responseBody);
         const auto candidatesIt = response.find("candidates");
         if (candidatesIt == response.end() || !candidatesIt->is_array()) {
             return false;
         }
 
-        for (const json& candidate : *candidatesIt) {
+        for (const Json& candidate : *candidatesIt) {
             const auto contentIt = candidate.find("content");
             if (contentIt == candidate.end() || !contentIt->is_object()) {
                 continue;
@@ -683,7 +683,7 @@ bool GeminiDebugActionProvider::ExtractOutputText_(const std::string& responseBo
                 continue;
             }
 
-            for (const json& part : *partsIt) {
+            for (const Json& part : *partsIt) {
                 if (const auto textIt = part.find("text"); textIt != part.end() && textIt->is_string()) {
                     outText = textIt->get<std::string>();
                     return !outText.empty();

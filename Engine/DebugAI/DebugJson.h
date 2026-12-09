@@ -3,10 +3,13 @@
 #include "DebugTypes.h"
 
 #include <string>
+#include <string_view>
 
 namespace YanEngine {
 
 namespace DebugJson {
+
+std::string EscapeLegacyString(const std::string_view& text);
 
 std::string ToJsonString(const DebugAction& action);
 std::string ToJsonString(const DebugGameState& state);

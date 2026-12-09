@@ -36,3 +36,30 @@ x64 の実測値は Vector2 が 8 B、Vector3 が 12 B、Vector4 が 16 B、Tran
 
 [学校資料 02_04](https://docs.google.com/presentation/d/1sdTM7Fv5yYuT_W0ASUEfzP46U97gC7E39W0IPo416E8/edit)
 
+## 追加改修（2026-12-09）
+
+`Engine/`、`Game/`、`main.cpp` の自作C++を横断し、括弧と型表記から値渡し候補を機械抽出した。候補から8バイトを超える型の利用方法を確認し、MSVC x64の `sizeof` と clang-tidy の `performance-unnecessary-value-param` を照合した。機械抽出には候補の重複宣言や正当な値渡しも含まれる。[引数の候補一覧](../../generated/logs/verification/sr1-followup-by-value.tsv) · [型の分類](../../generated/logs/verification/sr1-followup-by-value-types.tsv) · [x64サイズ実測](../../generated/logs/verification/sr1-followup-x64-sizes.txt)
+
+テスト側のC++ 59ファイルも別途機械抽出し、値渡しの候補189件・型表記27種類を得た。 [テスト側の候補](../../generated/logs/verification/sr1-followup-test-by-value.tsv)
+
+**修正11件（定義ごとの引数単位）。** `SampleWeaponReload` 1、`WeaponViewRig::Draw` 2、`SetArmProfiles`・`FittingFor`・`ValidArmProfileId` 各1、`Enemy::PrepareAssetModels`・`BuildAssetModels` 各1、敵デバッグ投影の旧ラムダ3。敵の共有アセットは `BuildAssetModels` の返却オブジェクトが必要な所有権をコピーする。
+
+```cpp
+// 改修前
+inline WeaponReloadPose SampleWeaponReload(const WeaponReloadMotion& motion, WeaponReloadPlayback playback);
+
+// 改修後
+inline WeaponReloadPose SampleWeaponReload(const WeaponReloadMotion& motion, const WeaponReloadPlayback& playback);
+```
+
+| 実測型 | バイト | 判断 |
+| --- | ---: | --- |
+| `WeaponReloadPlayback` | 12 | 読み取り専用は const 参照 |
+| `Vector4`、`string_view`、動的長 `span`、`shared_ptr` | 各16 | 読み取り専用は const 参照 |
+| `optional<float>`、関数ポインタ、GPUディスクリプタハンドル、WRL `ComPtr` | 各8 | x64の値渡しを保持 |
+| `string`、`filesystem::path`、`vector<WeaponArmProfile>`、`function<bool()>` | 32、32、24、64 | 読み取りは参照、受け取り後に保持・移動する箇所は値渡し |
+| `optional<Model::ModelData>` | 456 | モデル初期化で準備データの所有権を移す |
+
+`LiveAiClient::StartResearch` は別スレッドへ引き渡す設定と入力を値で所有する。`SceneManager::Register` はファクトリを登録先へ移す。`Storage::Plan` と `CameraSequenceOverrides::Merge` は値の作業コピーを並び替え・合成する。デバッグ描画のクリッピングは端点を書き戻すため非const参照を使う。診断DLLのABIと外部APIのコールバック署名は呼び出し規約に従う。
+
+**残存件数は未確定。最終判定は一部対応済み。** 構成ごとの条件付き実装とテンプレートの全実体化のサイズは照合できていない。確認が残る例は Game/enemy/EnemyNavigation.h の Grid::Each の F visit。コールバック実体型のサイズは呼び出しによって異なる。テスト側に確認済みの残存1件として、tests/WeaponReloadRuntimeTests.h の読み取り専用ラムダ引数 std::string_view profile がある。今回のゲーム・エンジンの実装改修とは分けて記録する。[解析範囲・実行結果](00_SUMMARY.md#残存5課題の追加改修2026-12-09)

@@ -82,13 +82,10 @@ inline auto PartitionEnemyChunks(const EnemyPartGeometry& geometry,const YanEngi
 struct EnemyHpGroup { std::string id; float maxHp=1,hp=1; bool deathOnZero=true; };
 enum class EnemyPartDamageState { Normal, LightDamage, HeavyDamage, Critical, Destroyed };
 inline const char* EnemyPartDamageStateName(EnemyPartDamageState state) {
-    switch (state) {
-    case EnemyPartDamageState::Normal: return "Normal";
-    case EnemyPartDamageState::LightDamage: return "LightDamage";
-    case EnemyPartDamageState::HeavyDamage: return "HeavyDamage";
-    case EnemyPartDamageState::Critical: return "Critical";
-    default: return "Destroyed";
-    }
+    static constexpr std::array kStateNames{"Normal", "LightDamage", "HeavyDamage", "Critical", "Destroyed"};
+    static_assert(kStateNames.size() == static_cast<size_t>(EnemyPartDamageState::Destroyed) + 1);
+    const auto index = static_cast<size_t>(state);
+    return index < kStateNames.size() ? kStateNames[index] : kStateNames.back();
 }
 struct EnemyPart {
     EnemyPartType type = EnemyPartType::None;
@@ -110,10 +107,13 @@ struct EnemyPart {
     EnemyPartDamageState DamageState() const {
         if (Destroyed()) return EnemyPartDamageState::Destroyed;
         if (!usesLocalHp) return EnemyPartDamageState::Normal;
+        constexpr float kCriticalDamageRate = .75f;
+        constexpr float kHeavyDamageRate = .50f;
+        constexpr float kLightDamageRate = .25f;
         const float rate = DamageRate();
-        if (rate >= .75f) return EnemyPartDamageState::Critical;
-        if (rate >= .50f) return EnemyPartDamageState::HeavyDamage;
-        if (rate >= .25f) return EnemyPartDamageState::LightDamage;
+        if (rate >= kCriticalDamageRate) return EnemyPartDamageState::Critical;
+        if (rate >= kHeavyDamageRate) return EnemyPartDamageState::HeavyDamage;
+        if (rate >= kLightDamageRate) return EnemyPartDamageState::LightDamage;
         return EnemyPartDamageState::Normal;
     }
 };

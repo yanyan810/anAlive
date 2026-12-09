@@ -25,8 +25,6 @@ public:
 private:
     bool OpenLogFile_(std::ofstream& stream, unsigned int& records, const char* name);
     void WriteReport_();
-    std::string EscapeJson_(const std::string& text) const;
-    std::string SeverityToString_(DebugIssueSeverity severity) const;
     std::string ActionToString_(const DebugAction& action) const;
 
 private:

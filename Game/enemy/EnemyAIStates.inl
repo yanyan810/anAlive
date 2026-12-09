@@ -16,12 +16,12 @@ struct EnemyAI::Frame {
     }
 
     bool ReachedLastSeen(const EnemyAI& ai) const {
-        return EnemyAI::distanceTo(position,ai.lastSeen)<=ai.settings.senses.arrivalDistance &&
+        return EnemyAI::DistanceXZ(position,ai.lastSeen)<=ai.settings.senses.arrivalDistance &&
             std::abs(position.y-ai.lastSeen.y)<=.3f;
     }
 
     float RecordMovement(EnemyAI& ai,float damage) const {
-        ai.currentSpeed=dt>0 ? EnemyAI::distanceTo(startPosition,position)/dt : 0;
+        ai.currentSpeed=dt>0 ? EnemyAI::DistanceXZ(startPosition,position)/dt : 0;
         return damage;
     }
 
@@ -156,7 +156,7 @@ class EnemyAI::SearchState final : public EnemyAI::Behavior {
         const float speed=moveSpeed*senses.searchSpeedMultiplier;
         if (ai.SearchRemaining()>0) ai.searchFinishing=false; // Live duration extension resumes exploration.
         if (!ai.navigation.path.empty() && !ai.searchFinishing &&
-            EnemyAI::distanceTo(ai.moveTarget,ai.searchCenter)>senses.searchRadius+.001f) {
+            EnemyAI::DistanceXZ(ai.moveTarget,ai.searchCenter)>senses.searchRadius+.001f) {
             ai.navigation.path.clear(); ai.navigation.next=0; ai.searchRetry=0; // Live radius reduction.
         }
         if (ai.SearchRemaining()<=0 && !ai.searchFinishing) {
@@ -205,7 +205,7 @@ class EnemyAI::WanderState final : public EnemyAI::Behavior {
                 const float range=std::sqrt(ai.RandomUnit())*senses.wanderRadius;
                 const auto center=ai.wanderCenter;
                 const auto candidate=center+YanEngine::Vector3{std::sin(angle)*range,0,std::cos(angle)*range};
-                if (EnemyAI::distanceTo(position,candidate)<=senses.arrivalDistance) continue;
+                if (EnemyAI::DistanceXZ(position,candidate)<=senses.arrivalDistance) continue;
                 planned=ai.navigation.Plan(frame.world,position,candidate,frame.radius,frame.height);
                 if (planned) ai.moveTarget=candidate;
             }

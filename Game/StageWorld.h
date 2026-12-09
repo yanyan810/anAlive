@@ -150,20 +150,20 @@ public:
     float PlayerHeadClearance(const YanEngine::Vector3& feet,float radius,float height,float rise) const {
         if (rise<=0) return 0;
         float clear=rise;
-        constexpr float skin=.005f;
+        constexpr float kHeadClearanceSkin=.005f;
         const float top=feet.y+height;
         for (const auto& c:colliders) {
             if (!c.enabled) continue;
             const auto bounds=YanEngine::TransformAABB(c.local,c.world);
-            if (bounds.max.y<=top+skin || bounds.min.y>top+clear+skin) continue;
-            const float r=std::max(0.0f,radius-skin);
+            if (bounds.max.y<=top+kHeadClearanceSkin || bounds.min.y>top+clear+kHeadClearanceSkin) continue;
+            const float r=std::max(0.0f,radius-kHeadClearanceSkin);
             const YanEngine::Vector3 pad{r*std::hypot(c.inverse.m[0][0],c.inverse.m[2][0]),
                 r*std::hypot(c.inverse.m[0][1],c.inverse.m[2][1]),
                 r*std::hypot(c.inverse.m[0][2],c.inverse.m[2][2])};
             StageHit hit;
-            if (CastBox(c,feet+YanEngine::Vector3{0,height+skin,0},{0,1,0},clear,pad,hit)) {
-                if (hit.normal.y<-.01f || hit.distance<=skin)
-                    clear=std::max(0.0f,hit.distance-skin);
+            if (CastBox(c,feet+YanEngine::Vector3{0,height+kHeadClearanceSkin,0},{0,1,0},clear,pad,hit)) {
+                if (hit.normal.y<-.01f || hit.distance<=kHeadClearanceSkin)
+                    clear=std::max(0.0f,hit.distance-kHeadClearanceSkin);
             }
         }
         return clear;

@@ -283,7 +283,7 @@ inline void RunEnemyAITestSceneTests(YanEngine::GameApp& app, bool checkLiveDiag
                 scene->pauseAll_ = false;
                 scene->Update(app, .05f);
                 scene->pauseAll_ = true;
-                return EnemyAI::distanceTo(start, enemy->GetPosition()) / .05f;
+                return EnemyAI::DistanceXZ(start, enemy->GetPosition()) / .05f;
             };
             setLua("A", {}, true);
             const float speedA = measure();
@@ -412,7 +412,7 @@ inline void RunEnemyAITestSceneTests(YanEngine::GameApp& app, bool checkLiveDiag
         check(!ai.occluded || (damage==0 && corner->PendingAttackCount()==0),"persistent corner chase attacked through wall");
         check(EnemyNavigation::Clear(&scene->world_,corner->GetPosition(),corner->GetPosition(),corner->Definition().collisionRadius,corner->Definition().collisionHeight),"persistent corner chase intersected wall");
     }
-    check(StageLength(corner->GetPosition()-chaseStart)>5 && EnemyAI::distanceTo(corner->GetPosition(),hidden)<2,"persistent corner chase did not reach player around L wall");
+    check(StageLength(corner->GetPosition()-chaseStart)>5 && EnemyAI::DistanceXZ(corner->GetPosition(),hidden)<2,"persistent corner chase did not reach player around L wall");
     corner->ResetAI(); corner->ConfigureSenses(corner->Definition().senses);
     check(!corner->AI().pursuitOrdered && corner->AI().memory.count==0 && !corner->AI().memory.hasDirection && corner->AI().memory.clock==0,"AI reset retained discovery/history");
     auto* enemy=scene->enemies_[0]; scene->selected_=0;

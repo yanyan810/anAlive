@@ -7,7 +7,7 @@ namespace YanEngine { class GameApp; }
 class WeaponViewRig {
 public:
     YanEngine::Matrix4x4 Draw(YanEngine::GameApp& app,YanEngine::Object3d& body,YanEngine::Camera& camera,const WeaponReloadMotion& motion,
-        const YanEngine::Matrix4x4& baseWorld,WeaponReloadPlayback playback,std::string_view armProfileId);
+        const YanEngine::Matrix4x4& baseWorld,const WeaponReloadPlayback& playback,const std::string_view& armProfileId);
     void Reset();
 #ifdef USE_IMGUI
     void DrawDebug(const YanEngine::Camera& camera,const RECT& image,bool targets,bool bones) const;

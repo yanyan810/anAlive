@@ -13,7 +13,7 @@
 namespace YanEngine {
 
 namespace {
-using json = nlohmann::json;
+using Json = nlohmann::json;
 
 std::string SafeName(std::string value) {
     for (char& c : value) {
@@ -83,7 +83,7 @@ bool ScenarioRunner::Load(
     std::string& error) {
     std::lock_guard lock(mutex_);
     std::ifstream input(scenarioPath);
-    const auto source = json::parse(input, nullptr, false);
+    const auto source = Json::parse(input, nullptr, false);
     if (source.is_discarded() || !source.is_object()) {
         error = "Scenario JSON is missing or invalid: " + Utf8Path(scenarioPath);
         return false;
@@ -95,7 +95,7 @@ bool ScenarioRunner::Load(
     }
     std::map<std::string, std::set<std::string>> actionsByTag;
     std::ifstream profileInput(actionProfilePath);
-    const auto profile = json::parse(profileInput, nullptr, false);
+    const auto profile = Json::parse(profileInput, nullptr, false);
     if (!profile.is_discarded() && profile.is_object() &&
         profile.contains("actions") && profile["actions"].is_array()) {
         for (const auto& action : profile["actions"]) {
@@ -459,7 +459,7 @@ void ScenarioRunner::SaveResultLocked_(const std::string& replaySummary) {
     std::error_code error;
     std::filesystem::create_directories(resultDirectory_, error);
     resultPath_ = resultDirectory_ / (Timestamp() + "_" + SafeName(id_) + ".result.json");
-    json goals = json::array();
+    Json goals = Json::array();
     for (const auto& goal : goals_) {
         goals.push_back({
             { "id", goal.id }, { "type", goal.type },
@@ -471,7 +471,7 @@ void ScenarioRunner::SaveResultLocked_(const std::string& replaySummary) {
     }
     const double elapsed = startedAt_.time_since_epoch().count() == 0 ? 0.0
         : std::chrono::duration<double>(std::chrono::steady_clock::now() - startedAt_).count();
-    json evidence = json::array();
+    Json evidence = Json::array();
     for (const auto& item : evidence_) {
         evidence.push_back({
             { "type", "screenshot" },
@@ -483,7 +483,7 @@ void ScenarioRunner::SaveResultLocked_(const std::string& replaySummary) {
             { "error", item.error },
         });
     }
-    json result = {
+    Json result = {
         { "schemaVersion", 1 }, { "scenarioId", id_ }, { "name", name_ },
         { "status", StatusName_(status_) }, { "actor", actorMode_ },
         { "sceneId", targetSceneId_ },

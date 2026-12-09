@@ -6,15 +6,10 @@
 
 enum class EnemyState { Idle, Chase, Investigate, Search, Wander, Attack, Dead };
 inline const char* EnemyStateName(EnemyState state) {
-    switch (state) {
-    case EnemyState::Idle: return "Idle";
-    case EnemyState::Chase: return "Chase";
-    case EnemyState::Investigate: return "Investigate";
-    case EnemyState::Search: return "Search";
-    case EnemyState::Wander: return "Wander";
-    case EnemyState::Attack: return "Attack";
-    default: return "Dead";
-    }
+    static constexpr std::array kStateNames{"Idle", "Chase", "Investigate", "Search", "Wander", "Attack", "Dead"};
+    static_assert(kStateNames.size() == static_cast<size_t>(EnemyState::Dead) + 1);
+    const auto index = static_cast<size_t>(state);
+    return index < kStateNames.size() ? kStateNames[index] : kStateNames.back();
 }
 inline bool EnemyPartsDead(const EnemyParts& parts) {
     if (parts.deathProcessed) return true;
@@ -30,8 +25,10 @@ inline YanEngine::Vector3 EnemySeparationOffset(const YanEngine::Vector3& a,floa
     if (std::abs(delta.x)>=minimum || std::abs(delta.z)>=minimum || !std::isfinite(dt) || dt<=0) return {};
     const float distance=std::hypot(delta.x,delta.z);
     if (distance>=minimum) return {};
-    const auto direction=distance>1e-5f ? delta*(1/distance) : YanEngine::Vector3{1,0,0};
-    return direction*std::min((minimum-distance)*.5f,dt*.6f);
+    constexpr float kCoincidentDistance = 1e-5f;
+    constexpr float kMaxSeparationSpeed = .6f;
+    const auto direction=distance>kCoincidentDistance ? delta*(1/distance) : YanEngine::Vector3{1,0,0};
+    return direction*std::min((minimum-distance)*.5f,dt*kMaxSeparationSpeed);
 }
 struct EnemyAISettings {
     float detectionRange = 20;
@@ -106,12 +103,12 @@ struct EnemyAI {
         std::array<Candidate,16> candidates{}; size_t count=0;
         const float priority=memory.hasDirection ? std::clamp(s.searchDirectionPriority,0.0f,1.0f) : 0;
         const float yaw=std::atan2(memory.escapeDirection.x,memory.escapeDirection.z);
-        constexpr float angles[]={0,.5235988f,-.5235988f,1.0471976f,-1.0471976f,1.5707963f,-1.5707963f,3.14159265f};
+        constexpr float kSearchCandidateAngles[]={0,.5235988f,-.5235988f,1.0471976f,-1.0471976f,1.5707963f,-1.5707963f,3.14159265f};
         for (int attempt=0;attempt<16;++attempt) {
-            const float angle=priority>0 ? yaw+angles[attempt%8] : RandomUnit()*6.28318530718f;
+            const float angle=priority>0 ? yaw+kSearchCandidateAngles[attempt%8] : RandomUnit()*6.28318530718f;
             const float range=leg*(priority>0 ? (attempt<8 ? 1.0f : .6f) : .6f+.4f*RandomUnit());
             const auto candidate=position+YanEngine::Vector3{std::sin(angle)*range,0,std::cos(angle)*range};
-            if (distanceTo(candidate,searchCenter)>s.searchRadius || distanceTo(position,candidate)<.1f) continue;
+            if (DistanceXZ(candidate,searchCenter)>s.searchRadius || DistanceXZ(position,candidate)<.1f) continue;
             if (!EnemyNavigation::Clear(world,candidate,candidate,radius,height)) {
                 ++searchCandidatesRejected; rejectedSearchGoal=candidate;
                 searchFailure=EnemyNavigation::Supported(world,candidate) ? EnemyPathFailure::GoalOccupied : EnemyPathFailure::MissingFloor;
@@ -123,7 +120,7 @@ struct EnemyAI {
             const float progress=(fromMemory.x*memory.escapeDirection.x+fromMemory.z*memory.escapeDirection.z)/std::max(1.0f,s.searchRadius);
             float score=priority*(4*alignment+progress)+(1-priority)*RandomUnit()*2;
             for (size_t i=0;i<checkedSearchCount;++i) {
-                const float visitedDistance=distanceTo(candidate,checkedSearchPoints[i]);
+                const float visitedDistance=DistanceXZ(candidate,checkedSearchPoints[i]);
                 if (visitedDistance<.7f) score-=(1-visitedDistance/.7f)*3;
             }
             candidates[count++]={candidate,score};
@@ -154,7 +151,7 @@ struct EnemyAI {
     float Update(YanEngine::Vector3& position,YanEngine::Vector3& rotation,const YanEngine::Vector3& target,float dt,bool dead,
         const StageWorld* world=nullptr,float radius=.4f,float height=1.8f,float playerEyeHeight=1.65f,
         int navigationBudget=std::numeric_limits<int>::max(),float speedMultiplier=1.0f);
-    static float distanceTo(const YanEngine::Vector3& a,const YanEngine::Vector3& b) { return std::hypot(a.x-b.x,a.z-b.z); }
+    static float DistanceXZ(const YanEngine::Vector3& a,const YanEngine::Vector3& b) { return std::hypot(a.x-b.x,a.z-b.z); }
     // Returns pending damage. Scene applies it after shooting, so lethal shots win this frame.
     float Combat(YanEngine::Vector3& position, YanEngine::Vector3& rotation, const YanEngine::Vector3& target, float dt, bool dead,
         float speedMultiplier=1.0f) {

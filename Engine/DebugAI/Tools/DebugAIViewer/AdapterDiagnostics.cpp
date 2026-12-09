@@ -17,7 +17,7 @@
 namespace YanEngine {
 
 namespace {
-using json = nlohmann::json;
+using Json = nlohmann::json;
 
 std::string Utf8Path(const std::filesystem::path& path) {
     const auto bytes = path.u8string();
@@ -31,14 +31,14 @@ std::string LowerAscii(std::string value) {
     return value;
 }
 
-bool ReadJson(const std::filesystem::path& path, json& value) {
+bool ReadJson(const std::filesystem::path& path, Json& value) {
     std::ifstream input(path);
     if (!input) return false;
-    value = json::parse(input, nullptr, false);
+    value = Json::parse(input, nullptr, false);
     return !value.is_discarded() && value.is_object();
 }
 
-bool WriteJson(const std::filesystem::path& path, const json& value) {
+bool WriteJson(const std::filesystem::path& path, const Json& value) {
     std::ofstream output(path, std::ios::trunc);
     if (!output) return false;
     output << value.dump(2) << '\n';
@@ -119,7 +119,7 @@ bool HasPropertyPrefix(const DebugObservation& observation, const std::string& p
 }
 
 struct SourceIntegrationIndex {
-    std::map<std::string, json> evidence;
+    std::map<std::string, Json> evidence;
 
     bool Has(const std::string& id) const {
         const auto found = evidence.find(id);
@@ -134,8 +134,8 @@ void AddSourceEvidence(
     const std::string& source,
     std::size_t line,
     std::string excerpt) {
-    json& items = index.evidence[id];
-    if (!items.is_array()) items = json::array();
+    Json& items = index.evidence[id];
+    if (!items.is_array()) items = Json::array();
     if (items.size() >= 4) return;
     const auto first = excerpt.find_first_not_of(" \t\r");
     if (first != std::string::npos) excerpt.erase(0, first);
@@ -149,7 +149,7 @@ void AddSourceEvidence(
 
 SourceIntegrationIndex BuildSourceIntegrationIndex(
     const std::filesystem::path& projectRoot,
-    const json& projectScan) {
+    const Json& projectScan) {
     SourceIntegrationIndex result;
     if (!projectScan.contains("sourceFiles") ||
         !projectScan["sourceFiles"].is_array()) return result;
@@ -206,30 +206,30 @@ SourceIntegrationIndex BuildSourceIntegrationIndex(
 class DiagnosticBuilder {
 public:
     void Pass(const std::string& id, const std::string& title,
-        const std::string& detail, const json& evidence = json::array()) {
+        const std::string& detail, const Json& evidence = Json::array()) {
         Add(id, "pass", title, detail, {}, evidence);
         ++passed;
     }
     void Warning(const std::string& id, const std::string& title,
         const std::string& detail, const std::string& recommendation,
-        const json& evidence = json::array()) {
+        const Json& evidence = Json::array()) {
         Add(id, "warning", title, detail, recommendation, evidence);
         ++warnings;
     }
     void Error(const std::string& id, const std::string& title,
         const std::string& detail, const std::string& recommendation,
-        const json& evidence = json::array()) {
+        const Json& evidence = Json::array()) {
         Add(id, "error", title, detail, recommendation, evidence);
         ++errors;
     }
     void Info(const std::string& id, const std::string& title,
         const std::string& detail, const std::string& recommendation,
-        const json& evidence = json::array()) {
+        const Json& evidence = Json::array()) {
         Add(id, "info", title, detail, recommendation, evidence);
         ++infos;
     }
 
-    json checks = json::array();
+    Json checks = Json::array();
     std::size_t passed = 0;
     std::size_t warnings = 0;
     std::size_t errors = 0;
@@ -238,7 +238,7 @@ public:
 private:
     void Add(const std::string& id, const char* status,
         const std::string& title, const std::string& detail,
-        const std::string& recommendation, const json& evidence) {
+        const std::string& recommendation, const Json& evidence) {
         checks.push_back({
             { "id", id },
             { "status", status },
@@ -250,7 +250,7 @@ private:
     }
 };
 
-std::size_t ArrayCount(const json& value, const char* key) {
+std::size_t ArrayCount(const Json& value, const char* key) {
     return value.is_object() && value.contains(key) && value[key].is_array()
         ? value[key].size() : 0;
 }
@@ -298,9 +298,9 @@ AdapterDiagnosticResult AdapterDiagnostics::Run(
             "action_profile.json");
         const auto stateProfilePath = FindProfile(projectRoot, profileGameId,
             "state_mapping_profile.json");
-        json projectScan;
-        json actionProfile;
-        json stateProfile;
+        Json projectScan;
+        Json actionProfile;
+        Json stateProfile;
         const bool scanLoaded = ReadJson(scanPath, projectScan);
         const bool actionProfileLoaded = ReadJson(actionProfilePath, actionProfile);
         const bool stateProfileLoaded = ReadJson(stateProfilePath, stateProfile);
@@ -308,18 +308,18 @@ AdapterDiagnosticResult AdapterDiagnostics::Run(
         SourceIntegrationIndex sourceIndex;
         if (scanLoaded) {
             sourceIndex = BuildSourceIntegrationIndex(projectRoot, projectScan);
-            const std::size_t analysisErrors = projectScan.value("summary", json::object())
+            const std::size_t analysisErrors = projectScan.value("summary", Json::object())
                 .value("analysisErrors", 0u);
             if (analysisErrors == 0) {
                 checks.Pass("source.scan", "Project source scan",
                     "project_scan.json is available with no analysis errors.",
-                    json::array({ Utf8Path(scanPath) }));
+                    Json::array({ Utf8Path(scanPath) }));
             } else {
                 checks.Warning("source.scan", "Project source scan",
                     std::to_string(analysisErrors) +
                     " source files could not be analyzed.",
                     "Run Scan Project again and inspect the first analysis error.",
-                    json::array({ Utf8Path(scanPath) }));
+                    Json::array({ Utf8Path(scanPath) }));
             }
         } else {
             checks.Warning("source.scan", "Project source scan",
@@ -330,8 +330,8 @@ AdapterDiagnosticResult AdapterDiagnostics::Run(
         const auto sourceCheck = [&](const char* id, const char* title,
             const char* detail, const char* recommendation, bool required) {
             const auto found = sourceIndex.evidence.find(id);
-            const json evidence = found == sourceIndex.evidence.end()
-                ? json::array() : found->second;
+            const Json evidence = found == sourceIndex.evidence.end()
+                ? Json::array() : found->second;
             if (sourceIndex.Has(id)) {
                 checks.Pass(id, title, detail, evidence);
             } else if (required) {
@@ -368,7 +368,7 @@ AdapterDiagnosticResult AdapterDiagnostics::Run(
                 "Implement it only when the game should pause while waiting for an API.", false);
             const bool inputComplete = sourceIndex.Has("input.process") &&
                 sourceIndex.Has("input.endFrame");
-            json inputEvidence = json::array();
+            Json inputEvidence = Json::array();
             for (const char* id : { "input.process", "input.endFrame" }) {
                 if (const auto found = sourceIndex.evidence.find(id);
                     found != sourceIndex.evidence.end()) {
@@ -534,13 +534,13 @@ AdapterDiagnosticResult AdapterDiagnostics::Run(
             if (reviewRequired == 0) {
                 checks.Pass("profile.actions", "Action semantic profile",
                     std::to_string(actions) + " Actions are profiled with no pending review.",
-                    json::array({ Utf8Path(actionProfilePath) }));
+                    Json::array({ Utf8Path(actionProfilePath) }));
             } else {
                 checks.Warning("profile.actions", "Action semantic profile",
                     std::to_string(reviewRequired) +
                     " Action semantics still require review.",
                     "Open Semantic Review and approve or ignore ambiguous Actions.",
-                    json::array({ Utf8Path(actionProfilePath) }));
+                    Json::array({ Utf8Path(actionProfilePath) }));
             }
         } else {
             checks.Warning("profile.actions", "Action semantic profile",
@@ -559,12 +559,12 @@ AdapterDiagnosticResult AdapterDiagnostics::Run(
             if (pending == 0) {
                 checks.Pass("profile.state", "State Mapping profile",
                     "No State Mapping candidates require review.",
-                    json::array({ Utf8Path(stateProfilePath) }));
+                    Json::array({ Utf8Path(stateProfilePath) }));
             } else {
                 checks.Info("profile.state", "State Mapping profile",
                     std::to_string(pending) + " mappings still require review.",
                     "Review only mappings needed by this game's AI and scenarios.",
-                    json::array({ Utf8Path(stateProfilePath) }));
+                    Json::array({ Utf8Path(stateProfilePath) }));
             }
         } else {
             checks.Warning("profile.state", "State Mapping profile",
@@ -590,7 +590,7 @@ AdapterDiagnosticResult AdapterDiagnostics::Run(
             std::chrono::system_clock::now().time_since_epoch()).count();
         result.jsonPath = outputDirectory /
             ("adapter_diagnostic_" + std::to_string(stamp) + ".json");
-        json report = {
+        Json report = {
             { "schemaVersion", 1 },
             { "type", "debugAIAdapterDiagnostic" },
             { "generatedAt", Timestamp() },

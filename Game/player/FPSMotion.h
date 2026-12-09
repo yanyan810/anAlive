@@ -22,7 +22,7 @@ inline void Look(
     const Settings& settings,
     float sensitivityMultiplier = 1.0f)
 {
-    constexpr float pitchLimit =
+    constexpr float kPitchLimit =
         89.0f * std::numbers::pi_v<float> / 180.0f;
 
     const float sensitivity =
@@ -37,8 +37,8 @@ inline void Look(
     transform.rotate.x =
         std::clamp(
             transform.rotate.x + dy * sensitivity,
-            -pitchLimit,
-            pitchLimit);
+            -kPitchLimit,
+            kPitchLimit);
 }
 inline void Move(YanEngine::Transform& transform, float right, float forward, float dt, const Settings& settings) {
     const float length = std::sqrt(right * right + forward * forward);

@@ -21,7 +21,7 @@ void Skybox::Initialize(SkyboxCommon* common, DirectXCommon* dx)
 	transformationMatrixResource_->Map(0, nullptr, reinterpret_cast<void**>(&transformationMatrixData_));
 	assert(transformationMatrixData_);
 
-	transformationMatrixData_->WVP = Matrix4x4::MakeIdentity4x4();
+	transformationMatrixData_->wvp = Matrix4x4::MakeIdentity4x4();
 }
 
 void Skybox::CreateVertexData()
@@ -95,7 +95,7 @@ void Skybox::Update()
 	const Matrix4x4& vp = camera_->GetViewProjectionMatrix();
 	Matrix4x4 wvp = Matrix4x4::Multiply(worldMatrix, vp);
 
-	transformationMatrixData_->WVP = wvp;
+	transformationMatrixData_->wvp = wvp;
 }
 
 void Skybox::Draw()

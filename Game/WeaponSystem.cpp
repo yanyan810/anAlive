@@ -74,7 +74,7 @@ WeaponReloadTransform ReadReloadTransform(const json& value) {
         Vector(value.value("rotationDegrees",json::array({0,0,0})))};
 }
 
-bool ValidArmProfileId(std::string_view id) {
+bool ValidArmProfileId(const std::string_view& id) {
     return !id.empty() && id.size()<=64 && std::all_of(id.begin(),id.end(),[](char c) {
         return (c>='a' && c<='z') || (c>='A' && c<='Z') || (c>='0' && c<='9') || c=='_' || c=='-';
     });

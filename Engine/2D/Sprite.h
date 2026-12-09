@@ -13,8 +13,8 @@ class DirectXCommon;
 
 class Sprite {
 	struct TransformationMatrix {
-		Matrix4x4 WVP;
-		Matrix4x4 World;
+		Matrix4x4 wvp;
+		Matrix4x4 world;
 	};
 
 	struct SpriteTransform {
@@ -64,14 +64,14 @@ public:
 	void Draw();
 
 	//getter
-	const Vector2& GetAnchorPoint() const { return anchorPoint; }
+	const Vector2& GetAnchorPoint() const { return anchorPoint_; }
 	const bool GetFlipX() const { return isFlipX_; }
 	const bool GetFlipY() const { return isFlipY_; }
 	const Vector2& GetTextureTopLeft() const { return textureTopLeft_; }
 	const Vector2& GetTextureCutSize() const { return textureCutSize_; }
 
 	//setter
-	void SetAnchorPoint(const Vector2& ap) { this->anchorPoint = ap; }
+	void SetAnchorPoint(const Vector2& ap) { this->anchorPoint_ = ap; }
 	void SetFlipX(const bool flipX) { this->isFlipX_ = flipX; }
 	void SetFlipY(const bool flipY) { this->isFlipY_ = flipY; }
 	void SetTextureTopLeft(const Vector2& ttl) { this->textureTopLeft_ = ttl; }
@@ -107,7 +107,7 @@ private:
 	SpriteCommon* spriteCommon_ = nullptr;
 
 	// バッファ類（既存）
-	VertexData* vertexData = nullptr;
+	VertexData* vertexData_ = nullptr;
 	Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource_;
 	Microsoft::WRL::ComPtr<ID3D12Resource> indexResource_;
 	D3D12_VERTEX_BUFFER_VIEW vertexBufferView_{};
@@ -132,7 +132,7 @@ private:
 
 	std::string textureFilePath_;
 
-	Vector2 anchorPoint{ 0.0f,0.0f };
+	Vector2 anchorPoint_{ 0.0f,0.0f };
 	Vector2 size_{ 1.0f, 1.0f };
 
 	//左右フリップ

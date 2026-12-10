@@ -7,8 +7,8 @@
 
 namespace yanEngine {
 
-class Matrix4x4 {
-public:
+struct Matrix4x4 {
+
 	float m[4][4];
 
 	Matrix4x4();

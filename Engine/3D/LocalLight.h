@@ -16,7 +16,7 @@ namespace localLighting {
     inline constexpr size_t kMaxOccluders = 32;
     inline constexpr size_t kMaxBounceLights = 4;
 
-    enum class Mode : uint32_t { None, Point, Spot, Area, Forward };
+    enum class Mode : uint32_t { kNone, kPoint, kSpot, kArea, kForward };
 
     struct Occluder {
         // Bounds are relative to the light. Only rotated boxes transform the ray to local space.
@@ -45,7 +45,7 @@ namespace localLighting {
 
     struct Parameters {
         Vector3 position{};
-        Mode mode = Mode::None;
+        Mode mode = Mode::kNone;
         Vector3 color{};
         float intensity = 0.0f;
         Vector3 direction{};

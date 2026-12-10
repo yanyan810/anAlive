@@ -20,7 +20,7 @@ namespace {
     constexpr std::array<std::string_view, 5> kModeIds{"none", "point", "spot", "area", "forward"};
 
     yanEngine::Matrix4x4 MuzzleLightBasis(const yanEngine::Matrix4x4& camera, yanEngine::localLighting::Mode mode, const yanEngine::Vector3& areaRotation) {
-        if (mode != yanEngine::localLighting::Mode::Area) return camera;
+        if (mode != yanEngine::localLighting::Mode::kArea) return camera;
         const auto rotation = yanEngine::Matrix4x4::MakeAffineMatrix({1.0f, 1.0f, 1.0f},
             areaRotation * (std::numbers::pi_v<float> / 180.0f), {});
         return yanEngine::Matrix4x4::Multiply(rotation, camera);
@@ -499,8 +499,8 @@ yanEngine::localLighting::Parameters GameScene::BuildMuzzleLightParameters(float
     bool weaponAnchored) const {
     const auto& settings = muzzleLightSettings_;
     yanEngine::localLighting::Parameters light;
-    light.mode = settings.directEnabled ? settings.mode : yanEngine::localLighting::Mode::None;
-    light.intensity = light.mode != yanEngine::localLighting::Mode::None ? settings.intensity * envelope : 0.0f;
+    light.mode = settings.directEnabled ? settings.mode : yanEngine::localLighting::Mode::kNone;
+    light.intensity = light.mode != yanEngine::localLighting::Mode::kNone ? settings.intensity * envelope : 0.0f;
     light.indirectIntensity = settings.indirectEnabled ? settings.indirectIntensity * envelope : 0.0f;
     if (bounceSample) light.bounceCount = PrepareMuzzleBounceLights(*bounceSample, envelope, light);
     const bool hasMuzzleSource = light.intensity > 0.0f || light.indirectIntensity > 0.0f;
@@ -538,7 +538,7 @@ yanEngine::localLighting::Parameters GameScene::BuildMuzzleLightParameters(float
     const auto basis = MuzzleLightBasis(reference, light.mode, settings.areaRotationDegrees);
     light.direction = Forward(basis);
     float areaReach = 0.0f;
-    if (light.mode == yanEngine::localLighting::Mode::Area && light.intensity > 0.0f) {
+    if (light.mode == yanEngine::localLighting::Mode::kArea && light.intensity > 0.0f) {
         const auto right = yanEngine::Vector3{basis.m[0][0], basis.m[0][1], basis.m[0][2]} * settings.areaWidth;
         const auto up = yanEngine::Vector3{basis.m[1][0], basis.m[1][1], basis.m[1][2]} * settings.areaHeight;
 
@@ -585,7 +585,7 @@ void GameScene::DrawMuzzleEffectSettings(const WeaponDefinition& weapon) {
     int mode = static_cast<int>(light.mode);
     if (ImGui::Combo("Light Mode", &mode, "None\0Point Light\0Spot Light (Legacy)\0Area Light\0Forward Light\0"))
         light.mode = static_cast<yanEngine::localLighting::Mode>(mode);
-    if (light.mode == yanEngine::localLighting::Mode::Forward)
+    if (light.mode == yanEngine::localLighting::Mode::kForward)
         ImGui::SliderFloat("Forward Bias", &light.forwardBias, 0.0f, 0.9f, "%.2f", clamp);
     ImGui::ColorEdit3("Light Color", &light.color.x);
     ImGui::DragFloat("Intensity", &light.intensity, 0.05f, 0.0f, 24.0f, "%.2f", clamp);

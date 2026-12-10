@@ -179,7 +179,7 @@ static void TestReusableDrops(const json& definitions) {
     system.ResetPickups(); assert(system.Pickups().size()==1 && system.Pickups()[0].visible && system.ActualSeed()==42);
     for (const char* id:{"burst_rifle","pump_shotgun","pistol"}) {
         system.ResetPickups(); assert(held.Equip(*system.Find(id)) && held.TryFire());
-        if (held.Definition().reloadMode==WeaponReloadMode::PerRound) {
+        if (held.Definition().reloadMode==WeaponReloadMode::kPerRound) {
             held.Update(1); assert(held.StartReload()); held.Update(held.Definition().reloadStartTime*.5f);
         }
         const auto ammo=held.Magazine(),stock=held.Reserve();
@@ -358,7 +358,7 @@ static void TestDropMotion(const WeaponSystem& system) {
 }
 
 static void TestInfiniteReserve(const WeaponSystem& system) {
-    for (const auto& source:system.Definitions()) if (source.slot==WeaponSlot::Sub) {
+    for (const auto& source:system.Definitions()) if (source.slot==WeaponSlot::kSub) {
         assert(source.infiniteReserveAmmo);
         auto definition=source; definition.reserveAmmo=definition.maxReserveAmmo=0;
         WeaponRuntime weapon; assert(weapon.Equip(definition));
@@ -370,7 +370,7 @@ static void TestInfiniteReserve(const WeaponSystem& system) {
             }
             assert(shots==definition.magazineSize/definition.ammoPerShot && !weapon.TryFire());
             assert(weapon.StartReload());
-            if (definition.reloadMode==WeaponReloadMode::Magazine && definition.reloadTime>.01f) {
+            if (definition.reloadMode==WeaponReloadMode::kMagazine && definition.reloadTime>.01f) {
                 weapon.Update(.001f); assert(weapon.Magazine()==0 && weapon.Reloading());
             }
             weapon.Update(10000);
@@ -417,7 +417,7 @@ static void TestExtendedModes(const WeaponSystem& system) {
     const auto burst=*system.Find("burst_rifle");
     const auto pump=*system.Find("pump_shotgun");
     const auto automatic=*system.Find("auto_shotgun");
-    assert(pump.reloadMode==WeaponReloadMode::PerRound && pump.pelletCount==8);
+    assert(pump.reloadMode==WeaponReloadMode::kPerRound && pump.pelletCount==8);
     assert(automatic.fireMode==WeaponFireMode::kFullAuto && automatic.pelletCount==6);
     assert(burst.fireMode==WeaponFireMode::kBurst && burst.burstCount==3);
     WeaponRuntime weapon;
@@ -461,12 +461,12 @@ static void TestExtendedModes(const WeaponSystem& system) {
     weapon.Equip(emptyPump);
     assert(weapon.TryFire()); weapon.Update(1); assert(weapon.TryFire()); weapon.Update(1);
     assert(weapon.Magazine()==0 && weapon.StartReload());
-    assert(weapon.ReloadState()==WeaponReloadState::Starting && !weapon.TryFire());
+    assert(weapon.ReloadState()==WeaponReloadState::kStarting && !weapon.TryFire());
     weapon.Update(.24f); assert(weapon.Magazine()==0);
     weapon.Update(.01f); assert(weapon.Magazine()==1 && weapon.Reserve()==2);
-    assert(weapon.ReloadState()==WeaponReloadState::InsertingRound);
+    assert(weapon.ReloadState()==WeaponReloadState::kInsertingRound);
     weapon.Update(.55f); assert(weapon.Magazine()==2 && weapon.Reserve()==1);
-    assert(weapon.ReloadState()==WeaponReloadState::Finishing);
+    assert(weapon.ReloadState()==WeaponReloadState::kFinishing);
     weapon.Update(.29f); assert(weapon.Reloading());
     weapon.Update(.01f); assert(!weapon.Reloading() && !weapon.StartReload());
     weapon.Equip(pump);
@@ -482,7 +482,7 @@ static void TestExtendedModes(const WeaponSystem& system) {
     auto lowReserve=pump; lowReserve.reserveAmmo=1;
     weapon.Equip(lowReserve); assert(weapon.TryFire()); weapon.Update(1); assert(weapon.TryFire()); weapon.Update(1);
     assert(weapon.StartReload()); weapon.Update(.25f);
-    assert(weapon.Reserve()==0 && weapon.Magazine()==7 && weapon.ReloadState()==WeaponReloadState::Finishing);
+    assert(weapon.Reserve()==0 && weapon.Magazine()==7 && weapon.ReloadState()==WeaponReloadState::kFinishing);
     weapon.Update(.3f); assert(!weapon.Reloading() && !weapon.StartReload());
     auto zero=pump; zero.reloadStartTime=zero.reloadPerRoundTime=zero.reloadEndTime=0;
     weapon.Equip(zero); assert(weapon.TryFire()); assert(weapon.StartReload());
@@ -503,7 +503,7 @@ static void TestExtendedModes(const WeaponSystem& system) {
     weapon.Equip(pistol); assert(weapon.BurstRemaining()==0 && weapon.BurstTimer()==0 && weapon.Cooldown()==0 && !weapon.Reloading());
     assert(weapon.Update(1)==0 && weapon.Magazine()==12);
     weapon.Equip(pump); assert(weapon.TryFire()); assert(weapon.StartReload());
-    weapon.Equip(smg); assert(weapon.ReloadState()==WeaponReloadState::None && weapon.ReloadRemaining()==0 && weapon.Cooldown()==0);
+    weapon.Equip(smg); assert(weapon.ReloadState()==WeaponReloadState::kNone && weapon.ReloadRemaining()==0 && weapon.Cooldown()==0);
     WeaponSystem pickups=system;
     weapon.Equip(burst); assert(weapon.Step(0,true,true,false)==1);
     assert(pickups.TryPickup(pickups.Pickups()[0].position,weapon));
@@ -535,7 +535,7 @@ static void TestSpawnFilters(const json& definitions, const json& level) {
     assert(system.Pickups()[0].weaponId=="pistol");
     WeaponRuntime runtime;
     assert(system.TryPickup({0,0,0},runtime));
-    assert(runtime.Definition().slot==WeaponSlot::Sub && runtime.Definition().rarity==1);
+    assert(runtime.Definition().slot==WeaponSlot::kSub && runtime.Definition().rarity==1);
     assert(runtime.Definition().type=="Pistol" && runtime.TryFire());
 
     // 種類から枠を推論しない。PistolでもデータでMainを指定できる。
@@ -584,7 +584,7 @@ static void TestSpawnFilters(const json& definitions, const json& level) {
     data=definitions;
     for (auto& weapon : data["weapons"]) for (auto key : {"type","slot","rarity","weight"}) weapon.erase(key);
     assert(load(data,level));
-    assert(system.Find("pistol")->slot==WeaponSlot::Main && system.Find("pistol")->rarity==1);
+    assert(system.Find("pistol")->slot==WeaponSlot::kMain && system.Find("pistol")->rarity==1);
     assert(system.Find("pistol")->type=="Unknown");
     for (size_t i=0;i<existing.size();++i) assert(existing[i].weaponId==system.Pickups()[i].weaponId);
 
@@ -712,16 +712,16 @@ static void TestWeaponReloadMotion() {
     assert(!SampleWeaponReload(motion,.56f).partVisible);
     assert(SampleWeaponReload(motion,0).partVisible && SampleWeaponReload(motion,1).partVisible);
     auto perRound=rifle;
-    perRound.reloadMode=WeaponReloadMode::PerRound;
+    perRound.reloadMode=WeaponReloadMode::kPerRound;
     perRound.reloadStartTime=.2f; perRound.reloadPerRoundTime=.3f; perRound.reloadEndTime=.4f;
     WeaponRuntime staged;
     assert(staged.Equip(perRound) && staged.TryFire());
     staged.Update(1);
     assert(staged.TryFire() && staged.StartReload());
     staged.Update(.2f);
-    assert(staged.ReloadState()==WeaponReloadState::InsertingRound && std::abs(staged.ReloadMotionProgress()-2.f/9)<.0001f);
+    assert(staged.ReloadState()==WeaponReloadState::kInsertingRound && std::abs(staged.ReloadMotionProgress()-2.f/9)<.0001f);
     staged.Update(.3f);
-    assert(staged.ReloadState()==WeaponReloadState::Finishing && std::abs(staged.ReloadMotionProgress()-5.f/9)<.0001f);
+    assert(staged.ReloadState()==WeaponReloadState::kFinishing && std::abs(staged.ReloadMotionProgress()-5.f/9)<.0001f);
     staged.Update(.4f);
     assert(!staged.Reloading() && staged.ReloadMotionProgress()==0);
     const auto degenerate=SolveArmIK({}, {0,0,2}, {0,0,1}, .30f, .27f);
@@ -735,12 +735,12 @@ static void TestWeaponReloadMotion() {
     invalid.reloadMotion->keys[1].time=0;
     assert(!ValidateWeaponReloadMotion(invalid).empty());
     const auto& revolver=*weapons.Find("Revolver");
-    assert(revolver.reloadMode==WeaponReloadMode::PerRound && revolver.reloadMotion);
+    assert(revolver.reloadMode==WeaponReloadMode::kPerRound && revolver.reloadMotion);
     const auto& cylinder=*revolver.reloadMotion;
-    const auto seat=SampleWeaponReload(cylinder,{0,WeaponReloadState::Starting,1});
-    const auto insertStart=SampleWeaponReload(cylinder,{0,WeaponReloadState::InsertingRound,0});
-    const auto insertEnd=SampleWeaponReload(cylinder,{0,WeaponReloadState::InsertingRound,1});
-    const auto closeStart=SampleWeaponReload(cylinder,{0,WeaponReloadState::Finishing,0});
+    const auto seat=SampleWeaponReload(cylinder,{0,WeaponReloadState::kStarting,1});
+    const auto insertStart=SampleWeaponReload(cylinder,{0,WeaponReloadState::kInsertingRound,0});
+    const auto insertEnd=SampleWeaponReload(cylinder,{0,WeaponReloadState::kInsertingRound,1});
+    const auto closeStart=SampleWeaponReload(cylinder,{0,WeaponReloadState::kFinishing,0});
     assert(seat.leftHandBlend==1 && StageLength(seat.part.position)>.01f);
     for (const auto& join:{insertStart,insertEnd,closeStart}) {
         assert(StageLength(join.part.position-seat.part.position)<1e-6f && join.leftHandBlend==seat.leftHandBlend);
@@ -760,7 +760,7 @@ static void TestWeaponReloadMotion() {
             const int rounds=(elapsed+1e-7>=revolver.reloadStartTime)+(elapsed+1e-7>=revolver.reloadStartTime+revolver.reloadPerRoundTime)+
                 (elapsed+1e-7>=revolver.reloadStartTime+2.0*revolver.reloadPerRoundTime);
             assert(runtime.Magazine()==revolver.magazineSize-3+rounds);
-            if (runtime.ReloadState()==WeaponReloadState::InsertingRound) {
+            if (runtime.ReloadState()==WeaponReloadState::kInsertingRound) {
                 const auto playback=runtime.ReloadPlayback();
                 const auto pose=SampleWeaponReload(cylinder,playback);
                 assert(pose.leftHandBlend==1 && pose.partVisible);
@@ -771,7 +771,7 @@ static void TestWeaponReloadMotion() {
         assert(!runtime.Reloading() && runtime.Magazine()==revolver.magazineSize);
         assert(runtime.TryFire() && runtime.StartReload());
         runtime.Update(revolver.reloadStartTime+.02f);
-        assert(runtime.ReloadState()==WeaponReloadState::Finishing && runtime.TryFire());
+        assert(runtime.ReloadState()==WeaponReloadState::kFinishing && runtime.TryFire());
         const auto held=SampleWeaponReload(cylinder,runtime.ReloadPlayback());
         assert(!runtime.Reloading() && held.leftHandBlend==0 && StageLength(held.part.position)==0 && held.partVisible);
     }

@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "GameApp.h"
 #include "Object3dCommon.h"
 #include "RenderManager.h"
@@ -103,20 +103,20 @@ inline void RunMuzzleDirectionStudy(yanEngine::GameApp& app) {
         result["prototype_fill_intensity"] = prototypeFill;
         struct Setup { const char* name; Mode mode; bool bounce = false; };
         const std::array setups{
-            Setup{"off", Mode::None}, Setup{"point", Mode::Point}, Setup{"spot", Mode::Spot},
-            Setup{"area", Mode::Area}, Setup{"bounce", Mode::None, true},
-            Setup{"point-bounce", Mode::Point, true}, Setup{"bounce-no-limit", Mode::None, true},
-            Setup{"bounce-no-occlusion", Mode::None, true}, Setup{"bounce-longer", Mode::None, true},
-            Setup{"point-longer", Mode::Point}, Setup{"point-no-limit", Mode::Point},
-            Setup{"point-no-occlusion", Mode::Point}, Setup{"ray-mean-fill", Mode::None},
-            Setup{"forward", Mode::Forward}, Setup{"forward-no-bias", Mode::Forward},
-            Setup{"forward-bounce", Mode::Forward, true},
+            Setup{"off", Mode::kNone}, Setup{"point", Mode::kPoint}, Setup{"spot", Mode::kSpot},
+            Setup{"area", Mode::kArea}, Setup{"bounce", Mode::kNone, true},
+            Setup{"point-bounce", Mode::kPoint, true}, Setup{"bounce-no-limit", Mode::kNone, true},
+            Setup{"bounce-no-occlusion", Mode::kNone, true}, Setup{"bounce-longer", Mode::kNone, true},
+            Setup{"point-longer", Mode::kPoint}, Setup{"point-no-limit", Mode::kPoint},
+            Setup{"point-no-occlusion", Mode::kPoint}, Setup{"ray-mean-fill", Mode::kNone},
+            Setup{"forward", Mode::kForward}, Setup{"forward-no-bias", Mode::kForward},
+            Setup{"forward-bounce", Mode::kForward, true},
         };
         for (const auto& setup : setups) {
             const std::string_view name = setup.name;
             settings = saved;
             settings.mode = setup.mode;
-            settings.directEnabled = setup.mode != Mode::None;
+            settings.directEnabled = setup.mode != Mode::kNone;
             settings.indirectEnabled = name == "ray-mean-fill";
             settings.indirectIntensity = prototypeFill;
             settings.indirectRange = saved.bounce.range;
@@ -208,7 +208,7 @@ inline void RunMuzzleDirectionStudy(yanEngine::GameApp& app) {
                 for (size_t i = 0; i < capture["probes"].size(); ++i) {
                     const auto point = result["modes"]["point"]["probes"][i]["pixel_mean"].get<float>();
                     const auto unbiased = capture["probes"][i]["pixel_mean"].get<float>();
-                    check(std::abs(point - unbiased) < 0.02f, "Zero forward bias diverged from Point");
+                    check(std::abs(point - unbiased) < 0.02f, "Zero forward bias diverged from kPoint");
                 }
             }
         }
@@ -226,7 +226,7 @@ inline void RunMuzzleDirectionStudy(yanEngine::GameApp& app) {
             game->camera_.SetTranslate({0, 1.6f, 0});
             game->camera_.SetRotate({});
             game->camera_.Update();
-            settings.mode = Mode::Point;
+            settings.mode = Mode::kPoint;
             settings.directEnabled = true;
             settings.bounce.enabled = false;
             settings.range = 12.0f;

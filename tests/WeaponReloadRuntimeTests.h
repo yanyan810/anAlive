@@ -75,7 +75,7 @@ inline void RunWeaponReloadRuntimeTests(yanEngine::GameApp& app) {
     struct WeaponFixture { const char* id; size_t partCount; float magazineProgress; };
     const WeaponFixture weapons[]={{"burst_rifle",3,.46f},{"smg",3,.46f},{"auto_shotgun",3,.49f},{"Revolver",3,0}};
     const auto sampleTime=[](const WeaponDefinition& weapon,float magazineProgress) {
-        return weapon.reloadMode==WeaponReloadMode::PerRound ?
+        return weapon.reloadMode==WeaponReloadMode::kPerRound ?
             weapon.reloadStartTime+.44f*weapon.reloadPerRoundTime : weapon.reloadTime*magazineProgress;
     };
 
@@ -148,7 +148,7 @@ inline void RunWeaponReloadRuntimeTests(yanEngine::GameApp& app) {
         verifyRig(*showroom,partCount);
         WeaponRuntime runtime;
         check(runtime.Equip(weapon),"Showroom timing fixture could not equip");
-        const int rounds=weapon.reloadMode==WeaponReloadMode::PerRound ? editor.PreviewReloadRounds(weapon) : 1;
+        const int rounds=weapon.reloadMode==WeaponReloadMode::kPerRound ? editor.PreviewReloadRounds(weapon) : 1;
         for (int i=0;i<rounds;++i) { check(runtime.TryFire(),"Cannot prepare reload preview"); if (i+1<rounds) runtime.Update(1); }
         check(runtime.StartReload(),"Cannot start reload timing fixture");
         runtime.Update(sample);
@@ -304,7 +304,7 @@ inline void RunWeaponReloadRuntimeTests(yanEngine::GameApp& app) {
         fixture=id;
         const auto* weapon=game->weapons_.Find(id);
         check(weapon && weapon->reloadMotion && weapon->shotEffects,"Reload data was not loaded");
-        const bool perRound=weapon->reloadMode==WeaponReloadMode::PerRound;
+        const bool perRound=weapon->reloadMode==WeaponReloadMode::kPerRound;
         const auto prepare=[&] {
             WeaponRuntime result;
             check(result.Equip(*weapon),"Cannot equip reload fixture");

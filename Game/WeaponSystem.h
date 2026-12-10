@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "Vector3.h"
 #include <nlohmann/json_fwd.hpp>
 #include <algorithm>
@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 class StageWorld;
-namespace yanEngine { class Matrix4x4; }
+namespace yanEngine { struct  Matrix4x4; }
 namespace yanEngine { struct AABB; }
 
 enum class WeaponFireMode {
@@ -47,21 +47,21 @@ inline bool WeaponWantsFire(
         : trigger;
 }
 
-enum class WeaponReloadMode { Magazine, PerRound };
-enum class WeaponReloadState { None, Starting, InsertingRound, Finishing };
+enum class WeaponReloadMode { kMagazine, kPerRound };
+enum class WeaponReloadState { kNone, kStarting, kInsertingRound, kFinishing };
 inline const char* WeaponReloadModeName(WeaponReloadMode mode) {
-    return mode == WeaponReloadMode::Magazine ? "Magazine" : "PerRound";
+    return mode == WeaponReloadMode::kMagazine ? "Magazine" : "PerRound";
 }
 inline const char* WeaponReloadStateName(WeaponReloadState state) {
     static constexpr std::array kStateNames{"None", "Starting", "InsertingRound", "Finishing"};
-    static_assert(kStateNames.size() == static_cast<size_t>(WeaponReloadState::Finishing) + 1);
+    static_assert(kStateNames.size() == static_cast<size_t>(WeaponReloadState::kFinishing) + 1);
     const auto index = static_cast<size_t>(state);
     return index < kStateNames.size() ? kStateNames[index] : kStateNames.front();
 }
 
-enum class WeaponSlot { Main, Sub };
+enum class WeaponSlot { kMain, kSub };
 inline const char* WeaponSlotName(WeaponSlot slot) {
-    return slot == WeaponSlot::Main ? "Main" : "Sub";
+    return slot == WeaponSlot::kMain ? "Main" : "Sub";
 }
 
 struct WeaponRecoilSettings {
@@ -155,12 +155,12 @@ struct WeaponReloadTransform {
     yanEngine::Vector3 position{}, rotationDegrees{};
 };
 
-enum class WeaponReloadInterpolation { Linear, Smooth };
-enum class WeaponReloadKeyBoundary { None, LoopStart, LoopEnd };
+enum class WeaponReloadInterpolation { kLinear, kSmooth };
+enum class WeaponReloadKeyBoundary { kNone, kLoopStart, kLoopEnd };
 
 struct WeaponReloadPlayback {
     float progress=0;
-    WeaponReloadState state=WeaponReloadState::None;
+    WeaponReloadState state=WeaponReloadState::kNone;
     float phaseProgress=0;
 };
 
@@ -169,11 +169,11 @@ struct WeaponReloadKey {
     WeaponReloadTransform weapon, part;
     float leftHandBlend=0;
     bool partVisible=true;
-    WeaponReloadInterpolation interpolation=WeaponReloadInterpolation::Smooth;
+    WeaponReloadInterpolation interpolation=WeaponReloadInterpolation::kSmooth;
     std::string label;
     yanEngine::Vector3 leftHandOffset{}; // Additional offset in moving-part space.
     float leftFingerCurlOffset=0;
-    WeaponReloadKeyBoundary boundary=WeaponReloadKeyBoundary::None;
+    WeaponReloadKeyBoundary boundary=WeaponReloadKeyBoundary::kNone;
 };
 
 struct WeaponArmFitting {
@@ -210,7 +210,7 @@ struct WeaponDefinition {
     std::string displayName;
     // Typeは種類、Slotは装備分類。レアリティと抽選重みも性能から独立させる。
     std::string type = "Unknown";
-    WeaponSlot slot = WeaponSlot::Main;
+    WeaponSlot slot = WeaponSlot::kMain;
     int32_t rarity = 1;
     double spawnWeight = 1;
 
@@ -231,7 +231,7 @@ struct WeaponDefinition {
     bool infiniteReserveAmmo = false; // Magazine consumption and reload timing remain finite.
 
     float reloadTime = 0;
-    WeaponReloadMode reloadMode = WeaponReloadMode::Magazine;
+    WeaponReloadMode reloadMode = WeaponReloadMode::kMagazine;
     float reloadStartTime = .25f;
     float reloadPerRoundTime = .55f;
     float reloadEndTime = .30f;
@@ -319,7 +319,7 @@ public:
             !duration(definition.reloadTime) || !duration(definition.reloadStartTime) ||
             !duration(definition.reloadPerRoundTime) || !duration(definition.reloadEndTime) ||
             definition.fireMode < WeaponFireMode::kSemiAuto || definition.fireMode > WeaponFireMode::kBurst ||
-            definition.reloadMode < WeaponReloadMode::Magazine || definition.reloadMode > WeaponReloadMode::PerRound)
+            definition.reloadMode < WeaponReloadMode::kMagazine || definition.reloadMode > WeaponReloadMode::kPerRound)
             return false;
         definition_ = definition;
         ResetAmmo();
@@ -349,23 +349,23 @@ public:
         reserve_ = std::min(definition_.reserveAmmo, definition_.maxReserveAmmo);
     }
     bool InfiniteReserveAmmo() const { return definition_.infiniteReserveAmmo; }
-    bool Reloading() const { return reloadState_ != WeaponReloadState::None; }
+    bool Reloading() const { return reloadState_ != WeaponReloadState::kNone; }
     WeaponReloadState ReloadState() const { return reloadState_; }
     int BurstRemaining() const { return burstShotsRemaining_; }
     double BurstTimer() const { return burstTimer_; }
     double ReloadRemaining() const { return reloadRemaining_; }
     float ReloadMotionProgress() const {
         if (!Reloading() || reloadDuration_ <= 0) return 0;
-        const double remaining=definition_.reloadMode==WeaponReloadMode::Magazine ? reloadRemaining_ :
-            reloadRemaining_+(reloadState_==WeaponReloadState::Finishing ? 0 :
+        const double remaining=definition_.reloadMode==WeaponReloadMode::kMagazine ? reloadRemaining_ :
+            reloadRemaining_+(reloadState_==WeaponReloadState::kFinishing ? 0 :
                 static_cast<double>(std::max(0,ReloadRounds()-1))*definition_.reloadPerRoundTime+definition_.reloadEndTime);
         return static_cast<float>(std::clamp(1-remaining/reloadDuration_,0.0,1.0));
     }
     WeaponReloadPlayback ReloadPlayback() const {
         const float progress=ReloadMotionProgress();
-        if (!Reloading() || definition_.reloadMode==WeaponReloadMode::Magazine) return {progress};
-        const float duration=reloadState_==WeaponReloadState::Starting ? definition_.reloadStartTime :
-            reloadState_==WeaponReloadState::InsertingRound ? definition_.reloadPerRoundTime : definition_.reloadEndTime;
+        if (!Reloading() || definition_.reloadMode==WeaponReloadMode::kMagazine) return {progress};
+        const float duration=reloadState_==WeaponReloadState::kStarting ? definition_.reloadStartTime :
+            reloadState_==WeaponReloadState::kInsertingRound ? definition_.reloadPerRoundTime : definition_.reloadEndTime;
         const float phaseProgress=duration>0 ?
             static_cast<float>(std::clamp(1-reloadRemaining_/duration,0.0,1.0)) : 1;
         return {progress,reloadState_,phaseProgress};
@@ -413,7 +413,7 @@ public:
     bool TryFire() {
         if (definition_.id.empty() || burstShotsRemaining_ > 0 || cooldown_ > 1e-7 || !HasAmmo()) return false;
         if (Reloading()) {
-            if (definition_.reloadMode != WeaponReloadMode::PerRound || !definition_.reloadCanInterrupt) return false;
+            if (definition_.reloadMode != WeaponReloadMode::kPerRound || !definition_.reloadCanInterrupt) return false;
             CancelReload();
         }
         if (!infiniteAmmo_) magazine_ -= definition_.ammoPerShot;
@@ -428,9 +428,9 @@ public:
     bool StartReload() {
         if (infiniteAmmo_ || definition_.id.empty() || Reloading() || magazine_ >= definition_.magazineSize || (!InfiniteReserveAmmo() && reserve_ <= 0)) return false;
         CancelBurst();
-        reloadState_ = WeaponReloadState::Starting;
-        reloadRemaining_ = definition_.reloadMode == WeaponReloadMode::Magazine ? definition_.reloadTime : definition_.reloadStartTime;
-        reloadDuration_ = definition_.reloadMode == WeaponReloadMode::Magazine ? reloadRemaining_ :
+        reloadState_ = WeaponReloadState::kStarting;
+        reloadRemaining_ = definition_.reloadMode == WeaponReloadMode::kMagazine ? definition_.reloadTime : definition_.reloadStartTime;
+        reloadDuration_ = definition_.reloadMode == WeaponReloadMode::kMagazine ? reloadRemaining_ :
             reloadRemaining_+static_cast<double>(ReloadRounds()-1)*definition_.reloadPerRoundTime+definition_.reloadEndTime;
         UpdateReload(0);
         return true;
@@ -446,7 +446,7 @@ public:
         CancelReload();
     }
     void CancelReload() {
-        reloadState_=WeaponReloadState::None;
+        reloadState_=WeaponReloadState::kNone;
         reloadRemaining_=reloadDuration_=0;
     }
     void ApplyReloadSettings(const WeaponDefinition& saved) {
@@ -473,20 +473,20 @@ private:
         reloadRemaining_ -= elapsed;
         // Every iteration inserts one round or exits a phase; zero timings are bounded by ammo.
         while (Reloading() && reloadRemaining_ <= 1e-7) {
-            if (definition_.reloadMode == WeaponReloadMode::Magazine) {
+            if (definition_.reloadMode == WeaponReloadMode::kMagazine) {
                 const int amount = InfiniteReserveAmmo() ? definition_.magazineSize-magazine_ : std::min(definition_.magazineSize-magazine_,reserve_);
                 magazine_ += amount;
                 if (!InfiniteReserveAmmo()) reserve_ -= amount;
-                reloadState_ = WeaponReloadState::None;
-            } else if (reloadState_ == WeaponReloadState::Finishing) {
-                reloadState_ = WeaponReloadState::None;
+                reloadState_ = WeaponReloadState::kNone;
+            } else if (reloadState_ == WeaponReloadState::kFinishing) {
+                reloadState_ = WeaponReloadState::kNone;
             } else {
                 if ((InfiniteReserveAmmo() || reserve_ > 0) && magazine_ < definition_.magazineSize) { ++magazine_; if (!InfiniteReserveAmmo()) --reserve_; }
                 if (magazine_ == definition_.magazineSize || (!InfiniteReserveAmmo() && reserve_ == 0)) {
-                    reloadState_ = WeaponReloadState::Finishing;
+                    reloadState_ = WeaponReloadState::kFinishing;
                     reloadRemaining_ += definition_.reloadEndTime;
                 } else {
-                    reloadState_ = WeaponReloadState::InsertingRound;
+                    reloadState_ = WeaponReloadState::kInsertingRound;
                     reloadRemaining_ += definition_.reloadPerRoundTime;
                 }
             }
@@ -500,7 +500,7 @@ private:
     double cooldown_ = 0;
     double reloadRemaining_ = 0;
     double reloadDuration_ = 0;
-    WeaponReloadState reloadState_ = WeaponReloadState::None;
+    WeaponReloadState reloadState_ = WeaponReloadState::kNone;
     int burstShotsRemaining_ = 0;
     double burstTimer_ = 0;
 };

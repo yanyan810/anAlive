@@ -63,7 +63,7 @@ inline void RunHotelCombatPlacementTests(yanEngine::GameApp& app) {
     check(std::count_if(game->weapons_.Points().begin(),game->weapons_.Points().end(),[](const auto& p) { return p.id.starts_with("WP_F2_"); })==1,"Expected one second-floor weapon");
     for (const auto& point:game->weapons_.Points()) {
         const bool start=point.id=="WP_F3_308_Sub",floor2=point.id.starts_with("WP_F2_");
-        check(point.filter.slot==(start ? WeaponSlot::Sub : WeaponSlot::Main),"Wrong weapon slot: "+point.id);
+        check(point.filter.slot==(start ? WeaponSlot::kSub : WeaponSlot::kMain),"Wrong weapon slot: "+point.id);
         check(point.filter.minRarity==(start ? 1 : floor2 ? 2 : 3) && point.filter.maxRarity==(start ? 2 : 4),"Wrong rarity filter: "+point.id);
         check(!point.weaponPool.empty(),"Empty filtered weapon pool");
         for (const auto& candidate:point.weaponPool) {

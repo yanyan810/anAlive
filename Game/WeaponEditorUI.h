@@ -20,16 +20,16 @@ public:
     float ReloadPreviewProgress() const { return reloadPreviewProgress_; }
     WeaponReloadPlayback ReloadPreviewPlayback(const WeaponDefinition& weapon) const {
         const float progress=reloadPreviewProgress_;
-        if (weapon.reloadMode!=WeaponReloadMode::PerRound || progress<=0 || progress>=1) return {progress};
+        if (weapon.reloadMode!=WeaponReloadMode::kPerRound || progress<=0 || progress>=1) return {progress};
         const double start=weapon.reloadStartTime, perRound=weapon.reloadPerRoundTime, finish=weapon.reloadEndTime;
         double elapsed=progress*PreviewReloadDuration(weapon);
-        if (elapsed<start) return {progress,WeaponReloadState::Starting,static_cast<float>(elapsed/start)};
+        if (elapsed<start) return {progress,WeaponReloadState::kStarting,static_cast<float>(elapsed/start)};
         elapsed-=start;
         const double inserts=(PreviewReloadRounds(weapon)-1)*perRound;
         if (elapsed<inserts) {
-            return {progress,WeaponReloadState::InsertingRound,static_cast<float>(std::fmod(elapsed,perRound)/perRound)};
+            return {progress,WeaponReloadState::kInsertingRound,static_cast<float>(std::fmod(elapsed,perRound)/perRound)};
         }
-        return {progress,WeaponReloadState::Finishing,
+        return {progress,WeaponReloadState::kFinishing,
             finish>0 ? static_cast<float>(std::clamp((elapsed-inserts)/finish,0.0,1.0)) : 1.f};
     }
     bool ShowReloadTargets() const { return showReloadTargets_; }
@@ -242,7 +242,7 @@ private:
         return std::clamp(reloadPreviewRounds_,1,MaxPreviewReloadRounds(weapon));
     }
     float PreviewReloadDuration(const WeaponDefinition& weapon) const {
-        if (weapon.reloadMode==WeaponReloadMode::Magazine) return weapon.reloadTime;
+        if (weapon.reloadMode==WeaponReloadMode::kMagazine) return weapon.reloadTime;
         return weapon.reloadStartTime+static_cast<float>(PreviewReloadRounds(weapon)-1)*weapon.reloadPerRoundTime+weapon.reloadEndTime;
     }
     static void Text(const char* label,std::string& value) {
@@ -319,7 +319,7 @@ private:
         }
         if (!weapon.reloadMotion) return;
         auto& motion=*weapon.reloadMotion;
-        if (hasPreview && weapon.reloadMode==WeaponReloadMode::PerRound) {
+        if (hasPreview && weapon.reloadMode==WeaponReloadMode::kPerRound) {
             int rounds=PreviewReloadRounds(weapon);
             if (ImGui::SliderInt("Preview rounds",&rounds,1,MaxPreviewReloadRounds(weapon),"%d",ImGuiSliderFlags_AlwaysClamp)) {
                 reloadPreviewRounds_=rounds;
@@ -345,7 +345,7 @@ private:
                 reloadPreviewProgress_=std::clamp(seconds/duration,0.0f,1.0f);
             }
             ImGui::EndDisabled();
-            if (weapon.reloadMode==WeaponReloadMode::PerRound)
+            if (weapon.reloadMode==WeaponReloadMode::kPerRound)
                 ImGui::Text("Phase: %s",WeaponReloadStateName(ReloadPreviewPlayback(weapon).state));
             ImGui::Checkbox("Hand targets",&showReloadTargets_);
             ImGui::SameLine(); ImGui::Checkbox("Arm bones",&showReloadBones_);
@@ -362,7 +362,7 @@ private:
             auto key=keys[interval-1];
             key.time=(key.time+keys[interval].time)*.5f;
             key.label.clear();
-            key.boundary=WeaponReloadKeyBoundary::None;
+            key.boundary=WeaponReloadKeyBoundary::kNone;
             keys.insert(keys.begin()+interval,std::move(key));
         }
         std::optional<size_t> remove;
@@ -371,7 +371,7 @@ private:
             ImGui::PushID(static_cast<int>(i));
             const bool endpoint=i==0 || i+1==keys.size();
             const char* label=key.label.empty() ? "Reload key" : key.label.c_str();
-            const bool perRound=weapon.reloadMode==WeaponReloadMode::PerRound;
+            const bool perRound=weapon.reloadMode==WeaponReloadMode::kPerRound;
             if (ImGui::TreeNode("Key",perRound ? "%.1f%% | %s" : "%.3f s | %s",
                 key.time*(perRound ? 100.f : duration),label)) {
                 Text("Label",key.label);
@@ -381,17 +381,17 @@ private:
                 if (!endpoint) {
                     ImGui::SliderFloat("Time (fraction)",&key.time,keys[i-1].time+.0001f,keys[i+1].time-.0001f,
                         "%.4f",ImGuiSliderFlags_AlwaysClamp);
-                    if (perRound || key.boundary!=WeaponReloadKeyBoundary::None) {
+                    if (perRound || key.boundary!=WeaponReloadKeyBoundary::kNone) {
                         int boundary=static_cast<int>(key.boundary);
                         if (ImGui::Combo("Per-round loop boundary",&boundary,"None\0Loop start\0Loop end\0")) {
                             key.boundary=static_cast<WeaponReloadKeyBoundary>(boundary);
-                            if (key.boundary!=WeaponReloadKeyBoundary::None) {
+                            if (key.boundary!=WeaponReloadKeyBoundary::kNone) {
                                 for (auto& other:keys)
-                                    if (&other!=&key && other.boundary==key.boundary) other.boundary=WeaponReloadKeyBoundary::None;
+                                    if (&other!=&key && other.boundary==key.boundary) other.boundary=WeaponReloadKeyBoundary::kNone;
                             }
                         }
                     }
-                    if (key.boundary==WeaponReloadKeyBoundary::LoopEnd) {
+                    if (key.boundary==WeaponReloadKeyBoundary::kLoopEnd) {
                         ImGui::TextUnformatted("Pose matches the loop start.");
                     } else {
                         ImGui::SliderFloat("Left hand to reload grip",&key.leftHandBlend,0,1,"%.2f",ImGuiSliderFlags_AlwaysClamp);
@@ -506,7 +506,7 @@ private:
             ImGui::PushID(selection);
             int reloadMode=static_cast<int>(w.reloadMode);
             if (ImGui::Combo("Reload Mode",&reloadMode,"Magazine\0PerRound\0")) w.reloadMode=static_cast<WeaponReloadMode>(reloadMode);
-            if (w.reloadMode==WeaponReloadMode::Magazine) ImGui::InputFloat("Reload Time (s)",&w.reloadTime);
+            if (w.reloadMode==WeaponReloadMode::kMagazine) ImGui::InputFloat("Reload Time (s)",&w.reloadTime);
             else {
                 ImGui::InputFloat("Reload Start Time",&w.reloadStartTime);
                 ImGui::InputFloat("Reload Per Round Time",&w.reloadPerRoundTime);

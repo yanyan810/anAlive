@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "GameApp.h"
 #include "ImGuiManager.h"
 #include "Object3dCommon.h"
@@ -122,11 +122,11 @@ inline void RunMuzzleLightRuntimeTests(yanEngine::GameApp& app) {
         View{"ballroom-hip", {13, 6, 18}, {0.16f, 1.5707963f, 0}, 0},
     };
     struct Setup { const char* id; Mode mode; bool indirect = false, bounce = false, occlusion = true; };
-    const std::array setups{Setup{"off", Mode::None}, Setup{"point", Mode::Point},
-        Setup{"bounce", Mode::None, false, true}, Setup{"point-bounce", Mode::Point, false, true},
-        Setup{"bounce-unoccluded", Mode::None, false, true, false},
-        Setup{"spot", Mode::Spot}, Setup{"area", Mode::Area}, Setup{"fill", Mode::None, true},
-        Setup{"point-fill", Mode::Point, true}};
+    const std::array setups{Setup{"off", Mode::kNone}, Setup{"point", Mode::kPoint},
+        Setup{"bounce", Mode::kNone, false, true}, Setup{"point-bounce", Mode::kPoint, false, true},
+        Setup{"bounce-unoccluded", Mode::kNone, false, true, false},
+        Setup{"spot", Mode::kSpot}, Setup{"area", Mode::kArea}, Setup{"fill", Mode::kNone, true},
+        Setup{"point-fill", Mode::kPoint, true}};
     std::ofstream report(dir / "comparison.csv");
     report << "view,mode,gpu_median_us,cpu_search_median_us,cpu_prepare_median_us,"
         "active_bounces,brighter_pixels,darker_pixels,newly_white_pixels\n";

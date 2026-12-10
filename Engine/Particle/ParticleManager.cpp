@@ -334,7 +334,7 @@ void ParticleManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager
 }
 
 void ParticleManager::Finalize() {
-    RetireAllGroups_();
+    RetireAllGroups();
     retiredParticleGroups_.clear();
     vertexBuffer_.Reset();
     if (nullTextureSrvIndex_ != 0) {
@@ -353,15 +353,15 @@ void ParticleManager::Finalize() {
 
 void ParticleManager::ClearGroups()
 {
-    RetireAllGroups_();
+    RetireAllGroups();
 }
 
 void ParticleManager::RemoveGroup(const std::string& groupName)
 {
-    RetireGroup_(groupName);
+    RetireGroup(groupName);
 }
 
-void ParticleManager::RetireAllGroups_()
+void ParticleManager::RetireAllGroups()
 {
     if (particleGroups_.empty()) {
         return;
@@ -375,7 +375,7 @@ void ParticleManager::RetireAllGroups_()
     editorSelectedGroupName_.clear();
 }
 
-void ParticleManager::RetireGroup_(const std::string& groupName)
+void ParticleManager::RetireGroup(const std::string& groupName)
 {
     auto it = particleGroups_.find(groupName);
     if (it == particleGroups_.end()) {
@@ -393,7 +393,7 @@ void ParticleManager::RetireGroup_(const std::string& groupName)
     }
 }
 
-void ParticleManager::CollectRetiredGroups_()
+void ParticleManager::CollectRetiredGroups()
 {
     for (auto& retired : retiredParticleGroups_) {
         --retired.framesRemaining;
@@ -410,7 +410,7 @@ void ParticleManager::CollectRetiredGroups_()
 
 void ParticleManager::Update(float dt, const Camera& camera)
 {
-    CollectRetiredGroups_();
+    CollectRetiredGroups();
 
     // 笘・螳溘き繝｡繝ｩ縺九ｉ蜿門ｾ・
     const Matrix4x4& vp = camera.GetViewProjectionMatrix();
@@ -1480,7 +1480,7 @@ void ParticleManager::DrawImGuiContents(const std::string& settingsFile) {
         }
     } else {
         if (ImGui::Button("Save Particles")) {
-            SaveInternal_(settingsFile, true);
+            SaveInternal(settingsFile, true);
         }
         ImGui::SameLine();
         if (ImGui::Button("Reload Particles")) {
@@ -1587,7 +1587,7 @@ void ParticleManager::DrawImGuiContents(const std::string& settingsFile) {
             }
             if (ImGui::Button("Open Model File...##ParticleGroup")) {
                 std::string modelPath;
-                if (OpenModelFileDialog_(modelPath)) {
+                if (OpenModelFileDialog(modelPath)) {
                     ModelManager::GetInstance()->LoadModel(modelPath);
                     group.model = ModelManager::GetInstance()->FindModel(modelPath);
                     group.modelType = 2;
@@ -1615,7 +1615,7 @@ void ParticleManager::DrawImGuiContents(const std::string& settingsFile) {
             }
             if (ImGui::Button("Open Texture File...")) {
                 std::string texturePath;
-                if (OpenTextureFileDialog_(texturePath)) {
+                if (OpenTextureFileDialog(texturePath)) {
                     TextureManager::GetInstance()->LoadTexture(texturePath);
                     group.textureSrvIndex = TextureManager::GetInstance()->GetSrvIndex(texturePath);
                     group.texturePath = texturePath;
@@ -1728,10 +1728,10 @@ void ParticleManager::DrawImGuiContents(const std::string& settingsFile) {
 }
 
 void ParticleManager::Save(const std::string& filename) {
-    SaveInternal_(filename, false);
+    SaveInternal(filename, false);
 }
 
-void ParticleManager::SaveInternal_(const std::string& filename, bool onlyGroupsFromFile) {
+void ParticleManager::SaveInternal(const std::string& filename, bool onlyGroupsFromFile) {
     Json root = Json::array();
 
     for (const auto& [name, group] : particleGroups_) {
@@ -1811,18 +1811,18 @@ void ParticleManager::SaveInternal_(const std::string& filename, bool onlyGroups
 }
 
 void ParticleManager::Load(const std::string& filename) {
-    LoadInternal_(filename, true, "", false);
+    LoadInternal(filename, true, "", false);
 }
 
 void ParticleManager::LoadAdditional(const std::string& filename, const std::string& groupNamePrefix) {
-    LoadInternal_(filename, false, groupNamePrefix, true);
+    LoadInternal(filename, false, groupNamePrefix, true);
 }
 
 void ParticleManager::LoadAdditional(const std::string& filename, const std::string& groupNamePrefix, const std::vector<std::string>& skipGroupNames) {
-    LoadInternal_(filename, false, groupNamePrefix, true, &skipGroupNames);
+    LoadInternal(filename, false, groupNamePrefix, true, &skipGroupNames);
 }
 
-void ParticleManager::LoadInternal_(const std::string& filename, bool clearExisting, const std::string& groupNamePrefix, bool forceAutoEmitOff, const std::vector<std::string>* skipGroupNames) {
+void ParticleManager::LoadInternal(const std::string& filename, bool clearExisting, const std::string& groupNamePrefix, bool forceAutoEmitOff, const std::vector<std::string>* skipGroupNames) {
     std::string path = "Resources/Particles/" + filename;
     std::ifstream file(path);
     if (!file.is_open()) return;
@@ -1831,7 +1831,7 @@ void ParticleManager::LoadInternal_(const std::string& filename, bool clearExist
     file >> root;
 
     if (clearExisting) {
-        RetireAllGroups_();
+        RetireAllGroups();
     }
 
     for (const auto& g : root) {
@@ -1975,7 +1975,7 @@ bool ParticleManager::HasOutlineBloomPostEffectTargets() const {
     return false;
 }
 
-void ParticleManager::ClearGPUBuffers_(ParticleGroup& group) {
+void ParticleManager::ClearGPUBuffers(ParticleGroup& group) {
     if (!group.instancingResource || !group.freeListIndexResource || !group.freeListResource) {
         return;
     }
@@ -2010,7 +2010,7 @@ void ParticleManager::ClearGPUBuffers_(ParticleGroup& group) {
 void ParticleManager::ClearAllParticles() {
     muzzleFlashAttachment_.reset();
     for (auto& [name, group] : particleGroups_) {
-        ClearParticles_(group);
+        ClearParticles(group);
     }
 }
 
@@ -2018,15 +2018,15 @@ void ParticleManager::ClearParticlesFromFile(const std::string& filename, bool k
     if (filename == "muzzle_flash.json" && !keepMuzzleGlow) muzzleFlashAttachment_.reset();
     for (auto& [name, group] : particleGroups_) {
         if (group.fromFile == filename && group.IsActive() && !(keepMuzzleGlow && IsMuzzleGlow(group))) {
-            ClearParticles_(group);
+            ClearParticles(group);
         }
     }
 }
 
-void ParticleManager::ClearParticles_(ParticleGroup& group) {
+void ParticleManager::ClearParticles(ParticleGroup& group) {
     group.particles.clear();
     group.pendingEmissions.clear();
-    ClearGPUBuffers_(group);
+    ClearGPUBuffers(group);
     if (group.mappedEmitter) {
         group.mappedEmitter->emit = 0;
         group.mappedEmitter->frequencyTime = 0.0f;
@@ -2072,7 +2072,7 @@ float ParticleManager::GetGroupLifeTimeMax(const std::string& groupName) const {
     return 0.0f;
 }
 
-bool ParticleManager::OpenTextureFileDialog_(std::string& outTexturePath)
+bool ParticleManager::OpenTextureFileDialog(std::string& outTexturePath)
 {
     char filePath[MAX_PATH]{};
     OPENFILENAMEA openFileName{};
@@ -2094,7 +2094,7 @@ bool ParticleManager::OpenTextureFileDialog_(std::string& outTexturePath)
     return true;
 }
 
-bool ParticleManager::OpenModelFileDialog_(std::string& outModelPath)
+bool ParticleManager::OpenModelFileDialog(std::string& outModelPath)
 {
     char filePath[MAX_PATH]{};
     OPENFILENAMEA openFileName{};

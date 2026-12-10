@@ -63,7 +63,7 @@ void GameOverScene::Update(yanEngine::GameApp& app, float) {
         app.RequestQuit();
         return;
     }
-    if (input.IsKeyTrigger(DIK_SPACE)) RequestChangeScene_("Title");
+    if (input.IsKeyTrigger(DIK_SPACE)) RequestChangeScene("Title");
 }
 
 void GameOverScene::DrawRender(yanEngine::GameApp&) {

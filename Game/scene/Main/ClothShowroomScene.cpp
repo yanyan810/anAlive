@@ -16,13 +16,13 @@ void ClothShowroomScene::OnEnter(yanEngine::GameApp& app) {
     ImGui::GetIO().ConfigFlags &= ~(ImGuiConfigFlags_NoMouse|ImGuiConfigFlags_NoMouseCursorChange);
 #endif
     app_=&app;
-    EnsureCharacter_(selected_);
+    EnsureCharacter(selected_);
     // Parse/cache the other model without delaying the initial screen. No worker owns GPU objects.
     yanEngine::ModelManager::GetInstance()->PreloadModel(selected_==0 ? "ema/SakurabaEma_ByPOWER.pmx" : "MyGtYUhe6t/安比.pmx");
     Update(app,0);
 }
 
-void ClothShowroomScene::EnsureCharacter_(int index) {
+void ClothShowroomScene::EnsureCharacter(int index) {
     if(characters_[index] || !app_) return;
     const std::array<std::string,2> paths{"MyGtYUhe6t/安比.pmx","ema/SakurabaEma_ByPOWER.pmx"};
     const std::array<std::string,2> profiles{"resources/physics/anby.json","resources/physics/ema.json"};
@@ -58,7 +58,7 @@ void ClothShowroomScene::SelectModel(int index,bool wait) {
     if(!wait && !characters_[index] && !yanEngine::ModelManager::GetInstance()->IsModelPrepared(path)) {
         if(yanEngine::ModelManager::GetInstance()->PreloadModel(path)) { pendingSelected_=index; return; }
     }
-    EnsureCharacter_(index); selected_=index; pendingSelected_=-1; time_=0; lastMotionTime_=-1; Cloth().Reset();
+    EnsureCharacter(index); selected_=index; pendingSelected_=-1; time_=0; lastMotionTime_=-1; Cloth().Reset();
 }
 
 void ClothShowroomScene::Update(yanEngine::GameApp&,float dt) {
@@ -132,8 +132,8 @@ void ClothShowroomScene::DrawImGui(yanEngine::GameApp& app) {
         ImGui::TableSetColumnIndex(0); ImGui::BeginChild("Settings");
         ImGui::TextUnformatted("Secondary motion / Verlet + PBD");
         ImGui::Text("CPU update %.2f ms (cloth %.2f ms)",lastUpdateMilliseconds_,lastClothMilliseconds_);
-        if(ImGui::Button("Return to Showroom")) RequestChangeScene_("Showroom");
-        ImGui::SameLine(); if(ImGui::Button("Game")) RequestChangeScene_("Game");
+        if(ImGui::Button("Return to Showroom")) RequestChangeScene("Showroom");
+        ImGui::SameLine(); if(ImGui::Button("Game")) RequestChangeScene("Game");
         int model=pendingSelected_>=0 ? pendingSelected_ : selected_; if(ImGui::Combo("Model",&model,"MyGtYUhe6t (Anby)\0ema\0")) SelectModel(model);
         if(pendingSelected_>=0) ImGui::TextUnformatted("Preparing model... the current preview remains interactive.");
         if(ImGui::Button("Reload bone profile")) Cloth().Load(selected_==0 ? "resources/physics/anby.json" : "resources/physics/ema.json",Character().GetModel()->GetSkeleton());

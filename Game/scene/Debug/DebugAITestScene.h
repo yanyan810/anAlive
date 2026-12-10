@@ -36,8 +36,8 @@ public:
     void DebugWait();
 
 private:
-    void ResetDummyState_();
-    void UpdateDebugObjects_(float dt);
+    void ResetDummyState();
+    void UpdateDebugObjects(float dt);
 
 private:
     std::unique_ptr<yanEngine::IGameDebugAdapter> debugAdapter_;

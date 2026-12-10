@@ -707,7 +707,7 @@ void RenderManager::DrawAdditiveCompositePass(uint32_t baseSrvIndex, uint32_t ad
     cmd->DrawInstanced(3, 1, 0, 0); ++fullscreenDraws_;
 }
 
-OffscreenPass* RenderManager::FindPostBuffer_(uint32_t srvIndex) const {
+OffscreenPass* RenderManager::FindPostBuffer(uint32_t srvIndex) const {
     OffscreenPass* buffers[]={offscreen_.get(),postBuffers_[0].get(),postBuffers_[1].get(),particlePostLayer_.get(),
         particlePostBuffer_.get(),objectPostLayer_.get(),objectPostBuffer_.get(),compositeBuffer_.get(),compositeBuffer2_.get(),previewBuffer_.get()};
     for (auto* pass:buffers) if (pass && pass->GetSrvIndex()==srvIndex) return pass;
@@ -719,7 +719,7 @@ void RenderManager::DrawFullscreenPassToBackBuffer(
     uint32_t srcSrvIndex,
     ID3D12Resource* srcResource, bool presentation)
 {
-    auto* source=FindPostBuffer_(srcSrvIndex);
+    auto* source=FindPostBuffer(srcSrvIndex);
     assert(source && source->GetResource()==srcResource);
     const bool restore=source->GetState()==D3D12_RESOURCE_STATE_RENDER_TARGET;
     source->TransitionToShaderResource();
@@ -737,7 +737,7 @@ void RenderManager::DrawFullscreenPassToBuffer(
     OffscreenPass& dst,
     ID3D12Resource* bloomCBOverride, bool presentation)
 {
-    auto* source=FindPostBuffer_(srcSrvIndex);
+    auto* source=FindPostBuffer(srcSrvIndex);
     assert(source && source->GetResource()==srcResource && source!=&dst);
     const bool restore=source->GetState()==D3D12_RESOURCE_STATE_RENDER_TARGET;
     source->TransitionToShaderResource();
@@ -748,7 +748,7 @@ void RenderManager::DrawFullscreenPassToBuffer(
     if (restore) source->TransitionToRenderTarget();
 }
 
-int RenderManager::FindLastEnabledPostEffect_() const
+int RenderManager::FindLastEnabledPostEffect() const
 {
     int lastEffect = -1;
     for (int32_t i = 1; i < kEffectCount; ++i) {
@@ -763,9 +763,9 @@ int RenderManager::FindLastEnabledPostEffect_() const
     return lastEffect;
 }
 
-uint32_t RenderManager::RenderPostEffectsToBuffer_(ID3D12Resource* srcResource, uint32_t srcSrvIndex)
+uint32_t RenderManager::RenderPostEffectsToBuffer(ID3D12Resource* srcResource, uint32_t srcSrvIndex)
 {
-    const int lastEffect = FindLastEnabledPostEffect_();
+    const int lastEffect = FindLastEnabledPostEffect();
     int bufferIndex = 0;
 
     if (lastEffect < 0) {
@@ -817,9 +817,9 @@ uint32_t RenderManager::RenderPostEffectsToBuffer_(ID3D12Resource* srcResource, 
     return srcSrvIndex;
 }
 
-void RenderManager::RenderPostEffectsToBackBuffer_(ID3D12Resource* srcResource, uint32_t srcSrvIndex)
+void RenderManager::RenderPostEffectsToBackBuffer(ID3D12Resource* srcResource, uint32_t srcSrvIndex)
 {
-    const int lastEffect = FindLastEnabledPostEffect_();
+    const int lastEffect = FindLastEnabledPostEffect();
     int bufferIndex = 0;
 
     if (lastEffect < 0) {
@@ -867,7 +867,7 @@ void RenderManager::RenderPostEffectsToBackBuffer_(ID3D12Resource* srcResource, 
     }
 }
 
-uint32_t RenderManager::RenderLayerPostEffectsToBuffer_(
+uint32_t RenderManager::RenderLayerPostEffectsToBuffer(
     ID3D12Resource* srcResource,
     uint32_t srcSrvIndex,
     bool bloom,
@@ -976,7 +976,7 @@ uint32_t RenderManager::RenderLayerPostEffectsToBuffer_(
     return particlePostBuffer_->GetSrvIndex();
 }
 
-uint32_t RenderManager::CompositeParticlePostToBuffer_(uint32_t baseSrvIndex)
+uint32_t RenderManager::CompositeParticlePostToBuffer(uint32_t baseSrvIndex)
 {
     if (!hasParticlePostLayer_) {
         return baseSrvIndex;
@@ -988,7 +988,7 @@ uint32_t RenderManager::CompositeParticlePostToBuffer_(uint32_t baseSrvIndex)
     OffscreenPass* particleTempBuffer =
         hasObjectPostLayer_ ? objectPostLayer_.get() : compositeBuffer_.get();
 
-    const uint32_t effectSrvIndex = RenderLayerPostEffectsToBuffer_(
+    const uint32_t effectSrvIndex = RenderLayerPostEffectsToBuffer(
         particlePostLayer_->GetResource(),
         particlePostLayer_->GetSrvIndex(),
         particlePostBloom_,
@@ -1013,13 +1013,13 @@ uint32_t RenderManager::CompositeParticlePostToBuffer_(uint32_t baseSrvIndex)
     return compositeBuffer2_->GetSrvIndex();
 }
 
-void RenderManager::CompositeParticlePostToBackBuffer_(uint32_t baseSrvIndex)
+void RenderManager::CompositeParticlePostToBackBuffer(uint32_t baseSrvIndex)
 {
     if (!hasParticlePostLayer_) {
         return;
     }
 
-    const uint32_t effectSrvIndex = RenderLayerPostEffectsToBuffer_(
+    const uint32_t effectSrvIndex = RenderLayerPostEffectsToBuffer(
         particlePostLayer_->GetResource(),
         particlePostLayer_->GetSrvIndex(),
         particlePostBloom_,
@@ -1041,13 +1041,13 @@ void RenderManager::CompositeParticlePostToBackBuffer_(uint32_t baseSrvIndex)
     DrawAdditiveCompositePass(baseSrvIndex, effectSrvIndex);
 }
 
-uint32_t RenderManager::CompositeObjectPostToBuffer_(uint32_t baseSrvIndex)
+uint32_t RenderManager::CompositeObjectPostToBuffer(uint32_t baseSrvIndex)
 {
     if (!hasObjectPostLayer_) {
         return baseSrvIndex;
     }
 
-    const uint32_t effectSrvIndex = RenderLayerPostEffectsToBuffer_(
+    const uint32_t effectSrvIndex = RenderLayerPostEffectsToBuffer(
         objectPostLayer_->GetResource(),
         objectPostLayer_->GetSrvIndex(),
         objectPostBloom_,
@@ -1072,13 +1072,13 @@ uint32_t RenderManager::CompositeObjectPostToBuffer_(uint32_t baseSrvIndex)
     return compositeBuffer_->GetSrvIndex();
 }
 
-void RenderManager::CompositeObjectPostToBackBuffer_(uint32_t baseSrvIndex)
+void RenderManager::CompositeObjectPostToBackBuffer(uint32_t baseSrvIndex)
 {
     if (!hasObjectPostLayer_) {
         return;
     }
 
-    const uint32_t effectSrvIndex = RenderLayerPostEffectsToBuffer_(
+    const uint32_t effectSrvIndex = RenderLayerPostEffectsToBuffer(
         objectPostLayer_->GetResource(),
         objectPostLayer_->GetSrvIndex(),
         objectPostBloom_,
@@ -1117,19 +1117,19 @@ void RenderManager::DrawOffscreenToBackBuffer()
         D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE
     );
 
-    if (hasObjectPostLayer_ || hasParticlePostLayer_ || (deathPost_.Active() && FindLastEnabledPostEffect_()>=0)) {
-        uint32_t baseSrvIndex = RenderPostEffectsToBuffer_(offscreen_->GetResource(), offscreen_->GetSrvIndex());
+    if (hasObjectPostLayer_ || hasParticlePostLayer_ || (deathPost_.Active() && FindLastEnabledPostEffect()>=0)) {
+        uint32_t baseSrvIndex = RenderPostEffectsToBuffer(offscreen_->GetResource(), offscreen_->GetSrvIndex());
         if (hasObjectPostLayer_) {
-            baseSrvIndex = CompositeObjectPostToBuffer_(baseSrvIndex);
+            baseSrvIndex = CompositeObjectPostToBuffer(baseSrvIndex);
         }
         if (hasParticlePostLayer_) {
-            baseSrvIndex = CompositeParticlePostToBuffer_(baseSrvIndex);
+            baseSrvIndex = CompositeParticlePostToBuffer(baseSrvIndex);
         }
 
-        auto* final=FindPostBuffer_(baseSrvIndex); assert(final);
+        auto* final=FindPostBuffer(baseSrvIndex); assert(final);
         DrawFullscreenPassToBackBuffer(PostEffectMode::FullScreen, baseSrvIndex, final->GetResource(), true);
     } else {
-        RenderPostEffectsToBackBuffer_(offscreen_->GetResource(), offscreen_->GetSrvIndex());
+        RenderPostEffectsToBackBuffer(offscreen_->GetResource(), offscreen_->GetSrvIndex());
     }
 
     dx_->TransitionResource(
@@ -1158,17 +1158,17 @@ uint32_t RenderManager::RenderPostEffectsForSceneTexture()
         D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE
     );
 
-    if (deathPost_.Active() && !hasObjectPostLayer_ && !hasParticlePostLayer_ && FindLastEnabledPostEffect_()<0) {
+    if (deathPost_.Active() && !hasObjectPostLayer_ && !hasParticlePostLayer_ && FindLastEnabledPostEffect()<0) {
         // Fuse into the ordinary copy, rather than four full-resolution passes.
         auto& target=*postBuffers_[0];
         DrawFullscreenPassToBuffer(PostEffectMode::FullScreen,offscreen_->GetSrvIndex(),offscreen_->GetResource(),target,nullptr,true);
         target.TransitionToShaderResource(); previewSrvIndex_=target.GetSrvIndex();
     } else {
-        previewSrvIndex_ = RenderPostEffectsToBuffer_(offscreen_->GetResource(), offscreen_->GetSrvIndex());
-        previewSrvIndex_ = CompositeObjectPostToBuffer_(previewSrvIndex_);
-        previewSrvIndex_ = CompositeParticlePostToBuffer_(previewSrvIndex_);
+        previewSrvIndex_ = RenderPostEffectsToBuffer(offscreen_->GetResource(), offscreen_->GetSrvIndex());
+        previewSrvIndex_ = CompositeObjectPostToBuffer(previewSrvIndex_);
+        previewSrvIndex_ = CompositeParticlePostToBuffer(previewSrvIndex_);
         if (deathPost_.Active()) {
-            auto* source=FindPostBuffer_(previewSrvIndex_); assert(source);
+            auto* source=FindPostBuffer(previewSrvIndex_); assert(source);
             auto& target=*postBuffers_[source==postBuffers_[0].get() ? 1 : 0];
             DrawFullscreenPassToBuffer(PostEffectMode::FullScreen,previewSrvIndex_,source->GetResource(),target,nullptr,true);
             target.TransitionToShaderResource(); previewSrvIndex_=target.GetSrvIndex();

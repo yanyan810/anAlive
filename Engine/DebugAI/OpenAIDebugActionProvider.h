@@ -18,7 +18,7 @@ public:
     void SetModel(std::string model) { model_ = std::move(model); }
     void SetGoal(std::string goal) {
         goal_ = std::move(goal);
-        ClearReferencedSourceCache_();
+        ClearReferencedSourceCache();
     }
     void SetRequestIntervalFrames(unsigned long long frames) { requestIntervalFrames_ = frames; }
     void SetTimeoutMilliseconds(unsigned int milliseconds) { timeoutMilliseconds_ = milliseconds; }
@@ -32,15 +32,15 @@ public:
     std::vector<DebugAILoadingSourceFile> LoadingSourceFiles() const;
 
 private:
-    std::string BuildRequestBody_(const DebugGameState& state) const;
-    bool PostJson_(const std::string& requestBody, std::string& outResponseBody, std::string* outStatus) const;
-    bool ExtractOutputText_(const std::string& responseBody, std::string& outText) const;
-    bool HasReferencedSourceCache_() const;
-    std::string GetReferencedSourceText_() const;
-    void ClearReferencedSourceCache_() const;
-    void ResetLoadingSources_(const std::vector<std::string>& paths) const;
-    void MarkLoadingSource_(const DebugAILoadingSourceFile& source) const;
-    void SetLoadingStatus_(std::string status) const;
+    std::string BuildRequestBody(const DebugGameState& state) const;
+    bool PostJson(const std::string& requestBody, std::string& outResponseBody, std::string* outStatus) const;
+    bool ExtractOutputText(const std::string& responseBody, std::string& outText) const;
+    bool HasReferencedSourceCache() const;
+    std::string GetReferencedSourceText() const;
+    void ClearReferencedSourceCache() const;
+    void ResetLoadingSources(const std::vector<std::string>& paths) const;
+    void MarkLoadingSource(const DebugAILoadingSourceFile& source) const;
+    void SetLoadingStatus(std::string status) const;
 
 private:
     std::string apiKey_;

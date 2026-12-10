@@ -32,11 +32,11 @@ public:
     bool IsSceneImageHovered() const { return sceneImageHovered_; }
 
 private:
-    void BeginDockSpace_();
+    void BeginDockSpace();
 #ifdef USE_IMGUI
-    void BuildDefaultDockLayout_(ImGuiID dockspaceId);
+    void BuildDefaultDockLayout(ImGuiID dockspaceId);
 #endif // USE_IMGUI
-    void DrawEditorPanels_();
+    void DrawEditorPanels();
 
     WinApp* winApp_ = nullptr;
     DirectXCommon* dxCommon_ = nullptr;

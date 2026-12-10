@@ -29,7 +29,7 @@ void ModelManager::Initialize(DirectXCommon* dxCommon) {
 }
 
 void ModelManager::LoadModel(const std::string& filePath) {
-    const auto key=ResolveKey_(filePath);
+    const auto key=ResolveKey(filePath);
     if(models_.contains(key)) return;
     const auto path=assetLoading::Path(key);
     std::optional<Model::ModelData> prepared;
@@ -43,7 +43,7 @@ void ModelManager::LoadModel(const std::string& filePath) {
 }
 
 bool ModelManager::PreloadModel(const std::string& filePath) {
-    const auto key=ResolveKey_(filePath);
+    const auto key=ResolveKey(filePath);
     if(models_.contains(key) || pending_.contains(key)) return true;
     if(pending_.size()>=2) return false; // Bound CPU workers and pending model memory.
     const auto path=assetLoading::Path(key);
@@ -75,7 +75,7 @@ bool ModelManager::PreloadModel(const std::string& filePath) {
     return true;
 }
 bool ModelManager::IsModelPrepared(const std::string& filePath) const {
-    const auto key=ResolveKey_(filePath);
+    const auto key=ResolveKey(filePath);
     if(models_.contains(key)) return true;
     const auto it=pending_.find(key);
     return it!=pending_.end() && it->second.wait_for(std::chrono::seconds(0))==std::future_status::ready;
@@ -83,11 +83,11 @@ bool ModelManager::IsModelPrepared(const std::string& filePath) const {
 Model* ModelManager::FindModel(const std::string& filePath) {
     // Procedural models_ retain their explicit keys.
     if(auto it=models_.find(filePath);it!=models_.end()) return it->second.get();
-    try { const auto it=models_.find(ResolveKey_(filePath)); return it!=models_.end() ? it->second.get() : nullptr; }
+    try { const auto it=models_.find(ResolveKey(filePath)); return it!=models_.end() ? it->second.get() : nullptr; }
     catch(const std::exception&) { return nullptr; }
 }
 
-std::string ModelManager::ResolveKey_(const std::string& path) const {
+std::string ModelManager::ResolveKey(const std::string& path) const {
     if(auto it=aliases_.find(path);it!=aliases_.end()) return it->second;
     auto key=ModelPath(path); aliases_.emplace(path,key); return key;
 }

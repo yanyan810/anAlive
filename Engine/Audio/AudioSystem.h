@@ -88,9 +88,9 @@ private:
     std::vector<PlayingVoice> playing_;
 
 private:
-    static Sound LoadWaveInternal_(const std::string& filepath, bool loop);
+    static Sound LoadWaveInternal(const std::string& filepath, bool loop);
     static void DestroyVoice_(IXAudio2SourceVoice*& v);
-    static Sound DecodeToPCMWithMF_(const std::wstring& path, bool loop);
+    static Sound DecodeToPCMWithMF(const std::wstring& path, bool loop);
 
     static void DebugMsg(const char* s) { OutputDebugStringA(s); }
 

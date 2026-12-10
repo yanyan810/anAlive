@@ -125,7 +125,7 @@ void Object3d::Initialize(Object3dCommon* object3dCommon, DirectXCommon* dx, Srv
 	}
 }
 
-void Object3d::EnsureInstanceMaterial_(){
+void Object3d::EnsureInstanceMaterial(){
 	if (!dx_) {
 		return;
 	}
@@ -198,7 +198,7 @@ void Object3d::Update(float dt){
 	}
 
 	if (debugDrawBones_ && model_ && model_->HasSkinning() && animator_ && animator_->IsPoseReady()) {
-		EnsureBoneDebugObjects_();
+		EnsureBoneDebugObjects();
 		const auto& poseSkeleton = animator_->GetPoseSkeleton();
 		size_t linkIndex = 0;
 		for (size_t i = 0; i < poseSkeleton.joints.size() && i < boneMarkers_.size(); ++i) {
@@ -347,9 +347,9 @@ void Object3d::Draw(){
 	}
 
 	if (model_->HasSkinning()) {
-		EnsureInstanceMaterial_();
+		EnsureInstanceMaterial();
 		if (instanceMaterialResource_) {
-			PrepareInstanceMeshMaterials_();
+			PrepareInstanceMeshMaterials();
             model_->SetMaterialCBVOverride(instanceMaterialResource_->GetGPUVirtualAddress(), instanceMaterialData_, &instanceMeshMaterialCBVs_);
 		}
 		// =====================================================
@@ -401,7 +401,7 @@ void Object3d::Draw(){
 					object3dCommon_->SetGraphicsPipelineState(blendMode_);
 				}
 			}
-			BindLighting_(cmd);
+			BindLighting(cmd);
 			cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 		};
 
@@ -449,7 +449,7 @@ void Object3d::Draw(){
 						object3dCommon_->SetGraphicsPipelineState(blendMode_);
 					}
 				}
-				BindLighting_(cmd);
+				BindLighting(cmd);
 				cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 			};
 
@@ -535,9 +535,9 @@ void Object3d::Draw(){
 				Matrix4x4::Transpose(Matrix4x4::Inverse(originalWorld));
 		}
 	} else {
-		EnsureInstanceMaterial_();
+		EnsureInstanceMaterial();
 		if (instanceMaterialResource_) {
-			PrepareInstanceMeshMaterials_();
+			PrepareInstanceMeshMaterials();
             model_->SetMaterialCBVOverride(instanceMaterialResource_->GetGPUVirtualAddress(), instanceMaterialData_, &instanceMeshMaterialCBVs_);
 		}
 		auto SetNormalPipelineState = [&]() {
@@ -554,7 +554,7 @@ void Object3d::Draw(){
 					object3dCommon_->SetGraphicsPipelineState(blendMode_);
 				}
 			}
-			BindLighting_(cmd);
+			BindLighting(cmd);
 			cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 		};
 
@@ -690,7 +690,7 @@ void Object3d::Draw(){
 	}
 }
 
-void Object3d::BindLighting_(ID3D12GraphicsCommandList* cmd) {
+void Object3d::BindLighting(ID3D12GraphicsCommandList* cmd) {
     const auto* light = sceneLight_ ? sceneLight_ : object3dCommon_->GetLightingEnvironment();
     if (!light) light = light_.get();
     cmd->SetGraphicsRootConstantBufferView(3, light->GetDirectionalLightResource()->GetGPUVirtualAddress());
@@ -752,7 +752,7 @@ void Object3d::DrawWithOverrideSrv(const D3D12_GPU_DESCRIPTOR_HANDLE& srv){
 		}
 	}
 
-	BindLighting_(cmd);
+	BindLighting(cmd);
 
 	// RootParameter 7 : t2
 	if (useEnvironmentMap_) {
@@ -767,9 +767,9 @@ void Object3d::DrawWithOverrideSrv(const D3D12_GPU_DESCRIPTOR_HANDLE& srv){
 
 	cmd->IASetVertexBuffers(0, 1, &model_->GetVBV());
 	cmd->IASetIndexBuffer(&model_->GetIBV());
-	EnsureInstanceMaterial_();
+	EnsureInstanceMaterial();
 	if (instanceMaterialResource_) {
-			PrepareInstanceMeshMaterials_();
+			PrepareInstanceMeshMaterials();
             model_->SetMaterialCBVOverride(instanceMaterialResource_->GetGPUVirtualAddress(), instanceMaterialData_, &instanceMeshMaterialCBVs_);
 	}
 	cmd->SetGraphicsRootConstantBufferView(
@@ -794,7 +794,7 @@ void Object3d::SetTexture(const std::string& path){
 	useOverrideTexture_ = true;
 }
 
-void Object3d::EnsureBoneDebugObjects_() {
+void Object3d::EnsureBoneDebugObjects() {
     if(!model_ || !model_->HasSkinning() || !animator_ || !boneMarkers_.empty()) return;
     assetLoading::Timer timer("object.bone-debug-create");
 	if (model_->HasSkinning() && animator_) {
@@ -862,7 +862,7 @@ void Object3d::SetModel(const std::string& filePath) {
 		}
 	}
 
-    if(assetLoading::Option("YAN_EAGER_BONE_DEBUG",false)) EnsureBoneDebugObjects_();
+    if(assetLoading::Option("YAN_EAGER_BONE_DEBUG",false)) EnsureBoneDebugObjects();
 
 	swordNodeIndex_ = -1;
 	swordMeshIndex_ = 2;
@@ -971,7 +971,7 @@ void Object3d::ResetManualJointTransforms(){
 	}
 }
 
-void Object3d::PrepareInstanceMeshMaterials_() {
+void Object3d::PrepareInstanceMeshMaterials() {
     if (!model_ || !instanceMaterialData_) return;
     const auto& materials = model_->GetModelData().materials;
     while (instanceMeshMaterials_.size() < materials.size()) {

@@ -50,7 +50,7 @@ public:
     virtual bool HasObjectOutlineBloomTargets() const { return false; }
     virtual bool HasObjectLuminanceOutlineTargets() const { return false; }
 
-    void RequestChangeScene_(const std::string& next) {
+    void RequestChangeScene(const std::string& next) {
         nextScene_ = next;
     }
 
@@ -58,7 +58,7 @@ public:
         return nextScene_;
     }
 
-    void ClearNextScene_() {
+    void ClearNextScene() {
         nextScene_.clear();
     }
 

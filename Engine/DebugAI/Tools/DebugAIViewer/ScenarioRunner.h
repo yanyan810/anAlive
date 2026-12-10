@@ -84,10 +84,10 @@ private:
         std::string error;
     };
 
-    void UpdateStatusLocked_();
-    void RequestEvidenceLocked_(std::string reason);
-    void SaveResultLocked_(const std::string& replaySummary);
-    static std::string StatusName_(Status status);
+    void UpdateStatusLocked();
+    void RequestEvidenceLocked(std::string reason);
+    void SaveResultLocked(const std::string& replaySummary);
+    static std::string StatusName(Status status);
 
     mutable std::mutex mutex_;
     Status status_ = Status::Idle;

@@ -42,7 +42,7 @@ void BasicCombatDebugBot::SetBehaviorPlanPath(std::string path) {
     behaviorPlan_.loaded = false;
 }
 
-void BasicCombatDebugBot::EnsureBehaviorPlanLoaded_() const {
+void BasicCombatDebugBot::EnsureBehaviorPlanLoaded() const {
     if (behaviorPlan_.loaded) {
         return;
     }
@@ -112,7 +112,7 @@ void BasicCombatDebugBot::EnsureBehaviorPlanLoaded_() const {
     }
 }
 
-const std::string* BasicCombatDebugBot::FirstAvailableAction_(
+const std::string* BasicCombatDebugBot::FirstAvailableAction(
     const DebugGameState& state,
     const std::vector<std::string>& actionNames) const {
     for (const std::string& actionName : actionNames) {
@@ -126,21 +126,21 @@ const std::string* BasicCombatDebugBot::FirstAvailableAction_(
 }
 
 bool BasicCombatDebugBot::ChooseAction(const DebugGameState& state, DebugAction& outAction) {
-    EnsureBehaviorPlanLoaded_();
+    EnsureBehaviorPlanLoaded();
 
     if (state.availableActions.empty()) {
         return false;
     }
 
-    if (TryChooseWallEscape_(state, outAction)) {
+    if (TryChooseWallEscape(state, outAction)) {
         return true;
     }
 
-    if (TryChooseEnemyAction_(state, outAction)) {
+    if (TryChooseEnemyAction(state, outAction)) {
         return true;
     }
 
-    if (HasAction_(state, "Wait")) {
+    if (HasAction(state, "Wait")) {
         outAction = { "Wait" };
         return true;
     }
@@ -149,7 +149,7 @@ bool BasicCombatDebugBot::ChooseAction(const DebugGameState& state, DebugAction&
     return true;
 }
 
-bool BasicCombatDebugBot::HasAction_(const DebugGameState& state, const char* actionName) const {
+bool BasicCombatDebugBot::HasAction(const DebugGameState& state, const char* actionName) const {
     for (const DebugAction& action : state.availableActions) {
         if (action.name == actionName) {
             return true;
@@ -158,8 +158,8 @@ bool BasicCombatDebugBot::HasAction_(const DebugGameState& state, const char* ac
     return false;
 }
 
-bool BasicCombatDebugBot::TryChooseWallEscape_(const DebugGameState& state, DebugAction& outAction) const {
-    const std::string* approachAction = FirstAvailableAction_(state, behaviorPlan_.approachActions);
+bool BasicCombatDebugBot::TryChooseWallEscape(const DebugGameState& state, DebugAction& outAction) const {
+    const std::string* approachAction = FirstAvailableAction(state, behaviorPlan_.approachActions);
     if (!state.mapBounds.enabled || approachAction == nullptr) {
         return false;
     }
@@ -194,7 +194,7 @@ bool BasicCombatDebugBot::TryChooseWallEscape_(const DebugGameState& state, Debu
     return true;
 }
 
-bool BasicCombatDebugBot::TryChooseEnemyAction_(const DebugGameState& state, DebugAction& outAction) const {
+bool BasicCombatDebugBot::TryChooseEnemyAction(const DebugGameState& state, DebugAction& outAction) const {
     for (const DebugEntityState& entity : state.entities) {
         if (!IsIncomingAttackEntity(entity)) {
             continue;
@@ -203,7 +203,7 @@ bool BasicCombatDebugBot::TryChooseEnemyAction_(const DebugGameState& state, Deb
         const float threatDistanceSq = behaviorPlan_.threatDistance * behaviorPlan_.threatDistance;
         if (behaviorPlan_.preferEscapeWhenThreatened &&
             DistanceSq2D(state.playerPosition, entity.position) <= threatDistanceSq) {
-            if (const std::string* escapeAction = FirstAvailableAction_(state, behaviorPlan_.escapeActions)) {
+            if (const std::string* escapeAction = FirstAvailableAction(state, behaviorPlan_.escapeActions)) {
                 outAction = { *escapeAction };
                 outAction.targetId = entity.id;
                 outAction.holdFrames = behaviorPlan_.escapeHoldFrames;
@@ -239,7 +239,7 @@ bool BasicCombatDebugBot::TryChooseEnemyAction_(const DebugGameState& state, Deb
     const float kTooCloseRangeZ = behaviorPlan_.tooCloseRangeZ;
 
     if (Abs(dx) <= kTooCloseRangeX && Abs(dz) <= kTooCloseRangeZ) {
-        if (const std::string* escapeAction = FirstAvailableAction_(state, behaviorPlan_.escapeActions)) {
+        if (const std::string* escapeAction = FirstAvailableAction(state, behaviorPlan_.escapeActions)) {
             outAction = { *escapeAction };
             outAction.targetId = nearest->id;
             outAction.holdFrames = behaviorPlan_.escapeHoldFrames;
@@ -248,7 +248,7 @@ bool BasicCombatDebugBot::TryChooseEnemyAction_(const DebugGameState& state, Deb
     }
 
     if (Abs(dx) <= kAttackRangeX && Abs(dz) <= kAttackRangeZ) {
-        if (const std::string* attackAction = FirstAvailableAction_(state, behaviorPlan_.closeAttackActions)) {
+        if (const std::string* attackAction = FirstAvailableAction(state, behaviorPlan_.closeAttackActions)) {
             outAction = { *attackAction };
             outAction.targetId = nearest->id;
             outAction.intParam = dx >= 0.0f ? +1 : -1;
@@ -257,7 +257,7 @@ bool BasicCombatDebugBot::TryChooseEnemyAction_(const DebugGameState& state, Deb
         }
     }
 
-    if (const std::string* approachAction = FirstAvailableAction_(state, behaviorPlan_.approachActions)) {
+    if (const std::string* approachAction = FirstAvailableAction(state, behaviorPlan_.approachActions)) {
         outAction = { *approachAction };
         outAction.targetId = nearest->id;
         outAction.intParam = dx > 0.4f ? +1 : (dx < -0.4f ? -1 : 0);

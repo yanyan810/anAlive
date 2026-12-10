@@ -49,9 +49,9 @@ private:
         const std::string& message,
         DebugPropertyMap properties = {},
         const DebugGenericAction* action = nullptr);
-    void EmitCheckpoint_(const DebugObservation& observation);
-    const RecentAction* FindLikelyCause_(const std::string& damagedActorId, std::uint64_t frame) const;
-    void WriteSummary_();
+    void EmitCheckpoint(const DebugObservation& observation);
+    const RecentAction* FindLikelyCause(const std::string& damagedActorId, std::uint64_t frame) const;
+    void WriteSummary();
 
     std::string directory_;
     std::string timelinePath_;

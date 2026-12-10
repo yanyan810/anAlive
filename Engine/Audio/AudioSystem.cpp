@@ -72,7 +72,7 @@ void AudioSystem::Finalize() {
 AudioSystem::SoundHandle AudioSystem::LoadWave(const std::string& filepath, bool loop) {
     // 既に同じものを管理したいならキャッシュ設計にするけど、
     // まずは「呼んだら新規 handle」を返すシンプル版
-    Sound s = LoadWaveInternal_(filepath, loop);
+    Sound s = LoadWaveInternal(filepath, loop);
 
     const SoundHandle h = nextHandle_++;
     sounds_.emplace(h, std::move(s));
@@ -81,7 +81,7 @@ AudioSystem::SoundHandle AudioSystem::LoadWave(const std::string& filepath, bool
 
 AudioSystem::SoundHandle AudioSystem::LoadAudioFile(const std::wstring& filepath, bool loop)
 {
-    Sound s = DecodeToPCMWithMF_(filepath, loop);
+    Sound s = DecodeToPCMWithMF(filepath, loop);
 
     const SoundHandle h = nextHandle_++;
     sounds_.emplace(h, std::move(s));
@@ -192,7 +192,7 @@ void AudioSystem::DestroyVoice_(IXAudio2SourceVoice*& v) {
     }
 }
 
-AudioSystem::Sound AudioSystem::LoadWaveInternal_(const std::string& filepath, bool loop) {
+AudioSystem::Sound AudioSystem::LoadWaveInternal(const std::string& filepath, bool loop) {
     std::ifstream file(filepath, std::ios_base::binary);
     assert(file.is_open());
 
@@ -241,7 +241,7 @@ AudioSystem::Sound AudioSystem::LoadWaveInternal_(const std::string& filepath, b
     return out;
 }
 
-AudioSystem::Sound AudioSystem::DecodeToPCMWithMF_(const std::wstring& path, bool loop)
+AudioSystem::Sound AudioSystem::DecodeToPCMWithMF(const std::wstring& path, bool loop)
 {
     using Microsoft::WRL::ComPtr;
 

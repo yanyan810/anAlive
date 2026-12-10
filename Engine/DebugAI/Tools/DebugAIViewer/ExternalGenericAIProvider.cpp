@@ -231,10 +231,10 @@ bool ExternalGenericAIProvider::ChooseAction(
     }
     std::string response;
     const bool requested = provider_ == Provider::OpenAI
-        ? RequestOpenAI_(observation, response)
-        : RequestGemini_(observation, response);
+        ? RequestOpenAI(observation, response)
+        : RequestGemini(observation, response);
     if (!requested) return false;
-    if (!ParseChoice_(response, observation, outAction, outReason)) {
+    if (!ParseChoice(response, observation, outAction, outReason)) {
         lastStatus_ = "Provider returned an invalid or unavailable action.";
         return false;
     }
@@ -256,8 +256,8 @@ bool ExternalGenericAIProvider::GenerateLocalPolicy(
     }
     std::string response;
     const bool requested = provider_ == Provider::OpenAI
-        ? RequestOpenAIPolicy_(observation, response)
-        : RequestGeminiPolicy_(observation, response);
+        ? RequestOpenAIPolicy(observation, response)
+        : RequestGeminiPolicy(observation, response);
     if (!requested) return false;
     Json policy = Json::parse(response, nullptr, false);
     if (policy.is_discarded() || !policy.is_object()) {
@@ -330,7 +330,7 @@ bool ExternalGenericAIProvider::GenerateLocalPolicy(
     return true;
 }
 
-bool ExternalGenericAIProvider::RequestOpenAIPolicy_(
+bool ExternalGenericAIProvider::RequestOpenAIPolicy(
     const DebugObservation& observation, std::string& response) {
     const auto ids = ActionIds(observation);
     Json actionId = { { "type", "string" }, { "enum", ids } };
@@ -367,7 +367,7 @@ bool ExternalGenericAIProvider::RequestOpenAIPolicy_(
         { "max_output_tokens", 700 },
     };
     std::string raw;
-    if (!PostJson_(L"api.openai.com", L"/v1/responses", L"Bearer " + Wide(apiKey_), body.dump(), raw)) return false;
+    if (!PostJson(L"api.openai.com", L"/v1/responses", L"Bearer " + Wide(apiKey_), body.dump(), raw)) return false;
     if (!ExtractOpenAIText(raw, response)) {
         lastStatus_ = "OpenAI policy response did not contain output_text.";
         return false;
@@ -375,7 +375,7 @@ bool ExternalGenericAIProvider::RequestOpenAIPolicy_(
     return true;
 }
 
-bool ExternalGenericAIProvider::RequestGeminiPolicy_(
+bool ExternalGenericAIProvider::RequestGeminiPolicy(
     const DebugObservation& observation, std::string& response) {
     const auto ids = ActionIds(observation);
     Json actionId = { { "type", "STRING" }, { "enum", ids } };
@@ -407,7 +407,7 @@ bool ExternalGenericAIProvider::RequestGeminiPolicy_(
     };
     const std::wstring path = L"/v1beta/models/" + Wide(model_) + L":generateContent?key=" + Wide(apiKey_);
     std::string raw;
-    if (!PostJson_(L"generativelanguage.googleapis.com", path, L"", body.dump(), raw)) return false;
+    if (!PostJson(L"generativelanguage.googleapis.com", path, L"", body.dump(), raw)) return false;
     if (!ExtractGeminiText(raw, response)) {
         lastStatus_ = "Gemini policy response did not contain text.";
         return false;
@@ -415,7 +415,7 @@ bool ExternalGenericAIProvider::RequestGeminiPolicy_(
     return true;
 }
 
-bool ExternalGenericAIProvider::RequestOpenAI_(const DebugObservation& observation, std::string& response) {
+bool ExternalGenericAIProvider::RequestOpenAI(const DebugObservation& observation, std::string& response) {
     const auto ids = ActionIds(observation);
     Json schema = {
         { "type", "object" },
@@ -475,7 +475,7 @@ bool ExternalGenericAIProvider::RequestOpenAI_(const DebugObservation& observati
         { "max_output_tokens", 300 },
     };
     std::string raw;
-    if (!PostJson_(L"api.openai.com", L"/v1/responses", L"Bearer " + Wide(apiKey_), body.dump(), raw)) return false;
+    if (!PostJson(L"api.openai.com", L"/v1/responses", L"Bearer " + Wide(apiKey_), body.dump(), raw)) return false;
     if (!ExtractOpenAIText(raw, response)) {
         lastStatus_ = "OpenAI response did not contain output_text.";
         return false;
@@ -483,7 +483,7 @@ bool ExternalGenericAIProvider::RequestOpenAI_(const DebugObservation& observati
     return true;
 }
 
-bool ExternalGenericAIProvider::RequestGemini_(const DebugObservation& observation, std::string& response) {
+bool ExternalGenericAIProvider::RequestGemini(const DebugObservation& observation, std::string& response) {
     const auto ids = ActionIds(observation);
     const std::string prompt = "User goal (may be written in Japanese; follow it as the primary policy):\n" + goal_ +
         "\nChoose exactly one immediate actionId from availableActions for the current state. "
@@ -535,7 +535,7 @@ bool ExternalGenericAIProvider::RequestGemini_(const DebugObservation& observati
     };
     const std::wstring path = L"/v1beta/models/" + Wide(model_) + L":generateContent?key=" + Wide(apiKey_);
     std::string raw;
-    if (!PostJson_(L"generativelanguage.googleapis.com", path, L"", body.dump(), raw)) return false;
+    if (!PostJson(L"generativelanguage.googleapis.com", path, L"", body.dump(), raw)) return false;
     if (!ExtractGeminiText(raw, response)) {
         lastStatus_ = "Gemini response did not contain text.";
         return false;
@@ -543,7 +543,7 @@ bool ExternalGenericAIProvider::RequestGemini_(const DebugObservation& observati
     return true;
 }
 
-bool ExternalGenericAIProvider::PostJson_(const std::wstring& host, const std::wstring& path,
+bool ExternalGenericAIProvider::PostJson(const std::wstring& host, const std::wstring& path,
     const std::wstring& authorization, const std::string& body, std::string& response) {
     HINTERNET session = WinHttpOpen(L"DebugAI External Viewer/1.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
         WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
@@ -592,7 +592,7 @@ bool ExternalGenericAIProvider::PostJson_(const std::wstring& host, const std::w
     return true;
 }
 
-bool ExternalGenericAIProvider::ParseChoice_(const std::string& response,
+bool ExternalGenericAIProvider::ParseChoice(const std::string& response,
     const DebugObservation& observation, DebugGenericAction& outAction, std::string& outReason) const {
     const Json root = Json::parse(response, nullptr, false);
     if (root.is_discarded()) return false;

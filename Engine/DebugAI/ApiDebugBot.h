@@ -26,7 +26,7 @@ public:
     const std::string& LastReason() const { return lastReason_; }
 
 private:
-    bool IsAllowedAction_(const DebugGameState& state, const DebugAction& action) const;
+    bool IsAllowedAction(const DebugGameState& state, const DebugAction& action) const;
 
 private:
     ActionProvider provider_;

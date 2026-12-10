@@ -25,7 +25,7 @@ public:
     bool cameraFollowsCharacter_=false;
     double lastUpdateMilliseconds_=0,lastClothMilliseconds_=0;
 private:
-    void EnsureCharacter_(int index);
+    void EnsureCharacter(int index);
     yanEngine::GameApp* app_=nullptr;
     int pendingSelected_=-1;
     yanEngine::Camera camera_;

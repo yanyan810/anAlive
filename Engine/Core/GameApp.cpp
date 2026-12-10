@@ -396,7 +396,7 @@ int GameApp::Run_() {
         const float dt = std::min(unscaledDt, 0.1f);
         previousFrame = now;
 
-        RunFrame_(dt, unscaledDt);
+        RunFrame(dt, unscaledDt);
     }
 
     Finalize_();
@@ -404,20 +404,20 @@ int GameApp::Run_() {
 }
 
 
-void GameApp::RunFrame_(float dt, float unscaledDt) {
+void GameApp::RunFrame(float dt, float unscaledDt) {
     if (const auto now = std::chrono::steady_clock::now(); now >= nextStorageCleanup_) {
         nextStorageCleanup_ = now + std::chrono::minutes(10);
         storageCleanup_ = std::jthread(storage::RunAutomatic, storage::ProjectRoot());
     }
     const bool settingsToggled = win_->ConsumeSettingsToggle();
-    if (settingsToggled) ToggleSettings_();
+    if (settingsToggled) ToggleSettings();
     // Poll while paused so keys pressed in the menu do not become gameplay triggers.
     const bool pauseSimulation = settingsOpen_ || settingsToggled;
     input_->Update(!pauseSimulation);
 #ifdef USE_IMGUI
     imgui_->Begin(!settingsOpen_);
 #endif
-    if (!pauseSimulation) UpdateFrame_(dt, unscaledDt);
+    if (!pauseSimulation) UpdateFrame(dt, unscaledDt);
     Draw();
 }
 
@@ -592,10 +592,10 @@ void GameApp::Update(float dt) {
 
 void GameApp::Update(float dt, float unscaledDt) {
     input_->Update();
-    UpdateFrame_(dt, unscaledDt);
+    UpdateFrame(dt, unscaledDt);
 }
 
-void GameApp::UpdateFrame_(float dt, float unscaledDt) {
+void GameApp::UpdateFrame(float dt, float unscaledDt) {
     dx_->CheckDevice();
     render_->UpdateViewPostPreview(unscaledDt);
 #ifdef USE_IMGUI
@@ -642,7 +642,7 @@ void GameApp::UpdateFrame_(float dt, float unscaledDt) {
     }
 }
 
-void GameApp::ToggleSettings_() {
+void GameApp::ToggleSettings() {
 #ifdef USE_IMGUI
     auto& flags = ImGui::GetIO().ConfigFlags;
     settingsOpen_ = !settingsOpen_;
@@ -662,7 +662,7 @@ void GameApp::ToggleSettings_() {
 #endif
 }
 
-void GameApp::DrawSettings_() {
+void GameApp::DrawSettings() {
 #ifdef USE_IMGUI
     const auto* viewport = ImGui::GetMainViewport();
     ImGui::GetBackgroundDrawList()->AddRectFilled(viewport->Pos,
@@ -764,7 +764,7 @@ void GameApp::Draw() {
             render_->DrawOffscreenToBackBuffer();
             sceneMgr_->DrawOverlay2D(*this);
             if (transitionCheck_) transitionCheck_->Draw(*this);
-            if (settingsOpen_) DrawSettings_();
+            if (settingsOpen_) DrawSettings();
             imgui_->End(dx_->GetCommandList());
             dx_->PostDraw();
             return;

@@ -33,13 +33,13 @@ public:
 private:
     enum class Provider { None, OpenAI, Gemini };
 
-    bool RequestOpenAI_(const DebugObservation& observation, std::string& response);
-    bool RequestGemini_(const DebugObservation& observation, std::string& response);
-    bool RequestOpenAIPolicy_(const DebugObservation& observation, std::string& response);
-    bool RequestGeminiPolicy_(const DebugObservation& observation, std::string& response);
-    bool PostJson_(const std::wstring& host, const std::wstring& path,
+    bool RequestOpenAI(const DebugObservation& observation, std::string& response);
+    bool RequestGemini(const DebugObservation& observation, std::string& response);
+    bool RequestOpenAIPolicy(const DebugObservation& observation, std::string& response);
+    bool RequestGeminiPolicy(const DebugObservation& observation, std::string& response);
+    bool PostJson(const std::wstring& host, const std::wstring& path,
         const std::wstring& authorization, const std::string& body, std::string& response);
-    bool ParseChoice_(const std::string& response, const DebugObservation& observation,
+    bool ParseChoice(const std::string& response, const DebugObservation& observation,
         DebugGenericAction& outAction, std::string& outReason) const;
 
     Provider provider_ = Provider::None;

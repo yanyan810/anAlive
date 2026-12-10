@@ -21,7 +21,7 @@ bool DebugInputReplay::Open(const std::string& directoryPath) {
     std::error_code error;
     std::filesystem::create_directories(directoryPath_, error);
     if (error) {
-        SetError_("Failed to create input replay directory: " + error.message());
+        SetError("Failed to create input replay directory: " + error.message());
         return false;
     }
     return true;
@@ -37,14 +37,14 @@ bool DebugInputReplay::StartRecording(const std::string& sessionId) {
     StopReplay();
     StopRecording();
     if (directoryPath_.empty()) {
-        SetError_("Input replay directory is not open.");
+        SetError("Input replay directory is not open.");
         return false;
     }
 
-    replayPath_ = CreateSessionPath_(sessionId);
+    replayPath_ = CreateSessionPath(sessionId);
     output_.open(replayPath_, std::ios::binary | std::ios::trunc);
     if (!output_.is_open()) {
-        SetError_("Failed to open input replay for writing: " + replayPath_);
+        SetError("Failed to open input replay for writing: " + replayPath_);
         return false;
     }
 
@@ -114,12 +114,12 @@ void DebugInputReplay::StopReplay() {
     inputProcessedThisFrame_ = false;
 }
 
-bool DebugInputReplay::ProcessBytes_(void* input, std::size_t size) {
+bool DebugInputReplay::ProcessBytes(void* input, std::size_t size) {
     if (!recording_ && !playing_) {
         return true;
     }
     if (inputProcessedThisFrame_) {
-        SetError_("ProcessInput was called more than once in one replay frame.");
+        SetError("ProcessInput was called more than once in one replay frame.");
         return false;
     }
     inputProcessedThisFrame_ = true;
@@ -136,7 +136,7 @@ bool DebugInputReplay::ProcessBytes_(void* input, std::size_t size) {
         }
     }
     if (header_.commandSize != size) {
-        SetError_("Input command size does not match the replay file.");
+        SetError("Input command size does not match the replay file.");
         StopReplay();
         return false;
     }
@@ -144,7 +144,7 @@ bool DebugInputReplay::ProcessBytes_(void* input, std::size_t size) {
     if (recording_) {
         output_.write(reinterpret_cast<const char*>(input), static_cast<std::streamsize>(size));
         if (!output_) {
-            SetError_("Failed to write input replay frame.");
+            SetError("Failed to write input replay frame.");
             StopRecording();
             return false;
         }
@@ -170,7 +170,7 @@ void DebugInputReplay::EndFrame() {
                 const std::vector<std::byte> emptyCommand(header_.commandSize);
                 output_.write(reinterpret_cast<const char*>(emptyCommand.data()),
                     static_cast<std::streamsize>(emptyCommand.size()));
-                if (!output_) SetError_("Failed to write an empty input replay frame.");
+                if (!output_) SetError("Failed to write an empty input replay frame.");
             } else {
                 ++pendingEmptyFrames_;
             }
@@ -188,7 +188,7 @@ void DebugInputReplay::EndFrame() {
                     replayData_.begin() + offset + size,
                     [](std::byte value) { return value != std::byte{ 0 }; });
                 if (hasRecordedInput) {
-                    SetError_(
+                    SetError(
                         "A recorded input command was skipped at replay frame " +
                         std::to_string(currentFrame_) + ".");
                 }
@@ -205,21 +205,21 @@ void DebugInputReplay::EndFrame() {
 bool DebugInputReplay::Load_(const std::string& replayPath) {
     std::ifstream input(replayPath, std::ios::binary);
     if (!input.is_open()) {
-        SetError_("Failed to open input replay: " + replayPath);
+        SetError("Failed to open input replay: " + replayPath);
         return false;
     }
 
     Header loadedHeader{};
     input.read(reinterpret_cast<char*>(&loadedHeader), sizeof(loadedHeader));
     if (!input || loadedHeader.magic != kMagic || loadedHeader.version != 1 || loadedHeader.commandSize == 0) {
-        SetError_("Invalid or unsupported input replay header.");
+        SetError("Invalid or unsupported input replay header.");
         return false;
     }
 
     input.seekg(0, std::ios::end);
     const std::streamoff fileSize = input.tellg();
     if (fileSize < static_cast<std::streamoff>(sizeof(Header))) {
-        SetError_("Input replay is smaller than its header.");
+        SetError("Input replay is smaller than its header.");
         return false;
     }
     const std::size_t payloadSize = static_cast<std::size_t>(
@@ -229,7 +229,7 @@ bool DebugInputReplay::Load_(const std::string& replayPath) {
     const std::uint64_t recoveredFrames = declaredFrames == 0
         ? availableFrames : (std::min)(declaredFrames, availableFrames);
     if (recoveredFrames == 0) {
-        SetError_("Input replay contains no complete input frames.");
+        SetError("Input replay contains no complete input frames.");
         return false;
     }
     const bool recoveredTruncation = recoveredFrames < declaredFrames;
@@ -240,7 +240,7 @@ bool DebugInputReplay::Load_(const std::string& replayPath) {
     input.seekg(static_cast<std::streamoff>(sizeof(Header)), std::ios::beg);
     input.read(reinterpret_cast<char*>(data.data()), static_cast<std::streamsize>(data.size()));
     if (static_cast<std::size_t>(input.gcount()) != data.size()) {
-        SetError_("Input replay data is truncated.");
+        SetError("Input replay data is truncated.");
         return false;
     }
 
@@ -256,7 +256,7 @@ bool DebugInputReplay::Load_(const std::string& replayPath) {
     return true;
 }
 
-std::string DebugInputReplay::CreateSessionPath_(const std::string& sessionId) const {
+std::string DebugInputReplay::CreateSessionPath(const std::string& sessionId) const {
     if (!sessionId.empty()) {
         return (std::filesystem::path(directoryPath_) / ("input_" + sessionId + ".dair")).string();
     }
@@ -269,7 +269,7 @@ std::string DebugInputReplay::CreateSessionPath_(const std::string& sessionId) c
     return (std::filesystem::path(directoryPath_) / name.str()).string();
 }
 
-void DebugInputReplay::SetError_(std::string message) {
+void DebugInputReplay::SetError(std::string message) {
     lastError_ = std::move(message);
 }
 

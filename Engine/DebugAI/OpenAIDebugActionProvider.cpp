@@ -282,7 +282,7 @@ bool OpenAIDebugActionProvider::ConfigureFromEnvironment() {
     requestIntervalFrames_ = GetEnvironmentUInt64("DEBUGAI_OPENAI_INTERVAL_FRAMES", requestIntervalFrames_);
     requestIntervalFrames_ = std::max<unsigned long long>(requestIntervalFrames_, 180);
     timeoutMilliseconds_ = static_cast<unsigned int>(GetEnvironmentUInt64("DEBUGAI_OPENAI_TIMEOUT_MS", timeoutMilliseconds_));
-    ClearReferencedSourceCache_();
+    ClearReferencedSourceCache();
     lastStatus_ = "OpenAI provider configured.";
     return true;
 }
@@ -301,7 +301,7 @@ bool OpenAIDebugActionProvider::RequestActionJson(const DebugGameState& state, s
             const std::string responseJson = pendingResponseJson_.get();
             requestPending_ = false;
             if (!responseJson.empty()) {
-                SetLoadingStatus_("OpenAI response received.");
+                SetLoadingStatus("OpenAI response received.");
                 cachedResponseJson_ = responseJson;
                 hasCachedResponse_ = true;
                 outJsonResponse = cachedResponseJson_;
@@ -309,7 +309,7 @@ bool OpenAIDebugActionProvider::RequestActionJson(const DebugGameState& state, s
                 return true;
             }
             lastStatus_ = "OpenAI async request failed.";
-            SetLoadingStatus_("OpenAI request failed.");
+            SetLoadingStatus("OpenAI request failed.");
             blockedAfterFailedRequest_ = true;
             failedRequestFrame_ = lastRequestFrame_;
         } else {
@@ -330,7 +330,7 @@ bool OpenAIDebugActionProvider::RequestActionJson(const DebugGameState& state, s
         requestIntervalFrames_ > 0 &&
         state.frameNumber < failedRequestFrame_ + requestIntervalFrames_) {
         lastStatus_ = "OpenAI request failed. Waiting before retrying.";
-        SetLoadingStatus_("OpenAI request failed. Retrying soon.");
+        SetLoadingStatus("OpenAI request failed. Retrying soon.");
         return false;
     }
 
@@ -338,27 +338,27 @@ bool OpenAIDebugActionProvider::RequestActionJson(const DebugGameState& state, s
     lastRequestFrame_ = state.frameNumber;
     requestPending_ = true;
     blockedAfterFailedRequest_ = false;
-    if (HasReferencedSourceCache_()) {
-        SetLoadingStatus_("OpenAI is thinking about the next action.");
+    if (HasReferencedSourceCache()) {
+        SetLoadingStatus("OpenAI is thinking about the next action.");
     } else {
-        ResetLoadingSources_(ExtractReferencedSourcePaths(goal_));
-        SetLoadingStatus_("OpenAI is reading referenced source files.");
+        ResetLoadingSources(ExtractReferencedSourcePaths(goal_));
+        SetLoadingStatus("OpenAI is reading referenced source files.");
     }
     pendingResponseJson_ = std::async(std::launch::async, [this, requestState]() {
-        const std::string requestBody = BuildRequestBody_(requestState);
-        SetLoadingStatus_("OpenAI is thinking about the next action.");
+        const std::string requestBody = BuildRequestBody(requestState);
+        SetLoadingStatus("OpenAI is thinking about the next action.");
         std::string responseBody;
         std::string status;
-        if (!PostJson_(requestBody, responseBody, &status)) {
+        if (!PostJson(requestBody, responseBody, &status)) {
             if (!status.empty()) {
-                SetLoadingStatus_(status);
+                SetLoadingStatus(status);
             }
             return std::string{};
         }
 
         std::string outputText;
-        if (!ExtractOutputText_(responseBody, outputText)) {
-            SetLoadingStatus_("OpenAI response did not contain valid output text.");
+        if (!ExtractOutputText(responseBody, outputText)) {
+            SetLoadingStatus("OpenAI response did not contain valid output text.");
             return std::string{};
         }
 
@@ -369,12 +369,12 @@ bool OpenAIDebugActionProvider::RequestActionJson(const DebugGameState& state, s
     return false;
 }
 
-bool OpenAIDebugActionProvider::HasReferencedSourceCache_() const {
+bool OpenAIDebugActionProvider::HasReferencedSourceCache() const {
     std::lock_guard<std::mutex> lock(sourceCacheMutex_);
     return cachedSourceGoal_ == goal_;
 }
 
-std::string OpenAIDebugActionProvider::GetReferencedSourceText_() const {
+std::string OpenAIDebugActionProvider::GetReferencedSourceText() const {
     {
         std::lock_guard<std::mutex> cacheLock(sourceCacheMutex_);
         if (cachedSourceGoal_ == goal_) {
@@ -387,7 +387,7 @@ std::string OpenAIDebugActionProvider::GetReferencedSourceText_() const {
     const std::string referencedSourceText = BuildReferencedSourceText(
         goal_,
         [this](const DebugAILoadingSourceFile& source) {
-            MarkLoadingSource_(source);
+            MarkLoadingSource(source);
         });
 
     std::vector<DebugAILoadingSourceFile> loadedSources;
@@ -406,7 +406,7 @@ std::string OpenAIDebugActionProvider::GetReferencedSourceText_() const {
     return referencedSourceText;
 }
 
-void OpenAIDebugActionProvider::ClearReferencedSourceCache_() const {
+void OpenAIDebugActionProvider::ClearReferencedSourceCache() const {
     std::lock_guard<std::mutex> lock(sourceCacheMutex_);
     cachedSourceGoal_.clear();
     cachedReferencedSourceText_.clear();
@@ -427,7 +427,7 @@ std::vector<DebugAILoadingSourceFile> OpenAIDebugActionProvider::LoadingSourceFi
     return loadingSourceFiles_;
 }
 
-void OpenAIDebugActionProvider::ResetLoadingSources_(const std::vector<std::string>& paths) const {
+void OpenAIDebugActionProvider::ResetLoadingSources(const std::vector<std::string>& paths) const {
     std::lock_guard<std::mutex> lock(loadingMutex_);
     loadingSourceFiles_.clear();
     loadingSourceFiles_.reserve(paths.size());
@@ -438,7 +438,7 @@ void OpenAIDebugActionProvider::ResetLoadingSources_(const std::vector<std::stri
     }
 }
 
-void OpenAIDebugActionProvider::MarkLoadingSource_(const DebugAILoadingSourceFile& source) const {
+void OpenAIDebugActionProvider::MarkLoadingSource(const DebugAILoadingSourceFile& source) const {
     std::lock_guard<std::mutex> lock(loadingMutex_);
     for (DebugAILoadingSourceFile& existing : loadingSourceFiles_) {
         if (existing.path == source.path) {
@@ -449,13 +449,13 @@ void OpenAIDebugActionProvider::MarkLoadingSource_(const DebugAILoadingSourceFil
     loadingSourceFiles_.push_back(source);
 }
 
-void OpenAIDebugActionProvider::SetLoadingStatus_(std::string status) const {
+void OpenAIDebugActionProvider::SetLoadingStatus(std::string status) const {
     std::lock_guard<std::mutex> lock(loadingMutex_);
     loadingStatus_ = std::move(status);
 }
 
-std::string OpenAIDebugActionProvider::BuildRequestBody_(const DebugGameState& state) const {
-    const std::string referencedSourceText = GetReferencedSourceText_();
+std::string OpenAIDebugActionProvider::BuildRequestBody(const DebugGameState& state) const {
+    const std::string referencedSourceText = GetReferencedSourceText();
 
     std::vector<std::string> actionNames;
     actionNames.reserve(state.availableActions.size());
@@ -544,7 +544,7 @@ std::string OpenAIDebugActionProvider::BuildRequestBody_(const DebugGameState& s
     return request.dump();
 }
 
-bool OpenAIDebugActionProvider::PostJson_(const std::string& requestBody, std::string& outResponseBody, std::string* outStatus) const {
+bool OpenAIDebugActionProvider::PostJson(const std::string& requestBody, std::string& outResponseBody, std::string* outStatus) const {
     outResponseBody.clear();
 
     HINTERNET session = WinHttpOpen(
@@ -664,7 +664,7 @@ bool OpenAIDebugActionProvider::PostJson_(const std::string& requestBody, std::s
     return true;
 }
 
-bool OpenAIDebugActionProvider::ExtractOutputText_(const std::string& responseBody, std::string& outText) const {
+bool OpenAIDebugActionProvider::ExtractOutputText(const std::string& responseBody, std::string& outText) const {
     outText.clear();
 
     try {

@@ -43,7 +43,7 @@ void CGTestScene::OnEnter(yanEngine::GameApp& app) {
 
     animationNames_ = model_->GetAnimationNames();
     if (!animationNames_.empty()) {
-        SelectAnimation_(0);
+        SelectAnimation(0);
         status_ = "Evaluation model loaded.";
     } else {
         status_ = "Model loaded, but no animation clips were found.";
@@ -58,7 +58,7 @@ void CGTestScene::OnExit(yanEngine::GameApp&) {
     input_ = nullptr;
 }
 
-void CGTestScene::SelectAnimation_(int index) {
+void CGTestScene::SelectAnimation(int index) {
     if (!model_ || animationNames_.empty()) {
         return;
     }
@@ -71,12 +71,12 @@ void CGTestScene::SelectAnimation_(int index) {
 void CGTestScene::Update(yanEngine::GameApp&, float dt) {
     if (input_) {
         if (input_->IsKeyTrigger(DIK_ESCAPE)) {
-            RequestChangeScene_("Game");
+            RequestChangeScene("Game");
             return;
         }
-        if (input_->IsKeyTrigger(DIK_1)) SelectAnimation_(0);
-        if (input_->IsKeyTrigger(DIK_2)) SelectAnimation_(1);
-        if (input_->IsKeyTrigger(DIK_3)) SelectAnimation_(2);
+        if (input_->IsKeyTrigger(DIK_1)) SelectAnimation(0);
+        if (input_->IsKeyTrigger(DIK_2)) SelectAnimation(1);
+        if (input_->IsKeyTrigger(DIK_3)) SelectAnimation(2);
 
         if (input_->IsKeyTrigger(DIK_SPACE) && model_ && !animationNames_.empty()) {
             animationPlaying_ = !animationPlaying_;
@@ -145,7 +145,7 @@ void CGTestScene::DrawImGui(yanEngine::GameApp&) {
             for (int32_t i = 0; i < static_cast<int>(animationNames_.size()); ++i) {
                 const bool selected = i == selectedAnimation_;
                 if (ImGui::Selectable(animationNames_[i].c_str(), selected)) {
-                    SelectAnimation_(i);
+                    SelectAnimation(i);
                 }
                 if (selected) ImGui::SetItemDefaultFocus();
             }
@@ -256,7 +256,7 @@ void CGTestScene::DrawImGui(yanEngine::GameApp&) {
     ImGui::TextUnformatted("1/2/3: Select animation  Space: Play/Pause");
     ImGui::TextUnformatted("B: Bones  R: Auto Rotate  Esc: Back to Game");
     if (ImGui::Button("Back to Game")) {
-        RequestChangeScene_("Game");
+        RequestChangeScene("Game");
     }
     ImGui::End();
 #endif

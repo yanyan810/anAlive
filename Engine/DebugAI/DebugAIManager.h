@@ -96,27 +96,27 @@ public:
     void LogEvent(const DebugGameState& state, const std::string& eventName, const std::string& message);
 
 private:
-    DebugProtocolMessage ExecuteControlCommand_(const DebugProtocolMessage& request);
-    bool ShouldWaitForAction_() const;
+    DebugProtocolMessage ExecuteControlCommand(const DebugProtocolMessage& request);
+    bool ShouldWaitForAction() const;
     bool RestoreReplayInitialState_();
-    void DetectIssues_(const DebugGameState& state, float dt);
-    void AddIssue_(DebugIssueSeverity severity, const DebugGameState& state, const std::string& message);
+    void DetectIssues(const DebugGameState& state, float dt);
+    void AddIssue(DebugIssueSeverity severity, const DebugGameState& state, const std::string& message);
     bool IsFinite_(const Vector3& value) const;
-    bool IsOutsideBounds_(const Vector3& value, const DebugMapBounds& bounds) const;
-    bool IsSameState_(const DebugGameState& state) const;
-    bool ExecuteGenericAction_(
+    bool IsOutsideBounds(const Vector3& value, const DebugMapBounds& bounds) const;
+    bool IsSameState(const DebugGameState& state) const;
+    bool ExecuteGenericAction(
         DebugGenericAction action,
         const std::string& source,
         std::uint64_t frame,
         bool record);
-    void ProcessGenericReplayFrame_(std::uint64_t frame);
-    bool HasReplayCheckpointDue_(std::uint64_t frame) const;
-    void ValidateReplayObservation_(
+    void ProcessGenericReplayFrame(std::uint64_t frame);
+    bool HasReplayCheckpointDue(std::uint64_t frame) const;
+    void ValidateReplayObservation(
         const DebugObservation& actual,
         std::uint64_t replayFrame);
-    void ResetReplayValidation_();
-    void RecordActorStateChanges_(const DebugObservation& observation);
-    void EvaluateAnomalies_(const DebugObservation& observation);
+    void ResetReplayValidation();
+    void RecordActorStateChanges(const DebugObservation& observation);
+    void EvaluateAnomalies(const DebugObservation& observation);
 
 private:
     bool enabled_ = false;

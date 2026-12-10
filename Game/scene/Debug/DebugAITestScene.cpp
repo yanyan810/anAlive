@@ -85,7 +85,7 @@ DebugAITestScene::DebugAITestScene() = default;
 DebugAITestScene::~DebugAITestScene() = default;
 
 void DebugAITestScene::OnEnter(yanEngine::GameApp& app) {
-    ResetDummyState_();
+    ResetDummyState();
 
     camera_ = std::make_unique<yanEngine::Camera>();
     camera_->SetTranslate({ 0.0f, 12.0f, -22.0f });
@@ -160,7 +160,7 @@ void DebugAITestScene::Update(yanEngine::GameApp& app, float dt) {
         velocity_.y = 0.0f;
     }
 
-    UpdateDebugObjects_(dt);
+    UpdateDebugObjects(dt);
 }
 
 void DebugAITestScene::DrawRender(yanEngine::GameApp& app) {
@@ -193,11 +193,11 @@ void DebugAITestScene::DrawImGui(yanEngine::GameApp& app) {
     ImGui::Text("FPS: %.2f", fps_);
 
     if (ImGui::Button("Reset Dummy State")) {
-        ResetDummyState_();
+        ResetDummyState();
     }
     ImGui::SameLine();
     if (ImGui::Button("Back to Game")) {
-        RequestChangeScene_("Game");
+        RequestChangeScene("Game");
     }
 
     ImGui::Text("Logs:");
@@ -243,7 +243,7 @@ void DebugAITestScene::DebugWait() {
     }
 }
 
-void DebugAITestScene::ResetDummyState_() {
+void DebugAITestScene::ResetDummyState() {
     frameNumber_ = 0;
     playerHp_ = 100;
     enemyHp_ = 30;
@@ -254,7 +254,7 @@ void DebugAITestScene::ResetDummyState_() {
     guardTimer_ = 0.0f;
 }
 
-void DebugAITestScene::UpdateDebugObjects_(float dt) {
+void DebugAITestScene::UpdateDebugObjects(float dt) {
     if (camera_) {
         camera_->Update();
     }

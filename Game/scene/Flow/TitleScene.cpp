@@ -753,7 +753,7 @@ void TitleScene::DrawImGui(yanEngine::GameApp& app) {
 #endif
         ImGui::EndDisabled();
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
-        if (ImGui::Button("Cloth Physics Showroom")) RequestChangeScene_("ClothShowroom");
+        if (ImGui::Button("Cloth Physics Showroom")) RequestChangeScene("ClothShowroom");
         yanEngine::storage::DrawManagerButton();
 #endif
         ImGui::TextUnformatted("Esc: release mouse to edit. Click Scene to resume shooting.");

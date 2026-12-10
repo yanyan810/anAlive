@@ -326,7 +326,7 @@ inline void RunScreenTransitionTests(yanEngine::GameApp& app) {
         Check(PostMessageW(app.Win()->GetHwnd(), WM_KEYDOWN, VK_TAB, keyState) &&
             PostMessageW(app.Win()->GetHwnd(), WM_KEYUP, VK_TAB, 0), "Could not queue Tab");
         Check(!app.Win()->ProcessMessage(), "Window closed during settings check");
-        app.RunFrame_(.05f, .05f);
+        app.RunFrame(.05f, .05f);
     };
     WeaponDefinition burstDefinition;
     burstDefinition.id = "settings-burst-test";
@@ -348,7 +348,7 @@ inline void RunScreenTransitionTests(yanEngine::GameApp& app) {
     Check(app.settingsOpen_ && settingsWindow && settingsWindow->Active &&
         !app.GetInput()->IsCameraControlEnabled(), "Tab did not open settings and release camera control");
     tabFrame(1 | (1L << 30));
-    app.RunFrame_(.05f, .05f);
+    app.RunFrame(.05f, .05f);
     Check(app.settingsOpen_ && game->stage_.Time() == pausedTime && game->shotCount_ == pausedShots &&
         game->enemies_.size() == pausedEnemies, "Settings did not hold gameplay or Tab repeat changed the menu");
     tabFrame(1);
@@ -357,7 +357,7 @@ inline void RunScreenTransitionTests(yanEngine::GameApp& app) {
         "Closing settings advanced gameplay or produced mouse movement");
     Check(armedPlayer.UpdateShooting(*app.GetInput(), .2f, true, false) == 0 &&
         armedPlayer.CurrentWeapon().BurstRemaining() == 0, "Closing settings fired a queued burst");
-    app.RunFrame_(.05f, .05f);
+    app.RunFrame(.05f, .05f);
     Check(game->stage_.Time() > pausedTime && game->shotCount_ == pausedShots, "Gameplay did not safely resume");
 #endif
     Check(!game->ReturnToTitle(app), "Clear menu returned to title during gameplay");

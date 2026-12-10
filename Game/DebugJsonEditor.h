@@ -43,14 +43,14 @@ public:
         std::filesystem::path temporary;
         try {
             if (path.empty()) throw std::runtime_error("Select a JSON file first");
-            if (!OriginalMatches_()) throw std::runtime_error("File changed externally. Reload before saving.");
+            if (!OriginalMatches()) throw std::runtime_error("File changed externally. Reload before saving.");
             const auto bytes=document.dump(2)+'\n';
             temporary=std::filesystem::path(path).concat(".debug-tmp");
             { std::ofstream file(temporary,std::ios::binary|std::ios::trunc);
                 if (!file || !(file<<bytes) || !file.flush()) throw std::runtime_error("Cannot write temporary JSON"); }
             const auto validation=validate(temporary.string());
             if (!validation.empty()) throw std::runtime_error(validation);
-            if (!OriginalMatches_()) throw std::runtime_error("File changed externally during validation");
+            if (!OriginalMatches()) throw std::runtime_error("File changed externally during validation");
             if (!newFile_) std::filesystem::copy_file(path,path+".debug-backup",std::filesystem::copy_options::overwrite_existing);
             const DWORD flags = MOVEFILE_WRITE_THROUGH | (newFile_ ? 0 : MOVEFILE_REPLACE_EXISTING);
             if (!MoveFileExW(temporary.c_str(),std::filesystem::path(path).c_str(),flags))
@@ -65,7 +65,7 @@ public:
 private:
     std::string original_;
     bool newFile_ = false;
-    bool OriginalMatches_() const {
+    bool OriginalMatches() const {
         if (newFile_) return !std::filesystem::exists(path);
         return Read(path) == original_;
     }

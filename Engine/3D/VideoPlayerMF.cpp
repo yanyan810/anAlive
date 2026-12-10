@@ -238,7 +238,7 @@ bool VideoPlayerMF::Open(const std::wstring& path, bool loop)
 	HR(MFCreateSourceReaderFromURL(path.c_str(), attrs.Get(), &reader_));
 	LogVideoTypes(reader_.Get());
 
-	EnumerateAudioStreams_();
+	EnumerateAudioStreams();
 
 	// トラック0を初期選択（存在するなら）
 	if (!audioStreamIds_.empty()) {
@@ -304,7 +304,7 @@ bool VideoPlayerMF::Open(const std::wstring& path, bool loop)
 
 		// XAudio2 init
 		{
-			DestroyAudioVoices_();
+			DestroyAudioVoices();
 
 			HR(XAudio2Create(&xa_, 0, XAUDIO2_DEFAULT_PROCESSOR));
 			HR(xa_->CreateMasteringVoice(&master_));
@@ -318,7 +318,7 @@ bool VideoPlayerMF::Open(const std::wstring& path, bool loop)
 	}
 	else {
 		// 音声無し：XAudio2作らない（または既存を止める）
-		DestroyAudioVoices_();
+		DestroyAudioVoices();
 	}
 
 
@@ -401,7 +401,7 @@ void VideoPlayerMF::VoiceCallback::Clear() noexcept {
     for (auto& buffer : buffers_) buffer.reset();
 }
 
-HRESULT VideoPlayerMF::SubmitAudioSample_(IMFSample& sample, UINT32 queueLimit) {
+HRESULT VideoPlayerMF::SubmitAudioSample(IMFSample& sample, UINT32 queueLimit) {
     XAUDIO2_VOICE_STATE state{};
     source_->GetState(&state);
     if (state.BuffersQueued >= queueLimit) return S_OK;
@@ -425,7 +425,7 @@ HRESULT VideoPlayerMF::SubmitAudioSample_(IMFSample& sample, UINT32 queueLimit) 
     return voiceCb_.Submit(*source_, std::move(samples), byteCount);
 }
 
-void VideoPlayerMF::DestroyAudioVoices_() noexcept {
+void VideoPlayerMF::DestroyAudioVoices() noexcept {
     if (source_) {
         source_->DestroyVoice();
         source_ = nullptr;
@@ -439,7 +439,7 @@ void VideoPlayerMF::DestroyAudioVoices_() noexcept {
 }
 
 VideoPlayerMF::~VideoPlayerMF() {
-    DestroyAudioVoices_();
+    DestroyAudioVoices();
 }
 
 void VideoPlayerMF::Close()
@@ -470,7 +470,7 @@ void VideoPlayerMF::Close()
 	srvGpu_ = {};
 	gpuInitialized_ = false;
 	texInPSR_ = false;
-	DestroyAudioVoices_();
+	DestroyAudioVoices();
 	audioEos_ = false;
 
 }
@@ -538,7 +538,7 @@ bool VideoPlayerMF::ReadNextFrame()
 
 			if (!source_) continue; // 音声未初期化なら読み捨て
 
-			HR(SubmitAudioSample_(*sample.Get(), kMixedAudioQueueLimit));
+			HR(SubmitAudioSample(*sample.Get(), kMixedAudioQueueLimit));
 
 			// ★audioだけだったら、videoを探して読み進める
 			continue;
@@ -650,7 +650,7 @@ void VideoPlayerMF::PumpAudio()
 
 		if (!sample) continue;
 
-		if (FAILED(SubmitAudioSample_(*sample.Get(), kPumpAudioQueueTarget))) continue;
+		if (FAILED(SubmitAudioSample(*sample.Get(), kPumpAudioQueueTarget))) continue;
 
 		// もう十分溜まったら抜ける
 		source_->GetState(&st);
@@ -746,7 +746,7 @@ void VideoPlayerMF::SetVolume(float volume)
 	}
 }
 
-void VideoPlayerMF::EnumerateAudioStreams_()
+void VideoPlayerMF::EnumerateAudioStreams()
 {
 	audioStreamIds_.clear();
 	if (!reader_) return;
@@ -771,7 +771,7 @@ void VideoPlayerMF::EnumerateAudioStreams_()
 	OutputDebugStringA(buf);
 }
 
-bool VideoPlayerMF::SetupAudioForStream_(DWORD streamId)
+bool VideoPlayerMF::SetupAudioForStream(DWORD streamId)
 {
 	if (!reader_) return false;
 
@@ -790,7 +790,7 @@ bool VideoPlayerMF::SetupAudioForStream_(DWORD streamId)
 	HR(MFCreateWaveFormatExFromMFMediaType(curAudio.Get(), &wfx, &wfxSize, 0));
 
 	// XAudio2 rebuild（フォーマット違い対策）
-	DestroyAudioVoices_();
+	DestroyAudioVoices();
 
 	HR(XAudio2Create(&xa_, 0, XAUDIO2_DEFAULT_PROCESSOR));
 	HR(xa_->CreateMasteringVoice(&master_));
@@ -826,7 +826,7 @@ bool VideoPlayerMF::SetAudioTrack(int trackIndex)
 	reader_->Flush(newStreamId);
 
 	// XAudio2側を作り直す（フォーマット違いの可能性）
-	if (!SetupAudioForStream_(newStreamId)) return false;
+	if (!SetupAudioForStream(newStreamId)) return false;
 
 	audioTrackIndex_ = trackIndex;
 	audioStreamId_ = newStreamId;

@@ -851,7 +851,7 @@ void DebugAIManager::ProcessControlCommands() {
         DebugProtocolMessage response;
         std::string parseError;
         if (debugProtocolJson::TryParse(jsonText, request, &parseError)) {
-            response = ExecuteControlCommand_(request);
+            response = ExecuteControlCommand(request);
         } else {
             response.gameId = config_.gameId;
             response.gameVersion = config_.gameVersion;
@@ -893,7 +893,7 @@ void DebugAIManager::PrepareSimulationFrame() {
         // action. Capture them only while recording or when a replay
         // verification checkpoint is due.
         const bool validationDue =
-            HasReplayCheckpointDue_(genericReplayClockFrame_);
+            HasReplayCheckpointDue(genericReplayClockFrame_);
         if (eventRecorder_.IsRecording() ||
             genericActionReplay_.IsRecording() || validationDue) {
             const DebugObservation observation =
@@ -901,12 +901,12 @@ void DebugAIManager::PrepareSimulationFrame() {
             if (eventRecorder_.IsRecording()) {
                 eventRecorder_.Observe(observation);
             }
-            EvaluateAnomalies_(observation);
+            EvaluateAnomalies(observation);
             if (genericActionReplay_.IsRecording()) {
-                RecordActorStateChanges_(observation);
+                RecordActorStateChanges(observation);
             }
             if (validationDue) {
-                ValidateReplayObservation_(
+                ValidateReplayObservation(
                     observation, genericReplayClockFrame_);
             }
         }
@@ -925,7 +925,7 @@ void DebugAIManager::PrepareSimulationFrame() {
             genericActionReplay_.IsPlaying() ||
             replayTimelineActionIndex_ < replayTimelineActions_.size() ||
             replayCheckpointIndex_ < replayCheckpoints_.size()) {
-            ProcessGenericReplayFrame_(genericReplayClockFrame_);
+            ProcessGenericReplayFrame(genericReplayClockFrame_);
             ++genericReplayClockFrame_;
         }
     }
@@ -953,7 +953,7 @@ unsigned int DebugAIManager::ReplaySimulationUpdatesForHostFrame() {
     return 1;
 }
 
-void DebugAIManager::ProcessGenericReplayFrame_(std::uint64_t frame) {
+void DebugAIManager::ProcessGenericReplayFrame(std::uint64_t frame) {
     if (!genericAdapter_) return;
     while (replayTimelineActionIndex_ < replayTimelineActions_.size()) {
         const DebugGenericReplayEvent& scheduled =
@@ -962,7 +962,7 @@ void DebugAIManager::ProcessGenericReplayFrame_(std::uint64_t frame) {
             scheduled.recordedFrame >= replayTimelineOriginFrame_
             ? scheduled.recordedFrame - replayTimelineOriginFrame_ : 0;
         if (frame < replayTimelineStartFrame_ + relativeFrame) break;
-        ExecuteGenericAction_(scheduled.action, scheduled.source, frame, false);
+        ExecuteGenericAction(scheduled.action, scheduled.source, frame, false);
         ++replayTimelineActionIndex_;
     }
     DebugGenericReplayEvent replayEvent;
@@ -971,12 +971,12 @@ void DebugAIManager::ProcessGenericReplayFrame_(std::uint64_t frame) {
             replayEvent.action, debugActionParameter::ActorId, "player");
         // Prefer the exact player input stream if both tracks exist.
         if (!(inputReplay_.IsPlaying() && actorId == "player")) {
-            ExecuteGenericAction_(replayEvent.action, "Replay", frame, false);
+            ExecuteGenericAction(replayEvent.action, "Replay", frame, false);
         }
     }
 }
 
-bool DebugAIManager::HasReplayCheckpointDue_(std::uint64_t frame) const {
+bool DebugAIManager::HasReplayCheckpointDue(std::uint64_t frame) const {
     if (!replayValidationAvailable_ || !replayValidationActive_ ||
         replayCheckpointIndex_ >= replayCheckpoints_.size()) {
         return false;
@@ -988,10 +988,10 @@ bool DebugAIManager::HasReplayCheckpointDue_(std::uint64_t frame) const {
     return frame >= replayTimelineStartFrame_ + relativeFrame;
 }
 
-void DebugAIManager::ValidateReplayObservation_(
+void DebugAIManager::ValidateReplayObservation(
     const DebugObservation& actual,
     std::uint64_t replayFrame) {
-    while (HasReplayCheckpointDue_(replayFrame)) {
+    while (HasReplayCheckpointDue(replayFrame)) {
         const auto& checkpoint = replayCheckpoints_[replayCheckpointIndex_];
         const std::string difference =
             BuildGenericReplayDriftMessage(checkpoint.observation, actual);
@@ -1010,7 +1010,7 @@ void DebugAIManager::ValidateReplayObservation_(
     }
 }
 
-void DebugAIManager::ResetReplayValidation_() {
+void DebugAIManager::ResetReplayValidation() {
     replayCheckpoints_.clear();
     replayCheckpointIndex_ = 0;
     replayCheckpointMismatchCount_ = 0;
@@ -1022,7 +1022,7 @@ void DebugAIManager::ResetReplayValidation_() {
     replayValidationInterrupted_ = false;
 }
 
-bool DebugAIManager::ExecuteGenericAction_(
+bool DebugAIManager::ExecuteGenericAction(
     DebugGenericAction action,
     const std::string& source,
     std::uint64_t frame,
@@ -1053,7 +1053,7 @@ bool DebugAIManager::ExecuteGenericAction_(
     return true;
 }
 
-void DebugAIManager::RecordActorStateChanges_(const DebugObservation& observation) {
+void DebugAIManager::RecordActorStateChanges(const DebugObservation& observation) {
     for (const DebugEntity& entity : observation.entities) {
         if (entity.id.empty() || entity.category != "Enemy" || entity.type != "Boss") continue;
         const auto stateIt = entity.properties.find("ai.state");
@@ -1086,7 +1086,7 @@ bool DebugAIManager::StartReplaySessionRecording(std::string* outMessage) {
     DebugProtocolMessage request;
     request.messageType = debugProtocolMessageType::ControlCommand;
     request.properties["command"] = std::string("start_recording");
-    const DebugProtocolMessage response = ExecuteControlCommand_(request);
+    const DebugProtocolMessage response = ExecuteControlCommand(request);
     if (outMessage) {
         const auto found = response.properties.find("message");
         *outMessage = found != response.properties.end()
@@ -1104,7 +1104,7 @@ bool DebugAIManager::StopReplaySessionRecording(std::string* outMessage) {
     DebugProtocolMessage request;
     request.messageType = debugProtocolMessageType::ControlCommand;
     request.properties["command"] = std::string("stop_recording");
-    const DebugProtocolMessage response = ExecuteControlCommand_(request);
+    const DebugProtocolMessage response = ExecuteControlCommand(request);
     if (outMessage) {
         const auto found = response.properties.find("message");
         *outMessage = found != response.properties.end()
@@ -1131,7 +1131,7 @@ bool DebugAIManager::ConsumeSceneLoadRequest(std::string& outSceneId) {
     return true;
 }
 
-void DebugAIManager::EvaluateAnomalies_(const DebugObservation& observation) {
+void DebugAIManager::EvaluateAnomalies(const DebugObservation& observation) {
     for (const DebugAnomalyFinding& finding : anomalyDetector_.Evaluate(observation)) {
         eventRecorder_.RecordAnomaly(finding);
 
@@ -1163,7 +1163,7 @@ bool DebugAIManager::StartPendingReplay(std::string* outMessage) {
     request.messageType = debugProtocolMessageType::ControlCommand;
     request.properties["command"] = std::string("play_latest");
     request.properties["manifestPath"] = pendingReplayManifestPath_;
-    const DebugProtocolMessage response = ExecuteControlCommand_(request);
+    const DebugProtocolMessage response = ExecuteControlCommand(request);
     if (outMessage) {
         const auto found = response.properties.find("message");
         const auto* value = found == response.properties.end()
@@ -1182,7 +1182,7 @@ bool DebugAIManager::StartPendingReplay(std::string* outMessage) {
     return started;
 }
 
-DebugProtocolMessage DebugAIManager::ExecuteControlCommand_(const DebugProtocolMessage& request) {
+DebugProtocolMessage DebugAIManager::ExecuteControlCommand(const DebugProtocolMessage& request) {
     std::string command;
     if (const auto it = request.properties.find("command"); it != request.properties.end()) {
         if (const std::string* value = std::get_if<std::string>(&it->second)) {
@@ -1207,7 +1207,7 @@ DebugProtocolMessage DebugAIManager::ExecuteControlCommand_(const DebugProtocolM
                     *request.action, debugActionParameter::Source, "External")
                 : "External";
             ok = request.action.has_value() &&
-                ExecuteGenericAction_(*request.action, source, frame, true);
+                ExecuteGenericAction(*request.action, source, frame, true);
             if (ok) {
                 const unsigned int holdFrames =
                     ReadGenericDuration(*request.action);
@@ -1226,7 +1226,7 @@ DebugProtocolMessage DebugAIManager::ExecuteControlCommand_(const DebugProtocolM
             message = "A replay session is already recording: " + replaySessionId_;
         } else {
         StopReplay();
-        ResetReplayValidation_();
+        ResetReplayValidation();
         pendingReplayManifestPath_.clear();
         pendingReplaySceneId_.clear();
         replaySceneLoadRequested_ = false;
@@ -1263,7 +1263,7 @@ DebugProtocolMessage DebugAIManager::ExecuteControlCommand_(const DebugProtocolM
         anomalyDetector_.ResetSession();
         if (eventOk && hasStartObservation) {
             eventRecorder_.Observe(startObservation);
-            EvaluateAnomalies_(startObservation);
+            EvaluateAnomalies(startObservation);
         }
         lastRecordedActorStates_.clear();
         ReplaySessionManifest session;
@@ -1316,7 +1316,7 @@ DebugProtocolMessage DebugAIManager::ExecuteControlCommand_(const DebugProtocolM
             const DebugObservation endObservation = genericAdapter_->CaptureDebugObservation();
             endFrame = endObservation.frameNumber;
             eventRecorder_.Observe(endObservation);
-            EvaluateAnomalies_(endObservation);
+            EvaluateAnomalies(endObservation);
         }
         const std::string inputPath = inputReplay_.StopRecording();
         const std::string actorPath = genericActionReplay_.StopRecording();
@@ -1371,7 +1371,7 @@ DebugProtocolMessage DebugAIManager::ExecuteControlCommand_(const DebugProtocolM
         replayRestoreWarning_.clear();
         replayTimelineActions_.clear();
         replayTimelineActionIndex_ = 0;
-        ResetReplayValidation_();
+        ResetReplayValidation();
         replayTimelineOriginFrame_ = 0;
         replayTimelineStartFrame_ = 0;
         std::uint64_t frame = 0;
@@ -1454,7 +1454,7 @@ DebugProtocolMessage DebugAIManager::ExecuteControlCommand_(const DebugProtocolM
                 }
                 replayTimelineActions_.clear();
                 replayTimelineActionIndex_ = 0;
-                ResetReplayValidation_();
+                ResetReplayValidation();
                 replayTimelineOriginFrame_ = session.startFrame;
                 replayTimelineStartFrame_ = frame;
                 if (!LoadReplayTimelineData(
@@ -1480,8 +1480,8 @@ DebugProtocolMessage DebugAIManager::ExecuteControlCommand_(const DebugProtocolM
                 heldExternalActions_.clear();
                 genericReplayClockFrame_ = frame;
                 if (hasPlaybackObservation &&
-                    HasReplayCheckpointDue_(genericReplayClockFrame_)) {
-                    ValidateReplayObservation_(
+                    HasReplayCheckpointDue(genericReplayClockFrame_)) {
+                    ValidateReplayObservation(
                         playbackObservation, genericReplayClockFrame_);
                 }
                 replaySessionId_ = session.sessionId;
@@ -1554,7 +1554,7 @@ DebugProtocolMessage DebugAIManager::ExecuteControlCommand_(const DebugProtocolM
             }
             heldExternalActions_.clear();
             genericReplayClockFrame_ = frame;
-            ResetReplayValidation_();
+            ResetReplayValidation();
             replaySessionId_.clear();
             replayManifestPath_.clear();
             replayInitialObservationPath_.clear();
@@ -1926,10 +1926,10 @@ void DebugAIManager::InjectAction() {
         return;
     }
 
-    waitingForAction_ = ShouldWaitForAction_();
+    waitingForAction_ = ShouldWaitForAction();
 }
 
-bool DebugAIManager::ShouldWaitForAction_() const {
+bool DebugAIManager::ShouldWaitForAction() const {
     for (const DebugAILoadingSourceFile& source : loadingSourceFiles_) {
         if (!source.loaded) {
             return true;
@@ -2010,7 +2010,7 @@ void DebugAIManager::ProcessAfterUpdate(float dt) {
         }
     }
     if (shouldDetectIssues) {
-        DetectIssues_(afterState, dt);
+        DetectIssues(afterState, dt);
     }
 
     isFirstReplayFrame_ = false;
@@ -2048,29 +2048,29 @@ void DebugAIManager::CheckReplayDrift(const DebugGameState& actualState) {
     }
 }
 
-void DebugAIManager::DetectIssues_(const DebugGameState& state, float dt) {
+void DebugAIManager::DetectIssues(const DebugGameState& state, float dt) {
     if (config_.detectNegativeHp) {
         if (state.playerHp < 0) {
-            AddIssue_(DebugIssueSeverity::Error, state, "Player HP became negative.");
+            AddIssue(DebugIssueSeverity::Error, state, "Player HP became negative.");
         }
         if (state.enemyHp < 0) {
-            AddIssue_(DebugIssueSeverity::Error, state, "Enemy HP became negative.");
+            AddIssue(DebugIssueSeverity::Error, state, "Enemy HP became negative.");
         }
     }
     if (config_.detectInvalidCounts && state.enemyCount < 0) {
-        AddIssue_(DebugIssueSeverity::Error, state, "Enemy count became negative.");
+        AddIssue(DebugIssueSeverity::Error, state, "Enemy count became negative.");
     }
     if (config_.detectInvalidPosition && !IsFinite_(state.playerPosition)) {
-        AddIssue_(DebugIssueSeverity::Error, state, "Player position became NaN or infinity.");
+        AddIssue(DebugIssueSeverity::Error, state, "Player position became NaN or infinity.");
     }
-    if (config_.detectMapBounds && state.mapBounds.enabled && IsOutsideBounds_(state.playerPosition, state.mapBounds)) {
-        AddIssue_(DebugIssueSeverity::Warning, state, "Player moved outside the map bounds.");
+    if (config_.detectMapBounds && state.mapBounds.enabled && IsOutsideBounds(state.playerPosition, state.mapBounds)) {
+        AddIssue(DebugIssueSeverity::Warning, state, "Player moved outside the map bounds.");
     }
 
-    if (config_.detectSameState && IsSameState_(state)) {
+    if (config_.detectSameState && IsSameState(state)) {
         sameStateSeconds_ += dt;
         if (sameStateSeconds_ >= config_.sameStateLimitSeconds) {
-            AddIssue_(DebugIssueSeverity::Warning, state, "Same state continued for too long.");
+            AddIssue(DebugIssueSeverity::Warning, state, "Same state continued for too long.");
             sameStateSeconds_ = 0.0f;
         }
     } else {
@@ -2081,7 +2081,7 @@ void DebugAIManager::DetectIssues_(const DebugGameState& state, float dt) {
     if (config_.detectNoProgress && !state.progressKey.empty() && state.progressKey == lastProgressKey_) {
         noProgressSeconds_ += dt;
         if (noProgressSeconds_ >= config_.noProgressLimitSeconds) {
-            AddIssue_(DebugIssueSeverity::Warning, state, "Scene or game progress did not advance for too long.");
+            AddIssue(DebugIssueSeverity::Warning, state, "Scene or game progress did not advance for too long.");
             noProgressSeconds_ = 0.0f;
         }
     } else {
@@ -2092,7 +2092,7 @@ void DebugAIManager::DetectIssues_(const DebugGameState& state, float dt) {
     if (config_.detectLowFps && state.fps > 0.0f && state.fps < config_.lowFpsThreshold) {
         lowFpsSeconds_ += dt;
         if (lowFpsSeconds_ >= config_.lowFpsLimitSeconds) {
-            AddIssue_(DebugIssueSeverity::Warning, state, "FPS stayed below the debug threshold.");
+            AddIssue(DebugIssueSeverity::Warning, state, "FPS stayed below the debug threshold.");
             lowFpsSeconds_ = 0.0f;
         }
     } else {
@@ -2100,7 +2100,7 @@ void DebugAIManager::DetectIssues_(const DebugGameState& state, float dt) {
     }
 }
 
-void DebugAIManager::AddIssue_(DebugIssueSeverity severity, const DebugGameState& state, const std::string& message) {
+void DebugAIManager::AddIssue(DebugIssueSeverity severity, const DebugGameState& state, const std::string& message) {
     const auto it = lastIssueFrameByMessage_.find(message);
     if (it != lastIssueFrameByMessage_.end() &&
         state.frameNumber < it->second + config_.duplicateIssueCooldownFrames) {
@@ -2122,12 +2122,12 @@ bool DebugAIManager::IsFinite_(const Vector3& value) const {
     return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
 }
 
-bool DebugAIManager::IsOutsideBounds_(const Vector3& value, const DebugMapBounds& bounds) const {
+bool DebugAIManager::IsOutsideBounds(const Vector3& value, const DebugMapBounds& bounds) const {
     return value.x < bounds.min.x || value.y < bounds.min.y || value.z < bounds.min.z ||
         value.x > bounds.max.x || value.y > bounds.max.y || value.z > bounds.max.z;
 }
 
-bool DebugAIManager::IsSameState_(const DebugGameState& state) const {
+bool DebugAIManager::IsSameState(const DebugGameState& state) const {
     if (state.stableStateKey.empty()) {
         return false;
     }

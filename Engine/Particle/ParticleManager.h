@@ -233,18 +233,18 @@ public:
     void DrawWorldStreaks(ID3D12GraphicsCommandList* cmd, const std::span<const Particles>& streaks);
 
 private:
-    void ClearGPUBuffers_(ParticleGroup& group);
-    void ClearParticles_(ParticleGroup& group);
-    void SaveInternal_(const std::string& filename, bool onlyGroupsFromFile);
+    void ClearGPUBuffers(ParticleGroup& group);
+    void ClearParticles(ParticleGroup& group);
+    void SaveInternal(const std::string& filename, bool onlyGroupsFromFile);
     ParticleManager() = default;
     ~ParticleManager() = default;
     ParticleManager(const ParticleManager&) = delete;
     ParticleManager& operator=(const ParticleManager&) = delete;
 
-    void LoadInternal_(const std::string& filename, bool clearExisting, const std::string& groupNamePrefix, bool forceAutoEmitOff, const std::vector<std::string>* skipGroupNames = nullptr);
-    void RetireAllGroups_();
-    void RetireGroup_(const std::string& groupName);
-    void CollectRetiredGroups_();
+    void LoadInternal(const std::string& filename, bool clearExisting, const std::string& groupNamePrefix, bool forceAutoEmitOff, const std::vector<std::string>* skipGroupNames = nullptr);
+    void RetireAllGroups();
+    void RetireGroup(const std::string& groupName);
+    void CollectRetiredGroups();
     struct MuzzleFlashAttachment {
         Vector3 position{}, direction{0, 0, 1};
         bool visible = false;
@@ -322,8 +322,8 @@ private:
     bool isResourcesScanned_ = false;
 
     char saveFileName_[256] = "test_particles.json";
-    bool OpenTextureFileDialog_(std::string& outTexturePath);
-    bool OpenModelFileDialog_(std::string& outModelPath);
+    bool OpenTextureFileDialog(std::string& outTexturePath);
+    bool OpenModelFileDialog(std::string& outModelPath);
 };
 
 } // namespace yanEngine

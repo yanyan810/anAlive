@@ -32,13 +32,13 @@ private:
         bool loaded = false;
     };
 
-    void EnsureBehaviorPlanLoaded_() const;
-    const std::string* FirstAvailableAction_(
+    void EnsureBehaviorPlanLoaded() const;
+    const std::string* FirstAvailableAction(
         const DebugGameState& state,
         const std::vector<std::string>& actionNames) const;
-    bool HasAction_(const DebugGameState& state, const char* actionName) const;
-    bool TryChooseWallEscape_(const DebugGameState& state, DebugAction& outAction) const;
-    bool TryChooseEnemyAction_(const DebugGameState& state, DebugAction& outAction) const;
+    bool HasAction(const DebugGameState& state, const char* actionName) const;
+    bool TryChooseWallEscape(const DebugGameState& state, DebugAction& outAction) const;
+    bool TryChooseEnemyAction(const DebugGameState& state, DebugAction& outAction) const;
 
     mutable BehaviorPlan behaviorPlan_;
     std::string behaviorPlanPath_ = "resources/debug_ai/behavior_plan.json";

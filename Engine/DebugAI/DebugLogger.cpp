@@ -44,7 +44,7 @@ bool DebugLogger::SetSessionDirectory(const std::string& sessionDirectoryPath) {
     return true;
 }
 
-bool DebugLogger::OpenLogFile_(std::ofstream& stream, unsigned int& records, const char* name) {
+bool DebugLogger::OpenLogFile(std::ofstream& stream, unsigned int& records, const char* name) {
     if (sessionDirectoryPath_.empty()) return false;
     if (stream.is_open() && ++records < 64) return true;
     records = 0;
@@ -73,7 +73,7 @@ bool DebugLogger::OpenLogFile_(std::ofstream& stream, unsigned int& records, con
 }
 
 void DebugLogger::LogFrame(const DebugGameState& state, const DebugAction* action) {
-    if (!OpenLogFile_(frameLog_, frameRecords_, "debug_ai_frames.jsonl")) {
+    if (!OpenLogFile(frameLog_, frameRecords_, "debug_ai_frames.jsonl")) {
         return;
     }
 
@@ -92,7 +92,7 @@ void DebugLogger::LogFrame(const DebugGameState& state, const DebugAction* actio
         << "\"fps\":" << state.fps << ","
         << "\"entityCount\":" << state.entities.size() << ","
         << "\"randomSeed\":" << state.randomSeed << ","
-        << "\"action\":\"" << debugJson::EscapeLegacyString(action ? ActionToString_(*action) : "") << "\""
+        << "\"action\":\"" << debugJson::EscapeLegacyString(action ? ActionToString(*action) : "") << "\""
         << "}\n";
     ++frameLogWriteCount_;
     if (frameLogWriteCount_ >= 60) {
@@ -102,7 +102,7 @@ void DebugLogger::LogFrame(const DebugGameState& state, const DebugAction* actio
 }
 
 void DebugLogger::LogEvent(const DebugGameState& state, const std::string& eventName, const std::string& message) {
-    if (!OpenLogFile_(eventLog_, eventRecords_, "debug_ai_events.jsonl")) {
+    if (!OpenLogFile(eventLog_, eventRecords_, "debug_ai_events.jsonl")) {
         return;
     }
 
@@ -124,7 +124,7 @@ void DebugLogger::LogEvent(const DebugGameState& state, const std::string& event
 void DebugLogger::LogIssue(const DebugIssue& issue) {
     issues_.push_back(issue);
 
-    if (!OpenLogFile_(issueLog_, issueRecords_, "debug_ai_issues.jsonl")) {
+    if (!OpenLogFile(issueLog_, issueRecords_, "debug_ai_issues.jsonl")) {
         return;
     }
 
@@ -134,14 +134,14 @@ void DebugLogger::LogIssue(const DebugIssue& issue) {
         << "\"message\":\"" << debugJson::EscapeLegacyString(issue.message) << "\","
         << "\"frame\":" << issue.frameNumber << ","
         << "\"scene\":\"" << debugJson::EscapeLegacyString(issue.sceneName) << "\","
-        << "\"lastAction\":\"" << debugJson::EscapeLegacyString(ActionToString_(issue.lastAction)) << "\","
+        << "\"lastAction\":\"" << debugJson::EscapeLegacyString(ActionToString(issue.lastAction)) << "\","
         << "\"replayPath\":\"" << debugJson::EscapeLegacyString(issue.replayPath) << "\""
         << "}\n";
     issueLog_.flush();
-    WriteReport_();
+    WriteReport();
 }
 
-void DebugLogger::WriteReport_() {
+void DebugLogger::WriteReport() {
     const std::string outputDirectory = sessionDirectoryPath_.empty()
         ? directoryPath_
         : sessionDirectoryPath_;
@@ -166,12 +166,12 @@ void DebugLogger::WriteReport_() {
         report << "Message: " << issue.message << "\n";
         report << "Frame: " << issue.frameNumber << "\n";
         report << "Scene: " << issue.sceneName << "\n";
-        report << "LastAction: " << ActionToString_(issue.lastAction) << "\n\n";
+        report << "LastAction: " << ActionToString(issue.lastAction) << "\n\n";
         report << "ReplayPath: " << issue.replayPath << "\n\n";
     }
 }
 
-std::string DebugLogger::ActionToString_(const DebugAction& action) const {
+std::string DebugLogger::ActionToString(const DebugAction& action) const {
     if (action.name.empty()) {
         return "";
     }

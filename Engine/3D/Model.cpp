@@ -41,7 +41,7 @@ static void BuildMaterials(Model::ModelData& out,
 }
 
 
-static void PrintLoadedAssimpPath_()
+static void PrintLoadedAssimpPath()
 {
 	const char* names[] = {
 		"assimp-vc143-mtd.dll",
@@ -401,7 +401,7 @@ static void BuildMeshInstances(
 	}
 }
 
-void Model::DebugValidateAnimationTracks_() const
+void Model::DebugValidateAnimationTracks() const
 {
 	for (const auto& [animName, clip] : modelData_.animations) {
 
@@ -462,7 +462,7 @@ void Model::Initialize(const ModelCommon* modelCommon,
     modelData_=prepared ? std::move(*prepared) : ReadSourceData(directoryPath,filename);
     {
         assetLoading::Timer timer("model.skeleton",directoryPath+"/"+filename);
-        BuildNodeRuntime_();
+        BuildNodeRuntime();
         skeleton_=CreateSkeleton(modelData_.rootNode);
         UpdateSkeleton(skeleton_);
     }
@@ -636,7 +636,7 @@ void Model::Initialize(const ModelCommon* modelCommon,
 	materialData_->enableLighting = 1;
 	materialData_->uvTransform = Matrix4x4::MakeIdentity4x4();
 	materialData_->shininess = 64.0f;
-	CreatePerMaterialResources_(dx);
+	CreatePerMaterialResources(dx);
 
 	// ======================
 	// Texture load（materials 全部）
@@ -664,7 +664,7 @@ void Model::Initialize(const ModelCommon* modelCommon,
 		sizeof(Model::VertexData));
 	OutputDebugStringA(buf2);
 
-	// BuildNodeRuntime_();
+	// BuildNodeRuntime();
 
 }
 
@@ -699,7 +699,7 @@ void Model::InitializeFromModelData(const ModelCommon* modelCommon, const ModelD
 	materialData_->enableLighting = 1;
 	materialData_->uvTransform = Matrix4x4::MakeIdentity4x4();
 	materialData_->shininess = 64.0f;
-	CreatePerMaterialResources_(dx);
+	CreatePerMaterialResources(dx);
 
 	// VB
 	vertexResource_ = dx->CreateBufferResource(sizeof(VertexData) * totalVtx);
@@ -750,14 +750,14 @@ void Model::InitializeFromModelData(const ModelCommon* modelCommon, const ModelD
 		indexBufferView_.Format = DXGI_FORMAT_R32_UINT;
 	}
 
-	BuildNodeRuntime_();
+	BuildNodeRuntime();
 	if (modelData_.hasSkinning) {
 		skeleton_=CreateSkeleton(modelData_.rootNode);
 		UpdateSkeleton(skeleton_);
 	}
 }
 
-void Model::CreatePerMaterialResources_(DirectXCommon* dx) {
+void Model::CreatePerMaterialResources(DirectXCommon* dx) {
 	perMaterialResources_.clear();
 	perMaterialData_.clear();
 	perMaterialResources_.reserve(modelData_.materials.size());
@@ -774,7 +774,7 @@ void Model::CreatePerMaterialResources_(DirectXCommon* dx) {
 	}
 }
 
-void Model::BindMaterialForMesh_(ID3D12GraphicsCommandList* cmd, const MeshData& mesh) {
+void Model::BindMaterialForMesh(ID3D12GraphicsCommandList* cmd, const MeshData& mesh) {
     // GPU commands retain addresses, not a snapshot of shared material contents.
     if (instanceMaterialCBVs_ && mesh.materialIndex < instanceMaterialCBVs_->size()) {
         cmd->SetGraphicsRootConstantBufferView(0, (*instanceMaterialCBVs_)[mesh.materialIndex]);
@@ -782,7 +782,7 @@ void Model::BindMaterialForMesh_(ID3D12GraphicsCommandList* cmd, const MeshData&
     }
 	if (mesh.materialIndex >= perMaterialResources_.size() ||
 		mesh.materialIndex >= perMaterialData_.size()) {
-		cmd->SetGraphicsRootConstantBufferView(0, GetActiveMaterialCBV_());
+		cmd->SetGraphicsRootConstantBufferView(0, GetActiveMaterialCBV());
 		return;
 	}
 
@@ -802,7 +802,7 @@ void Model::BindMaterialForMesh_(ID3D12GraphicsCommandList* cmd, const MeshData&
 		0, perMaterialResources_[mesh.materialIndex]->GetGPUVirtualAddress());
 }
 
-D3D12_GPU_DESCRIPTOR_HANDLE Model::MeshTexture_(const MeshData& mesh) const {
+D3D12_GPU_DESCRIPTOR_HANDLE Model::MeshTexture(const MeshData& mesh) const {
     const auto index=mesh.materialIndex;
     auto* textures=TextureManager::GetInstance();
     if (index<ownedTextures_.size()) return ownedTextures_[index] ? ownedTextures_[index]->handle : textures->GetSrvHandleGPU("");
@@ -825,11 +825,11 @@ void Model::Draw(ID3D12GraphicsCommandList* cmd) {
 	cmd->IASetVertexBuffers(0, 1, &vertexBufferView_);
 	cmd->IASetIndexBuffer(&indexBufferView_);
 
-	cmd->SetGraphicsRootConstantBufferView(0, GetActiveMaterialCBV_());
+	cmd->SetGraphicsRootConstantBufferView(0, GetActiveMaterialCBV());
 
 	for (const auto& mesh : modelData_.meshes) {
-		BindMaterialForMesh_(cmd, mesh);
-		cmd->SetGraphicsRootDescriptorTable(2, MeshTexture_(mesh));
+		BindMaterialForMesh(cmd, mesh);
+		cmd->SetGraphicsRootDescriptorTable(2, MeshTexture(mesh));
 
 		// ★Indexed
 		cmd->DrawIndexedInstanced(
@@ -863,7 +863,7 @@ void Model::Draw(ID3D12GraphicsCommandList* cmd, uint32_t instanceCount) {
 		0, materialResource_->GetGPUVirtualAddress());
 
 	for (const auto& mesh : modelData_.meshes) {
-		BindMaterialForMesh_(cmd, mesh);
+		BindMaterialForMesh(cmd, mesh);
 
 		// ---- texture ----
 		std::string texPath;
@@ -928,10 +928,10 @@ void Model::Draw(ID3D12GraphicsCommandList* cmd,
 	const bool useIndexed = (indexResource_ != nullptr);
 	if (useIndexed) cmd->IASetIndexBuffer(&indexBufferView_);
 
-	cmd->SetGraphicsRootConstantBufferView(0, GetActiveMaterialCBV_());
+	cmd->SetGraphicsRootConstantBufferView(0, GetActiveMaterialCBV());
 
 	for (const auto& mesh : modelData_.meshes) {
-		BindMaterialForMesh_(cmd, mesh);
+		BindMaterialForMesh(cmd, mesh);
 
 		D3D12_GPU_DESCRIPTOR_HANDLE handle{};
 
@@ -987,14 +987,14 @@ void Model::DrawSkinned(ID3D12GraphicsCommandList* cmd, const SkinCluster& sc)
 	cmd->IASetIndexBuffer(&indexBufferView_);
 
 	// Material (b0)
-	cmd->SetGraphicsRootConstantBufferView(0, GetActiveMaterialCBV_());
+	cmd->SetGraphicsRootConstantBufferView(0, GetActiveMaterialCBV());
 
 	for (const auto& mesh : modelData_.meshes) {
 
 		if (!mesh.skinned) {
 			continue; // ★剣などスキン無しはここでは描かない
 		}
-		BindMaterialForMesh_(cmd, mesh);
+		BindMaterialForMesh(cmd, mesh);
 
 		// ---- texture path ----
 		std::string texPath;
@@ -1034,14 +1034,14 @@ void Model::DrawSkinnedCompute(ID3D12GraphicsCommandList* cmd, const SkinCluster
 	cmd->IASetIndexBuffer(&indexBufferView_);
 
 	// Material (b0)
-	cmd->SetGraphicsRootConstantBufferView(0, GetActiveMaterialCBV_());
+	cmd->SetGraphicsRootConstantBufferView(0, GetActiveMaterialCBV());
 
 	for (const auto& mesh : modelData_.meshes) {
 
 		if (!mesh.skinned) {
 			continue; // 剣などスキン無しはここでは描かない
 		}
-		BindMaterialForMesh_(cmd, mesh);
+		BindMaterialForMesh(cmd, mesh);
 
 		D3D12_GPU_DESCRIPTOR_HANDLE handle{};
 		if (overrideSrv) {
@@ -1076,7 +1076,7 @@ void Model::DrawSkinnedCompute(ID3D12GraphicsCommandList* cmd, const SkinCluster
 void Model::DrawMeshIndexed(ID3D12GraphicsCommandList* cmd, uint32_t meshIndex, uint32_t instanceCount)
 {
 	const auto& mesh = modelData_.meshes[meshIndex];
-	BindMaterialForMesh_(cmd, mesh);
+	BindMaterialForMesh(cmd, mesh);
 
 	// ---- texture ----
 	std::string texPath;
@@ -1118,8 +1118,8 @@ void Model::DrawSkinnedOneMesh(ID3D12GraphicsCommandList* cmd, const SkinCluster
 	cmd->IASetVertexBuffers(0, 2, vbvs);
 	cmd->IASetIndexBuffer(&indexBufferView_);
 
-	cmd->SetGraphicsRootConstantBufferView(0, GetActiveMaterialCBV_());
-	BindMaterialForMesh_(cmd, mesh);
+	cmd->SetGraphicsRootConstantBufferView(0, GetActiveMaterialCBV());
+	BindMaterialForMesh(cmd, mesh);
 
 	std::string texPath;
 	if (mesh.materialIndex < modelData_.materials.size()) {
@@ -1180,7 +1180,7 @@ Model::ModelData Model::LoadObjFile(
 	return out;
 }
 
-static void DebugAssimpSupport_(Assimp::Importer& importer)
+static void DebugAssimpSupport(Assimp::Importer& importer)
 {
 	const bool gltf = importer.IsExtensionSupported("gltf");
 	const bool glb = importer.IsExtensionSupported("glb");
@@ -1649,7 +1649,7 @@ Model::ModelData Model::LoadPmxFile(const std::string& fullPath,SourceMetadata* 
 Model::ModelData Model::LoadAssimpFile(const std::string& fullPath,SourceMetadata* metadata)
 {
 
-	PrintLoadedAssimpPath_();
+	PrintLoadedAssimpPath();
 
 	ModelData out{};
 
@@ -1700,7 +1700,7 @@ Model::ModelData Model::LoadAssimpFile(const std::string& fullPath,SourceMetadat
 	}
 
 	// 2) 拡張子サポート確認（glb/gltf が 0 なら Assimp 側の問題）
-	DebugAssimpSupport_(importer);
+	DebugAssimpSupport(importer);
 
 
 	unsigned int flags = 0;
@@ -2188,9 +2188,9 @@ void Model::DrawOneMesh(ID3D12GraphicsCommandList* cmd, uint32_t meshIndex, uint
 	if (meshIndex >= modelData_.meshes.size()) return;
 
 	const auto& mesh = modelData_.meshes[meshIndex];
-	BindMaterialForMesh_(cmd, mesh);
+	BindMaterialForMesh(cmd, mesh);
 
-	cmd->SetGraphicsRootDescriptorTable(texRootParam, overrideSrv ? *overrideSrv : MeshTexture_(mesh));
+	cmd->SetGraphicsRootDescriptorTable(texRootParam, overrideSrv ? *overrideSrv : MeshTexture(mesh));
 
 	// ★Indexed 前提（あなたの Model::Draw と同じ）
 	cmd->DrawIndexedInstanced(mesh.indexCount, 1, mesh.startIndex, 0, 0);
@@ -2201,9 +2201,9 @@ bool Model::IsMeshSkinned(uint32_t meshIndex) const {
 	return modelData_.meshes[meshIndex].skinned;
 }
 
-void Model::BuildNodeRuntime_()
+void Model::BuildNodeRuntime()
 {
-	OutputDebugStringA("[DBG] BuildNodeRuntime_ CALLED\n");
+	OutputDebugStringA("[DBG] BuildNodeRuntime CALLED\n");
 
 	nodePtrs_.clear();
 	parentIndex_.clear();

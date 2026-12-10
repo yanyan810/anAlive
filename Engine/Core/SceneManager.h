@@ -56,11 +56,11 @@ public:
 
 private:
     bool ChangeScene_(GameApp& app, const std::string& name, bool awaitReady = false);
-    void RecoverScene_(GameApp& app, const std::string& error);
-    void RetirePrevious_();
-    void ReleaseTransitionInput_(GameApp& app);
-    void DrawTransitionImGui_(GameApp& app);
-    bool CanDrawScene_() const;
+    void RecoverScene(GameApp& app, const std::string& error);
+    void RetirePrevious();
+    void ReleaseTransitionInput(GameApp& app);
+    void DrawTransitionImGui(GameApp& app);
+    bool CanDrawScene() const;
     enum class Transition { Idle, FadeOut, AwaitBlackFrame, AwaitSceneReady, AwaitIncomingFrame, FadeIn };
     FadeManager fade_;
     Transition transition_ = Transition::Idle;

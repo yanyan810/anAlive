@@ -81,7 +81,7 @@ bool Input::HasFocus() const {
     return winApp_ && GetForegroundWindow() == winApp_->GetHwnd() && !IsIconic(winApp_->GetHwnd());
 }
 
-bool Input::GetCaptureRect_(RECT& rect) const {
+bool Input::GetCaptureRect(RECT& rect) const {
     if (!winApp_ || !GetClientRect(winApp_->GetHwnd(), &rect)) return false;
     POINT corners[2]{{rect.left, rect.top}, {rect.right, rect.bottom}};
     ClientToScreen(winApp_->GetHwnd(), &corners[0]);
@@ -107,7 +107,7 @@ void Input::UpdateMouseDelta() {
     mouseDelta_ = {};
     if (!cameraControlEnabled_) return;
     RECT rect{};
-    if (!HasFocus() || !GetCaptureRect_(rect)) {
+    if (!HasFocus() || !GetCaptureRect(rect)) {
         SetCameraControlEnabled(false);
         return;
     }
@@ -183,7 +183,7 @@ void Input::SetCameraControlEnabled(bool enabled) {
     if (enabled && !HasFocus()) return;
     if (cameraControlEnabled_ == enabled) return;
     RECT rect{};
-    if (enabled && (!GetCaptureRect_(rect) || !ClipCursor(&rect))) return;
+    if (enabled && (!GetCaptureRect(rect) || !ClipCursor(&rect))) return;
     cameraControlEnabled_ = enabled;
     firstMouseUpdate_ = true;
     mouseDelta_ = {};

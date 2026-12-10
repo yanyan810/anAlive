@@ -23,9 +23,9 @@ public:
     const std::string& SessionDirectoryPath() const { return sessionDirectoryPath_; }
 
 private:
-    bool OpenLogFile_(std::ofstream& stream, unsigned int& records, const char* name);
-    void WriteReport_();
-    std::string ActionToString_(const DebugAction& action) const;
+    bool OpenLogFile(std::ofstream& stream, unsigned int& records, const char* name);
+    void WriteReport();
+    std::string ActionToString(const DebugAction& action) const;
 
 private:
     std::ofstream frameLog_;

@@ -24,7 +24,7 @@ public:
 
 private:
     void Worker_();
-    void SetError_(std::string message);
+    void SetError(std::string message);
 
     std::string endpoint_;
     std::atomic_bool running_ = false;

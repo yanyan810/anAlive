@@ -106,7 +106,7 @@ bool DebugGenericActionReplay::Record(
     return true;
 }
 
-std::string DebugGenericActionReplay::FindLatest_() const {
+std::string DebugGenericActionReplay::FindLatest() const {
     std::string latest;
     std::filesystem::file_time_type latestTime{};
     std::error_code error;
@@ -171,7 +171,7 @@ bool DebugGenericActionReplay::Load_(const std::string& path) {
 }
 
 bool DebugGenericActionReplay::StartLatestReplay(std::uint64_t currentFrame) {
-    const std::string latest = FindLatest_();
+    const std::string latest = FindLatest();
     if (latest.empty()) {
         lastError_ = "No actor replay was found in: " + directory_;
         return false;

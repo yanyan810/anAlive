@@ -1561,7 +1561,7 @@ void GameScene::DrawImGui(yanEngine::GameApp& app) {
         }
    
 
-        if (ImGui::Begin("Spawn System") && ImGui::Button("Restart Stage")) RequestChangeScene_(SceneName());
+        if (ImGui::Begin("Spawn System") && ImGui::Button("Restart Stage")) RequestChangeScene(SceneName());
         ImGui::End();
 #endif
         return;
@@ -1613,11 +1613,11 @@ void GameScene::DrawImGui(yanEngine::GameApp& app) {
         );
     }
 
-    if (ImGui::Button(showroom_ ? "Return to Game" : "Open Showroom")) RequestChangeScene_(showroom_ ? "Game" : "Showroom");
+    if (ImGui::Button(showroom_ ? "Return to Game" : "Open Showroom")) RequestChangeScene(showroom_ ? "Game" : "Showroom");
     ImGui::SameLine();
     if (ImGui::Button(stageId_=="stage03" ? "Open Stage01" : "Open Hotel (Stage03)"))
-        RequestChangeScene_(stageId_=="stage03" ? "Game" : "Stage03");
-    if (stageId_!="stage04" && ImGui::Button("Open Upper Hotel (Stage04)")) RequestChangeScene_("Stage04");
+        RequestChangeScene(stageId_=="stage03" ? "Game" : "Stage03");
+    if (stageId_!="stage04" && ImGui::Button("Open Upper Hotel (Stage04)")) RequestChangeScene("Stage04");
 #endif
     if (!spawnSystem_.Error().empty()) ImGui::TextWrapped("Spawn configuration error: %s", spawnSystem_.Error().c_str());
     const bool captured = app.GetInput()->IsCameraControlEnabled();
@@ -1781,7 +1781,7 @@ void GameScene::DrawImGui(yanEngine::GameApp& app) {
         ImGui::Text("GOAL: %s | Distance: %.1f | Activated: %s", goal.id.c_str(),
             std::sqrt(delta.x*delta.x+delta.y*delta.y+delta.z*delta.z), goal.activated ? "true" : "false");
     }
-    if (ImGui::Button("Restart Stage")) RequestChangeScene_(SceneName());
+    if (ImGui::Button("Restart Stage")) RequestChangeScene(SceneName());
     ImGui::BeginDisabled(!stage_.IsPlaying() || captured || sequenceOwnsCamera_);
     if (ImGui::TreeNode("Test positions (debug teleport)")) {
         const auto moveTo = [&](const std::string& id, const yanEngine::Vector3& position) {
@@ -2140,7 +2140,7 @@ void GameScene::DrawDebugTools(yanEngine::GameApp& app) {
             }
             return {};
         };
-        if (debugJson_.Save(validate)) { debugPauseOnEnter_=true; RequestChangeScene_(SceneName()); }
+        if (debugJson_.Save(validate)) { debugPauseOnEnter_=true; RequestChangeScene(SceneName()); }
     }
     if (!debugJson_.error.empty()) ImGui::TextWrapped("Error: %s",debugJson_.error.c_str());
     if (ImGui::BeginChild("Numeric JSON",ImVec2(0,300),true))
@@ -2273,9 +2273,9 @@ void GameScene::DrawShowroomTools(yanEngine::GameApp& app) {
     if (ImGui::Button("Reset Enemies")) resetEnemiesPending_=true;
     ImGui::SameLine();
     if (ImGui::Button("Reset Pickups")) weapons_.ResetPickups();
-    if (ImGui::Button("Restart Scene")) RequestChangeScene_(SceneName());
+    if (ImGui::Button("Restart Scene")) RequestChangeScene(SceneName());
     ImGui::SameLine();
-    if (ImGui::Button("Return to Game##showroom")) RequestChangeScene_("Game");
+    if (ImGui::Button("Return to Game##showroom")) RequestChangeScene("Game");
     const auto teleport=[&](const char* label,const yanEngine::Vector3& position,const yanEngine::Vector3& rotation) {
         if (ImGui::Button(label)) {
             player_.SetStage(&level_.EditCollision(),position,rotation); player_.RefreshDebug();
@@ -2554,7 +2554,7 @@ void GameScene::DrawWeaponWorkspace(yanEngine::GameApp& app) {
                 debugPaused_=false; debugHistory_.Clear();
             }
         }
-        if (ImGui::Button("Cloth Physics Showroom")) RequestChangeScene_("ClothShowroom");
+        if (ImGui::Button("Cloth Physics Showroom")) RequestChangeScene("ClothShowroom");
         ImGui::SameLine();
         if (ImGui::Button("Reset Showroom (F5)")) resetEnemiesPending_=true;
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Respawn enemies and restore HP, ammo and pickups. Clear projectiles and hit stats. Weapon drafts are preserved.");
@@ -2582,6 +2582,6 @@ void GameScene::DrawWeaponWorkspace(yanEngine::GameApp& app) {
         initialCapturePending_=true;
         debugPaused_=false; debugHistory_.Clear();
     }
-    if (weaponEditor_.returnToGame) RequestChangeScene_("Game");
+    if (weaponEditor_.returnToGame) RequestChangeScene("Game");
 }
 #endif

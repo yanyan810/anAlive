@@ -3,13 +3,13 @@
 #include <cassert>
 #include <limits>
 using nlohmann::json;
-static void Near(const YanEngine::Vector3& a,const YanEngine::Vector3& b,float epsilon=.001f) { assert(StageLength(a-b)<epsilon); }
-static void RotationNear(const YanEngine::Vector3& a,const YanEngine::Vector3& b) {
-    const auto am=YanEngine::Matrix4x4::RotateXYZ(a.x,a.y,a.z),bm=YanEngine::Matrix4x4::RotateXYZ(b.x,b.y,b.z);
+static void Near(const yanEngine::Vector3& a,const yanEngine::Vector3& b,float epsilon=.001f) { assert(StageLength(a-b)<epsilon); }
+static void RotationNear(const yanEngine::Vector3& a,const yanEngine::Vector3& b) {
+    const auto am=yanEngine::Matrix4x4::RotateXYZ(a.x,a.y,a.z),bm=yanEngine::Matrix4x4::RotateXYZ(b.x,b.y,b.z);
     for (int i=0;i<3;++i) for (int j=0;j<3;++j) assert(std::abs(am.m[i][j]-bm.m[i][j])<.0001f);
 }
 int main() {
-    for (const auto& r:std::vector<YanEngine::Vector3>{{.3f,.4f,-.7f},{1.1f,2.9f,.9f},{0,3.1415926f,0},{.7f,1.5707963f,.2f}})
+    for (const auto& r:std::vector<yanEngine::Vector3>{{.3f,.4f,-.7f},{1.1f,2.9f,.9f},{0,3.1415926f,0},{.7f,1.5707963f,.2f}})
         RotationNear(r,CameraSequence::Euler(CameraSequence::Rotation(r)));
     for (const auto* stage:{"stage01","stage02","stage03"}) {
         const auto path=std::string("../../resources/levels/")+stage+"/"+stage+".json";
@@ -18,7 +18,7 @@ int main() {
             [](const auto& sequence) { return sequence.id=="start"; });
         assert(start!=loader.EditBlenderCameraSequences().end());
         auto def=*start; def.enabled=true; // Evaluate the Blender path even if playback is disabled or overridden.
-        CameraPose eye{loader.EditPlayerPosition()+YanEngine::Vector3{0,1.6f,0},loader.EditPlayerRotation(),1.04719755f};
+        CameraPose eye{loader.EditPlayerPosition()+yanEngine::Vector3{0,1.6f,0},loader.EditPlayerRotation(),1.04719755f};
         {
             CameraSequence s; auto disabled=def; disabled.enabled=false;
             assert(!s.Start(disabled,eye,loader.EditPlayerPosition()));

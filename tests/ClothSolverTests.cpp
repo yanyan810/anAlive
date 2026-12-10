@@ -4,19 +4,19 @@
 #include <iostream>
 #include <limits>
 
-float Length(const YanEngine::Vector3& p) { return std::sqrt(p.x*p.x+p.y*p.y+p.z*p.z); }
-YanEngine::ClothSolver Chain() {
-    YanEngine::ClothSolver s;
-    YanEngine::PhysicsParticle a; a.inverseMass=0;
-    YanEngine::PhysicsParticle b; b.target={0,-1,0};
+float Length(const yanEngine::Vector3& p) { return std::sqrt(p.x*p.x+p.y*p.y+p.z*p.z); }
+yanEngine::ClothSolver Chain() {
+    yanEngine::ClothSolver s;
+    yanEngine::PhysicsParticle a; a.inverseMass=0;
+    yanEngine::PhysicsParticle b; b.target={0,-1,0};
     s.particles={a,b}; s.constraints={{0,1,1,1}}; s.Reset(); return s;
 }
 int main() {
-    YanEngine::PhysicsCollider sphere; sphere.shape=YanEngine::PhysicsCollider::Shape::Sphere; sphere.radius=1;
-    YanEngine::PhysicsParticle p; p.position={0,0,0}; p.previous=p.position;
+    yanEngine::PhysicsCollider sphere; sphere.shape=yanEngine::PhysicsCollider::Shape::Sphere; sphere.radius=1;
+    yanEngine::PhysicsParticle p; p.position={0,0,0}; p.previous=p.position;
     assert(sphere.Project(p) && Length(p.position)>=1.014f);
     p.inverseMass=0; p.position={0,0,0}; assert(!sphere.Project(p));
-    YanEngine::PhysicsCollider capsule; capsule.a={0,-1,0}; capsule.b={0,1,0}; capsule.radius=.5f;
+    yanEngine::PhysicsCollider capsule; capsule.a={0,-1,0}; capsule.b={0,1,0}; capsule.radius=.5f;
     p.inverseMass=1; p.position={0,0,0}; p.previous=p.position;
     assert(capsule.Project(p)); assert(Length(p.position-capsule.ClosestPoint(p.position))>=.514f);
     capsule.b=capsule.a; p.position=capsule.a; assert(capsule.Project(p));
@@ -26,9 +26,9 @@ int main() {
     assert(std::abs(Length(s.particles[1].position)-1)<.002f);
     assert(std::abs(s.particles[1].position.x)<.01f);
     s.settings.enabled=false; s.particles[0].target={1,0,0}; s.Update(1.0f/60,{});
-    assert(Length(s.particles[0].position-YanEngine::Vector3{1,0,0})==0);
+    assert(Length(s.particles[0].position-yanEngine::Vector3{1,0,0})==0);
     s.settings.enabled=true; s.particles[0].target={100,0,0}; s.particles[1].target={100,-1,0}; s.Update(1.0f/60,{});
-    assert(Length(s.particles[1].position-YanEngine::Vector3{100,-1,0})<.01f);
+    assert(Length(s.particles[1].position-yanEngine::Vector3{100,-1,0})<.01f);
     const auto before=s.particles[1].position;
     s.Update(std::numeric_limits<float>::quiet_NaN(),{}); s.Update(-1,{});
     assert(Length(s.particles[1].position-before)==0);
@@ -47,11 +47,11 @@ int main() {
     assert(Length(contact.particles[1].position-capsule.ClosestPoint(contact.particles[1].position))>=.314f);
     // Endpoints are outside the collider, but the interpolated surface is inside.
     sphere.radius=.5f;
-    YanEngine::PhysicsParticle left,right;
+    yanEngine::PhysicsParticle left,right;
     left.position=left.previous=left.target={-1,.1f,0};
     right.position=right.previous=right.target={1,.1f,0};
-    std::vector<YanEngine::PhysicsParticle> ends{left,right};
-    YanEngine::PhysicsCollisionSample sample; sample.a=0; sample.b=1; sample.t=.5f;
+    std::vector<yanEngine::PhysicsParticle> ends{left,right};
+    yanEngine::PhysicsCollisionSample sample; sample.a=0; sample.b=1; sample.t=.5f;
     assert(!sphere.Project(ends[0]) && !sphere.Project(ends[1]));
     assert(sample.Project(sphere,ends,.02f));
     const auto center=(ends[0].position+ends[1].position)*.5f;
@@ -73,14 +73,14 @@ int main() {
     ends[1].inverseMass=0; ends[1].position=right.position;
     assert(!sample.Project(sphere,ends,0));
     // The same segment mechanism applies to capsules, including an axis hit.
-    ends={YanEngine::PhysicsParticle{},YanEngine::PhysicsParticle{}};
+    ends={yanEngine::PhysicsParticle{},yanEngine::PhysicsParticle{}};
     ends[0].position=ends[0].previous=ends[0].target={-1,0,0};
     ends[1].position=ends[1].previous=ends[1].target={1,0,0};
     capsule.a={0,-1,0}; capsule.b={0,1,0}; capsule.radius=.4f; sample.t=.5f;
     assert(sample.Project(capsule,ends,.01f));
     const auto midpoint=(ends[0].position+ends[1].position)*.5f;
     assert(Length(midpoint-capsule.ClosestPoint(midpoint))>=.4099f);
-    YanEngine::ClothSolver bridge; bridge.particles.resize(2);
+    yanEngine::ClothSolver bridge; bridge.particles.resize(2);
     bridge.particles[0].target={-1,0,0}; bridge.particles[1].target={1,0,0};
     bridge.settings.gravity={0,0,0}; bridge.settings.stiffness=0;
     bridge.settings.collisionSamplesPerSegment=1; bridge.settings.collisionSampleRadius=.01f;
@@ -106,7 +106,7 @@ int main() {
     for(int i=0;i<120;++i) { legacy.Update(1.0f/60,{capsule}); compatible.Update(1.0f/60,{capsule}); }
     assert(Length(legacy.particles[1].position-compatible.particles[1].position)==0);
     // Uniform reference-frame translation must not create artificial drag.
-    YanEngine::ClothSolver translated; translated.particles.resize(1);
+    yanEngine::ClothSolver translated; translated.particles.resize(1);
     translated.settings.gravity={0,0,0}; translated.settings.stiffness=0;
     translated.settings.damping=.5f; translated.settings.dampingRelativeToAnimation=true;
     translated.Reset(); translated.particles[0].previous={-.01f,0,0};

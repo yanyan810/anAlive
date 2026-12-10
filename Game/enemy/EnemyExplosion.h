@@ -4,7 +4,7 @@
 #include <optional>
 
 struct EnemyExplosion {
-    YanEngine::Vector3 center{};
+    yanEngine::Vector3 center{};
     float radius = 4;
     float damage = 25;
 };
@@ -21,7 +21,7 @@ inline bool IsBomberDetonationHit(EnemyType type, EnemyPartType part, float dama
 
 // Spherical blast against an upright movement cylinder, including vertical separation.
 // Full damage once per actor; visual scale does not alter movement collision dimensions.
-inline float EnemyExplosionDamage(const EnemyExplosion& blast, const YanEngine::Vector3& feet,
+inline float EnemyExplosionDamage(const EnemyExplosion& blast, const yanEngine::Vector3& feet,
     float radius, float height) {
     if (!std::isfinite(blast.radius) || blast.radius <= 0 ||
         !std::isfinite(blast.damage) || blast.damage <= 0) return 0;

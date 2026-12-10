@@ -16,14 +16,14 @@ struct StageDoor {
         box.UpdateMatrices();
         return box;
     }
-    static YanEngine::Vector3 Center(const StageCollider& box) {
+    static yanEngine::Vector3 Center(const StageCollider& box) {
         return StagePoint((box.local.min + box.local.max) * .5f, box.world);
     }
-    static YanEngine::Vector3 HalfSize(const StageCollider& box) {
+    static yanEngine::Vector3 HalfSize(const StageCollider& box) {
         const auto half = (box.local.max - box.local.min) * .5f;
         return {half.x * box.scale.x, half.y * box.scale.y, half.z * box.scale.z};
     }
-    static bool Occupied(const StageCollider& box, const YanEngine::Vector3& feet, float radius, float height) {
+    static bool Occupied(const StageCollider& box, const yanEngine::Vector3& feet, float radius, float height) {
         const auto low = box.position.y + box.local.min.y * box.scale.y;
         const auto high = box.position.y + box.local.max.y * box.scale.y;
         if (feet.y + height <= low || feet.y >= high) return false;
@@ -47,8 +47,8 @@ public:
     void Sync(StageWorld& world) const {
         for (const auto& door : doors) world.colliders.at(door.colliderIndex) = door.BoxAt(door.angle);
     }
-    std::optional<size_t> Nearest(const StageWorld& world, const YanEngine::Vector3& feet) const {
-        const auto hand = feet + YanEngine::Vector3{0,1.25f,0};
+    std::optional<size_t> Nearest(const StageWorld& world, const yanEngine::Vector3& feet) const {
+        const auto hand = feet + yanEngine::Vector3{0,1.25f,0};
         std::optional<size_t> nearest;
         float range = 1.55f;
         for (size_t i = 0; i < doors.size(); ++i) {
@@ -65,7 +65,7 @@ public:
         }
         return nearest;
     }
-    bool TryInteract(const StageWorld& world, const YanEngine::Vector3& feet) {
+    bool TryInteract(const StageWorld& world, const yanEngine::Vector3& feet) {
         const auto nearest = Nearest(world, feet);
         if (!nearest) return false;
         auto& door = doors[*nearest];

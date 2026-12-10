@@ -15,7 +15,7 @@
 #include <string>
 #include <utility>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace {
 
@@ -2134,4 +2134,4 @@ bool DebugAIManager::IsSameState_(const DebugGameState& state) const {
     return state.stableStateKey == lastStableStateKey_;
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

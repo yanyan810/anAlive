@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace YanEngine {
+namespace yanEngine {
 
 // Direction need not be normalized. Distance is in world units; inside starts hit at zero.
 // On a miss, distance is unchanged.
@@ -51,4 +51,4 @@ inline AABB TransformAABB(const AABB& box, const Matrix4x4& world) {
     return result;
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

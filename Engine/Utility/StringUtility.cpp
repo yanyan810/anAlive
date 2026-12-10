@@ -1,6 +1,6 @@
 ﻿#include "StringUtility.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace stringUtility {
 
@@ -49,4 +49,4 @@ namespace stringUtility {
 
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

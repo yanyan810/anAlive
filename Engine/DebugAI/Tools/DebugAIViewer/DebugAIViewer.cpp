@@ -41,7 +41,7 @@
 #include <type_traits>
 #include <vector>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace {
 
@@ -6215,8 +6215,8 @@ static int RunDebugAIViewer(HINSTANCE instance, PWSTR commandLine, int showComma
     return static_cast<int>(message.wParam);
 }
 
-} // namespace YanEngine
+} // namespace yanEngine
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR commandLine, int showCommand) {
-    return YanEngine::RunDebugAIViewer(instance, commandLine, showCommand);
+    return yanEngine::RunDebugAIViewer(instance, commandLine, showCommand);
 }

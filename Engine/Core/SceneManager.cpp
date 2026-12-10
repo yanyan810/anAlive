@@ -7,7 +7,7 @@
 #include "imgui.h"
 #endif
 
-namespace YanEngine {
+namespace yanEngine {
 
 void SceneManager::Initialize(GameApp& app) {
     fade_.Initialize(app.SpriteCom(), app.Dx());
@@ -319,4 +319,4 @@ void SceneManager::DrawTransitionImGui_([[maybe_unused]] GameApp& app) {
 #endif
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

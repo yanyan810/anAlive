@@ -8,7 +8,7 @@
 #include <assimp/postprocess.h>
 #include <cassert>
 
-namespace YanEngine {
+namespace yanEngine {
 
 // ================================
 // Assimp helpers (materials/meshes)
@@ -2315,4 +2315,4 @@ void Model::UpdateVertexPosition(uint32_t index, const Vector3& position, const 
 	}
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

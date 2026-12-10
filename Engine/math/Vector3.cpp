@@ -1,5 +1,5 @@
 ﻿#include "Vector3.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
-} // namespace YanEngine
+} // namespace yanEngine

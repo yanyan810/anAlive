@@ -2,7 +2,7 @@
 #include "DirectXCommon.h"
 #include <array>
 
-namespace YanEngine {
+namespace yanEngine {
 
 class ParticleCommon
 {
@@ -83,4 +83,4 @@ private:
     bool depthTestEnabled_ = true;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

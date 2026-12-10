@@ -5,7 +5,7 @@
 #include "MeshPipeline.h"
 #include "LocalLight.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 class SkinningCommon
 {
@@ -57,4 +57,4 @@ private:
     D3D12_INPUT_LAYOUT_DESC inputLayout_{ inputElems_, _countof(inputElems_) };
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

@@ -33,19 +33,19 @@ constexpr std::array kPhaseDurations{
     &Settings::awakeSeconds, &Settings::riseSeconds, &Settings::possessSeconds,
 };
 static_assert(kPhaseDurations.size() == static_cast<size_t>(Phase::Wander) - static_cast<size_t>(Phase::Death));
-YanEngine::Vector3 Mix(const YanEngine::Vector3& a,const YanEngine::Vector3& b,float t) { return a+(b-a)*t; }
-YanEngine::Vector3 RollView(const YanEngine::Vector3& view,float roll,const YanEngine::Vector3& previous) {
+yanEngine::Vector3 Mix(const yanEngine::Vector3& a,const yanEngine::Vector3& b,float t) { return a+(b-a)*t; }
+yanEngine::Vector3 RollView(const yanEngine::Vector3& view,float roll,const yanEngine::Vector3& previous) {
     // Engine Euler order is X*Y*Z: adding Z would roll around world Z and
     // steer the view differently at each heading. Roll around local forward.
-    const auto m=YanEngine::Matrix4x4::Multiply(YanEngine::Matrix4x4::RotateZ(roll),YanEngine::Matrix4x4::RotateXYZ(view.x,view.y,view.z));
+    const auto m=yanEngine::Matrix4x4::Multiply(yanEngine::Matrix4x4::RotateZ(roll),yanEngine::Matrix4x4::RotateXYZ(view.x,view.y,view.z));
     const float y=std::asin(std::clamp(-m.m[0][2],-1.0f,1.0f));
-    YanEngine::Vector3 a{0,y,std::atan2(-m.m[1][0],m.m[1][1])};
+    yanEngine::Vector3 a{0,y,std::atan2(-m.m[1][0],m.m[1][1])};
     if (std::abs(std::cos(y))>1e-5f) {
         a.x=std::atan2(m.m[1][2],m.m[2][2]); a.z=std::atan2(m.m[0][1],m.m[0][0]);
     }
-    YanEngine::Vector3 b{a.x+kPi,kPi-a.y,a.z+kPi};
-    const auto unwrap=[&](const YanEngine::Vector3& r) {
-        return previous+YanEngine::Vector3{std::remainder(r.x-previous.x,2*kPi),
+    yanEngine::Vector3 b{a.x+kPi,kPi-a.y,a.z+kPi};
+    const auto unwrap=[&](const yanEngine::Vector3& r) {
+        return previous+yanEngine::Vector3{std::remainder(r.x-previous.x,2*kPi),
             std::remainder(r.y-previous.y,2*kPi),std::remainder(r.z-previous.z,2*kPi)};
     };
     a=unwrap(a); b=unwrap(b);
@@ -59,7 +59,7 @@ void GameOverSequence::Reset() {
     enemiesHidden_=false;
 }
 
-void GameOverSequence::Begin(YanEngine::Object3dCommon* common,YanEngine::DirectXCommon* dx,YanEngine::Camera* camera,
+void GameOverSequence::Begin(yanEngine::Object3dCommon* common,yanEngine::DirectXCommon* dx,yanEngine::Camera* camera,
     const EnemyDefinition* normal,const PlayerVisualSettings& visual,const DeathContext& death) {
     if (Active()) return;
     Reset(); death_=death; visual_=visual; position_=death.player.translate;
@@ -71,7 +71,7 @@ void GameOverSequence::Begin(YanEngine::Object3dCommon* common,YanEngine::Direct
     // Native Normal forward is -X. A local Z tilt falls along its forward axis.
     auto pose=settings.pose;
     if (pose==DeathPose::FromImpact) {
-        const YanEngine::Vector3 forward{std::sin(heading_),0,std::cos(heading_)};
+        const yanEngine::Vector3 forward{std::sin(heading_),0,std::cos(heading_)};
         pose=StageDot(death.impactDirection,forward)>0 ? DeathPose::Prone : DeathPose::Supine;
     }
     switch (pose) {
@@ -150,9 +150,9 @@ float GameOverSequence::RisePauseStart() const {
     return std::clamp(settings.risePauseStartSeconds/Duration(State::Rising),.02f,.95f);
 }
 
-YanEngine::DeathPostEffectParameters GameOverSequence::PostEffect() const {
+yanEngine::DeathPostEffectParameters GameOverSequence::PostEffect() const {
     const auto& s=settings.post;
-    YanEngine::DeathPostEffectParameters result;
+    yanEngine::DeathPostEffectParameters result;
     // Black eyelids already cover Corpse; skip scene processing entirely there.
     if (!s.enabled || !Active() || state_==State::Corpse || state_==State::Wander) return result;
     const float t=std::clamp(static_cast<float>(phaseTime_/Duration()),0.0f,1.0f);
@@ -210,7 +210,7 @@ YanEngine::DeathPostEffectParameters GameOverSequence::PostEffect() const {
         doubleExposure=1-Smooth(LandingTime()/recovery);
     }
     const double viewTime = ElapsedSince(State::Death);
-    YanEngine::ApplyViewPostEffects(result,YanEngine::EvaluateViewPostEffects(s.doubleVision,doubleExposure,s.impactBlur,
+    yanEngine::ApplyViewPostEffects(result,yanEngine::EvaluateViewPostEffects(s.doubleVision,doubleExposure,s.impactBlur,
         state_<=State::Closing ? LandingTime() : -1,viewTime));
     if (s.mosaicEnabled && state_>=State::Opening) {
         // The strength envelope retains its existing opening/decay settings.
@@ -302,9 +302,9 @@ void GameOverSequence::Step(float dt,const StageWorld& world) {
     }
     if (state_==State::Wander) {
         wanderTime_+=dt;
-        auto rotation=YanEngine::Vector3{0,heading_+kPi*.5f,0};
+        auto rotation=yanEngine::Vector3{0,heading_+kPi*.5f,0};
         const auto before=position_;
-        ai_.Update(position_,rotation,position_+YanEngine::Vector3{0,-kWanderTargetDrop,0},dt,false,&world,
+        ai_.Update(position_,rotation,position_+yanEngine::Vector3{0,-kWanderTargetDrop,0},dt,false,&world,
             settings.collisionRadius,death_.eyeHeight+kBodyClearanceAboveEyes,death_.eyeHeight);
         position_=world.Move(before,position_,settings.collisionRadius,death_.eyeHeight+kBodyClearanceAboveEyes);
         const float target=rotation.y-kPi*.5f;
@@ -312,7 +312,7 @@ void GameOverSequence::Step(float dt,const StageWorld& world) {
     }
 }
 
-void GameOverSequence::Update(float dt,const StageWorld& world,YanEngine::Camera& camera) {
+void GameOverSequence::Update(float dt,const StageWorld& world,yanEngine::Camera& camera) {
     if (!Active()) return;
     dt=std::isfinite(dt) ? std::max(0.0f,dt) : 0;
     // Fixed maximum integration step; phase boundaries consume leftover time.
@@ -334,21 +334,21 @@ void GameOverSequence::Update(float dt,const StageWorld& world,YanEngine::Camera
 
 void GameOverSequence::UpdateCamera(const StageWorld& world) {
     const float p=Smooth(static_cast<float>(phaseTime_/Duration()));
-    const YanEngine::Vector3 forward{std::sin(death_.camera.rotation.y),0,std::cos(death_.camera.rotation.y)};
-    const YanEngine::Vector3 right{forward.z,0,-forward.x};
+    const yanEngine::Vector3 forward{std::sin(death_.camera.rotation.y),0,std::cos(death_.camera.rotation.y)};
+    const yanEngine::Vector3 right{forward.z,0,-forward.x};
     const auto startEye=position_+(death_.camera.position-death_.player.translate);
-    const auto loweredEye=startEye+YanEngine::Vector3{0,-std::max(0.0f,settings.staggerDip),0};
+    const auto loweredEye=startEye+yanEngine::Vector3{0,-std::max(0.0f,settings.staggerDip),0};
     const float radius=std::max(.1f,settings.cameraRadius);
     const auto floorEye=position_+right*(settings.fallDistance*rollSign_)+
-        YanEngine::Vector3{0,std::max(radius+.04f,settings.floorEyeHeight),0};
-    const auto eye=position_+YanEngine::Vector3{0,death_.eyeHeight,0};
+        yanEngine::Vector3{0,std::max(radius+.04f,settings.floorEyeHeight),0};
+    const auto eye=position_+yanEngine::Vector3{0,death_.eyeHeight,0};
     auto deathRotation=death_.camera.rotation, floorRotation=death_.camera.rotation;
     // Do not cross the vertical pole and reverse the horizontal view when the
     // player dies while looking almost straight up/down.
     deathRotation.x=std::clamp(deathRotation.x+settings.staggerPitch,-1.553343f,1.553343f);
     floorRotation.x=std::clamp(floorRotation.x+.26f,-1.553343f,1.553343f);
-    const YanEngine::Vector3 risenRotation{death_.camera.rotation.x*.35f,death_.camera.rotation.y,0};
-    YanEngine::Vector3 wanted{},view{}; float roll=0;
+    const yanEngine::Vector3 risenRotation{death_.camera.rotation.x*.35f,death_.camera.rotation.y,0};
+    yanEngine::Vector3 wanted{},view{}; float roll=0;
     if (state_==State::Death) {
         // A brief upright brace. The pulse vanishes at both boundaries, so the
         // fall starts from the same slightly lowered eye and viewing direction.
@@ -377,9 +377,9 @@ void GameOverSequence::UpdateCamera(const StageWorld& world) {
         }
     } else {
         wanted=eye;
-        view=state_==State::Possess ? Mix(risenRotation,{0,heading_,0},p) : YanEngine::Vector3{0,heading_,0};
+        view=state_==State::Possess ? Mix(risenRotation,{0,heading_,0},p) : yanEngine::Vector3{0,heading_,0};
         const float settling=state_==State::Possess ? p : std::exp(-wanderTime_/std::max(.01f,settings.settleSeconds));
-        view+=YanEngine::Vector3{std::sin(elapsed_*7)*settings.shake*settling,
+        view+=yanEngine::Vector3{std::sin(elapsed_*7)*settings.shake*settling,
             std::sin(elapsed_*3.7f)*settings.shake*.5f*settling,0};
         roll=std::sin(elapsed_*5)*settings.shake*settling;
     }
@@ -399,7 +399,7 @@ void GameOverSequence::UpdateCamera(const StageWorld& world) {
     cameraPosition_=firstPersonCamera::Move(world,cameraPosition_,wanted,radius);
 }
 
-void GameOverSequence::Present(const StageWorld&,YanEngine::Camera& camera) {
+void GameOverSequence::Present(const StageWorld&,yanEngine::Camera& camera) {
     camera.SetTranslate(cameraPosition_); camera.SetRotate(cameraRotation_);
     camera.SetFovY(death_.camera.fov+(kPi/3-death_.camera.fov)*Smooth(elapsed_/Duration(State::Death)));
     camera.Update();

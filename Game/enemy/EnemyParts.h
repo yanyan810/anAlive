@@ -63,13 +63,13 @@ inline EnemyPartType LegacyRoleType(EnemyPartRole role) {
         : static_cast<EnemyPartType>(part - kLegacyEnemyPartDefaults.begin());
 }
 inline constexpr size_t kNoEnemyPart=std::numeric_limits<size_t>::max();
-struct EnemyPartVertex { YanEngine::Vector3 position{},normal{0,1,0}; YanEngine::Vector2 uv{}; };
+struct EnemyPartVertex { yanEngine::Vector3 position{},normal{0,1,0}; yanEngine::Vector2 uv{}; };
 struct EnemyPartGeometry {
     std::vector<std::array<EnemyPartVertex,3>> triangles;
-    std::vector<std::array<YanEngine::Vector3,3>> faces; // shared with Face Shatter; never copied per enemy
+    std::vector<std::array<yanEngine::Vector3,3>> faces; // shared with Face Shatter; never copied per enemy
     std::vector<uint32_t> materials; // Per-triangle material for model-referenced assets.
 };
-inline auto PartitionEnemyChunks(const EnemyPartGeometry& geometry,const YanEngine::AABB& bounds) {
+inline auto PartitionEnemyChunks(const EnemyPartGeometry& geometry,const yanEngine::AABB& bounds) {
     std::array<std::vector<std::array<EnemyPartVertex,3>>,8> buckets;
     const auto center=(bounds.min+bounds.max)*.5f;
     for (const auto& tri:geometry.triangles) {
@@ -89,7 +89,7 @@ inline const char* EnemyPartDamageStateName(EnemyPartDamageState state) {
 }
 struct EnemyPart {
     EnemyPartType type = EnemyPartType::None;
-    YanEngine::AABB bounds{};
+    yanEngine::AABB bounds{};
     float flashRemaining = 0.0f;
     float maxHp = EnemyPartMaxHp(type);
     float hp = maxHp;
@@ -162,32 +162,32 @@ inline float DamageEnemyPart(EnemyParts& parts, EnemyPartType type, float damage
 struct EnemyPartHit {
     bool hit = false;
     float distance = 0.0f;
-    YanEngine::Vector3 position{};
+    yanEngine::Vector3 position{};
     EnemyPartType part = EnemyPartType::None;
     size_t partIndex=kNoEnemyPart;
 };
-inline YanEngine::Vector3 EnemyPartTransformPoint(const YanEngine::Vector3& p, const YanEngine::Matrix4x4& m) {
+inline yanEngine::Vector3 EnemyPartTransformPoint(const yanEngine::Vector3& p, const yanEngine::Matrix4x4& m) {
     return {p.x*m.m[0][0]+p.y*m.m[1][0]+p.z*m.m[2][0]+m.m[3][0],
         p.x*m.m[0][1]+p.y*m.m[1][1]+p.z*m.m[2][1]+m.m[3][1],
         p.x*m.m[0][2]+p.y*m.m[1][2]+p.z*m.m[2][2]+m.m[3][2]};
 }
-inline bool EnemyPartTransformIsInvertible(const YanEngine::Matrix4x4& world) {
+inline bool EnemyPartTransformIsInvertible(const yanEngine::Matrix4x4& world) {
     const float determinant=world.m[0][0]*(world.m[1][1]*world.m[2][2]-world.m[1][2]*world.m[2][1])
         -world.m[0][1]*(world.m[1][0]*world.m[2][2]-world.m[1][2]*world.m[2][0])
         +world.m[0][2]*(world.m[1][0]*world.m[2][1]-world.m[1][1]*world.m[2][0]);
     return std::isfinite(determinant) && std::abs(determinant)>=1e-8f;
 }
-inline bool RaycastEnemyTriangle(const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,
-    const std::array<YanEngine::Vector3,3>& triangle,float& nearest) {
+inline bool RaycastEnemyTriangle(const yanEngine::Vector3& origin,const yanEngine::Vector3& direction,
+    const std::array<yanEngine::Vector3,3>& triangle,float& nearest) {
     const auto edge1=triangle[1]-triangle[0],edge2=triangle[2]-triangle[0];
-    const auto p=YanEngine::Matrix4x4::Cross(direction,edge2);
-    const auto dot=[](const YanEngine::Vector3& a,const YanEngine::Vector3& b) { return a.x*b.x+a.y*b.y+a.z*b.z; };
+    const auto p=yanEngine::Matrix4x4::Cross(direction,edge2);
+    const auto dot=[](const yanEngine::Vector3& a,const yanEngine::Vector3& b) { return a.x*b.x+a.y*b.y+a.z*b.z; };
     const float det=dot(edge1,p);
     if (std::abs(det)<1e-9f) return false;
     const auto delta=origin-triangle[0];
     const float u=dot(delta,p)/det;
     if (u<0 || u>1) return false;
-    const auto q=YanEngine::Matrix4x4::Cross(delta,edge1);
+    const auto q=yanEngine::Matrix4x4::Cross(delta,edge1);
     const float v=dot(direction,q)/det;
     if (v<0 || u+v>1) return false;
     const float distance=dot(edge2,q)/det;
@@ -195,12 +195,12 @@ inline bool RaycastEnemyTriangle(const YanEngine::Vector3& origin,const YanEngin
     nearest=distance;
     return true;
 }
-inline EnemyParts MakeEnemyParts(const YanEngine::AABB& model) {
+inline EnemyParts MakeEnemyParts(const yanEngine::AABB& model) {
     // Boss bind pose: local Y is up, Z is arm span, X is depth.
     // Left/right are the enemy's own sides (+Z = left), not camera-relative.
     const auto box = [&](float y0,float y1,float z0,float z1) {
-        const YanEngine::Vector3 size=model.max-model.min;
-        return YanEngine::AABB{{model.min.x,model.min.y+size.y*y0,model.min.z+size.z*z0},
+        const yanEngine::Vector3 size=model.max-model.min;
+        return yanEngine::AABB{{model.min.x,model.min.y+size.y*y0,model.min.z+size.z*z0},
             {model.max.x,model.min.y+size.y*y1,model.min.z+size.z*z1}};
     };
     return {{EnemyPartType::Head,box(.82f,1,.38f,.62f)},
@@ -213,11 +213,11 @@ inline EnemyParts MakeEnemyParts(const YanEngine::AABB& model) {
 // The provider returns each part's current render matrix, or nullptr when hidden.
 template<class WorldForPart>
 inline bool RaycastEnemyPartsTransformed(const EnemyParts& parts, WorldForPart&& worldForPart,
-    const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float range,EnemyPartHit& hit) {
+    const yanEngine::Vector3& origin,const yanEngine::Vector3& direction,float range,EnemyPartHit& hit) {
     hit = {};
     const float length=std::hypot(direction.x,direction.y,direction.z);
     if (!std::isfinite(length)||length<=0||!std::isfinite(range)||range<0) return false;
-    const YanEngine::Vector3 unit=direction*(1.0f/length);
+    const yanEngine::Vector3 unit=direction*(1.0f/length);
     float closest=range;
     for (size_t index=0;index<parts.size();++index) {
         const auto& part=parts[index];
@@ -227,15 +227,15 @@ inline bool RaycastEnemyPartsTransformed(const EnemyParts& parts, WorldForPart&&
         const auto& world=*currentWorld;
         // Reject singular transforms before inversion (including collapsed scale axes).
         if (!EnemyPartTransformIsInvertible(world)) continue;
-        const auto inverse=YanEngine::Matrix4x4::Inverse(world);
-        const YanEngine::Vector3 localOrigin=EnemyPartTransformPoint(origin,inverse);
-        const YanEngine::Vector3 localDirection{unit.x*inverse.m[0][0]+unit.y*inverse.m[1][0]+unit.z*inverse.m[2][0],
+        const auto inverse=yanEngine::Matrix4x4::Inverse(world);
+        const yanEngine::Vector3 localOrigin=EnemyPartTransformPoint(origin,inverse);
+        const yanEngine::Vector3 localDirection{unit.x*inverse.m[0][0]+unit.y*inverse.m[1][0]+unit.z*inverse.m[2][0],
             unit.x*inverse.m[0][1]+unit.y*inverse.m[1][1]+unit.z*inverse.m[2][1],
             unit.x*inverse.m[0][2]+unit.y*inverse.m[1][2]+unit.z*inverse.m[2][2]};
         const float factor=std::hypot(localDirection.x,localDirection.y,localDirection.z);
         if (!std::isfinite(factor)||factor<=0) continue;
         float localDistance;
-        if (!YanEngine::RaycastAABB(localOrigin,localDirection,part.bounds,closest*factor,localDistance)) continue;
+        if (!yanEngine::RaycastAABB(localOrigin,localDirection,part.bounds,closest*factor,localDistance)) continue;
         if (part.geometry) {
             // Two-sided Moller-Trumbore in model space; t remains world distance.
             bool found=false;
@@ -253,7 +253,7 @@ inline bool RaycastEnemyPartsTransformed(const EnemyParts& parts, WorldForPart&&
     return hit.hit;
 }
 // Bind-pose/shared-transform adapter for tools and existing callers.
-inline bool RaycastEnemyParts(const EnemyParts& parts, const YanEngine::Matrix4x4& world,
-    const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float range,EnemyPartHit& hit) {
+inline bool RaycastEnemyParts(const EnemyParts& parts, const yanEngine::Matrix4x4& world,
+    const yanEngine::Vector3& origin,const yanEngine::Vector3& direction,float range,EnemyPartHit& hit) {
     return RaycastEnemyPartsTransformed(parts,[&world](size_t) { return &world; },origin,direction,range,hit);
 }

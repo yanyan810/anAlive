@@ -2,7 +2,7 @@
 
 #include <string>
 
-namespace YanEngine {
+namespace yanEngine {
 
 class IDebugAITransport {
 public:
@@ -17,4 +17,4 @@ public:
     virtual const std::string& LastError() const = 0;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

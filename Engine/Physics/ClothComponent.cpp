@@ -8,7 +8,7 @@
 #include "imgui.h"
 #endif
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace {
 Vector3 Point(const Vector3& p,const Matrix4x4& m) {
@@ -275,4 +275,4 @@ void ClothComponent::DrawImGui(const Matrix4x4& vp,const Vector2& lo,const Vecto
 #endif
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

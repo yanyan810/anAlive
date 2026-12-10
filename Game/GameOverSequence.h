@@ -12,10 +12,10 @@ public:
     enum class State { Inactive, Death, Collapse, FloorHold, Closing, Corpse, Opening, Awake, Rising, Possess, Wander };
     enum class DeathPose { FromImpact, Supine, Prone, LeftSide, RightSide };
     struct PostSettings {
-        YanEngine::DoubleVisionSettings doubleVision;
-        YanEngine::ImpactBlurSettings impactBlur;
+        yanEngine::DoubleVisionSettings doubleVision;
+        yanEngine::ImpactBlurSettings impactBlur;
         bool enabled=true, vignetteEnabled=true, desaturationEnabled=true, blurEnabled=true, chromaticEnabled=true;
-        YanEngine::Vector3 red{.10f,.004f,.010f}; // Linear RGB, deliberately dark.
+        yanEngine::Vector3 red{.10f,.004f,.010f}; // Linear RGB, deliberately dark.
         float staggerVignette=.28f, collapseVignette=.36f, closingVignette=.50f;
         float collapseDesaturation=.50f, closingDesaturation=.72f;
         float collapseBlurPixels=.65f, closingBlurPixels=.90f;
@@ -58,15 +58,15 @@ public:
         PostSettings post;
     };
     struct DeathContext {
-        YanEngine::Transform player;
+        yanEngine::Transform player;
         CameraPose camera;
-        YanEngine::Vector3 impactDirection{}; // Incoming travel direction; zero means unknown.
+        yanEngine::Vector3 impactDirection{}; // Incoming travel direction; zero means unknown.
         float eyeHeight=1.65f;
     };
-    void Begin(YanEngine::Object3dCommon* common,YanEngine::DirectXCommon* dx,YanEngine::Camera* camera,
+    void Begin(yanEngine::Object3dCommon* common,yanEngine::DirectXCommon* dx,yanEngine::Camera* camera,
         const EnemyDefinition* normal,const PlayerVisualSettings& visual,const DeathContext& death);
     void Reset();
-    void Update(float dt,const StageWorld& world,YanEngine::Camera& camera);
+    void Update(float dt,const StageWorld& world,yanEngine::Camera& camera);
     void Draw();
     bool Active() const { return state_!=State::Inactive; }
     bool MenuReady() const { return state_==State::Wander; }
@@ -78,18 +78,18 @@ public:
         return state_==State::Death && std::isfinite(dt) ? std::min(std::max(0.0f,dt),static_cast<float>(std::max(0.0,Duration()-phaseTime_)))*settings.slowMotion : 0;
     }
     const DeathContext& Death() const { return death_; }
-    const YanEngine::Vector3& Position() const { return position_; }
+    const yanEngine::Vector3& Position() const { return position_; }
     const EnemyAI& AI() const { return ai_; }
     bool HasVisual() const { return body_!=nullptr; }
     // One scene-local draw gate for all pooled enemies, including their debris/markers.
     bool EnemiesVisible() const { return !enemiesHidden_; }
     struct VisionState { float shade=0, opening=1; };
     VisionState Vision() const;
-    YanEngine::DeathPostEffectParameters PostEffect() const;
+    yanEngine::DeathPostEffectParameters PostEffect() const;
     float MenuDelay() const;
     Settings settings;
 private:
-    friend void RunGameOverSequenceRuntimeTests(YanEngine::GameApp& app);
+    friend void RunGameOverSequenceRuntimeTests(yanEngine::GameApp& app);
     float Duration() const;
     float Duration(State state) const;
     float EnemyDisappearDelay() const;
@@ -105,7 +105,7 @@ private:
     void Advance();
     void Step(float dt,const StageWorld& world);
     void UpdateCamera(const StageWorld& world);
-    void Present(const StageWorld& world,YanEngine::Camera& camera);
+    void Present(const StageWorld& world,yanEngine::Camera& camera);
     static float Smooth(float p) { p=std::clamp(p,0.0f,1.0f); return p*p*(3-2*p); }
     std::unique_ptr<StartPlayerVisual> body_;
     DeathContext death_;
@@ -113,7 +113,7 @@ private:
     State state_=State::Inactive;
     float elapsed_=0, heading_=0, wanderTime_=0;
     double phaseTime_=0;
-    YanEngine::Vector3 position_{}, fallRotation_{}, cameraPosition_{}, cameraRotation_{};
+    yanEngine::Vector3 position_{}, fallRotation_{}, cameraPosition_{}, cameraRotation_{};
     float rollSign_=1;
     EnemyAI ai_;
     StageWorld::PlayerMotion floorMotion_;

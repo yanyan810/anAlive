@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace YanEngine {
+namespace yanEngine {
 
 class DebugLogger {
 public:
@@ -40,4 +40,4 @@ private:
     unsigned int eventRecords_ = 0;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

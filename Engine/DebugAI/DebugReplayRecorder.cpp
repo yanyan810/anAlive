@@ -5,7 +5,7 @@
 #include <iomanip>
 #include <sstream>
 
-namespace YanEngine {
+namespace yanEngine {
 
 bool DebugReplayRecorder::Open(const std::string& directoryPath) {
     Close();
@@ -436,4 +436,4 @@ void DebugReplayRecorder::WriteStateSummaryJson_(std::ostream& out, const DebugG
         << "}";
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

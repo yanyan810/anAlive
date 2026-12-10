@@ -10,7 +10,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace YanEngine {
+namespace yanEngine {
 
 struct DebugAnomalyFinding {
     std::string ruleId;
@@ -81,4 +81,4 @@ private:
     std::string lastError_;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

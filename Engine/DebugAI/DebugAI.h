@@ -21,6 +21,6 @@
 #include "OpenAIDebugActionProvider.h"
 #include "RandomDebugBot.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
-} // namespace YanEngine
+} // namespace yanEngine

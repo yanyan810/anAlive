@@ -1,18 +1,18 @@
 #include "UIFont.h"
 #include <cctype>
 
-void UIFont::Initialize(YanEngine::SpriteCommon* common, YanEngine::DirectXCommon* dx, size_t capacity) {
+void UIFont::Initialize(yanEngine::SpriteCommon* common, yanEngine::DirectXCommon* dx, size_t capacity) {
     glyphs_.resize(capacity);
     for (auto& glyph : glyphs_) {
         glyph.Initialize(common, dx, "resources/ui/stage_font.png");
         glyph.SetTextureCutSize({48, 64});
     }
-    const auto& atlas = YanEngine::TextureManager::GetInstance()->GetMetaData("resources/ui/stage_font.png");
+    const auto& atlas = yanEngine::TextureManager::GetInstance()->GetMetaData("resources/ui/stage_font.png");
     atlasSize_ = {static_cast<float>(atlas.width), static_cast<float>(atlas.height)};
     Reset();
 }
 
-void UIFont::DrawText(const std::string_view& text, float x, float y, float size, const YanEngine::Vector4& color) {
+void UIFont::DrawText(const std::string_view& text, float x, float y, float size, const yanEngine::Vector4& color) {
     if (size <= 0) return;
     for (unsigned char character : text) {
         if (used_ == glyphs_.size()) break;
@@ -28,7 +28,7 @@ void UIFont::DrawText(const std::string_view& text, float x, float y, float size
     }
 }
 
-void UIFont::Draw(const YanEngine::Matrix4x4& view, const YanEngine::Matrix4x4& projection) {
+void UIFont::Draw(const yanEngine::Matrix4x4& view, const yanEngine::Matrix4x4& projection) {
     for (size_t i = 0; i < used_; ++i) {
         glyphs_[i].Update(view, projection);
         glyphs_[i].Draw();

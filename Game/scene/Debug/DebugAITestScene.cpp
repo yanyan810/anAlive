@@ -18,14 +18,14 @@
 
 namespace {
 
-class DebugAITestAdapter : public YanEngine::IGameDebugAdapter {
+class DebugAITestAdapter : public yanEngine::IGameDebugAdapter {
 public:
     explicit DebugAITestAdapter(DebugAITestScene& scene)
         : scene_(scene) {
     }
 
-    YanEngine::DebugGameState CaptureDebugState() const override {
-        YanEngine::DebugGameState state;
+    yanEngine::DebugGameState CaptureDebugState() const override {
+        yanEngine::DebugGameState state;
         state.sceneName = "DebugAITest";
         state.frameNumber = scene_.DebugFrame();
         state.playerHp = scene_.DebugPlayerHp();
@@ -45,7 +45,7 @@ public:
         state.mapBounds.min = { -8.0f, -1.0f, -8.0f };
         state.mapBounds.max = { 8.0f, 8.0f, 8.0f };
 
-        const YanEngine::Vector3 pos = scene_.DebugPlayerPosition();
+        const yanEngine::Vector3 pos = scene_.DebugPlayerPosition();
         state.stableStateKey =
             std::to_string(scene_.DebugPlayerHp()) + ":" +
             std::to_string(scene_.DebugEnemyHp()) + ":" +
@@ -59,7 +59,7 @@ public:
         return state;
     }
 
-    void ExecuteDebugAction(const YanEngine::DebugAction& action) override {
+    void ExecuteDebugAction(const yanEngine::DebugAction& action) override {
         if (action.name == "MoveLeft") {
             scene_.DebugMoveLeft();
         } else if (action.name == "MoveRight") {
@@ -84,15 +84,15 @@ private:
 DebugAITestScene::DebugAITestScene() = default;
 DebugAITestScene::~DebugAITestScene() = default;
 
-void DebugAITestScene::OnEnter(YanEngine::GameApp& app) {
+void DebugAITestScene::OnEnter(yanEngine::GameApp& app) {
     ResetDummyState_();
 
-    camera_ = std::make_unique<YanEngine::Camera>();
+    camera_ = std::make_unique<yanEngine::Camera>();
     camera_->SetTranslate({ 0.0f, 12.0f, -22.0f });
     camera_->SetRotate({ 0.45f, 0.0f, 0.0f });
     app.ObjCom()->SetDefaultCamera(camera_.get());
 
-    groundObject_ = std::make_unique<YanEngine::Object3d>();
+    groundObject_ = std::make_unique<yanEngine::Object3d>();
     groundObject_->Initialize(app.ObjCom(), app.Dx());
     groundObject_->SetCamera(camera_.get());
     groundObject_->SetModel("ground/ground.obj");
@@ -101,7 +101,7 @@ void DebugAITestScene::OnEnter(YanEngine::GameApp& app) {
     groundObject_->SetEnableLighting(0);
     groundObject_->SetMaterialColor({ 0.2f, 0.25f, 0.28f, 1.0f });
 
-    playerObject_ = std::make_unique<YanEngine::Object3d>();
+    playerObject_ = std::make_unique<yanEngine::Object3d>();
     playerObject_->Initialize(app.ObjCom(), app.Dx());
     playerObject_->SetCamera(camera_.get());
     playerObject_->SetModel("cube/cube.obj");
@@ -109,7 +109,7 @@ void DebugAITestScene::OnEnter(YanEngine::GameApp& app) {
     playerObject_->SetEnableLighting(0);
     playerObject_->SetMaterialColor({ 0.1f, 0.45f, 1.0f, 1.0f });
 
-    enemyObject_ = std::make_unique<YanEngine::Object3d>();
+    enemyObject_ = std::make_unique<yanEngine::Object3d>();
     enemyObject_->Initialize(app.ObjCom(), app.Dx());
     enemyObject_->SetCamera(camera_.get());
     enemyObject_->SetModel("teapot.obj");
@@ -125,7 +125,7 @@ void DebugAITestScene::OnEnter(YanEngine::GameApp& app) {
     }
 }
 
-void DebugAITestScene::OnExit(YanEngine::GameApp& app) {
+void DebugAITestScene::OnExit(yanEngine::GameApp& app) {
     if (app.DebugAI()) {
         app.DebugAI()->SetEnabled(false);
         app.DebugAI()->SetAdapter(nullptr);
@@ -137,7 +137,7 @@ void DebugAITestScene::OnExit(YanEngine::GameApp& app) {
     camera_.reset();
 }
 
-void DebugAITestScene::Update(YanEngine::GameApp& app, float dt) {
+void DebugAITestScene::Update(yanEngine::GameApp& app, float dt) {
     (void)app;
 
     ++frameNumber_;
@@ -163,7 +163,7 @@ void DebugAITestScene::Update(YanEngine::GameApp& app, float dt) {
     UpdateDebugObjects_(dt);
 }
 
-void DebugAITestScene::DrawRender(YanEngine::GameApp& app) {
+void DebugAITestScene::DrawRender(yanEngine::GameApp& app) {
     auto* cmd = app.Dx()->GetCommandList();
     cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
@@ -178,10 +178,10 @@ void DebugAITestScene::DrawRender(YanEngine::GameApp& app) {
     }
 }
 
-void DebugAITestScene::Draw(YanEngine::GameApp& /*app*/) {
+void DebugAITestScene::Draw(yanEngine::GameApp& /*app*/) {
 }
 
-void DebugAITestScene::DrawImGui(YanEngine::GameApp& app) {
+void DebugAITestScene::DrawImGui(yanEngine::GameApp& app) {
 #ifdef USE_IMGUI
     ImGui::Begin("Debug AI Test Scene");
     ImGui::Text("DebugAI: %s", app.DebugAI() && app.DebugAI()->IsEnabled() ? "Enabled" : "Disabled");

@@ -7,10 +7,10 @@
 // Current weapon and ammunition presentation, owned by GameHUD.
 class WeaponHUD {
 public:
-    void Initialize(YanEngine::SpriteCommon* common, YanEngine::DirectXCommon* dx) {
+    void Initialize(yanEngine::SpriteCommon* common, yanEngine::DirectXCommon* dx) {
         panel_.Initialize(common, dx, "resources/white1x1.png");
         panel_.SetColor({.015f, .025f, .045f, .8f});
-        const auto& white = YanEngine::TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
+        const auto& white = yanEngine::TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
         whiteSize_ = {static_cast<float>(white.width), static_cast<float>(white.height)};
         font_.Initialize(common, dx, 96);
     }
@@ -32,13 +32,13 @@ public:
                 x, height - 60 * scale, 16 * scale, {.75f, .85f, 1, 1});
         }
     }
-    void Draw(const YanEngine::Matrix4x4& view, const YanEngine::Matrix4x4& projection) {
+    void Draw(const yanEngine::Matrix4x4& view, const yanEngine::Matrix4x4& projection) {
         panel_.Update(view, projection);
         panel_.Draw();
         font_.Draw(view, projection);
     }
 private:
-    YanEngine::Sprite panel_;
+    yanEngine::Sprite panel_;
     UIFont font_;
-    YanEngine::Vector2 whiteSize_{};
+    yanEngine::Vector2 whiteSize_{};
 };

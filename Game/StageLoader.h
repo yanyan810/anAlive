@@ -15,16 +15,16 @@ class StageLoader {
 public:
     struct RemovableMesh { size_t colliderIndex; std::string meshNode; bool breakOnBullet; };
     struct Transfer {
-        YanEngine::Vector3 position, size, arrivalPosition, arrivalRotation;
+        yanEngine::Vector3 position, size, arrivalPosition, arrivalRotation;
         std::string spawnGroup;
-        bool Contains(const YanEngine::Vector3& feet) const {
+        bool Contains(const yanEngine::Vector3& feet) const {
             const auto d=feet-position;
             return std::abs(d.x)<=size.x*.5f && std::abs(d.y)<=size.y*.5f && std::abs(d.z)<=size.z*.5f;
         }
     };
 private:
     std::string id_, model_;
-    YanEngine::Vector3 playerPosition_{3,0,-6}, playerRotation_{};
+    yanEngine::Vector3 playerPosition_{3,0,-6}, playerRotation_{};
     StageWorld collision_;
     StageShutterSystem shutters_;
     StageDoorSystem doors_;
@@ -47,12 +47,12 @@ public:
     const std::string& GetModel() const { return model_; }
     std::string& EditModel() { return model_; }
     const std::string& EditModel() const { return model_; }
-    const YanEngine::Vector3& GetPlayerPosition() const { return playerPosition_; }
-    YanEngine::Vector3& EditPlayerPosition() { return playerPosition_; }
-    const YanEngine::Vector3& EditPlayerPosition() const { return playerPosition_; }
-    const YanEngine::Vector3& GetPlayerRotation() const { return playerRotation_; }
-    YanEngine::Vector3& EditPlayerRotation() { return playerRotation_; }
-    const YanEngine::Vector3& EditPlayerRotation() const { return playerRotation_; }
+    const yanEngine::Vector3& GetPlayerPosition() const { return playerPosition_; }
+    yanEngine::Vector3& EditPlayerPosition() { return playerPosition_; }
+    const yanEngine::Vector3& EditPlayerPosition() const { return playerPosition_; }
+    const yanEngine::Vector3& GetPlayerRotation() const { return playerRotation_; }
+    yanEngine::Vector3& EditPlayerRotation() { return playerRotation_; }
+    const yanEngine::Vector3& EditPlayerRotation() const { return playerRotation_; }
     const StageWorld& GetCollision() const { return collision_; }
     StageWorld& EditCollision() { return collision_; }
     const StageWorld& EditCollision() const { return collision_; }
@@ -143,7 +143,7 @@ public:
             for (const auto& part : modelPath) if (part=="..") throw std::runtime_error("Model path must stay inside resources");
             const auto vector=[](const nlohmann::json& value) {
                 if (!value.is_array() || value.size()!=3) throw std::runtime_error("Expected 3-vector");
-                YanEngine::Vector3 p{value[0].get<float>(),value[1].get<float>(),value[2].get<float>()};
+                yanEngine::Vector3 p{value[0].get<float>(),value[1].get<float>(),value[2].get<float>()};
                 for (float n : {p.x,p.y,p.z}) if (!std::isfinite(n) || std::abs(n)>1e6f) throw std::runtime_error("Invalid stage number");
                 return p;
             };

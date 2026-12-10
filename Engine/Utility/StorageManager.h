@@ -5,7 +5,7 @@
 #include <filesystem>
 #include <vector>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace storage {
 enum class Group { Logs, Errors, DebugAI, Verification, Cache, LegacyLogs, Count };
@@ -67,4 +67,4 @@ void RunAutomatic(const std::filesystem::path& root);
 
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

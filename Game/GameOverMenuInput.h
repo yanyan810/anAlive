@@ -8,7 +8,7 @@
 #include "imgui.h"
 #endif
 
-inline std::optional<YanEngine::Vector2> SceneMenuPointer(YanEngine::GameApp& app) {
+inline std::optional<yanEngine::Vector2> SceneMenuPointer(yanEngine::GameApp& app) {
     RECT rect{};
 #ifdef USE_IMGUI
     if (!app.ImGui()->IsSceneImageHovered() || !app.ImGui()->GetSceneImageRect(rect)) return {};
@@ -18,12 +18,12 @@ inline std::optional<YanEngine::Vector2> SceneMenuPointer(YanEngine::GameApp& ap
 #endif
     POINT cursor{};
     if (rect.right<=rect.left || rect.bottom<=rect.top || !GetCursorPos(&cursor) || !PtInRect(&rect,cursor)) return {};
-    return YanEngine::Vector2{static_cast<float>(cursor.x-rect.left)*YanEngine::WinApp::kClientWidth/(rect.right-rect.left),
-        static_cast<float>(cursor.y-rect.top)*YanEngine::WinApp::kClientHeight/(rect.bottom-rect.top)};
+    return yanEngine::Vector2{static_cast<float>(cursor.x-rect.left)*yanEngine::WinApp::kClientWidth/(rect.right-rect.left),
+        static_cast<float>(cursor.y-rect.top)*yanEngine::WinApp::kClientHeight/(rect.bottom-rect.top)};
 }
 
 // Shared by stage death and title demos. Returns 0=Retry / 1=Title only after release.
-inline std::optional<int> UpdateGameOverMenuInput(YanEngine::GameApp& app,GameOverOverlay& overlay) {
+inline std::optional<int> UpdateGameOverMenuInput(yanEngine::GameApp& app,GameOverOverlay& overlay) {
     auto& input=*app.GetInput();
     if (!overlay.Armed()) {
         if (!input.IsLeftMousePressed() && !input.IsKeyPressed(DIK_RETURN) && !input.IsKeyPressed(DIK_NUMPADENTER) && !input.IsKeyPressed(DIK_SPACE)) overlay.Arm();

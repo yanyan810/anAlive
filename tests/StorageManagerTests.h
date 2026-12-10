@@ -5,7 +5,7 @@
 #include "DebugAI/DebugLogger.h"
 
 inline int RunStorageManagerTests() {
-    using namespace YanEngine::storage;
+    using namespace yanEngine::storage;
     namespace fs = std::filesystem;
     const auto project = ProjectRoot();
     const auto root = fs::temp_directory_path() /
@@ -85,7 +85,7 @@ inline int RunStorageManagerTests() {
             "A changed file was deleted using an earlier preview");
 
         const auto logDir = root / Folder(Group::DebugAI);
-        YanEngine::DebugLogger logger;
+        yanEngine::DebugLogger logger;
         check(logger.Open(logDir.string()), "Debug logger initialization failed");
         const auto eventLog = logDir / "debug_ai_events.jsonl";
         check(!fs::exists(eventLog), "Idle DebugAI created an output");

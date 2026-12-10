@@ -13,7 +13,7 @@
 #include <wrl.h>
 #include <assimp/scene.h>
 
-namespace YanEngine {
+namespace yanEngine {
 
 struct AnimKeyVec3 {
     float   time = 0.0f;
@@ -153,4 +153,4 @@ private:
     static Microsoft::WRL::ComPtr<ID3D12PipelineState> sPipelineState_;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

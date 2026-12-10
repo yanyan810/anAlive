@@ -1,6 +1,6 @@
 ﻿#include "Skeleton.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 // ==============================
 // 構築
@@ -101,4 +101,4 @@ const Matrix4x4& Skeleton::GetRootMatrix() const {
     return joints_[root_].skeletonSpaceMatrix;
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

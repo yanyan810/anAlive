@@ -3,7 +3,7 @@
 #include <array>
 #include <cassert>
 
-namespace YanEngine {
+namespace yanEngine {
 
 enum class MeshBlendMode { None, Normal, Add, Subtract, Multiply, Screen, Count };
 
@@ -164,4 +164,4 @@ inline Microsoft::WRL::ComPtr<ID3D12RootSignature> CreateMeshRootSignature(
     return signature;
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

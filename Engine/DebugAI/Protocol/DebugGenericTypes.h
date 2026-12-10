@@ -6,7 +6,7 @@
 #include <variant>
 #include <vector>
 
-namespace YanEngine {
+namespace yanEngine {
 
 struct DebugVec3 {
     double x = 0.0;
@@ -71,4 +71,4 @@ struct DebugObservation {
     std::vector<DebugGenericAction> availableActions;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

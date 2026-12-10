@@ -6,30 +6,30 @@
 #include <memory>
 #include <vector>
 
-namespace YanEngine { class Input; }
+namespace yanEngine { class Input; }
 
 /// <summary>
 /// LevelLoaderの動作確認用デバッグシーン
 /// Blenderから出力したJSONを読み込んでオブジェクトを配置する
 /// </summary>
-class DebugScene : public YanEngine::IScene {
+class DebugScene : public yanEngine::IScene {
 public:
-    void OnEnter(YanEngine::GameApp& app) override;
-    void OnExit(YanEngine::GameApp& app) override;
-    void Update(YanEngine::GameApp& app, float dt) override;
-    void DrawRender(YanEngine::GameApp& app) override;
-    void Draw(YanEngine::GameApp& app) override;
-    void DrawImGui(YanEngine::GameApp& app) override;
+    void OnEnter(yanEngine::GameApp& app) override;
+    void OnExit(yanEngine::GameApp& app) override;
+    void Update(yanEngine::GameApp& app, float dt) override;
+    void DrawRender(yanEngine::GameApp& app) override;
+    void Draw(yanEngine::GameApp& app) override;
+    void DrawImGui(yanEngine::GameApp& app) override;
 
 private:
-    YanEngine::Input* input_ = nullptr;
-    std::unique_ptr<YanEngine::Camera> camera_;
+    yanEngine::Input* input_ = nullptr;
+    std::unique_ptr<yanEngine::Camera> camera_;
 
     // LevelLoaderで読み込んだオブジェクト
-    std::vector<std::unique_ptr<YanEngine::Object3d>> levelObjects_;
+    std::vector<std::unique_ptr<yanEngine::Object3d>> levelObjects_;
 
     // デバッグ用: 読み込んだObjectDataをImGuiで表示する
-    YanEngine::LevelLoader::LevelData levelData_;
+    yanEngine::LevelLoader::LevelData levelData_;
 
     // カメラ操作
     float camYaw_   = 0.0f;

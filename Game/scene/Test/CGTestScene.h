@@ -6,25 +6,25 @@
 #include <string>
 #include <vector>
 
-namespace YanEngine { class Camera; }
-namespace YanEngine { class Input; }
-namespace YanEngine { class Object3d; }
+namespace yanEngine { class Camera; }
+namespace yanEngine { class Input; }
+namespace yanEngine { class Object3d; }
 
-class CGTestScene : public YanEngine::IScene {
+class CGTestScene : public yanEngine::IScene {
 public:
-    void OnEnter(YanEngine::GameApp& app) override;
-    void OnExit(YanEngine::GameApp& app) override;
-    void Update(YanEngine::GameApp& app, float dt) override;
-    void DrawRender(YanEngine::GameApp& app) override;
-    void Draw(YanEngine::GameApp& app) override;
-    void DrawImGui(YanEngine::GameApp& app) override;
+    void OnEnter(yanEngine::GameApp& app) override;
+    void OnExit(yanEngine::GameApp& app) override;
+    void Update(yanEngine::GameApp& app, float dt) override;
+    void DrawRender(yanEngine::GameApp& app) override;
+    void Draw(yanEngine::GameApp& app) override;
+    void DrawImGui(yanEngine::GameApp& app) override;
 
 private:
     void SelectAnimation_(int index);
 
-    YanEngine::Input* input_ = nullptr;
-    std::unique_ptr<YanEngine::Camera> camera_;
-    std::unique_ptr<YanEngine::Object3d> model_;
+    yanEngine::Input* input_ = nullptr;
+    std::unique_ptr<yanEngine::Camera> camera_;
+    std::unique_ptr<yanEngine::Object3d> model_;
     std::vector<std::string> animationNames_;
     int selectedAnimation_ = 0;
     bool animationPlaying_ = true;
@@ -33,7 +33,7 @@ private:
     float modelYaw_ = 0.0f;
     float modelScale_ = 1.0f;
     float boneMarkerScale_ = 0.055f;
-    YanEngine::Vector3 boneViewOffset_{ 0.0f, 0.0f, -0.18f };
+    yanEngine::Vector3 boneViewOffset_{ 0.0f, 0.0f, -0.18f };
     int selectedBone_ = -1;
     char boneSearch_[64]{};
     std::string status_;

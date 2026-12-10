@@ -19,25 +19,25 @@ namespace {
     constexpr auto kMuzzleLightsPath = "resources/Data/muzzle_lights.json";
     constexpr std::array<std::string_view, 5> kModeIds{"none", "point", "spot", "area", "forward"};
 
-    YanEngine::Matrix4x4 MuzzleLightBasis(const YanEngine::Matrix4x4& camera, YanEngine::localLighting::Mode mode, const YanEngine::Vector3& areaRotation) {
-        if (mode != YanEngine::localLighting::Mode::Area) return camera;
-        const auto rotation = YanEngine::Matrix4x4::MakeAffineMatrix({1.0f, 1.0f, 1.0f},
+    yanEngine::Matrix4x4 MuzzleLightBasis(const yanEngine::Matrix4x4& camera, yanEngine::localLighting::Mode mode, const yanEngine::Vector3& areaRotation) {
+        if (mode != yanEngine::localLighting::Mode::Area) return camera;
+        const auto rotation = yanEngine::Matrix4x4::MakeAffineMatrix({1.0f, 1.0f, 1.0f},
             areaRotation * (std::numbers::pi_v<float> / 180.0f), {});
-        return YanEngine::Matrix4x4::Multiply(rotation, camera);
+        return yanEngine::Matrix4x4::Multiply(rotation, camera);
     }
 
-    YanEngine::Vector3 Forward(const YanEngine::Matrix4x4& basis) {
+    yanEngine::Vector3 Forward(const yanEngine::Matrix4x4& basis) {
         return {basis.m[2][0], basis.m[2][1], basis.m[2][2]};
     }
 
-    float DistanceToBoxSquared(const YanEngine::Vector3& position, const YanEngine::AABB& box) {
-        const YanEngine::Vector3 nearest{std::clamp(position.x, box.min.x, box.max.x),
+    float DistanceToBoxSquared(const yanEngine::Vector3& position, const yanEngine::AABB& box) {
+        const yanEngine::Vector3 nearest{std::clamp(position.x, box.min.x, box.max.x),
             std::clamp(position.y, box.min.y, box.max.y), std::clamp(position.z, box.min.z, box.max.z)};
         const auto delta = position - nearest;
         return StageDot(delta, delta);
     }
 
-    bool IsAxisAligned(const YanEngine::Matrix4x4& world) {
+    bool IsAxisAligned(const yanEngine::Matrix4x4& world) {
         for (int row = 0; row < 3; ++row) {
             const float x = std::abs(world.m[row][0]);
             const float y = std::abs(world.m[row][1]);
@@ -49,17 +49,17 @@ namespace {
     }
 
     struct VisibilitySource {
-        YanEngine::Vector3 position{};
+        yanEngine::Vector3 position{};
         float reach = 0.0f;
-        YanEngine::Vector3 normal{};
+        yanEngine::Vector3 normal{};
         float surfaceOffset = 0.0f;
     };
 
-    YanEngine::AABB StageOccluderBounds(const StageCollider& collider) {
+    yanEngine::AABB StageOccluderBounds(const StageCollider& collider) {
         const auto center = StagePoint((collider.local.min + collider.local.max) * 0.5f, collider.world);
         const auto half = (collider.local.max - collider.local.min) * 0.5f;
         const auto& m = collider.world.m;
-        const YanEngine::Vector3 extent{
+        const yanEngine::Vector3 extent{
             half.x * std::abs(m[0][0]) + half.y * std::abs(m[1][0]) + half.z * std::abs(m[2][0]),
             half.x * std::abs(m[0][1]) + half.y * std::abs(m[1][1]) + half.z * std::abs(m[2][1]),
             half.x * std::abs(m[0][2]) + half.y * std::abs(m[1][2]) + half.z * std::abs(m[2][2])};
@@ -67,20 +67,20 @@ namespace {
     }
 
     void AddStageOccluders(const StageWorld& stage, const std::span<const VisibilitySource>& sources,
-        YanEngine::localLighting::Parameters& light) {
+        yanEngine::localLighting::Parameters& light) {
         struct Candidate {
             const StageCollider* collider;
-            YanEngine::AABB worldBounds;
+            yanEngine::AABB worldBounds;
             float distanceSquared;
         };
         struct Selection {
-            std::array<Candidate, YanEngine::localLighting::kMaxOccluders> candidates{};
+            std::array<Candidate, yanEngine::localLighting::kMaxOccluders> candidates{};
             std::array<float, 8> omittedDistancesSquared;
             size_t count = 0;
 
             Selection() { omittedDistancesSquared.fill(std::numeric_limits<float>::infinity()); }
 
-            void RecordOmitted(const Candidate& candidate, const YanEngine::Vector3& source) {
+            void RecordOmitted(const Candidate& candidate, const yanEngine::Vector3& source) {
                 const auto& bounds = candidate.worldBounds;
                 // An AABB can span several octants. Mark each one conservatively.
                 uint32_t octants = 0xff;
@@ -98,7 +98,7 @@ namespace {
         };
         if (std::none_of(sources.begin(), sources.end(), [](const auto& source) { return source.reach > 0.0f; }))
             return;
-        std::array<Selection, 1 + YanEngine::localLighting::kMaxBounceLights> selections{};
+        std::array<Selection, 1 + yanEngine::localLighting::kMaxBounceLights> selections{};
         for (const auto& collider : stage.colliders) {
             if (!collider.enabled || collider.playerOnly || !collider.blocksSight) continue;
             const auto bounds = StageOccluderBounds(collider);
@@ -109,7 +109,7 @@ namespace {
                 if (distanceSquared > source.reach * source.reach) continue;
                 if (source.surfaceOffset > 0.0f) {
                     const auto& n = source.normal;
-                    const YanEngine::Vector3 front{n.x >= 0.0f ? bounds.max.x : bounds.min.x,
+                    const yanEngine::Vector3 front{n.x >= 0.0f ? bounds.max.x : bounds.min.x,
                         n.y >= 0.0f ? bounds.max.y : bounds.min.y, n.z >= 0.0f ? bounds.max.z : bounds.min.z};
                     // The source and the unshifted receiver lie in the emitting hemisphere.
                     if (StageDot(front - source.position, n) + source.surfaceOffset <= 0.0001f) continue;
@@ -172,8 +172,8 @@ namespace {
         }
     }
 
-    YanEngine::Vector3 BounceRayDirection(int index, int count) {
-        static const std::array<YanEngine::Vector3, 6> axes{{{0, -1, 0}, {0, 1, 0},
+    yanEngine::Vector3 BounceRayDirection(int index, int count) {
+        static const std::array<yanEngine::Vector3, 6> axes{{{0, -1, 0}, {0, 1, 0},
             {1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}}};
         if (index < static_cast<int>(axes.size())) return axes[index];
         // Fibonacci samples fill the sphere between the six guaranteed directions.
@@ -186,11 +186,11 @@ namespace {
     }
 }
 
-GameScene::MuzzleAnchor GameScene::ResolveMuzzleAnchor(const YanEngine::Vector3& hipOffset) const {
+GameScene::MuzzleAnchor GameScene::ResolveMuzzleAnchor(const yanEngine::Vector3& hipOffset) const {
     return ClipMuzzleAnchor(StagePoint(hipOffset, camera_.GetWorldMatrix()));
 }
 
-GameScene::MuzzleAnchor GameScene::ClipMuzzleAnchor(const YanEngine::Vector3& intended) const {
+GameScene::MuzzleAnchor GameScene::ClipMuzzleAnchor(const yanEngine::Vector3& intended) const {
     const auto eye = camera_.GetTranslate();
     const auto displacement = intended - eye;
     const float distance = StageLength(displacement);
@@ -202,11 +202,11 @@ GameScene::MuzzleAnchor GameScene::ClipMuzzleAnchor(const YanEngine::Vector3& in
     return {intended, false};
 }
 
-void GameScene::EmitMuzzleSmoke(const YanEngine::Vector3& position, const YanEngine::Vector3& direction,
+void GameScene::EmitMuzzleSmoke(const yanEngine::Vector3& position, const yanEngine::Vector3& direction,
     float smokeScale, float verticalSmokeScale, bool skipMuzzleGlow) {
     if (muzzleLightSettings_.normalSmokeEnabled) {
-        YanEngine::ParticleManager::GetInstance()->EmitDirectedFromFile(kMuzzleFlashFile, position,
-            direction + YanEngine::Vector3{0.0f, 0.20f, 0.0f}, camera_, smokeScale, skipMuzzleGlow);
+        yanEngine::ParticleManager::GetInstance()->EmitDirectedFromFile(kMuzzleFlashFile, position,
+            direction + yanEngine::Vector3{0.0f, 0.20f, 0.0f}, camera_, smokeScale, skipMuzzleGlow);
     }
     if (muzzleLightSettings_.verticalSmokeEnabled && verticalSmokeScale > 0.0f) {
         // DrawRender consumes accumulated time from before this shot as well.
@@ -219,7 +219,7 @@ void GameScene::AdvanceMuzzleSmoke(float dt) {
     if (gameOver_.Active() || EscapePlaying()) pendingVerticalSmoke_.clear();
     if (pendingVerticalSmoke_.empty()) return;
 
-    auto* particles = YanEngine::ParticleManager::GetInstance();
+    auto* particles = yanEngine::ParticleManager::GetInstance();
     for (auto& smoke : pendingVerticalSmoke_) {
         smoke.remaining -= dt;
         if (smoke.remaining <= 0.0f) {
@@ -232,13 +232,13 @@ void GameScene::AdvanceMuzzleSmoke(float dt) {
 
 void GameScene::ClearMuzzleSmoke() {
     pendingVerticalSmoke_.clear();
-    auto* particles = YanEngine::ParticleManager::GetInstance();
+    auto* particles = yanEngine::ParticleManager::GetInstance();
     particles->ClearParticlesFromFile(kMuzzleFlashFile);
     particles->ClearParticlesFromFile(kMuzzleVerticalSmokeFile);
 }
 
 void GameScene::ApplyMuzzleSmokeToggles() {
-    auto* particles = YanEngine::ParticleManager::GetInstance();
+    auto* particles = yanEngine::ParticleManager::GetInstance();
     if (!muzzleLightSettings_.normalSmokeEnabled)
         particles->ClearParticlesFromFile(kMuzzleFlashFile, player_.CurrentWeapon().Definition().shotEffects.has_value());
     if (!muzzleLightSettings_.verticalSmokeEnabled) {
@@ -266,11 +266,11 @@ void GameScene::LoadMuzzleLightSettings() {
         const auto mode = light.value("mode", std::string(kModeIds[static_cast<size_t>(next.mode)]));
         const auto modeIt = std::find(kModeIds.begin(), kModeIds.end(), mode);
         if (modeIt == kModeIds.end()) throw std::runtime_error("Unknown muzzle light mode: " + mode);
-        next.mode = static_cast<YanEngine::localLighting::Mode>(modeIt - kModeIds.begin());
-        const auto vectorSetting = [&](const char* name, const YanEngine::Vector3& fallback, float minimum, float maximum) {
+        next.mode = static_cast<yanEngine::localLighting::Mode>(modeIt - kModeIds.begin());
+        const auto vectorSetting = [&](const char* name, const yanEngine::Vector3& fallback, float minimum, float maximum) {
             if (const auto entry = light.find(name); entry != light.end()) {
                 if (!entry->is_array() || entry->size() != 3) throw std::runtime_error(std::string("Expected muzzle 3-vector: ") + name);
-                return YanEngine::Vector3{bounded((*entry)[0].get<float>(), minimum, maximum),
+                return yanEngine::Vector3{bounded((*entry)[0].get<float>(), minimum, maximum),
                     bounded((*entry)[1].get<float>(), minimum, maximum), bounded((*entry)[2].get<float>(), minimum, maximum)};
             }
             return fallback;
@@ -301,7 +301,7 @@ void GameScene::LoadMuzzleLightSettings() {
         next.bounce.rayCount = std::clamp(bounce.value("rayCount", next.bounce.rayCount), 6, kMaxBounceRays);
         next.bounce.rayDistance = bounded(bounce.value("rayDistance", next.bounce.rayDistance), 0.2f, 12.0f);
         next.bounce.maxLights = std::clamp(bounce.value("maxLights", next.bounce.maxLights),
-            1, static_cast<int>(YanEngine::localLighting::kMaxBounceLights));
+            1, static_cast<int>(yanEngine::localLighting::kMaxBounceLights));
         next.bounce.surfaceOffset = bounded(bounce.value("surfaceOffset", next.bounce.surfaceOffset), 0.005f, 0.10f);
         next.bounce.decay = bounded(bounce.value("decay", next.bounce.decay), 0.5f, 6.0f);
         const auto weaponSettings = document.value("weapons", nlohmann::json::object());
@@ -385,7 +385,7 @@ GameScene::MuzzleBounceSample GameScene::FindMuzzleBouncePoints(bool weaponAncho
 }
 
 uint32_t GameScene::PrepareMuzzleBounceLights(const MuzzleBounceSample& sample, float envelope,
-    YanEngine::localLighting::Parameters& light) const {
+    yanEngine::localLighting::Parameters& light) const {
     const auto& settings = muzzleLightSettings_.bounce;
     const float strength = muzzleLightSettings_.intensity * settings.intensity * envelope * sample.emissionScale;
     if (!settings.enabled || strength <= 0.0f) return 0;
@@ -427,7 +427,7 @@ uint32_t GameScene::PrepareMuzzleBounceLights(const MuzzleBounceSample& sample, 
         bounce.range = settings.range;
         bounce.decay = settings.decay;
         const auto& color = muzzleLightSettings_.color;
-        bounce.radiance = YanEngine::Vector3{color.x * point.reflectance.x, color.y * point.reflectance.y,
+        bounce.radiance = yanEngine::Vector3{color.x * point.reflectance.x, color.y * point.reflectance.y,
             color.z * point.reflectance.z} * (budget * point.weight);
     }
     return active;
@@ -495,12 +495,12 @@ D3D12_GPU_VIRTUAL_ADDRESS GameScene::PrepareMuzzleLight() {
     return muzzleLightBuffer_.Address();
 }
 
-YanEngine::localLighting::Parameters GameScene::BuildMuzzleLightParameters(float envelope, const MuzzleBounceSample* bounceSample,
+yanEngine::localLighting::Parameters GameScene::BuildMuzzleLightParameters(float envelope, const MuzzleBounceSample* bounceSample,
     bool weaponAnchored) const {
     const auto& settings = muzzleLightSettings_;
-    YanEngine::localLighting::Parameters light;
-    light.mode = settings.directEnabled ? settings.mode : YanEngine::localLighting::Mode::None;
-    light.intensity = light.mode != YanEngine::localLighting::Mode::None ? settings.intensity * envelope : 0.0f;
+    yanEngine::localLighting::Parameters light;
+    light.mode = settings.directEnabled ? settings.mode : yanEngine::localLighting::Mode::None;
+    light.intensity = light.mode != yanEngine::localLighting::Mode::None ? settings.intensity * envelope : 0.0f;
     light.indirectIntensity = settings.indirectEnabled ? settings.indirectIntensity * envelope : 0.0f;
     if (bounceSample) light.bounceCount = PrepareMuzzleBounceLights(*bounceSample, envelope, light);
     const bool hasMuzzleSource = light.intensity > 0.0f || light.indirectIntensity > 0.0f;
@@ -526,11 +526,11 @@ YanEngine::localLighting::Parameters GameScene::BuildMuzzleLightParameters(float
     auto reference = cameraWorld;
     if (weaponAnchored && effects) {
         const auto forward = anchor.direction;
-        const YanEngine::Vector3 cameraUp{reference.m[1][0], reference.m[1][1], reference.m[1][2]};
-        const YanEngine::Vector3 cameraRight{reference.m[0][0], reference.m[0][1], reference.m[0][2]};
+        const yanEngine::Vector3 cameraUp{reference.m[1][0], reference.m[1][1], reference.m[1][2]};
+        const yanEngine::Vector3 cameraRight{reference.m[0][0], reference.m[0][1], reference.m[0][2]};
         const auto upHint = std::abs(StageDot(forward, cameraUp)) < .98f ? cameraUp : cameraRight;
-        const auto right = YanEngine::Matrix4x4::Normalize(YanEngine::Matrix4x4::Cross(upHint, forward));
-        const auto up = YanEngine::Matrix4x4::Cross(forward, right);
+        const auto right = yanEngine::Matrix4x4::Normalize(yanEngine::Matrix4x4::Cross(upHint, forward));
+        const auto up = yanEngine::Matrix4x4::Cross(forward, right);
         reference.m[0][0] = right.x; reference.m[0][1] = right.y; reference.m[0][2] = right.z;
         reference.m[1][0] = up.x; reference.m[1][1] = up.y; reference.m[1][2] = up.z;
         reference.m[2][0] = forward.x; reference.m[2][1] = forward.y; reference.m[2][2] = forward.z;
@@ -538,9 +538,9 @@ YanEngine::localLighting::Parameters GameScene::BuildMuzzleLightParameters(float
     const auto basis = MuzzleLightBasis(reference, light.mode, settings.areaRotationDegrees);
     light.direction = Forward(basis);
     float areaReach = 0.0f;
-    if (light.mode == YanEngine::localLighting::Mode::Area && light.intensity > 0.0f) {
-        const auto right = YanEngine::Vector3{basis.m[0][0], basis.m[0][1], basis.m[0][2]} * settings.areaWidth;
-        const auto up = YanEngine::Vector3{basis.m[1][0], basis.m[1][1], basis.m[1][2]} * settings.areaHeight;
+    if (light.mode == yanEngine::localLighting::Mode::Area && light.intensity > 0.0f) {
+        const auto right = yanEngine::Vector3{basis.m[0][0], basis.m[0][1], basis.m[0][2]} * settings.areaWidth;
+        const auto up = yanEngine::Vector3{basis.m[1][0], basis.m[1][1], basis.m[1][2]} * settings.areaHeight;
 
         // Pull the four sample positions toward the center together when the rectangle meets a wall.
         float fit = 1.0f;
@@ -559,7 +559,7 @@ YanEngine::localLighting::Parameters GameScene::BuildMuzzleLightParameters(float
     }
     const float reach = std::max(light.intensity > 0.0f ? light.range + areaReach : 0.0f,
         light.indirectIntensity > 0.0f ? light.indirectRange : 0.0f);
-    std::array<VisibilitySource, 1 + YanEngine::localLighting::kMaxBounceLights> sources{};
+    std::array<VisibilitySource, 1 + yanEngine::localLighting::kMaxBounceLights> sources{};
     sources[0] = {light.position, reach};
     if (settings.bounce.occlusionEnabled) {
         for (uint32_t i = 0; i < light.bounceCount; ++i) {
@@ -584,8 +584,8 @@ void GameScene::DrawMuzzleEffectSettings(const WeaponDefinition& weapon) {
 
     int mode = static_cast<int>(light.mode);
     if (ImGui::Combo("Light Mode", &mode, "None\0Point Light\0Spot Light (Legacy)\0Area Light\0Forward Light\0"))
-        light.mode = static_cast<YanEngine::localLighting::Mode>(mode);
-    if (light.mode == YanEngine::localLighting::Mode::Forward)
+        light.mode = static_cast<yanEngine::localLighting::Mode>(mode);
+    if (light.mode == yanEngine::localLighting::Mode::Forward)
         ImGui::SliderFloat("Forward Bias", &light.forwardBias, 0.0f, 0.9f, "%.2f", clamp);
     ImGui::ColorEdit3("Light Color", &light.color.x);
     ImGui::DragFloat("Intensity", &light.intensity, 0.05f, 0.0f, 24.0f, "%.2f", clamp);
@@ -648,7 +648,7 @@ void GameScene::DrawMuzzleEffectSettings(const WeaponDefinition& weapon) {
         resample |= ImGui::SliderInt("Ray Count", &bounce.rayCount, 6, kMaxBounceRays, "%d", clamp);
         resample |= ImGui::DragFloat("Ray Distance (m)", &bounce.rayDistance, 0.05f, 0.2f, 12.0f, "%.2f", clamp);
         resample |= ImGui::SliderInt("Max Bounce Lights", &bounce.maxLights, 1,
-            static_cast<int>(YanEngine::localLighting::kMaxBounceLights), "%d", clamp);
+            static_cast<int>(yanEngine::localLighting::kMaxBounceLights), "%d", clamp);
         ImGui::DragFloat("Surface Offset (m)", &bounce.surfaceOffset, 0.001f, 0.005f, 0.10f, "%.3f", clamp);
         ImGui::DragFloat("Bounce Decay", &bounce.decay, 0.05f, 0.5f, 6.0f, "%.2f", clamp);
         ImGui::Checkbox("Occlusion Enable", &bounce.occlusionEnabled);
@@ -728,16 +728,16 @@ void GameScene::DrawMuzzleEffectSettings(const WeaponDefinition& weapon) {
 
     ImGui::SeparatorText("Shared Smoke Presets");
     if (ImGui::TreeNode("Smoke Particles")) {
-        YanEngine::ParticleManager::GetInstance()->DrawImGuiContents(kMuzzleFlashFile);
+        yanEngine::ParticleManager::GetInstance()->DrawImGuiContents(kMuzzleFlashFile);
         ImGui::TreePop();
     }
     if (ImGui::TreeNode("Vertical Smoke Particles")) {
-        YanEngine::ParticleManager::GetInstance()->DrawImGuiContents(kMuzzleVerticalSmokeFile);
+        yanEngine::ParticleManager::GetInstance()->DrawImGuiContents(kMuzzleVerticalSmokeFile);
         ImGui::TreePop();
     }
 }
 
-void GameScene::DrawMuzzleLightingDebug(YanEngine::GameApp& app) const {
+void GameScene::DrawMuzzleLightingDebug(yanEngine::GameApp& app) const {
     RECT rect{};
     if (app.ImGui()->GetSceneImageRect(rect)) DrawMuzzleLightingDebug(rect);
 }
@@ -748,24 +748,24 @@ void GameScene::DrawMuzzleLightingDebug(const RECT& rect) const {
     const auto& vp = camera_.GetViewProjectionMatrix();
     const ImVec2 lo{static_cast<float>(rect.left), static_cast<float>(rect.top)};
     const ImVec2 hi{static_cast<float>(rect.right), static_cast<float>(rect.bottom)};
-    const auto toClip = [&](const YanEngine::Vector3& p) {
+    const auto toClip = [&](const yanEngine::Vector3& p) {
         const auto xyz = StagePoint(p, vp);
         const float w = p.x * vp.m[0][3] + p.y * vp.m[1][3] + p.z * vp.m[2][3] + vp.m[3][3];
-        return YanEngine::Vector4{xyz.x, xyz.y, xyz.z, w};
+        return yanEngine::Vector4{xyz.x, xyz.y, xyz.z, w};
     };
-    const auto planes = [](const YanEngine::Vector4& p) {
+    const auto planes = [](const yanEngine::Vector4& p) {
         return std::array{p.w + p.x, p.w - p.x, p.w + p.y, p.w - p.y, p.z, p.w - p.z};
     };
-    const auto toPixel = [&](const YanEngine::Vector4& p) {
+    const auto toPixel = [&](const yanEngine::Vector4& p) {
         return ImVec2{lo.x + (1.0f + p.x / p.w) * 0.5f * (hi.x - lo.x),
             lo.y + (1.0f - p.y / p.w) * 0.5f * (hi.y - lo.y)};
     };
-    const auto visible = [&](const YanEngine::Vector4& p) {
+    const auto visible = [&](const yanEngine::Vector4& p) {
         const auto distances = planes(p);
         return p.w > 1e-5f && std::all_of(distances.begin(), distances.end(), [](float d) { return d >= 0.0f; });
     };
     auto* draw = ImGui::GetForegroundDrawList();
-    const auto drawLine = [&](const YanEngine::Vector3& start, const YanEngine::Vector3& end, ImU32 color) {
+    const auto drawLine = [&](const yanEngine::Vector3& start, const yanEngine::Vector3& end, ImU32 color) {
         const auto a = planes(toClip(start));
         const auto b = planes(toClip(end));
         float first = 0.0f, last = 1.0f;
@@ -834,7 +834,7 @@ void GameScene::DrawMuzzleLightingDebug(const RECT& rect) const {
             constexpr ImU32 bulletColor = IM_COL32(155, 185, 255, 255);
             constexpr ImU32 tracerColor = IM_COL32(255, 95, 218, 255);
             constexpr ImU32 impactColor = IM_COL32(255, 170, 65, 255);
-            const auto mark = [&](const YanEngine::Vector3& point, float radius, ImU32 color, ImVec2 offset, const char* label) {
+            const auto mark = [&](const yanEngine::Vector3& point, float radius, ImU32 color, ImVec2 offset, const char* label) {
                 const auto clip = toClip(point);
                 if (!visible(clip)) return;
                 const auto pixel = toPixel(clip);

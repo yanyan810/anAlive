@@ -2,7 +2,7 @@
 #include "DirectXCommon.h"
 #include <wrl.h>
 
-namespace YanEngine {
+namespace yanEngine {
 
 class SrvManager
 {
@@ -55,4 +55,4 @@ private:
     size_t activeCount_=0;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

@@ -1,6 +1,6 @@
 ﻿#include "ModelCommon.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 void ModelCommon::Initialize(DirectXCommon* dxCommon) {
 
@@ -8,4 +8,4 @@ void ModelCommon::Initialize(DirectXCommon* dxCommon) {
 
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

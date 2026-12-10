@@ -1,7 +1,7 @@
 ﻿#pragma once
 #include "DirectXCommon.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 class ModelCommon
 {
@@ -17,4 +17,4 @@ private:
 
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

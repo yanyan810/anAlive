@@ -1,17 +1,17 @@
 // Behavior objects are stateless. EnemyAI keeps the value state used by pool
 // resets, debug snapshots, and the game-over actor.
 struct EnemyAI::Frame {
-    YanEngine::Vector3& position;
-    YanEngine::Vector3& rotation;
-    const YanEngine::Vector3& target;
-    YanEngine::Vector3 startPosition;
+    yanEngine::Vector3& position;
+    yanEngine::Vector3& rotation;
+    const yanEngine::Vector3& target;
+    yanEngine::Vector3 startPosition;
     const StageWorld* world;
     float dt, radius, height;
     int navigationBudget;
     float speedMultiplier, moveSpeed;
     bool dead;
 
-    void Move(EnemyAI& ai,const YanEngine::Vector3& goal,float speed) const {
+    void Move(EnemyAI& ai,const yanEngine::Vector3& goal,float speed) const {
         ai.navigation.Move(position,rotation,goal,speed,dt,world,radius,height,navigationBudget);
     }
 
@@ -110,7 +110,7 @@ class EnemyAI::PursuitState final : public EnemyAI::Behavior {
         auto desired=position;
         const float damage=ai.Combat(desired,frame.rotation,ai.lastSeen,frame.dt,false,frame.speedMultiplier);
         // Validate the reverse segment too when a ranged enemy retreats.
-        YanEngine::Vector3 projected;
+        yanEngine::Vector3 projected;
         if (!EnemyNavigation::FollowSurface(world,position,desired,frame.radius,frame.height,projected)) {
             ai.navigation.state=EnemyPathState::NoPath;
             ai.navigation.failure=EnemyPathFailure::BlockedSegment;
@@ -204,7 +204,7 @@ class EnemyAI::WanderState final : public EnemyAI::Behavior {
                 const float angle=ai.RandomUnit()*6.28318530718f;
                 const float range=std::sqrt(ai.RandomUnit())*senses.wanderRadius;
                 const auto center=ai.wanderCenter;
-                const auto candidate=center+YanEngine::Vector3{std::sin(angle)*range,0,std::cos(angle)*range};
+                const auto candidate=center+yanEngine::Vector3{std::sin(angle)*range,0,std::cos(angle)*range};
                 if (EnemyAI::DistanceXZ(position,candidate)<=senses.arrivalDistance) continue;
                 planned=ai.navigation.Plan(frame.world,position,candidate,frame.radius,frame.height);
                 if (planned) ai.moveTarget=candidate;
@@ -253,14 +253,14 @@ inline bool EnemyAI::Observe(const Frame& frame,float playerEyeHeight) {
     const auto& target=frame.target;
     const auto* world=frame.world;
     const float dt=frame.dt, height=frame.height;
-    const YanEngine::Vector3 delta{target.x-position.x,0,target.z-position.z};
+    const yanEngine::Vector3 delta{target.x-position.x,0,target.z-position.z};
     distance=StageLength(delta);
     const float facing=rotation.y-1.57079632679f;
     inFov=distance<1e-5f || (std::sin(facing)*delta.x+std::cos(facing)*delta.z)/distance >=
         std::cos(std::clamp(senses.fieldOfView,0.0f,360.0f)*.00872664626f);
-    eye=position+YanEngine::Vector3{0,height*.85f,0};
+    eye=position+yanEngine::Vector3{0,height*.85f,0};
     visible=false; occluded=true;
-    const YanEngine::Vector3 samples[]={target+YanEngine::Vector3{0,playerEyeHeight,0},target+YanEngine::Vector3{0,playerEyeHeight*.6f,0}};
+    const yanEngine::Vector3 samples[]={target+yanEngine::Vector3{0,playerEyeHeight,0},target+yanEngine::Vector3{0,playerEyeHeight*.6f,0}};
     sightTarget=samples[0];
     for (const auto& sample:samples) {
         StageHit hit;
@@ -273,7 +273,7 @@ inline bool EnemyAI::Observe(const Frame& frame,float playerEyeHeight) {
     return visible && (hasLastSeen || detection>=senses.detectionTime);
 }
 
-inline float EnemyAI::Update(YanEngine::Vector3& position,YanEngine::Vector3& rotation,const YanEngine::Vector3& target,float dt,bool dead,
+inline float EnemyAI::Update(yanEngine::Vector3& position,yanEngine::Vector3& rotation,const yanEngine::Vector3& target,float dt,bool dead,
     const StageWorld* world,float radius,float height,float playerEyeHeight,int navigationBudget,float speedMultiplier) {
     attacksThisUpdate=0;
     currentSpeed=0;

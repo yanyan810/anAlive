@@ -9,7 +9,7 @@
 
 #include "Model.h" // Model::Node
 
-namespace YanEngine {
+namespace yanEngine {
 
 class Skeleton {
 public:
@@ -43,4 +43,4 @@ private:
     std::unordered_map<std::string, int> jointMap_;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

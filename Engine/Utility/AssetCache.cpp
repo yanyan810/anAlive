@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <string_view>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace assetLoading {
 namespace {
@@ -131,4 +131,4 @@ void WriteCacheFile(const fileSystem::path& target, const std::span<const uint64
 }
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

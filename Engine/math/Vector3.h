@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-namespace YanEngine {
+namespace yanEngine {
 
 struct Vector2 {
     float x;
@@ -68,4 +68,4 @@ struct Vector4 {
     float w;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

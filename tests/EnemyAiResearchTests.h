@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-inline void RunEnemyAiResearchTests(YanEngine::GameApp& app) {
+inline void RunEnemyAiResearchTests(yanEngine::GameApp& app) {
     using Json = nlohmann::json;
     using Clock = std::chrono::steady_clock;
     const auto directory = EnemyAiChatTestDirectory();
@@ -160,7 +160,7 @@ inline void RunEnemyAiResearchTests(YanEngine::GameApp& app) {
         const auto player = scene->player_.GetTransform();
         const auto camera = scene->camera_.GetTranslate();
         const auto hp = scene->player_.GetHP();
-        const auto xyz = [](const YanEngine::Vector3& value) { return std::array{value.x, value.y, value.z}; };
+        const auto xyz = [](const yanEngine::Vector3& value) { return std::array{value.x, value.y, value.z}; };
         Json output = Json::array();
         for (int run = 1; run <= config.at("runs").get<int>(); ++run) {
             for (const auto& question : config.at("questions")) {

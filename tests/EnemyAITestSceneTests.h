@@ -11,7 +11,7 @@
 #include <stdexcept>
 #include <tuple>
 
-inline void RunEnemyAITestSceneTests(YanEngine::GameApp& app, bool checkLiveDiagnostics, bool checkLivePhase2, bool checkLiveRestart) {
+inline void RunEnemyAITestSceneTests(yanEngine::GameApp& app, bool checkLiveDiagnostics, bool checkLivePhase2, bool checkLiveRestart) {
     const auto check=[](bool ok,const char* text) { if (!ok) throw std::runtime_error(text); };
     const auto frame=[&]() {
 #ifdef USE_IMGUI
@@ -52,7 +52,7 @@ inline void RunEnemyAITestSceneTests(YanEngine::GameApp& app, bool checkLiveDiag
     scene->Update(app,0);
     if (checkLiveDiagnostics || checkLivePhase2 || checkLiveRestart) {
 #if defined(_DEBUG) && defined(_M_X64) && defined(USE_IMGUI)
-        const auto coordinates=[](const YanEngine::Vector3& value) { return std::array{value.x,value.y,value.z}; };
+        const auto coordinates=[](const yanEngine::Vector3& value) { return std::array{value.x,value.y,value.z}; };
         struct EnemySnapshot {
             const Enemy* instance;
             uint64_t spawnId;
@@ -184,11 +184,11 @@ inline void RunEnemyAITestSceneTests(YanEngine::GameApp& app, bool checkLiveDiag
             scene->checkpointAction_ = EnemyAITestScene::CheckpointAction::Capture;
             scene->Update(app, 0);
             check(scene->checkpoint_ && scene->manualCheckpoint_, "checkpoint capture failed");
-            scene->player_.SetPositionForDebug(initialPlayer.translate + YanEngine::Vector3{1,0,0});
+            scene->player_.SetPositionForDebug(initialPlayer.translate + yanEngine::Vector3{1,0,0});
             scene->player_.ApplyDamage(10);
             scene->camera_.SetFovY(.9f);
             auto* enemy = scene->enemies_.front();
-            enemy->SetPosition(enemy->GetPosition() + YanEngine::Vector3{1,0,0});
+            enemy->SetPosition(enemy->GetPosition() + yanEngine::Vector3{1,0,0});
             enemy->ApplyDamage(size_t{0}, 1, {1,0,0});
             enemy->SetAIPaused(true);
             scene->pauseAll_ = false;
@@ -314,7 +314,7 @@ inline void RunEnemyAITestSceneTests(YanEngine::GameApp& app, bool checkLiveDiag
             }
             setLua("Runtime", "local e = ...; if e.id == 'Enemy_000' and e.distance < 8 then return missing() end; return 2");
             check(host.Error().empty(), "conditional runtime error fixture failed validation");
-            scene->player_.SetStage(&scene->world_, enemy->GetPosition() + YanEngine::Vector3{0,0,-5}, {});
+            scene->player_.SetStage(&scene->world_, enemy->GetPosition() + yanEngine::Vector3{0,0,-5}, {});
             scene->pauseAll_ = false;
             scene->Update(app, .001f);
             scene->pauseAll_ = true;
@@ -379,11 +379,11 @@ inline void RunEnemyAITestSceneTests(YanEngine::GameApp& app, bool checkLiveDiag
 #endif
     }
     const auto initialPixels=captureEnvironment(L"generated/enemy-ai-tests/camera-initial.png");
-    scene->player_.SetStage(&scene->world_,initialPlayer.translate,initialPlayer.rotate+YanEngine::Vector3{.12f,.45f,0});
+    scene->player_.SetStage(&scene->world_,initialPlayer.translate,initialPlayer.rotate+yanEngine::Vector3{.12f,.45f,0});
     scene->Update(app,0);
     const auto rotatedPixels=captureEnvironment(L"generated/enemy-ai-tests/camera-rotated.png");
     check(initialPixels!=rotatedPixels,"camera rotation left environment frozen (stale object WVP)");
-    scene->player_.SetStage(&scene->world_,initialPlayer.translate+YanEngine::Vector3{3,0,0},initialPlayer.rotate);
+    scene->player_.SetStage(&scene->world_,initialPlayer.translate+yanEngine::Vector3{3,0,0},initialPlayer.rotate);
     scene->Update(app,0);
     const auto movedPixels=captureEnvironment(L"generated/enemy-ai-tests/camera-moved.png");
     check(initialPixels!=movedPixels,"camera translation left environment frozen (stale object WVP)");
@@ -394,8 +394,8 @@ inline void RunEnemyAITestSceneTests(YanEngine::GameApp& app, bool checkLiveDiag
     // chase/lost-sight area. The north-east hiding point is occluded by the L wall.
     auto* corner=scene->enemies_[3];
     { auto senses=corner->Senses(); senses.detectionTime=0; senses.fieldOfView=360; corner->ConfigureSenses(senses); }
-    const YanEngine::Vector3 observed{-24,0,20}, hidden{-14,0,40};
-    for (int i=0;i<5;++i) corner->Update(.1f,observed+YanEngine::Vector3{static_cast<float>(i-4),0,0},&scene->world_);
+    const yanEngine::Vector3 observed{-24,0,20}, hidden{-14,0,40};
+    for (int i=0;i<5;++i) corner->Update(.1f,observed+yanEngine::Vector3{static_cast<float>(i-4),0,0},&scene->world_);
     check(corner->AI().visible && corner->GetState()==EnemyState::Chase,"corner area cannot initially detect player");
     check(corner->AI().memory.count>=2 && corner->AI().memory.hasDirection && corner->AI().memory.escapeDirection.x>.9f,"lateral visible history did not infer east escape");
     double lastVisibleTime=corner->AI().memory.samples[corner->AI().memory.count-1].time;
@@ -418,19 +418,19 @@ inline void RunEnemyAITestSceneTests(YanEngine::GameApp& app, bool checkLiveDiag
     auto* enemy=scene->enemies_[0]; scene->selected_=0;
     const auto at=enemy->GetPosition();
     { auto senses=enemy->Senses(); enemy->ResetAI(); senses.viewDistance=0; enemy->ConfigureSenses(senses); }
-    enemy->Update(1,at+YanEngine::Vector3{0,0,5},&scene->world_);
+    enemy->Update(1,at+yanEngine::Vector3{0,0,5},&scene->world_);
     check(enemy->GetState()==EnemyState::Idle && !enemy->AI().hasLastSeen,"live distance adjustment ignored");
     { auto senses=enemy->Senses(); senses.viewDistance=100; senses.fieldOfView=360; senses.detectionTime=0; enemy->ConfigureSenses(senses); }
-    enemy->Update(.1f,at+YanEngine::Vector3{0,0,5},&scene->world_);
+    enemy->Update(.1f,at+yanEngine::Vector3{0,0,5},&scene->world_);
     check(enemy->GetState()==EnemyState::Chase && enemy->AI().hasLastSeen,"live detection adjustment ignored");
     enemy->SetAIPaused(true); const auto stopped=enemy->GetPosition();
-    enemy->Update(1,at+YanEngine::Vector3{0,0,6},&scene->world_);
+    enemy->Update(1,at+yanEngine::Vector3{0,0,6},&scene->world_);
     check(StageLength(enemy->GetPosition()-stopped)==0 && enemy->PendingAttackCount()==0,"selected AI pause failed");
     const auto primePursuit=[&]() {
         { auto senses=enemy->Senses(); enemy->ResetAI(); senses.viewDistance=100;
           senses.detectionTime=0; senses.fieldOfView=360; enemy->ConfigureSenses(senses); }
         enemy->SetAIPaused(false);
-        enemy->Update(.1f,enemy->GetPosition()+YanEngine::Vector3{0,0,5},&scene->world_);
+        enemy->Update(.1f,enemy->GetPosition()+yanEngine::Vector3{0,0,5},&scene->world_);
         check(enemy->AI().pursuitOrdered,"pooled enemy did not latch its own discovery");
         { auto senses=enemy->Senses(); senses.viewDistance=0; senses.loseSightTime=0;
           senses.searchDuration=0; senses.memoryRetentionTime=.2f; enemy->ConfigureSenses(senses); }

@@ -6,7 +6,7 @@
 #include <stdexcept>
 #include <type_traits>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace {
 
@@ -205,4 +205,4 @@ bool debugProtocolJson::TryParse(
     }
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

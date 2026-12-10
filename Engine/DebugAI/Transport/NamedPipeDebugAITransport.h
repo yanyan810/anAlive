@@ -8,7 +8,7 @@
 #include <mutex>
 #include <thread>
 
-namespace YanEngine {
+namespace yanEngine {
 
 class NamedPipeDebugAITransport final : public IDebugAITransport {
 public:
@@ -36,4 +36,4 @@ private:
     std::string lastError_;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

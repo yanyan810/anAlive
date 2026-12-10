@@ -2,7 +2,7 @@
 
 #include "DebugTypes.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 class IDebugBot {
 public:
@@ -12,4 +12,4 @@ public:
     virtual const char* Name() const { return "IDebugBot"; }
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

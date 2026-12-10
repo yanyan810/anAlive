@@ -3,7 +3,7 @@
 #include <cstdint>
 #include "Model.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace geometryGenerator {
 
@@ -42,4 +42,4 @@ namespace geometryGenerator {
 
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

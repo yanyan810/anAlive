@@ -11,7 +11,7 @@
 
 #endif // USE_IMGUI
 
-namespace YanEngine {
+namespace yanEngine {
 
 class WinApp;
 class DirectXCommon;
@@ -53,4 +53,4 @@ private:
     uint32_t imguiSrvIndex_ = 0; // SrvManager が 0番をImGui予約してる前提
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

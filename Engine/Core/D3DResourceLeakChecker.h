@@ -2,10 +2,10 @@
 #include "WinApp.h"
 #include <dxgi1_3.h>
 
-namespace YanEngine {
+namespace yanEngine {
 
 struct D3DResourceLeakChecker {
     ~D3DResourceLeakChecker();
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

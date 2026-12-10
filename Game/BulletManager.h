@@ -12,11 +12,11 @@ struct BulletEnemyImpact {
 class BulletManager {
 public:
     enum class VisualStyle { Standard, FirstPerson };
-    void Initialize(YanEngine::Object3dCommon* common, YanEngine::DirectXCommon* dx, YanEngine::Camera* camera);
-    void Spawn(const WeaponDefinition& weapon, const YanEngine::Matrix4x4& cameraWorld, float adsBlend,
+    void Initialize(yanEngine::Object3dCommon* common, yanEngine::DirectXCommon* dx, yanEngine::Camera* camera);
+    void Spawn(const WeaponDefinition& weapon, const yanEngine::Matrix4x4& cameraWorld, float adsBlend,
         std::mt19937& random, const StageWorld& world, const std::vector<Enemy*>& enemies,
         const BulletTrace& raycastTarget = {}, BulletShotPose* shotPose = nullptr,
-        const std::optional<YanEngine::Vector3>& visualMuzzle = std::nullopt);
+        const std::optional<yanEngine::Vector3>& visualMuzzle = std::nullopt);
     void Update(float dt, const StageWorld& world, const std::vector<Enemy*>& enemies,
         const std::function<void(const BulletEnemyImpact&)>& onImpact,
         const BulletTrace& raycastTarget = {}, const BulletImpact& onTargetImpact = {},
@@ -38,8 +38,8 @@ private:
     BulletSimulation simulation_;
     std::vector<FinishedBulletTracer> finishedTracers_;
     // Reuse renderer slots instead of allocating/deleting GPU buffers on every shot.
-    std::vector<std::unique_ptr<YanEngine::Object3d>> visuals_;
-    YanEngine::Object3dCommon* common_ = nullptr;
-    YanEngine::DirectXCommon* dx_ = nullptr;
-    YanEngine::Camera* camera_ = nullptr;
+    std::vector<std::unique_ptr<yanEngine::Object3d>> visuals_;
+    yanEngine::Object3dCommon* common_ = nullptr;
+    yanEngine::DirectXCommon* dx_ = nullptr;
+    yanEngine::Camera* camera_ = nullptr;
 };

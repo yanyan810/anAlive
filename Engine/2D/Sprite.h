@@ -6,7 +6,7 @@
 #include "TextureManager.h"
 #include <array>
 
-namespace YanEngine {
+namespace yanEngine {
 
 class SpriteCommon;
 class DirectXCommon;
@@ -148,4 +148,4 @@ private:
 
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

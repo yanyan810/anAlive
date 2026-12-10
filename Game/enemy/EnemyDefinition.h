@@ -31,9 +31,9 @@ inline const char* EnemyTypeName(EnemyType type) {
 }
 struct EnemyTypeMarker {
     bool enabled=false;
-    YanEngine::Vector3 offset{0,2.8f,0}; // Enemy model-local coordinates, before its effective scale/rotation.
-    YanEngine::Vector3 scale{.15f,.15f,.15f};
-    YanEngine::Vector3 color{1,1,1};
+    yanEngine::Vector3 offset{0,2.8f,0}; // Enemy model-local coordinates, before its effective scale/rotation.
+    yanEngine::Vector3 scale{.15f,.15f,.15f};
+    yanEngine::Vector3 color{1,1,1};
 };
 struct EnemyDefinition {
     std::string id = "normal", displayName = "Normal";
@@ -48,9 +48,9 @@ struct EnemyDefinition {
     // World-space movement cylinder dimensions; independent of visualScale and part hitboxes.
     float collisionRadius=.55f;
     float collisionHeight=4.96f;
-    YanEngine::Vector3 visualScaleMultiplier{1,1,1};
+    yanEngine::Vector3 visualScaleMultiplier{1,1,1};
     EnemyTypeMarker typeMarker{};
-    YanEngine::Vector3 VisualScale(const YanEngine::Vector3& base) const {
+    yanEngine::Vector3 VisualScale(const yanEngine::Vector3& base) const {
         return {base.x*visualScaleMultiplier.x,base.y*visualScaleMultiplier.y,base.z*visualScaleMultiplier.z};
     }
     bool IsRanged() const { return type==EnemyType::Ranged; }
@@ -123,7 +123,7 @@ public:
                 number("explosionDamage",d.explosionDamage); number("fuseTime",d.fuseTime); number("bombGravity",d.bombGravity,true);
                 const auto vector=[](const nlohmann::json& value,const char* key,bool positive,bool color=false) {
                     if (!value.is_array() || value.size()!=3) throw std::runtime_error(std::string(key)+": expected 3 components");
-                    YanEngine::Vector3 result{value.at(0).get<float>(),value.at(1).get<float>(),value.at(2).get<float>()};
+                    yanEngine::Vector3 result{value.at(0).get<float>(),value.at(1).get<float>(),value.at(2).get<float>()};
                     for (float component : {result.x,result.y,result.z})
                         if (!std::isfinite(component) || (positive && component<=0) || (color && (component<0 || component>1)))
                             throw std::runtime_error(std::string(key)+": invalid component");

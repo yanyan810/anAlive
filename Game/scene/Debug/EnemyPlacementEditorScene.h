@@ -9,33 +9,33 @@
 #include <set>
 #include <optional>
 
-class EnemyPlacementEditorScene final : public YanEngine::IScene {
+class EnemyPlacementEditorScene final : public yanEngine::IScene {
 public:
-    void OnEnter(YanEngine::GameApp&) override;
-    void OnExit(YanEngine::GameApp&) override;
-    void Update(YanEngine::GameApp&,float) override;
-    void DrawRender(YanEngine::GameApp&) override;
-    void DrawOverlay2D(YanEngine::GameApp& app) override { if (test_) test_->DrawOverlay2D(app); }
-    void Draw(YanEngine::GameApp&) override {}
-    void DrawImGui(YanEngine::GameApp&) override;
+    void OnEnter(yanEngine::GameApp&) override;
+    void OnExit(yanEngine::GameApp&) override;
+    void Update(yanEngine::GameApp&,float) override;
+    void DrawRender(yanEngine::GameApp&) override;
+    void DrawOverlay2D(yanEngine::GameApp& app) override { if (test_) test_->DrawOverlay2D(app); }
+    void Draw(yanEngine::GameApp&) override {}
+    void DrawImGui(yanEngine::GameApp&) override;
     bool ShowTransitionDebugUI() const override { return false; }
 private:
-    friend void RunEnemyPlacementEditorTests(YanEngine::GameApp&);
+    friend void RunEnemyPlacementEditorTests(yanEngine::GameApp&);
     enum class CameraMode { Free, FPS, Top, Front, Side };
     enum class PathTool { Draw, Path, Camera };
-    friend void RunCameraPathEditorTests(YanEngine::GameApp&,const std::function<void(const wchar_t*)>&);
-    void LoadStage(YanEngine::GameApp&,const std::string&);
-    void SyncPreviews(YanEngine::GameApp&);
+    friend void RunCameraPathEditorTests(yanEngine::GameApp&,const std::function<void(const wchar_t*)>&);
+    void LoadStage(yanEngine::GameApp&,const std::string&);
+    void SyncPreviews(yanEngine::GameApp&);
     void ApplyVisibility();
     void Generate(const EnemySpawnPoint&,EnemyPlacementGroup&,bool preserveIds,bool disableFailures=true);
-    void StartTest(YanEngine::GameApp&);
-    void StopTest(YanEngine::GameApp&);
+    void StartTest(yanEngine::GameApp&);
+    void StopTest(yanEngine::GameApp&);
     void SwitchCamera(CameraMode);
     void FocusSelection();
-    void DrawViewportTools(YanEngine::GameApp&);
-    void DrawControls(YanEngine::GameApp&);
-    void DrawStagePlacementControls(YanEngine::GameApp&);
-    void DrawStagePlacementMarkers(YanEngine::GameApp&);
+    void DrawViewportTools(yanEngine::GameApp&);
+    void DrawControls(yanEngine::GameApp&);
+    void DrawStagePlacementControls(yanEngine::GameApp&);
+    void DrawStagePlacementMarkers(yanEngine::GameApp&);
     bool RefreshStageSettings();
     bool SaveStageSettings(const std::string& path);
     std::string NewStageObjectId(const std::string& prefix) const;
@@ -53,8 +53,8 @@ private:
     bool RevertCameraSequence(const std::string& path);
     void SetCameraSequenceMode(bool enabled);
     bool HandleCameraAction(const std::string& action);
-    void DrawCameraSequenceControls(YanEngine::GameApp&);
-    void DrawCameraSequenceViewport(YanEngine::GameApp&);
+    void DrawCameraSequenceControls(yanEngine::GameApp&);
+    void DrawCameraSequenceViewport(yanEngine::GameApp&);
     CameraSequenceDefinition* SelectedCameraSequence();
     CameraSequencePoint* SelectedCameraPoint();
     void EnsureCameraSelection();
@@ -76,15 +76,15 @@ private:
     void ApplyCameraPreviewPose(const CameraPose& pose);
     bool OrthographicView() const { return mode_==CameraMode::Top || mode_==CameraMode::Front || mode_==CameraMode::Side; }
     void SetPathTool(PathTool tool);
-    void AddDrawPoint(const YanEngine::Vector3& position);
+    void AddDrawPoint(const yanEngine::Vector3& position);
     bool FinishDrawPath();
     void CancelDrawPath();
     bool InsertCameraPoint();
     std::string NewCameraPointId() const;
-    void SetCameraHandle(bool outgoing,const YanEngine::Vector3& offset);
+    void SetCameraHandle(bool outgoing,const yanEngine::Vector3& offset);
     void SetCameraHandleType(const std::string& type);
     void SetCameraPathType(const std::string& type);
-    void MoveCameraPathSelection(const YanEngine::Vector3& delta);
+    void MoveCameraPathSelection(const yanEngine::Vector3& delta);
     void RequestAction(const std::string&);
     bool PlacementsDirty() const { return placements_.Json()!=baseline_; }
     bool PlayerVisualDirty() const { return playerVisualSettings_.yawOffsetDegrees!=playerVisualBaseline_.yawOffsetDegrees; }
@@ -92,19 +92,19 @@ private:
     bool Dirty() const { return StageSettingsDirty() || PlacementsDirty() || PlayerVisualDirty() || CameraSequencesDirty() || !drawPathPoints_.empty(); }
     const EnemySpawnPoint* SelectedSpawn() const { return spawns_.FindPoint(selectedSpawn_); }
     EnemyPlacement* SelectedEnemy();
-    YanEngine::Vector3 SelectedPosition() const;
+    yanEngine::Vector3 SelectedPosition() const;
     bool VisibleFloor(int floor) const;
     std::string StagePath() const { return "resources/levels/"+stageId_+"/"+stageId_+".json"; }
     std::string PlacementPath() const { return EnemyPlacements::PathFor(StagePath()); }
-    YanEngine::Camera camera_;
+    yanEngine::Camera camera_;
     Player player_;
     std::unique_ptr<StartPlayerVisual> playerVisual_;
     PlayerVisualSettings playerVisualSettings_,playerVisualBaseline_;
     std::string originalStageBytes_,playerVisualStatus_;
     bool showPlayerVisual_=true,showPlayerDirections_=true,playerVisualLoadError_=false;
     StageLoader level_;
-    YanEngine::Object3d environment_;
-    std::vector<std::unique_ptr<YanEngine::Object3d>> shutters_;
+    yanEngine::Object3d environment_;
+    std::vector<std::unique_ptr<yanEngine::Object3d>> shutters_;
     EnemyDefinitions definitions_;
     EnemySpawnSystem spawns_;
     EnemyPlacements placements_;
@@ -128,7 +128,7 @@ private:
     size_t cameraHistoryIndex_=0;
     char newCameraSequenceId_[128]="start";
     int cameraGizmo_=0,cameraRotationAxis_=1,cameraDragAxis_=-1;
-    YanEngine::Vector3 cameraDragValue_{};
+    yanEngine::Vector3 cameraDragValue_{};
     PathTool pathTool_=PathTool::Camera;
     std::vector<CameraSequencePoint> drawPathPoints_;
     float drawHeight_=1.6f,selectedSegmentParameter_=.5f;
@@ -141,18 +141,18 @@ private:
     mutable nlohmann::json cameraGeometryKey_;
     mutable bool cameraGeometryValid_=false;
     CameraSequence cameraPreview_;
-    std::optional<YanEngine::Camera> cameraEditingView_;
+    std::optional<yanEngine::Camera> cameraEditingView_;
     CameraMode cameraEditingMode_=CameraMode::Free;
     bool cameraPreviewActive_=false,cameraPreviewPlaying_=false;
     double cameraPreviewTime_=0;
-    YanEngine::Vector3 savedCameraPosition_{},savedCameraRotation_{};
+    yanEngine::Vector3 savedCameraPosition_{},savedCameraRotation_{};
     float speed_=8,topHeight_=28,zoom_=26,grid_=0.5f,angleSnap_=15;
     bool gridSnap_=false,rotationSnap_=false;
     int floor_=3,savedMouseFlags_=0,gizmo_=0,dragAxis_=-1;
-    YanEngine::Vector3 dragWorld_{};
+    yanEngine::Vector3 dragWorld_{};
     float dragYaw_=0;
     bool selectingBox_=false;
-    YanEngine::Vector2 boxStart_{};
+    yanEngine::Vector2 boxStart_{};
     bool ready_=false,loadError_=false,showRoof_=false,showCeiling_=false,showUpper_=false,showLower_=false;
     bool showWalls_=true,showEnemies_=true,showSpawns_=true,showColliders_=false,showGrid_=false;
     bool saveModal_=false,discardModal_=false;

@@ -8,7 +8,7 @@
 #include "imgui.h"
 #endif
 
-void ClothShowroomScene::OnEnter(YanEngine::GameApp& app) {
+void ClothShowroomScene::OnEnter(yanEngine::GameApp& app) {
     app.GetInput()->SetCameraControlEnabled(false);
 #ifdef USE_IMGUI
     app.ImGui()->SetWeaponWorkspace(true);
@@ -17,7 +17,7 @@ void ClothShowroomScene::OnEnter(YanEngine::GameApp& app) {
     app_=&app;
     EnsureCharacter_(selected_);
     // Parse/cache the other model without delaying the initial screen. No worker owns GPU objects.
-    YanEngine::ModelManager::GetInstance()->PreloadModel(selected_==0 ? "ema/SakurabaEma_ByPOWER.pmx" : "MyGtYUhe6t/安比.pmx");
+    yanEngine::ModelManager::GetInstance()->PreloadModel(selected_==0 ? "ema/SakurabaEma_ByPOWER.pmx" : "MyGtYUhe6t/安比.pmx");
     Update(app,0);
 }
 
@@ -28,13 +28,13 @@ void ClothShowroomScene::EnsureCharacter_(int index) {
     const size_t i=static_cast<size_t>(index);
     auto& app=*app_;
     {
-        characters_[i]=std::make_unique<YanEngine::Object3d>();
+        characters_[i]=std::make_unique<yanEngine::Object3d>();
         auto& object=*characters_[i];
         object.Initialize(app.ObjCom(),app.Dx(),app.Srv(),app.SkinCom());
         object.SetModel(paths[i]); object.SetCamera(&camera_); object.SetScale({.1f,.1f,.1f});
         object.SetRotate({0,0,0}); object.SetTranslate({0,0,0}); object.SetEnableLighting(0);
         cloth_[i].Load(profiles[i],object.GetModel()->GetSkeleton());
-        object.SetPoseModifier([this,i](YanEngine::Model::Skeleton& pose,const YanEngine::Matrix4x4& world,float dt) {
+        object.SetPoseModifier([this,i](yanEngine::Model::Skeleton& pose,const yanEngine::Matrix4x4& world,float dt) {
             const auto begin=std::chrono::steady_clock::now();
             cloth_[i].Update(pose,world,dt);
             lastClothMilliseconds=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count();
@@ -42,7 +42,7 @@ void ClothShowroomScene::EnsureCharacter_(int index) {
     }
 }
 
-void ClothShowroomScene::OnExit(YanEngine::GameApp& app) {
+void ClothShowroomScene::OnExit(yanEngine::GameApp& app) {
     pendingSelected_=-1; app_=nullptr;
     app.GetInput()->SetCameraControlEnabled(false);
 #ifdef USE_IMGUI
@@ -54,13 +54,13 @@ void ClothShowroomScene::SelectModel(int index,bool wait) {
     index=std::clamp(index,0,1);
     if(!app_) return;
     const char* path=index==0 ? "MyGtYUhe6t/安比.pmx" : "ema/SakurabaEma_ByPOWER.pmx";
-    if(!wait && !characters_[index] && !YanEngine::ModelManager::GetInstance()->IsModelPrepared(path)) {
-        if(YanEngine::ModelManager::GetInstance()->PreloadModel(path)) { pendingSelected_=index; return; }
+    if(!wait && !characters_[index] && !yanEngine::ModelManager::GetInstance()->IsModelPrepared(path)) {
+        if(yanEngine::ModelManager::GetInstance()->PreloadModel(path)) { pendingSelected_=index; return; }
     }
     EnsureCharacter_(index); selected_=index; pendingSelected_=-1; time=0; lastMotionTime_=-1; Cloth().Reset();
 }
 
-void ClothShowroomScene::Update(YanEngine::GameApp&,float dt) {
+void ClothShowroomScene::Update(yanEngine::GameApp&,float dt) {
     const auto begin=std::chrono::steady_clock::now();
     if(pendingSelected_>=0) SelectModel(pendingSelected_);
     if (!std::isfinite(dt) || dt<0) dt=0;
@@ -91,7 +91,7 @@ void ClothShowroomScene::Update(YanEngine::GameApp&,float dt) {
     const float stride=motionStride_*gaitAmplitude;
     auto& object=Character();
     object.ResetManualJointTransforms();
-    const auto set=[&](const char* name,const YanEngine::Vector3& rotation) { object.SetManualJointTransform(name,{0,0,0},rotation,{1,1,1}); };
+    const auto set=[&](const char* name,const yanEngine::Vector3& rotation) { object.SetManualJointTransform(name,{0,0,0},rotation,{1,1,1}); };
     for(int side=0;side<2;++side) {
         const float p=phase+static_cast<float>(side)*3.14159265f;
         const float hip=std::sin(p)*stride;
@@ -108,17 +108,17 @@ void ClothShowroomScene::Update(YanEngine::GameApp&,float dt) {
     object.SetTranslate({moving ? std::sin(time*1.1f)*.55f*motionActivity_ : 0,
         std::sin(time*2)*.006f*(1-motionActivity_)+std::abs(std::sin(phase))*.035f*motionActivity_,0});
     const auto translation=object.GetTranslate();
-    const YanEngine::Vector3 center{cameraFollowsCharacter ? translation.x : 0,cameraTargetHeight,cameraFollowsCharacter ? translation.z : 0};
+    const yanEngine::Vector3 center{cameraFollowsCharacter ? translation.x : 0,cameraTargetHeight,cameraFollowsCharacter ? translation.z : 0};
     const float horizontal=std::cos(cameraPitch)*cameraDistance;
-    camera_.SetTranslate(center+YanEngine::Vector3{std::sin(cameraYaw)*horizontal,std::sin(cameraPitch)*cameraDistance,-std::cos(cameraYaw)*horizontal});
+    camera_.SetTranslate(center+yanEngine::Vector3{std::sin(cameraYaw)*horizontal,std::sin(cameraPitch)*cameraDistance,-std::cos(cameraYaw)*horizontal});
     camera_.SetRotate({cameraPitch,-cameraYaw,0}); camera_.SetFovY(.48f); camera_.SetAspect(1280.0f/720);
     camera_.Update(); object.Update(dt);
     lastUpdateMilliseconds=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count();
 }
 
-void ClothShowroomScene::Draw3D(YanEngine::GameApp&) { if(characters_[selected_]) Character().Draw(); }
+void ClothShowroomScene::Draw3D(yanEngine::GameApp&) { if(characters_[selected_]) Character().Draw(); }
 
-void ClothShowroomScene::DrawImGui(YanEngine::GameApp& app) {
+void ClothShowroomScene::DrawImGui(yanEngine::GameApp& app) {
 #ifdef USE_IMGUI
     const auto* viewport=ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(viewport->WorkPos); ImGui::SetNextWindowSize(viewport->WorkSize);

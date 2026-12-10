@@ -6,7 +6,7 @@
 #include <wrl.h>
 #include <d3d12.h>
 
-namespace YanEngine {
+namespace yanEngine {
 
 class Skybox {
 public:
@@ -52,4 +52,4 @@ private:
 	D3D12_GPU_DESCRIPTOR_HANDLE textureHandle_{};
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

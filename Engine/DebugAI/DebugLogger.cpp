@@ -5,7 +5,7 @@
 #include <filesystem>
 #include <sstream>
 
-namespace YanEngine {
+namespace yanEngine {
 
 bool DebugLogger::Open(const std::string& directoryPath) {
     Close();
@@ -181,4 +181,4 @@ std::string DebugLogger::ActionToString_(const DebugAction& action) const {
     return action.name + "(" + action.targetId + ")";
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

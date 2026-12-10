@@ -13,7 +13,7 @@
 #pragma comment(lib, "dxgi.lib")
 #pragma comment(lib, "dxcompiler.lib")
 
-namespace YanEngine {
+namespace yanEngine {
 
 using namespace logger;
 using namespace stringUtility;
@@ -1079,4 +1079,4 @@ void DirectXCommon::TransitionResource(
 	commandList_->ResourceBarrier(1, &barrier);
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

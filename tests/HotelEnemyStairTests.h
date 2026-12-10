@@ -5,7 +5,7 @@
 #include "DirectXTex.h"
 #include <fstream>
 
-inline void RunHotelEnemyStairTests(YanEngine::GameApp& app) {
+inline void RunHotelEnemyStairTests(yanEngine::GameApp& app) {
     const auto check=[](bool ok,const std::string& message) { if (!ok) throw std::runtime_error(message); };
     app.Scenes().Register("HotelEnemyStairTest",[] {
         auto scene=std::make_unique<GameScene>(false,"stage03"); scene->SetStartSequenceEnabled(false); return scene;
@@ -15,7 +15,7 @@ inline void RunHotelEnemyStairTests(YanEngine::GameApp& app) {
     check(game && game->stageLoaded_,"Hotel stair scene initialization failed");
     std::ofstream trace("generated/enemy-stairs-tests/trace.csv");
     trace<<"scenario,frame,enemy,x,y,z,state,pathFailure\n";
-    const auto prepare=[&](const std::string& definition,const std::vector<YanEngine::Vector3>& starts,const YanEngine::Vector3& target) {
+    const auto prepare=[&](const std::string& definition,const std::vector<yanEngine::Vector3>& starts,const yanEngine::Vector3& target) {
         app.Dx()->WaitForGPU(); game->enemyPool_.ReleaseAll(); game->enemies_.clear();
         game->enemyProjectiles_.Clear();
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
@@ -32,7 +32,7 @@ inline void RunHotelEnemyStairTests(YanEngine::GameApp& app) {
     };
     const auto capture=[&](const std::wstring& filename) {
         const auto position=game->player_.GetTransform().translate;
-        const auto delta=game->enemies_.front()->GetPosition()+YanEngine::Vector3{0,1.2f,0}-game->player_.EyePosition();
+        const auto delta=game->enemies_.front()->GetPosition()+yanEngine::Vector3{0,1.2f,0}-game->player_.EyePosition();
         game->player_.SetStage(&game->level_.EditCollision(),position,{-std::atan2(delta.y,std::hypot(delta.x,delta.z)),std::atan2(delta.x,delta.z),0});
         game->player_.RefreshVisuals(); game->ground_.Update(0); game->SyncShutterVisuals();
         for (auto* enemy:game->enemies_) enemy->UpdateVisuals(0);
@@ -43,7 +43,7 @@ inline void RunHotelEnemyStairTests(YanEngine::GameApp& app) {
         check(SUCCEEDED(DirectX::CaptureTexture(dx->GetCommandQueue(),app.Render()->GetOffscreen()->GetResource(),false,pixels,state,state)),"Stair GPU capture failed");
         check(SUCCEEDED(DirectX::SaveToWICFile(*pixels.GetImage(0,0,0),DirectX::WIC_FLAGS_NONE,DirectX::GetWICCodec(DirectX::WIC_CODEC_PNG),filename.c_str())),"Stair PNG failed");
     };
-    struct Scenario { const char* id; const char* enemy; std::vector<YanEngine::Vector3> starts; YanEngine::Vector3 target; };
+    struct Scenario { const char* id; const char* enemy; std::vector<yanEngine::Vector3> starts; yanEngine::Vector3 target; };
     const std::vector<Scenario> scenarios={
         {"west-partial","normal",{{4.4f,12,10.8f}},{4.4f,10.5f,6}},
         {"west-down","normal",{{4.4f,12,10.8f}},{9,6,10.8f}},
@@ -56,7 +56,7 @@ inline void RunHotelEnemyStairTests(YanEngine::GameApp& app) {
     for (const auto& scenario:scenarios) {
         prepare(scenario.enemy,scenario.starts,scenario.target); bool arrived=false,captured=false;
         for (int frame=0;frame<5400;++frame) {
-            std::vector<YanEngine::Vector3> previous; for (auto* enemy:game->enemies_) previous.push_back(enemy->GetPosition());
+            std::vector<yanEngine::Vector3> previous; for (auto* enemy:game->enemies_) previous.push_back(enemy->GetPosition());
             game->player_.ResetHPForDebug(); game->Update(app,1.f/60);
             arrived=true;
             for (size_t i=0;i<game->enemies_.size();++i) {

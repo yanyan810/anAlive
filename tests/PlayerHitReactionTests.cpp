@@ -33,7 +33,7 @@ int main() {
     hit={};
     assert(hit.CameraRoll()==0 && hit.AcceptHit(100,50)==50);
 
-    YanEngine::Camera camera;
+    yanEngine::Camera camera;
     camera.SetTranslate({2,3,4});
     camera.SetRotate({.4f,-1.2f,.03f});
     camera.Update();
@@ -57,7 +57,7 @@ int main() {
             b.position={0,1,-1}; b.velocity={0,0,10}; b.damage=25;
             projectiles.Spawn(a);
             projectiles.Spawn(b);
-            YanEngine::Vector3 direction{};
+            yanEngine::Vector3 direction{};
             const float damage=hasStage ? UpdateStageProjectiles(projectiles,.1f,{},world,&direction,firstOnly) :
                 projectiles.Update(.1f,{},firstOnly);
             assert(damage==(firstOnly ? 11 : 36));

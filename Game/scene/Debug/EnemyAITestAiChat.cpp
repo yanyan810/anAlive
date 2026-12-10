@@ -21,7 +21,7 @@ const Json* ScopedPolicy(const Json& script, uint64_t spawnId) {
     return found == policies.end() ? nullptr : &*found;
 }
 
-bool DuringReplay(YanEngine::GameApp& app) {
+bool DuringReplay(yanEngine::GameApp& app) {
     const auto* debugAi = app.DebugAI();
     return debugAi && (debugAi->IsReplayPlaying() || debugAi->IsReplaySessionRecording());
 }
@@ -143,14 +143,14 @@ void EnemyAITestScene::SetAiVerification(AiVerification mode) {
     RecordAi("AI verification", true, AiVerificationName(mode));
 }
 
-bool EnemyAITestScene::AiContextMatches(YanEngine::GameApp& app, const AiReview& review) const {
+bool EnemyAITestScene::AiContextMatches(yanEngine::GameApp& app, const AiReview& review) const {
     return app.Scenes().Current() == this && app.Scenes().CurrentName() == kScene &&
         !app.Scenes().IsTransitioning() && !DuringReplay(app) && !enemies_.empty() &&
         enemies_[selected_]->GetSpawnId() == review.spawnId && enemies_[selected_]->GetId() == review.enemyId &&
         liveDiagnostics_.Revision() == review.revision;
 }
 
-void EnemyAITestScene::StartAiChat(YanEngine::GameApp& app, std::string prompt) {
+void EnemyAITestScene::StartAiChat(yanEngine::GameApp& app, std::string prompt) {
     if (aiResearchMode_ || aiReview_) return;
     aiLastReason_.clear();
     aiLastSource_.clear();
@@ -295,7 +295,7 @@ void EnemyAITestScene::ValidateAiCandidate(AiReview& review) {
     RecordAi("AI Lua validation", true, "Lua の検証に成功しました。");
 }
 
-void EnemyAITestScene::UpdateAiChat(YanEngine::GameApp& app) {
+void EnemyAITestScene::UpdateAiChat(yanEngine::GameApp& app) {
     if (!aiReview_) return;
     auto& review = *aiReview_;
     if (!AiContextMatches(app, review)) {
@@ -373,7 +373,7 @@ void EnemyAITestScene::SetResearchMode(bool enabled) {
     aiResearchMode_ = enabled;
 }
 
-void EnemyAITestScene::StartResearch(YanEngine::GameApp& app, std::string question) {
+void EnemyAITestScene::StartResearch(yanEngine::GameApp& app, std::string question) {
     if (!aiResearchMode_ || aiClient_.Busy() || app.Scenes().Current() != this ||
         app.Scenes().IsTransitioning() || DuringReplay(app)) return;
     try {
@@ -388,7 +388,7 @@ void EnemyAITestScene::StartResearch(YanEngine::GameApp& app, std::string questi
     }
 }
 
-void EnemyAITestScene::UpdateResearch(YanEngine::GameApp& app) {
+void EnemyAITestScene::UpdateResearch(yanEngine::GameApp& app) {
     if (!aiClient_.Busy()) return;
     if (app.Scenes().Current() != this || DuringReplay(app)) {
         aiClient_.Cancel();
@@ -418,7 +418,7 @@ void EnemyAITestScene::UpdateResearch(YanEngine::GameApp& app) {
     researchHistory_.erase(researchHistory_.begin(), researchHistory_.end() - keep);
 }
 
-void EnemyAITestScene::DrawResearch(YanEngine::GameApp& app) {
+void EnemyAITestScene::DrawResearch(yanEngine::GameApp& app) {
     const bool busy = aiClient_.Busy();
     ImGui::TextWrapped("使用モデル %s", aiSettings_.model.c_str());
     if (ImGui::TreeNode("調査上限")) {
@@ -486,7 +486,7 @@ void EnemyAITestScene::DrawResearch(YanEngine::GameApp& app) {
     }
 }
 
-void EnemyAITestScene::DrawAiChat(YanEngine::GameApp& app) {
+void EnemyAITestScene::DrawAiChat(yanEngine::GameApp& app) {
     if (!ImGui::TreeNode("ローカル AI チャット")) return;
     int mode = aiResearchMode_ ? 1 : 0;
     if (ImGui::Combo("チャットの用途", &mode, "Lua変更\0プロジェクト調査\0")) SetResearchMode(mode == 1);

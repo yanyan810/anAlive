@@ -6,7 +6,7 @@
 
 #include "Matrix4x4.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 struct Vertex
 {
@@ -24,4 +24,4 @@ struct Mesh
     std::wstring          diffuseMap; // テクスチャファイルパス
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

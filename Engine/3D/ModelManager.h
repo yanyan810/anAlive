@@ -6,7 +6,7 @@
 #include "DirectXCommon.h"
 #include <future>
 
-namespace YanEngine {
+namespace yanEngine {
 
 class ModelManager
 {
@@ -63,4 +63,4 @@ private:
 
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

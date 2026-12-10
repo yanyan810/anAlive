@@ -2,7 +2,7 @@
 
 #include <string>
 
-namespace YanEngine {
+namespace yanEngine {
 
 struct DebugAIConfig {
     std::string gameId = "UnknownGame";
@@ -33,4 +33,4 @@ struct DebugAIConfig {
     unsigned int frameLogIntervalFrames = 30;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

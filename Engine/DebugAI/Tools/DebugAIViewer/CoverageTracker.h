@@ -10,7 +10,7 @@
 #include <mutex>
 #include <string>
 
-namespace YanEngine {
+namespace yanEngine {
 
 class CoverageTracker {
 public:
@@ -70,4 +70,4 @@ private:
     std::uint64_t lastObservedFrame_ = 0;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

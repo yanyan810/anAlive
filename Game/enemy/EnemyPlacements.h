@@ -14,7 +14,7 @@
 // Sidecar only. Blender's exported stage JSON remains the source of activation/timing.
 struct EnemyPlacement {
     std::string id, enemy;
-    YanEngine::Vector3 offset{}; // metres in the spawn's rotated coordinate frame (no scale)
+    yanEngine::Vector3 offset{}; // metres in the spawn's rotated coordinate frame (no scale)
     float yaw = 0;    // radians relative to the spawn's engine Y rotation
     bool enabled = true;
 };
@@ -34,11 +34,11 @@ public:
     static std::string PathFor(const std::string& stagePath) {
         return (std::filesystem::path(stagePath).parent_path()/"enemy_placements.json").string();
     }
-    static YanEngine::Vector3 WorldPosition(const EnemyPlacement& p,const YanEngine::Vector3& origin,const YanEngine::Vector3& rotation) {
-        return StagePoint(p.offset,YanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},rotation,origin));
+    static yanEngine::Vector3 WorldPosition(const EnemyPlacement& p,const yanEngine::Vector3& origin,const yanEngine::Vector3& rotation) {
+        return StagePoint(p.offset,yanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},rotation,origin));
     }
-    static YanEngine::Vector3 LocalPosition(const YanEngine::Vector3& world,const YanEngine::Vector3& origin,const YanEngine::Vector3& rotation) {
-        return StagePoint(world,YanEngine::Matrix4x4::Inverse(YanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},rotation,origin)));
+    static yanEngine::Vector3 LocalPosition(const yanEngine::Vector3& world,const yanEngine::Vector3& origin,const yanEngine::Vector3& rotation) {
+        return StagePoint(world,yanEngine::Matrix4x4::Inverse(yanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},rotation,origin)));
     }
     std::string NewId() {
         for (;;) {
@@ -137,15 +137,15 @@ public:
             error=e.what(); std::error_code ignored; std::filesystem::remove(temporary,ignored); return false;
         }
     }
-    static bool SnapFloor(YanEngine::Vector3& position,const StageWorld& world,float up=1,float down=3) {
+    static bool SnapFloor(yanEngine::Vector3& position,const StageWorld& world,float up=1,float down=3) {
         StageHit hit;
-        if (!world.Raycast(position+YanEngine::Vector3{0,up,0},{0,-1,0},up+down,hit) || hit.normal.y<.7f) return false;
+        if (!world.Raycast(position+yanEngine::Vector3{0,up,0},{0,-1,0},up+down,hit) || hit.normal.y<.7f) return false;
         position.y+=up-hit.distance; return true;
     }
-    static std::string InvalidReason(const YanEngine::Vector3& position,const EnemyDefinition& definition,const StageWorld& world) {
+    static std::string InvalidReason(const yanEngine::Vector3& position,const EnemyDefinition& definition,const StageWorld& world) {
         // Require a floor even in old stages with gravity disabled.
         StageHit floor;
-        if (!world.Raycast(position+YanEngine::Vector3{0,.2f,0},{0,-1,0},.45f,floor) || floor.normal.y<.7f) return "足元に床がありません";
+        if (!world.Raycast(position+yanEngine::Vector3{0,.2f,0},{0,-1,0},.45f,floor) || floor.normal.y<.7f) return "足元に床がありません";
         if (!EnemyNavigation::Clear(&world,position,position,definition.collisionRadius,definition.collisionHeight)) return "壁・天井・障害物と重なっています";
         return {};
     }

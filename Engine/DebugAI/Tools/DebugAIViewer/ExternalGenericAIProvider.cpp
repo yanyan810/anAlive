@@ -12,7 +12,7 @@
 #include <filesystem>
 #include <fstream>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace {
 using Json = nlohmann::json;
@@ -617,4 +617,4 @@ bool ExternalGenericAIProvider::ParseChoice_(const std::string& response,
     return true;
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

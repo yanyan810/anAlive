@@ -1,9 +1,9 @@
 ﻿#pragma once
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace crashHandler {
     void Install();
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

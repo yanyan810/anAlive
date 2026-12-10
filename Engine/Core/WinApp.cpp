@@ -6,7 +6,7 @@
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
-namespace YanEngine {
+namespace yanEngine {
 
 bool WinApp::ProcessMessage() {
 
@@ -123,4 +123,4 @@ void WinApp::Finalize() {
 	CoUninitialize();
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

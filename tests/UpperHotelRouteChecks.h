@@ -22,11 +22,11 @@ void WalkRoute(StageLoader& level, StageProgress& progress, Open open, Visit vis
     auto& world=level.EditCollision();
     auto feet=level.EditPlayerPosition();
     StageWorld::PlayerMotion motion;
-    const auto walk=[&](const YanEngine::Vector3& destination,const char* name) {
+    const auto walk=[&](const yanEngine::Vector3& destination,const char* name) {
         constexpr float tick=1.0f/60.0f;
         const float distance=std::hypot(destination.x-feet.x,destination.z-feet.z);
         const auto steps=std::max(1,static_cast<int>(std::ceil(distance/.075f)));
-        const auto stride=YanEngine::Vector3{destination.x-feet.x,0,destination.z-feet.z}*(1.0f/static_cast<float>(steps));
+        const auto stride=yanEngine::Vector3{destination.x-feet.x,0,destination.z-feet.z}*(1.0f/static_cast<float>(steps));
         for (int i=0;i<steps;++i) feet=world.MovePlayer(feet,feet+stride,tick,motion);
         Require(StageLength(feet-destination)<.21f && motion.grounded && !motion.fatalFall,
             std::string(name)+": reached "+std::to_string(feet.x)+", "+std::to_string(feet.y)+", "+std::to_string(feet.z));
@@ -44,10 +44,10 @@ void WalkRoute(StageLoader& level, StageProgress& progress, Open open, Visit vis
     walk({9.7f,Upper,9.5f},"return to the 5F corner");
     walk({11.9f,Upper,9.5f},"first corner");
     visit("corner",feet);
-    const YanEngine::Vector3 upperElevator{14.25f,Upper,9.5f};
+    const yanEngine::Vector3 upperElevator{14.25f,Upper,9.5f};
     Require(world.Move(upperElevator,{14.25f,Upper,13.3f}).z<10.7f,
         "5F elevator must remain closed");
-    const YanEngine::Vector3 beforeWall{27,Upper,9.5f}, afterWall{32,Upper,9.5f};
+    const yanEngine::Vector3 beforeWall{27,Upper,9.5f}, afterWall{32,Upper,9.5f};
     Require(world.Move(beforeWall,afterWall,.4f,1.8f,true).x<29.6f &&
         !EnemyNavigation::Clear(&world,beforeWall,afterWall,.42f,1.8f),"5F barrier must block the direct corridor");
     EnemyNavigation detour;
@@ -65,14 +65,14 @@ void WalkRoute(StageLoader& level, StageProgress& progress, Open open, Visit vis
     walk({53.4f,Lower,.95f},"stair return turn");
     walk({53.4f,Lower,9.5f},"stair return aisle");
     walk({50.5f,Lower,9.5f},"4F approach to collapsed flight");
-    const YanEngine::Vector3 belowCollapse{50.5f,11,7.8f};
+    const yanEngine::Vector3 belowCollapse{50.5f,11,7.8f};
     Require(world.Move(feet,belowCollapse,.4f,1.8f,true).z>8.95f &&
         !EnemyNavigation::Clear(&world,feet,belowCollapse,.42f,1.8f),"rubble must block the 4F to 3F flight");
     visit("stair-collapse",feet);
     walk({47.5f,Lower,9.5f},"exit stairs on 4F");
     visit("arrival",feet);
 
-    const YanEngine::Vector3 east{41,Lower,9.5f}, west{32,Lower,9.5f};
+    const yanEngine::Vector3 east{41,Lower,9.5f}, west{32,Lower,9.5f};
     const auto blocked=world.Move(east,west,.4f,1.8f,true);
     Require(blocked.x>39,"player crossed the fire blocker");
     Require(!EnemyNavigation::Clear(&world,east,west,.42f,1.8f),"enemy path crossed fire");
@@ -86,7 +86,7 @@ void WalkRoute(StageLoader& level, StageProgress& progress, Open open, Visit vis
     visit("ledge",feet);
     const auto checkWindow=[&](float x,const char* id) {
         walk({x,Lower,-.83f},"walk along facade to breakable pane");
-        const YanEngine::Vector3 interior{x,Lower,1.4f};
+        const yanEngine::Vector3 interior{x,Lower,1.4f};
         Require(world.Move(feet,interior).z<0 &&
             !EnemyNavigation::Clear(&world,feet,interior,.42f,1.8f),"intact glass must block movement");
         visit(id,feet);
@@ -111,10 +111,10 @@ void WalkRoute(StageLoader& level, StageProgress& progress, Open open, Visit vis
     visit("ledge-extension",feet);
     auto fall=feet;
     auto falling=motion;
-    for (int i=0;i<75;++i) fall=world.MovePlayer(fall,fall+YanEngine::Vector3{0,0,-.075f},1.f/60,falling);
+    for (int i=0;i<75;++i) fall=world.MovePlayer(fall,fall+yanEngine::Vector3{0,0,-.075f},1.f/60,falling);
     Require(fall.y<Lower-3 && falling.fatalFall,"4F ledge drop must be fatal");
     StageWorld::PlayerMotion fromUpper;
-    const YanEngine::Vector3 aboveLedge{11,Upper,-.83f};
+    const yanEngine::Vector3 aboveLedge{11,Upper,-.83f};
     const auto landed=world.MovePlayer(aboveLedge,aboveLedge,1,fromUpper);
     Require(std::abs(landed.y-Lower)<.05f && fromUpper.grounded && fromUpper.fatalFall,
         "a 5F drop onto the 4F ledge must be fatal even across a long frame");
@@ -133,7 +133,7 @@ void WalkRoute(StageLoader& level, StageProgress& progress, Open open, Visit vis
     const float arrivalYaw=level.EditTransfer()->arrivalRotation.y;
     StageHit shutterView;
     Require(level.EditShutters().shutters.size()==1 &&
-        world.Raycast(feet+YanEngine::Vector3{0,1.65f,0},{std::sin(arrivalYaw),0,std::cos(arrivalYaw)},45,shutterView) &&
+        world.Raycast(feet+yanEngine::Vector3{0,1.65f,0},{std::sin(arrivalYaw),0,std::cos(arrivalYaw)},45,shutterView) &&
         shutterView.colliderIndex==level.EditShutters().shutters.front().definition.colliderIndex,
         "1F elevator arrival faces the shutter through the open doorway");
     walk({21,lobby,7.67f},"1F elevator exit");
@@ -162,12 +162,12 @@ void WalkRoute(StageLoader& level, StageProgress& progress, Open open, Visit vis
     walk({43.45f,lobby,16.5f},"exit approach");
     walk({43.45f,lobby,15.15f},"exit switch");
 
-    const YanEngine::Vector3 beforeShutter{43.45f,lobby,16.5f}, afterShutter{48.3f,lobby,16.5f};
+    const yanEngine::Vector3 beforeShutter{43.45f,lobby,16.5f}, afterShutter{48.3f,lobby,16.5f};
     const auto closed=[&]() { return world.Move(beforeShutter,afterShutter,.4f,1.8f,true).x<45; };
-    const auto clear=[&](const YanEngine::Vector3& a,const YanEngine::Vector3& b) { return EnemyNavigation::Clear(&world,a,b,.42f,1.8f); };
-    const YanEngine::Vector3 sourceA{23,lobby,3.9f}, roomA{23,lobby,7.6f};
-    const YanEngine::Vector3 sourceB{42,lobby,9.5f}, roomB{37,lobby,9.5f};
-    const YanEngine::Vector3 sourceC{19.7f,lobby,30}, roomC{19.7f,lobby,24.8f};
+    const auto clear=[&](const yanEngine::Vector3& a,const yanEngine::Vector3& b) { return EnemyNavigation::Clear(&world,a,b,.42f,1.8f); };
+    const yanEngine::Vector3 sourceA{23,lobby,3.9f}, roomA{23,lobby,7.6f};
+    const yanEngine::Vector3 sourceB{42,lobby,9.5f}, roomB{37,lobby,9.5f};
+    const yanEngine::Vector3 sourceC{19.7f,lobby,30}, roomC{19.7f,lobby,24.8f};
     Require(level.EditShutters().shutters.size()==1 && closed(),"exit starts closed");
     Require(!clear(sourceA,roomA) && !clear(sourceB,roomB) && !clear(sourceC,roomC),"breaches start sealed");
     interact(feet);
@@ -177,7 +177,7 @@ void WalkRoute(StageLoader& level, StageProgress& progress, Open open, Visit vis
         advance();
     };
     tick(2.1f);
-    const YanEngine::Vector3 stairSource{50.5f,lobby+(3.8f-lobby)*1.3f/6.8f,3};
+    const yanEngine::Vector3 stairSource{50.5f,lobby+(3.8f-lobby)*1.3f/6.8f,3};
     EnemyNavigation stairIngress;
     Require(stairIngress.Plan(&world,stairSource,beforeShutter,.42f,1.8f) &&
         clear({8,lobby,21.5f},{12,lobby,21.5f}) && clear({32,lobby,30},{32,lobby,25.5f}),

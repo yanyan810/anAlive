@@ -17,26 +17,26 @@ inline float DetachedPartWeight(EnemyPartType type) {
     return 1.0f;
 }
 struct DetachedPartMotion {
-    YanEngine::Vector3 position{}, velocity{}, rotation{}, angularVelocity{}, scale{1,1,1};
-    YanEngine::AABB bounds{};
-    YanEngine::Vector3 pivot{};
+    yanEngine::Vector3 position{}, velocity{}, rotation{}, angularVelocity{}, scale{1,1,1};
+    yanEngine::AABB bounds{};
+    yanEngine::Vector3 pivot{};
     DetachedPartSettings settings{};
     float age = 0;
     bool settled = false;
     bool Active() const { return age < settings.lifeTime; }
-    YanEngine::Vector3 Translation() const {
-        const auto rs = YanEngine::Matrix4x4::MakeAffineMatrix(scale, rotation, {});
+    yanEngine::Vector3 Translation() const {
+        const auto rs = yanEngine::Matrix4x4::MakeAffineMatrix(scale, rotation, {});
         return position - EnemyPartTransformPoint(pivot, rs);
     }
-    void Initialize(const YanEngine::AABB& localBounds, const YanEngine::Vector3& translation,
-        const YanEngine::Vector3& rotate, const YanEngine::Vector3& size, const YanEngine::Vector3& direction,
-        EnemyPartType type, const YanEngine::Vector3& spin, const DetachedPartSettings& config) {
+    void Initialize(const yanEngine::AABB& localBounds, const yanEngine::Vector3& translation,
+        const yanEngine::Vector3& rotate, const yanEngine::Vector3& size, const yanEngine::Vector3& direction,
+        EnemyPartType type, const yanEngine::Vector3& spin, const DetachedPartSettings& config) {
         bounds = localBounds; pivot = (bounds.min+bounds.max)*.5f; rotation = rotate; scale = size; settings = config;
         position = EnemyPartTransformPoint((bounds.min+bounds.max)*.5f,
-            YanEngine::Matrix4x4::MakeAffineMatrix(scale, rotation, translation));
+            yanEngine::Matrix4x4::MakeAffineMatrix(scale, rotation, translation));
         const float length = std::hypot(direction.x,direction.y,direction.z);
-        const YanEngine::Vector3 unit = std::isfinite(length) && length > 0 ? direction*(1.0f/length) : YanEngine::Vector3{};
-        velocity = (unit*settings.launchPower + YanEngine::Vector3{0,settings.upwardPower,0})*DetachedPartWeight(type);
+        const yanEngine::Vector3 unit = std::isfinite(length) && length > 0 ? direction*(1.0f/length) : yanEngine::Vector3{};
+        velocity = (unit*settings.launchPower + yanEngine::Vector3{0,settings.upwardPower,0})*DetachedPartWeight(type);
         angularVelocity = spin*settings.angularVelocityScale;
         age = 0; settled = false;
     }
@@ -48,11 +48,11 @@ struct DetachedPartMotion {
         while (remaining > 0 && !settled) {
             const float h = std::min(remaining, 1.0f/120.0f);
             remaining -= h;
-            position = position + velocity*h + YanEngine::Vector3{0,.5f*settings.gravity*h*h,0};
+            position = position + velocity*h + yanEngine::Vector3{0,.5f*settings.gravity*h*h,0};
             velocity.y += settings.gravity*h;
             rotation = rotation + angularVelocity*h;
-            const auto world = YanEngine::Matrix4x4::MakeAffineMatrix(scale, rotation, Translation());
-            const float bottom = YanEngine::TransformAABB(bounds, world).min.y;
+            const auto world = yanEngine::Matrix4x4::MakeAffineMatrix(scale, rotation, Translation());
+            const float bottom = yanEngine::TransformAABB(bounds, world).min.y;
             if (bottom < settings.groundHeight) {
                 position.y += settings.groundHeight-bottom;
                 if (velocity.y < 0) {

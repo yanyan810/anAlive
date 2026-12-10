@@ -17,7 +17,7 @@
 #pragma comment(lib, "mfreadwrite.lib")
 #pragma comment(lib, "mfuuid.lib")
 
-namespace YanEngine {
+namespace yanEngine {
 
 class AudioSystem {
 public:
@@ -96,4 +96,4 @@ private:
 
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

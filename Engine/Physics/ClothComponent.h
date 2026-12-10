@@ -3,7 +3,7 @@
 #include "Model.h"
 #include <string>
 
-namespace YanEngine {
+namespace yanEngine {
 
 // One component per character instance. Profiles use exact bone names; the Model is read-only.
 class ClothComponent {
@@ -29,4 +29,4 @@ private:
     bool resetPending_=true;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

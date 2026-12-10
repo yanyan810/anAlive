@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace YanEngine {
+namespace yanEngine {
 
 struct GameWindowCaptureResult {
     HWND window = nullptr;
@@ -26,4 +26,4 @@ bool CaptureGameProcessWindow(
 
 std::string Base64Encode(const std::vector<unsigned char>& bytes);
 
-} // namespace YanEngine
+} // namespace yanEngine

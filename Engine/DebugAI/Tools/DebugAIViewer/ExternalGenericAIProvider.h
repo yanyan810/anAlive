@@ -4,7 +4,7 @@
 
 #include <string>
 
-namespace YanEngine {
+namespace yanEngine {
 
 class ExternalGenericAIProvider final : public IGenericDebugActionProvider {
 public:
@@ -57,4 +57,4 @@ private:
     std::string imageBase64_;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

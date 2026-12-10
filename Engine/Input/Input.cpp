@@ -9,7 +9,7 @@
 #pragma comment(lib, "dxguid.lib")
 #pragma comment(lib, "xinput.lib")
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace {
 
@@ -264,4 +264,4 @@ bool Input::IsLeftStickUpTrigger(float threshold) const {
 //    return (keys_[keyCode] & kDirectInputKeyDownMask) == 0;
 //}
 
-} // namespace YanEngine
+} // namespace yanEngine

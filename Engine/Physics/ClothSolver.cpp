@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace {
 float Dot(const Vector3& a,const Vector3& b) { return a.x*b.x+a.y*b.y+a.z*b.z; }
@@ -229,4 +229,4 @@ void ClothSolver::Update(float dt,const std::vector<PhysicsCollider>& colliders)
     RefreshCollisionSamples();
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

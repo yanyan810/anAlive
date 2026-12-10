@@ -2,7 +2,7 @@
 #include "GeometryGenerator.h" // GenerateRingTriListXY
 #include <cstring>
 
-namespace YanEngine {
+namespace yanEngine {
 
 void RingMesh::Initialize(DirectXCommon* dx) {
     dx_ = dx;
@@ -30,4 +30,4 @@ void RingMesh::DrawInstanced(ID3D12GraphicsCommandList* cmd, uint32_t instanceCo
     cmd->DrawInstanced(vertexCount_, instanceCount, 0, startInstance);
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

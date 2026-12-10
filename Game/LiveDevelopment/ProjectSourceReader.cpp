@@ -66,7 +66,7 @@ bool FileExtension(const fileSystem::path& path) {
 }
 
 bool AllowedComponents(const fileSystem::path& path) {
-    if (path.empty() || path.has_root_path() || YanEngine::IsExcludedProjectPath(path, true)) return false;
+    if (path.empty() || path.has_root_path() || yanEngine::IsExcludedProjectPath(path, true)) return false;
     for (const auto& part : path) {
         const auto name = Lower(Utf8(part));
         if (name.empty() || name.front() == '.' || name.back() == '.' || name.back() == ' ' ||

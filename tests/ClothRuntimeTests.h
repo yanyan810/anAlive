@@ -10,13 +10,13 @@
 // are a constant body proxy across all A/B variants, not a mesh-collision guarantee.
 class ClothSkirtProbes {
     struct Influence { size_t joint; float weight; };
-    struct Vertex { YanEngine::Vector3 bind; std::vector<Influence> influences; bool leg=false,shorts=false,skirt=false; };
-    struct Joint { std::string name; YanEngine::Matrix4x4 inverseBind; };
+    struct Vertex { yanEngine::Vector3 bind; std::vector<Influence> influences; bool leg=false,shorts=false,skirt=false; };
+    struct Joint { std::string name; yanEngine::Matrix4x4 inverseBind; };
     std::vector<Vertex> vertices_;
     std::vector<Joint> joints_;
     bool body_=false;
     bool face_=false;
-    static YanEngine::Vector3 Point(const YanEngine::Vector3& p,const YanEngine::Matrix4x4& m) {
+    static yanEngine::Vector3 Point(const yanEngine::Vector3& p,const yanEngine::Matrix4x4& m) {
         return {p.x*m.m[0][0]+p.y*m.m[1][0]+p.z*m.m[2][0]+m.m[3][0],
             p.x*m.m[0][1]+p.y*m.m[1][1]+p.z*m.m[2][1]+m.m[3][1],
             p.x*m.m[0][2]+p.y*m.m[1][2]+p.z*m.m[2][2]+m.m[3][2]};
@@ -28,7 +28,7 @@ public:
         size_t legs=0,shortsOnly=0,outsideColliders=0,outsideSampleEnvelope=0,nearSegments=0,offSegments=0,forehead=0;
         std::vector<size_t> foreheadTriangles;
     };
-    explicit ClothSkirtProbes(const YanEngine::Model& model,bool body=false,bool drawersOnly=false,Part part=Part::Default) : body_(body),face_(part==Part::Face) {
+    explicit ClothSkirtProbes(const yanEngine::Model& model,bool body=false,bool drawersOnly=false,Part part=Part::Default) : body_(body),face_(part==Part::Face) {
         std::vector<int> indices(model.GetVertexCount(),-1);
         for(const auto& mesh:model.GetModelData().meshes) if(part==Part::Hair ? mesh.name=="髮" :
             part==Part::Face ? mesh.name=="颜" :
@@ -69,22 +69,22 @@ public:
         }
         vertices_=std::move(selected);
     }
-    std::vector<YanEngine::Vector3> Skin(YanEngine::Object3d& object) const {
-        std::vector<YanEngine::Matrix4x4> skin;
+    std::vector<yanEngine::Vector3> Skin(yanEngine::Object3d& object) const {
+        std::vector<yanEngine::Matrix4x4> skin;
         for(const auto& joint:joints_) {
-            YanEngine::Matrix4x4 world; object.TryGetJointWorldMatrix(joint.name,world);
-            skin.push_back(YanEngine::Matrix4x4::Multiply(joint.inverseBind,world));
+            yanEngine::Matrix4x4 world; object.TryGetJointWorldMatrix(joint.name,world);
+            skin.push_back(yanEngine::Matrix4x4::Multiply(joint.inverseBind,world));
         }
-        std::vector<YanEngine::Vector3> positions;
+        std::vector<yanEngine::Vector3> positions;
         for(const auto& vertex:vertices_) {
-            YanEngine::Vector3 p{};
+            yanEngine::Vector3 p{};
             for(const auto& influence:vertex.influences) p+=Point(vertex.bind,skin[influence.joint])*influence.weight;
             positions.push_back(p);
         }
         return positions;
     }
     size_t TriangleCount() const { return vertices_.size()/3; }
-    float Width(YanEngine::Object3d& object,float minimumBindY=-100,float maximumBindY=100) const {
+    float Width(yanEngine::Object3d& object,float minimumBindY=-100,float maximumBindY=100) const {
         float lo=100,hi=-100;
         const auto positions=Skin(object);
         for(size_t i=0;i<positions.size();++i) if(vertices_[i].bind.y>=minimumBindY && vertices_[i].bind.y<=maximumBindY) {
@@ -92,10 +92,10 @@ public:
         }
         return hi-lo;
     }
-    Stats Measure(YanEngine::Object3d& object,const YanEngine::ClothComponent& cloth) const {
+    Stats Measure(yanEngine::Object3d& object,const yanEngine::ClothComponent& cloth) const {
         const auto positions=Skin(object);
         Stats stats;
-        const auto probe=[&](const YanEngine::Vector3& point) {
+        const auto probe=[&](const yanEngine::Vector3& point) {
             ++stats.probes; float penetration=0;
             for(const auto& binding:cloth.colliders) if(binding.name.find("Leg")!=std::string::npos) {
                 const auto& collider=binding.collider; const auto delta=point-collider.ClosestPoint(point);
@@ -111,10 +111,10 @@ public:
         }
         return stats;
     }
-    Crossings CountIntersections(YanEngine::Object3d& object,const ClothSkirtProbes& body,const YanEngine::ClothComponent& component) const {
+    Crossings CountIntersections(yanEngine::Object3d& object,const ClothSkirtProbes& body,const yanEngine::ClothComponent& component) const {
         // Read-only discrete geometry diagnostic, never used by the physics solver.
-        struct Triangle { YanEngine::Vector3 a,b,c,lo,hi; bool shorts; };
-        const auto triangles=[](const ClothSkirtProbes& probes,const std::vector<YanEngine::Vector3>& points) {
+        struct Triangle { yanEngine::Vector3 a,b,c,lo,hi; bool shorts; };
+        const auto triangles=[](const ClothSkirtProbes& probes,const std::vector<yanEngine::Vector3>& points) {
             std::vector<Triangle> result;
             for(size_t i=0;i+2<points.size();i+=3) {
                 if(probes.body_ && !probes.vertices_[i].leg && !probes.vertices_[i+1].leg && !probes.vertices_[i+2].leg) continue;
@@ -129,7 +129,7 @@ public:
         // diagnostic too. Preserve original pair order after collecting cells.
         using Cell=std::array<int,3>;
         std::map<Cell,std::vector<size_t>> cells;
-        const auto cell=[](const YanEngine::Vector3& p) { return Cell{static_cast<int>(std::floor(p.x/.05f)),
+        const auto cell=[](const yanEngine::Vector3& p) { return Cell{static_cast<int>(std::floor(p.x/.05f)),
             static_cast<int>(std::floor(p.y/.05f)),static_cast<int>(std::floor(p.z/.05f))}; };
         for(size_t index=0;index<legs.size();++index) {
             const auto lo=cell(legs[index].lo),hi=cell(legs[index].hi);
@@ -138,24 +138,24 @@ public:
         }
         std::vector<size_t> stamps(legs.size(),0),candidates;
         size_t stamp=0;
-        const auto dot=[](const YanEngine::Vector3& a,const YanEngine::Vector3& b) { return a.x*b.x+a.y*b.y+a.z*b.z; };
-        const auto intersects=[&](const YanEngine::Vector3& a,const YanEngine::Vector3& b,const Triangle& tri,YanEngine::Vector3& hit) {
+        const auto dot=[](const yanEngine::Vector3& a,const yanEngine::Vector3& b) { return a.x*b.x+a.y*b.y+a.z*b.z; };
+        const auto intersects=[&](const yanEngine::Vector3& a,const yanEngine::Vector3& b,const Triangle& tri,yanEngine::Vector3& hit) {
             const auto direction=b-a,e1=tri.b-tri.a,e2=tri.c-tri.a;
-            const auto p=YanEngine::Matrix4x4::Cross(direction,e2);
+            const auto p=yanEngine::Matrix4x4::Cross(direction,e2);
             const float det=dot(e1,p);
             if(std::abs(det)<1e-10f) return false; // Coplanar/shared seam contacts are not counted.
             const float inv=1/det;
             const auto s=a-tri.a; const float u=dot(s,p)*inv;
             if(u<0 || u>1) return false;
-            const auto q=YanEngine::Matrix4x4::Cross(s,e1); const float v=dot(direction,q)*inv;
+            const auto q=yanEngine::Matrix4x4::Cross(s,e1); const float v=dot(direction,q)*inv;
             if(v<0 || u+v>1) return false;
             const float t=dot(e2,q)*inv;
             if(t<=.00001f || t>=.99999f) return false;
             hit=a+direction*t; return true;
         };
         Crossings crossings;
-        YanEngine::Matrix4x4 inverseHead=YanEngine::Matrix4x4::MakeIdentity4x4();
-        if(body.face_) { YanEngine::Matrix4x4 head; object.TryGetJointWorldMatrix("頭",head); inverseHead=YanEngine::Matrix4x4::Inverse(head); }
+        yanEngine::Matrix4x4 inverseHead=yanEngine::Matrix4x4::MakeIdentity4x4();
+        if(body.face_) { yanEngine::Matrix4x4 head; object.TryGetJointWorldMatrix("頭",head); inverseHead=yanEngine::Matrix4x4::Inverse(head); }
         for(size_t triangle=0;triangle<skirt.size();++triangle) {
             const auto& cloth=skirt[triangle];
             bool skinHit=false,shortsHit=false;
@@ -169,7 +169,7 @@ public:
             for(const auto index:candidates) {
                 const auto& leg=legs[index];
                 if(cloth.lo.x>leg.hi.x || cloth.hi.x<leg.lo.x || cloth.lo.y>leg.hi.y || cloth.hi.y<leg.lo.y || cloth.lo.z>leg.hi.z || cloth.hi.z<leg.lo.z) continue;
-                YanEngine::Vector3 hit;
+                yanEngine::Vector3 hit;
                 if(!intersects(cloth.a,cloth.b,leg,hit) && !intersects(cloth.b,cloth.c,leg,hit) && !intersects(cloth.c,cloth.a,leg,hit) &&
                     !intersects(leg.a,leg.b,cloth,hit) && !intersects(leg.b,leg.c,cloth,hit) && !intersects(leg.c,leg.a,cloth,hit)) continue;
                 if(leg.shorts) { shortsHit=true; continue; }
@@ -209,7 +209,7 @@ public:
     }
 };
 
-inline void RunClothPerformanceTests(YanEngine::GameApp& app) {
+inline void RunClothPerformanceTests(yanEngine::GameApp& app) {
     std::filesystem::create_directories("generated/cloth-tests");
     app.Scenes().Change(app,"ClothShowroom");
     auto& scene=*dynamic_cast<ClothShowroomScene*>(app.Scenes().Current());
@@ -219,7 +219,7 @@ inline void RunClothPerformanceTests(YanEngine::GameApp& app) {
         scene.SelectModel(model,true);
         auto& component=scene.Cloth();
         double clothMs=0;
-        scene.Character().SetPoseModifier([&](YanEngine::Model::Skeleton& pose,const YanEngine::Matrix4x4& world,float dt) {
+        scene.Character().SetPoseModifier([&](yanEngine::Model::Skeleton& pose,const yanEngine::Matrix4x4& world,float dt) {
             const auto begin=std::chrono::steady_clock::now();
             component.Update(pose,world,dt);
             clothMs+=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count();
@@ -240,20 +240,20 @@ inline void RunClothPerformanceTests(YanEngine::GameApp& app) {
         }
         // Restore a callback that outlives this iteration before references expire.
         auto* saved=&component;
-        scene.Character().SetPoseModifier([saved](YanEngine::Model::Skeleton& pose,const YanEngine::Matrix4x4& world,float dt) { saved->Update(pose,world,dt); });
+        scene.Character().SetPoseModifier([saved](yanEngine::Model::Skeleton& pose,const yanEngine::Matrix4x4& world,float dt) { saved->Update(pose,world,dt); });
         component.enabled=true;
     }
     std::ofstream("generated/cloth-tests/performance-result.txt")<<"PASS: real model Walk CPU updates and GPU draw/present timings\n";
 }
 
-template<class Capture> inline void RunClothMotionContactTests(YanEngine::GameApp& app,ClothShowroomScene& scene,const Capture& capture) {
+template<class Capture> inline void RunClothMotionContactTests(yanEngine::GameApp& app,ClothShowroomScene& scene,const Capture& capture) {
     const auto check=[](bool ok,const char* message) { if(!ok) throw std::runtime_error(message); };
-    const auto length=[](const YanEngine::Vector3& v) { return std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z); };
+    const auto length=[](const yanEngine::Vector3& v) { return std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z); };
     std::ofstream log("generated/cloth-tests/motion-contact-metrics.txt");
     for(int model=0;model<2;++model) {
         scene.SelectModel(model,true);
         auto& object=scene.Character(); auto& cloth=scene.Cloth();
-        if(model==0 && YanEngine::assetLoading::Option("YAN_CLOTH_LEGACY_HEAD",false)) {
+        if(model==0 && yanEngine::assetLoading::Option("YAN_CLOTH_LEGACY_HEAD",false)) {
             for(auto& binding:cloth.colliders) if(binding.name=="Forehead") binding.collider.enabled=false;
             cloth.groups[1].solver.settings.collisionSamplesPerSegment=0;
             cloth.groups[1].solver.settings.dampingRelativeToAnimation=false;
@@ -300,12 +300,12 @@ template<class Capture> inline void RunClothMotionContactTests(YanEngine::GameAp
             scene.yaw=trial==1 ? 1.5707963f : trial==3 ? -1.5707963f : 0;
             scene.motion=1; scene.time=0; cloth.Reset();
             for(int frame=0;frame<40+trial*25;++frame) scene.Update(app,1.0f/60);
-            YanEngine::Matrix4x4 before; check(object.TryGetJointWorldMatrix("左ひざD",before),"Transition leg missing");
+            yanEngine::Matrix4x4 before; check(object.TryGetJointWorldMatrix("左ひざD",before),"Transition leg missing");
             scene.motion=2; // Same motion selection as the UI, without resetting cloth.
             for(int frame=0;frame<120;++frame) {
                 scene.Update(app,1.0f/60);
                 if(frame==0) {
-                    YanEngine::Matrix4x4 after; object.TryGetJointWorldMatrix("左ひざD",after);
+                    yanEngine::Matrix4x4 after; object.TryGetJointWorldMatrix("左ひざD",after);
                     firstLegJump=std::max(firstLegJump,length({after.m[3][0]-before.m[3][0],after.m[3][1]-before.m[3][1],after.m[3][2]-before.m[3][2]}));
                 }
                 if(frame%12==0) {
@@ -340,16 +340,16 @@ template<class Capture> inline void RunClothMotionContactTests(YanEngine::GameAp
             <<" additionalRunForehead="<<runExtra<<" additionalTransitionForehead="<<transitionExtra<<" maxAdditionalForehead="<<maxExtra<<std::endl;
         check(firstLegJump<.1f,"Walk/Run selection jumped the leg phase");
         if(model==1) check(runTorso==0 && transitionTorso==0,"ema coat intersected the body during Run or Walk/Run selection");
-        if(model==0 && !YanEngine::assetLoading::Option("YAN_CLOTH_LEGACY_HEAD",false))
+        if(model==0 && !yanEngine::assetLoading::Option("YAN_CLOTH_LEGACY_HEAD",false))
             check(runExtra<=40 && transitionExtra<=80 && maxExtra<=5,"Anby fringe folded into the forehead during Run or motion selection");
         scene.gaitAmplitude=1; scene.cameraYaw=scene.yaw=0;
     }
     scene.cameraFollowsCharacter=false;
 }
 
-inline void RunClothRuntimeTests(YanEngine::GameApp& app) {
+inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
     const auto check=[](bool ok,const char* message) { if(!ok) throw std::runtime_error(message); };
-    const auto length=[](const YanEngine::Vector3& v) { return std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z); };
+    const auto length=[](const yanEngine::Vector3& v) { return std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z); };
     std::filesystem::create_directories("generated/cloth-tests");
     app.Scenes().Change(app,"ClothShowroom");
     auto& scene=*dynamic_cast<ClothShowroomScene*>(app.Scenes().Current());
@@ -368,13 +368,13 @@ inline void RunClothRuntimeTests(YanEngine::GameApp& app) {
         check(SUCCEEDED(DirectX::SaveToWICFile(*image.GetImage(0,0,0),DirectX::WIC_FLAGS_NONE,
             DirectX::GetWICCodec(DirectX::WIC_CODEC_PNG),path.c_str())),"Cloth PNG failed");
     };
-    if(YanEngine::assetLoading::Option("YAN_CLOTH_MOTION_TEST_ONLY",false)) {
+    if(yanEngine::assetLoading::Option("YAN_CLOTH_MOTION_TEST_ONLY",false)) {
         RunClothMotionContactTests(app,scene,capture);
         std::ofstream("generated/cloth-tests/result.txt")<<"PASS: motion contact diagnostics\n";
         return;
     }
     for(int model=0;model<2;++model) {
-        if(YanEngine::assetLoading::Option("YAN_EMA_TEST_ONLY",false) && model==0) continue;
+        if(yanEngine::assetLoading::Option("YAN_EMA_TEST_ONLY",false) && model==0) continue;
         scene.SelectModel(model);
         const auto loadDeadline=std::chrono::steady_clock::now()+std::chrono::seconds(120);
         while(!scene.IsCharacterLoaded(model) && std::chrono::steady_clock::now()<loadDeadline) {
@@ -415,15 +415,15 @@ inline void RunClothRuntimeTests(YanEngine::GameApp& app) {
                     for(const auto& c:group.solver.constraints) if(c.stiffness==1)
                         maxStretch=std::max(maxStretch,std::abs(length(group.solver.particles[c.a].position-group.solver.particles[c.b].position)-c.restLength));
                     for(const auto& chain:group.chains) for(size_t bone=0;bone<chain.joints.size();++bone) {
-                        YanEngine::Matrix4x4 renderedJoint;
+                        yanEngine::Matrix4x4 renderedJoint;
                         check(object.TryGetJointWorldMatrix(original[chain.joints[bone]].name,renderedJoint),"Simulated bone missing in rendered pose");
-                        check(length(YanEngine::Vector3{renderedJoint.m[3][0],renderedJoint.m[3][1],renderedJoint.m[3][2]}-group.solver.particles[chain.particles[bone]].position)<.0001f,"Physics result not applied to skinning pose");
+                        check(length(yanEngine::Vector3{renderedJoint.m[3][0],renderedJoint.m[3][1],renderedJoint.m[3][2]}-group.solver.particles[chain.particles[bone]].position)<.0001f,"Physics result not applied to skinning pose");
                     }
                 }
-                YanEngine::Matrix4x4 matrix;
+                yanEngine::Matrix4x4 matrix;
                 check(object.TryGetJointWorldMatrix("左足D",matrix),"Leg pose missing");
                 const auto& capsule=cloth.colliders[0].collider;
-                check(length(capsule.a-YanEngine::Vector3{matrix.m[3][0],matrix.m[3][1],matrix.m[3][2]})<.0001f,"Leg collider did not follow animated bone");
+                check(length(capsule.a-yanEngine::Vector3{matrix.m[3][0],matrix.m[3][1],matrix.m[3][2]})<.0001f,"Leg collider did not follow animated bone");
                 if(i==90 || i==180) {
                     const auto filename=L"generated/cloth-tests/model"+std::to_wstring(model)+L"-motion"+std::to_wstring(motion)+L"-frame"+std::to_wstring(i)+L".png";
                     capture(filename);
@@ -445,7 +445,7 @@ inline void RunClothRuntimeTests(YanEngine::GameApp& app) {
             }
             const std::string legacyPath="generated/cloth-tests/legacy-profile.json";
             { std::ofstream file(legacyPath); file<<legacy.dump(2); }
-            YanEngine::ClothComponent compatible;
+            yanEngine::ClothComponent compatible;
             check(compatible.Load(legacyPath,object.GetModel()->GetSkeleton()),"Legacy physics JSON failed to load");
             check(compatible.groups[0].solver.collisionSamples.empty() && compatible.groups[0].solver.particles.size()==cloth.groups[0].solver.particles.size(),"Sample compatibility changed bones or particle count");
             check(!compatible.groups[1].solver.settings.dampingRelativeToAnimation && compatible.groups[1].solver.settings.maxSwingAngleDegrees==180,"Missing hair settings changed legacy damping/swing behavior");
@@ -504,7 +504,7 @@ inline void RunClothRuntimeTests(YanEngine::GameApp& app) {
         }
         if(model==1) {
             // ema's front opening is between chains 0 and 1, while 11 -> 0 is fabric.
-            const auto edgeCount=[](const YanEngine::ClothComponent::Group& group,size_t a,size_t b) {
+            const auto edgeCount=[](const yanEngine::ClothComponent::Group& group,size_t a,size_t b) {
                 size_t count=0;
                 for(const auto& segment:group.solver.collisionSegments) if(segment.horizontal) {
                     const auto contains=[](const auto& chain,size_t p) { return std::find(chain.particles.begin(),chain.particles.end(),p)!=chain.particles.end(); };
@@ -518,7 +518,7 @@ inline void RunClothRuntimeTests(YanEngine::GameApp& app) {
             config["groups"][0].erase("openSeams");
             const std::string profilePath="generated/cloth-tests/seam-profile.json";
             const auto writeProfile=[&]() { std::ofstream file(profilePath); file<<config.dump(2); };
-            writeProfile(); YanEngine::ClothComponent compatible;
+            writeProfile(); yanEngine::ClothComponent compatible;
             check(compatible.Load(profilePath,object.GetModel()->GetSkeleton()) && edgeCount(compatible.groups[0],0,1)>0,"Missing openSeams changed legacy closed-ring topology");
             config["groups"][0]["openSeams"]={{0,3}}; writeProfile();
             check(!compatible.Load(profilePath,object.GetModel()->GetSkeleton()) && compatible.groups.empty(),"Non-neighboring open seam was accepted");

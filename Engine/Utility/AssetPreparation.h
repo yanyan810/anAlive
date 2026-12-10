@@ -4,7 +4,7 @@
 #include <nlohmann/json.hpp>
 #include <unordered_set>
 
-namespace YanEngine {
+namespace yanEngine {
 
 // Headless pre-bake: import and create mipmapped DDS caches without a window/device.
 inline int PrepareAssetCaches() {
@@ -45,4 +45,4 @@ inline int PrepareAssetCaches() {
     }
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

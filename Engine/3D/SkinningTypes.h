@@ -5,7 +5,7 @@
 #include <vector>
 #include "MathStruct.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 //#include "Model.h" // VertexInfluenceが要るなら（できれば依存も切りたい）
 
@@ -54,4 +54,4 @@ struct SkinCluster {
     bool isUavReady = false;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

@@ -11,15 +11,15 @@
 static_assert(std::is_same_v<decltype(std::declval<Player&>().CurrentWeapon()), const WeaponRuntime&>);
 static_assert(std::is_same_v<decltype(std::declval<Player&>().Settings()), const fpsMotion::Settings&>);
 static_assert(std::is_same_v<decltype(std::declval<Enemy&>().Senses()), const EnemySenses&>);
-static_assert(std::is_same_v<decltype(std::declval<YanEngine::Model&>().GetMaterial()), const YanEngine::Model::Material*>);
-static_assert(!std::is_reference_v<decltype(std::declval<YanEngine::Model&>().GetMaterialColor())>);
+static_assert(std::is_same_v<decltype(std::declval<yanEngine::Model&>().GetMaterial()), const yanEngine::Model::Material*>);
+static_assert(!std::is_reference_v<decltype(std::declval<yanEngine::Model&>().GetMaterialColor())>);
 static_assert(std::is_same_v<decltype(std::declval<EnemyProjectileSystem&>().Projectiles()), const std::vector<EnemyProjectile>&>);
 
 inline void RunEncapsulationChecks() {
     const auto check=[](bool ok) { if (!ok) throw std::runtime_error("Encapsulation boundary regression"); };
     const float nan=std::numeric_limits<float>::quiet_NaN();
     const float infinity=std::numeric_limits<float>::infinity();
-    YanEngine::Camera camera;
+    yanEngine::Camera camera;
     const auto projection=camera.GetProjectionMatrix();
     for (float bad : {-1.0f, 0.0f, nan, infinity}) {
         camera.SetFovY(bad); camera.SetAspect(bad); camera.SetNearZ(bad); camera.SetFarClip(bad);

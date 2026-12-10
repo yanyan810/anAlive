@@ -15,7 +15,7 @@
 #include <dxgi1_6.h>
 #include <mferror.h>
 
-namespace YanEngine {
+namespace yanEngine {
 
 class SrvManager;
 
@@ -131,4 +131,4 @@ private:
 
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

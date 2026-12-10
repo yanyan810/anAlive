@@ -5,7 +5,7 @@
 #include <functional>
 #include <string>
 
-namespace YanEngine {
+namespace yanEngine {
 
 class ApiDebugBot : public IDebugBot {
 public:
@@ -39,4 +39,4 @@ private:
     std::string lastReason_;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

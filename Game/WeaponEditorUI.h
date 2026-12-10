@@ -7,7 +7,7 @@
 
 enum class WeaponEditorMode { Edit, Test, TestThrowables };
 enum class WeaponDropPreviewAction { None, Play, Reset };
-namespace YanEngine { class GameApp; }
+namespace yanEngine { class GameApp; }
 
 class WeaponEditorUI {
 public:
@@ -215,7 +215,7 @@ public:
         ImGui::End(); return result;
     }
 private:
-    friend void RunWeaponReloadRuntimeTests(YanEngine::GameApp& app);
+    friend void RunWeaponReloadRuntimeTests(yanEngine::GameApp& app);
     WeaponEditor model_;
     std::span<const WeaponArmProfile> armProfiles_;
     std::optional<WeaponDefinition> testRequest_;
@@ -264,7 +264,7 @@ private:
         }
         ImGui::EndCombo();
     }
-    static bool VectorField(const char* label, YanEngine::Vector3& value) {
+    static bool VectorField(const char* label, yanEngine::Vector3& value) {
         float components[]{value.x, value.y, value.z};
         if (!ImGui::InputFloat3(label, components)) return false;
         value={components[0], components[1], components[2]};

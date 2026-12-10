@@ -3,7 +3,7 @@
 #include <nlohmann/json.hpp>
 #include <sstream>
 
-namespace YanEngine {
+namespace yanEngine {
 
 std::string debugJson::EscapeLegacyString(const std::string_view& text) {
     std::ostringstream escaped;
@@ -230,4 +230,4 @@ bool TryParseActionResponseJson(const std::string& jsonText, DebugAction& outAct
 
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

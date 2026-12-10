@@ -8,7 +8,7 @@
 #include "RenderManager.h"
 #include "DirectXTex.h"
 
-inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
+inline void RunUpperHotelRuntimeTests(yanEngine::GameApp& app) {
     using UpperHotelChecks::Require;
     app.Scenes().Change(app,"Stage04");
     auto* game=dynamic_cast<GameScene*>(app.Scenes().Current());
@@ -52,11 +52,11 @@ inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
         const auto heading=escape.route.front().Heading();
         const auto forward=HotelEscape::CarPose{escape.start,heading}.Forward();
         const auto projectCar=[&](float height) {
-            const auto point=escape.CarAt(game->escapeTime_).position+YanEngine::Vector3{0,height,0};
+            const auto point=escape.CarAt(game->escapeTime_).position+yanEngine::Vector3{0,height,0};
             const auto& vp=game->camera_.GetViewProjectionMatrix();
             const auto clip=StagePoint(point,vp);
             const float w=point.x*vp.m[0][3]+point.y*vp.m[1][3]+point.z*vp.m[2][3]+vp.m[3][3];
-            return w>0 ? YanEngine::Vector3{clip.x/w,clip.y/w,w} : YanEngine::Vector3{};
+            return w>0 ? yanEngine::Vector3{clip.x/w,clip.y/w,w} : yanEngine::Vector3{};
         };
         const auto carInFrame=[&] {
             const auto center=projectCar(.8f);
@@ -86,7 +86,7 @@ inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
             "One drift impact and two straight impacts");
         for (const auto& entry : cast) {
             const auto rotation = entry.enemy->GetRotation();
-            const auto facing = StagePoint({-1,0,0},YanEngine::Matrix4x4::RotateXYZ(rotation.x,rotation.y,rotation.z));
+            const auto facing = StagePoint({-1,0,0},yanEngine::Matrix4x4::RotateXYZ(rotation.x,rotation.y,rotation.z));
             const auto toCar = escape.start - entry.enemy->GetPosition();
             Require(StageDot(facing, toCar) >= .999f * std::hypot(toCar.x, toCar.z),
                 "Each escape actor faces the parked car");
@@ -96,8 +96,8 @@ inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
         const auto aligned=escape.DistanceAt(recoveryEnd);
         const auto gaining=escape.DistanceAt(recoveryEnd+.10);
         Require(escape.DistanceAt(recoveryEnd+.20)-gaining>gaining-aligned+.01f,"The car keeps accelerating after straightening");
-        const YanEngine::Vector3 front{0,.45f,2}, rear{0,.45f,-2};
-        const auto parked=YanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},escape.rotation,escape.start);
+        const yanEngine::Vector3 front{0,.45f,2}, rear{0,.45f,-2};
+        const auto parked=yanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},escape.rotation,escape.start);
         constexpr double rollPhase=.4375;
         seek(escape.departure-motion.ignitionSeconds*(1-rollPhase));
         const auto& revving=game->escapeCar_->GetWorldMatrix();
@@ -129,7 +129,7 @@ inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
         seek(escape.departure+.105);
         const auto& body=game->escapeCar_->GetWorldMatrix();
         const auto car=escape.CarAt(game->escapeTime_);
-        const auto chassis=YanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},car.rotation,car.position);
+        const auto chassis=yanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},car.rotation,car.position);
         Require(StageLength(game->camera_.GetTranslate()-game->escapeLaunchCamera_->Evaluate(game->escapeTime_-escape.departure).position)<.01f &&
             StageDot(game->camera_.GetTranslate()-car.position,forward)>2 && carInFrame(),
             "The rebound is framed by the short head-on launch cut");
@@ -212,7 +212,7 @@ inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
             projectCar(1.55f).y-projectCar(0).y<initialScreenHeight*.8f,
             "The car visibly advances and recedes in the frame after both straight impacts");
     };
-    const auto capture=[&](const char* name,const YanEngine::Vector3& feet,const YanEngine::Vector3& rotation) {
+    const auto capture=[&](const char* name,const yanEngine::Vector3& feet,const yanEngine::Vector3& rotation) {
         game->player_.SetStage(&game->level_.EditCollision(),feet,rotation);
         game->player_.RefreshVisuals();
         game->ground_.Update(0);
@@ -305,7 +305,7 @@ inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
         static_cast<bool>(std::getline(diagnostics,firstSample)) && !firstSample.empty(),
         "Escape preview writes the existing diagnostics CSV schema and samples");
 #endif
-    const auto shootWindow=[&](const std::string_view& name,const YanEngine::Vector3& feet,float yaw) {
+    const auto shootWindow=[&](const std::string_view& name,const yanEngine::Vector3& feet,float yaw) {
         const auto& windows=game->level_.EditRemovableMeshes();
         const auto window=std::find_if(windows.begin(),windows.end(),
             [&](const auto& entry) { return entry.meshNode==name; });
@@ -338,9 +338,9 @@ inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
         const auto& hidden=game->ground_.GetHiddenMeshes();
         return std::find(hidden.begin(),hidden.end(),game->removableMeshBindings_[binding].front())!=hidden.end();
     };
-    const YanEngine::Vector3 startDoor{6.35f,UpperHotelChecks::Upper,36.5f};
+    const yanEngine::Vector3 startDoor{6.35f,UpperHotelChecks::Upper,36.5f};
     capture("01-start-door",startDoor,{0,1.5708f,0});
-    UpperHotelChecks::WalkRoute(game->level_,game->stage_,[&](const YanEngine::Vector3& feet,const std::string& name) {
+    UpperHotelChecks::WalkRoute(game->level_,game->stage_,[&](const yanEngine::Vector3& feet,const std::string& name) {
         game->player_.SetStage(&game->level_.EditCollision(),feet,{});
         const auto index=game->level_.EditDoors().Nearest(game->level_.EditCollision(),feet);
         Require(index && game->level_.EditDoors().doors[*index].closed.id==name,"E target "+name);
@@ -350,13 +350,13 @@ inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
         game->HandleInteraction(true,true);
         for (int i=0;i<30;++i) game->UpdateDoors(1.f/60);
         Require(door.targetOpen && door.angle==door.openAngle,"E opened "+name);
-    },[&](const std::string_view& part,const YanEngine::Vector3& feet) {
+    },[&](const std::string_view& part,const yanEngine::Vector3& feet) {
         game->player_.SetStage(&game->level_.EditCollision(),feet,{});
         game->UpdateEnemySpawns(1.f/60);
         if (part=="item") {
             const auto& pickup=game->weapons_.Pickups().front();
             const auto bounds=game->weaponVisuals_.front().bounds;
-            const auto center=bounds ? (bounds->min+bounds->max)*.5f : YanEngine::Vector3{};
+            const auto center=bounds ? (bounds->min+bounds->max)*.5f : yanEngine::Vector3{};
             AimPickupTestCamera(game->player_,game->camera_,StagePoint(center,game->WeaponPickupWorld(0,*game->weapons_.PickupDefinition(pickup))));
             Require(game->FindAimedPickup(true)==AimedPickup{PickupKind::Weapon,0},"Starter Sub is under the crosshair");
             Require(game->HandleInteraction(true,true),"E failed to pick up the starter Sub");
@@ -463,7 +463,7 @@ inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
             shootWindow(name,feet,0);
             if (finalPane) capture("06-window-broken",feet,{});
         }
-    },[&](const YanEngine::Vector3& feet) {
+    },[&](const yanEngine::Vector3& feet) {
         game->player_.SetStage(&game->level_.EditCollision(),feet,{});
         game->HandleInteraction(true,true);
         game->ProcessShutterEvents();
@@ -476,7 +476,7 @@ inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
     for (int i=0;i<30;++i) game->UpdateDoors(1.f/60);
     Require(!game->level_.EditDoors().doors[*index].targetOpen && game->level_.EditDoors().doors[*index].angle==0,"E closes door");
 
-    const auto fallToDeath=[&](const YanEngine::Vector3& from) {
+    const auto fallToDeath=[&](const yanEngine::Vector3& from) {
         game->stage_.Reset();
         game->player_.SetStage(&game->level_.EditCollision(),from,{});
         for (int i=0;i<90 && !game->gameOver_.Active();++i) game->Update(app,1.f/60);
@@ -501,7 +501,7 @@ inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
     Require(!game->transferUsed_ && game->level_.EditShutters().shutters.front().state==ShutterState::Closed &&
         countEnemies("F1_ArrivalEnemy_")==4 && countEnemies("F1_Defense_")==0,
         "Restart restores the initial lobby enemies and resets defense");
-    const YanEngine::Vector3 outsideLedge{11,UpperHotelChecks::Lower,-2.2f};
+    const yanEngine::Vector3 outsideLedge{11,UpperHotelChecks::Lower,-2.2f};
     game->ConfigurePlacementTest(EnemyPlacements{});
     game->player_.SetStage(&game->level_.EditCollision(),outsideLedge,{});
     for (int i=0;i<90 && !game->PlacementTestFinished();++i) game->Update(app,1.f/60);

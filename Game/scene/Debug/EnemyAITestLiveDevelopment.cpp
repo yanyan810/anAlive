@@ -60,7 +60,7 @@ std::array<LiveLua::Field, 7> PolicyFields(const std::string_view& id, const std
         {"distance", distance}, {"speedMultiplier", multiplier}}};
 }
 
-bool Finite(const YanEngine::Vector3& v) {
+bool Finite(const yanEngine::Vector3& v) {
     return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
 }
 
@@ -189,7 +189,7 @@ Json EnemyAITestScene::DescribeCheckpoint(const Checkpoint& state, const char* r
         {"enemyCount", state.enemies.size()}, {"nextSpawnId", state.nextSpawnId}, {"result", result}};
 }
 
-bool EnemyAITestScene::UpdateLiveDevelopment(YanEngine::GameApp& app) {
+bool EnemyAITestScene::UpdateLiveDevelopment(yanEngine::GameApp& app) {
     if (aiResearchMode_) {
         UpdateResearch(app);
         return false;
@@ -590,7 +590,7 @@ void EnemyAITestScene::DrawLiveJsonPanel() {
     ImGui::TreePop();
 }
 
-void EnemyAITestScene::DrawLiveDiagnosticsPanel(YanEngine::GameApp& app) {
+void EnemyAITestScene::DrawLiveDiagnosticsPanel(yanEngine::GameApp& app) {
     if (!ImGui::CollapsingHeader("AI Live Development", ImGuiTreeNodeFlags_DefaultOpen)) return;
     const auto& generation = liveDiagnostics_.GenerationId();
     ImGui::Text("PID: %lu", GetCurrentProcessId());

@@ -2,7 +2,7 @@
 #include <cassert>
 #include <stdexcept>
 
-namespace YanEngine {
+namespace yanEngine {
 
 const uint32_t SrvManager::kMaxSRVCount = 512;
 
@@ -178,4 +178,4 @@ void SrvManager::CreateSRVTextureCube(
     );
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

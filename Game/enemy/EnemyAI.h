@@ -19,15 +19,15 @@ inline bool EnemyPartsDead(const EnemyParts& parts) {
     return false;
 }
 // Symmetric correction per enemy; radius sum defines minimum XZ separation.
-inline YanEngine::Vector3 EnemySeparationOffset(const YanEngine::Vector3& a,float radiusA,const YanEngine::Vector3& b,float radiusB,float dt) {
-    const YanEngine::Vector3 delta{a.x-b.x,0,a.z-b.z};
+inline yanEngine::Vector3 EnemySeparationOffset(const yanEngine::Vector3& a,float radiusA,const yanEngine::Vector3& b,float radiusB,float dt) {
+    const yanEngine::Vector3 delta{a.x-b.x,0,a.z-b.z};
     const float minimum=radiusA+radiusB;
     if (std::abs(delta.x)>=minimum || std::abs(delta.z)>=minimum || !std::isfinite(dt) || dt<=0) return {};
     const float distance=std::hypot(delta.x,delta.z);
     if (distance>=minimum) return {};
     constexpr float kCoincidentDistance = 1e-5f;
     constexpr float kMaxSeparationSpeed = .6f;
-    const auto direction=distance>kCoincidentDistance ? delta*(1/distance) : YanEngine::Vector3{1,0,0};
+    const auto direction=distance>kCoincidentDistance ? delta*(1/distance) : yanEngine::Vector3{1,0,0};
     return direction*std::min((minimum-distance)*.5f,dt*kMaxSeparationSpeed);
 }
 struct EnemyAISettings {
@@ -57,32 +57,32 @@ struct EnemyAI {
     EnemyPathFailure investigateFailureReason=EnemyPathFailure::None, searchFailure=EnemyPathFailure::None;
     unsigned int searchCandidatesRejected=0;
     unsigned int searchPointsVisited=0;
-    YanEngine::Vector3 searchCenter{}, wanderCenter{}, rejectedSearchGoal{};
-    std::array<YanEngine::Vector3,8> checkedSearchPoints{};
+    yanEngine::Vector3 searchCenter{}, wanderCenter{}, rejectedSearchGoal{};
+    std::array<yanEngine::Vector3,8> checkedSearchPoints{};
     size_t checkedSearchCount=0;
     size_t searchCandidateOffset=0;
     EnemyObservationMemory memory;
-    YanEngine::Vector3 lastSeen{}, moveTarget{}, eye{}, sightTarget{};
+    yanEngine::Vector3 lastSeen{}, moveTarget{}, eye{}, sightTarget{};
     EnemyNavigation navigation;
     uint32_t random=0x9e3779b9u;
     float RandomUnit() { random=random*1664525u+1013904223u; return static_cast<float>(random>>8)/16777216.0f; }
     float SearchRemaining() const { return state==EnemyState::Search ? std::max(0.0f,settings.senses.searchDuration-searchElapsed) : 0; }
-    bool CanShareAlert(const YanEngine::Vector3& position,float height,const YanEngine::Vector3& ally,float allyHeight,const StageWorld* world) const {
+    bool CanShareAlert(const yanEngine::Vector3& position,float height,const yanEngine::Vector3& ally,float allyHeight,const StageWorld* world) const {
         if (StageLength(ally-position)>settings.senses.viewDistance) return false;
-        const auto origin=position+YanEngine::Vector3{0,height*.85f,0};
+        const auto origin=position+yanEngine::Vector3{0,height*.85f,0};
         for (float fraction:{.85f,.5f}) {
-            const auto target=ally+YanEngine::Vector3{0,allyHeight*fraction,0};
+            const auto target=ally+yanEngine::Vector3{0,allyHeight*fraction,0};
             StageHit hit;
             if (!world || !world->Raycast(origin,target-origin,StageLength(target-origin),hit,0,true)) return true;
         }
         return false;
     }
-    void OrderPursuit(const YanEngine::Vector3& target) {
+    void OrderPursuit(const yanEngine::Vector3& target) {
         if (!pursuitOrdered) { navigation={}; state=EnemyState::Chase; }
         pursuitOrdered=true; hasLastSeen=true; lastSeen=moveTarget=target; lostTime=0;
         lastSeenReached=false; investigateUnreachable=false; investigateBlockedTime=0;
     }
-    void BeginSearch(const YanEngine::Vector3& position,bool unreachable) {
+    void BeginSearch(const yanEngine::Vector3& position,bool unreachable) {
         state=EnemyState::Search; searchElapsed=0; searchRetry=0; searchPointsVisited=0; searchFinishing=false;
         lastSeenReached=!unreachable; investigateUnreachable=unreachable;
         searchCenter=unreachable ? position : lastSeen; moveTarget=searchCenter; navigation={};
@@ -90,16 +90,16 @@ struct EnemyAI {
         checkedSearchCount=1; checkedSearchPoints[0]=position;
         searchCandidateOffset=0;
     }
-    void BeginWander(const YanEngine::Vector3& position) {
+    void BeginWander(const yanEngine::Vector3& position) {
         wanderCenter=position;
         state=EnemyState::Wander; wanderWait=settings.senses.wanderWaitTime; navigation={};
     }
-    bool PickSearchGoal(const YanEngine::Vector3& position,const StageWorld* world,float radius,float height,float moveSpeed) {
+    bool PickSearchGoal(const yanEngine::Vector3& position,const StageWorld* world,float radius,float height,float moveSpeed) {
         const auto& s=settings.senses;
         // Short successive legs let a zombie inspect several places within four
         // seconds, while the complete search stays inside the configured circle.
         const float leg=std::min(s.searchRadius,std::max(.5f,moveSpeed*s.searchSpeedMultiplier*.75f));
-        struct Candidate { YanEngine::Vector3 point{}; float score=0; };
+        struct Candidate { yanEngine::Vector3 point{}; float score=0; };
         std::array<Candidate,16> candidates{}; size_t count=0;
         const float priority=memory.hasDirection ? std::clamp(s.searchDirectionPriority,0.0f,1.0f) : 0;
         const float yaw=std::atan2(memory.escapeDirection.x,memory.escapeDirection.z);
@@ -107,7 +107,7 @@ struct EnemyAI {
         for (int attempt=0;attempt<16;++attempt) {
             const float angle=priority>0 ? yaw+kSearchCandidateAngles[attempt%8] : RandomUnit()*6.28318530718f;
             const float range=leg*(priority>0 ? (attempt<8 ? 1.0f : .6f) : .6f+.4f*RandomUnit());
-            const auto candidate=position+YanEngine::Vector3{std::sin(angle)*range,0,std::cos(angle)*range};
+            const auto candidate=position+yanEngine::Vector3{std::sin(angle)*range,0,std::cos(angle)*range};
             if (DistanceXZ(candidate,searchCenter)>s.searchRadius || DistanceXZ(position,candidate)<.1f) continue;
             if (!EnemyNavigation::Clear(world,candidate,candidate,radius,height)) {
                 ++searchCandidatesRejected; rejectedSearchGoal=candidate;
@@ -148,16 +148,16 @@ struct EnemyAI {
         navigation.failure=searchFailure==EnemyPathFailure::None ? EnemyPathFailure::NoCandidate : searchFailure;
         return false;
     }
-    float Update(YanEngine::Vector3& position,YanEngine::Vector3& rotation,const YanEngine::Vector3& target,float dt,bool dead,
+    float Update(yanEngine::Vector3& position,yanEngine::Vector3& rotation,const yanEngine::Vector3& target,float dt,bool dead,
         const StageWorld* world=nullptr,float radius=.4f,float height=1.8f,float playerEyeHeight=1.65f,
         int navigationBudget=std::numeric_limits<int>::max(),float speedMultiplier=1.0f);
-    static float DistanceXZ(const YanEngine::Vector3& a,const YanEngine::Vector3& b) { return std::hypot(a.x-b.x,a.z-b.z); }
+    static float DistanceXZ(const yanEngine::Vector3& a,const yanEngine::Vector3& b) { return std::hypot(a.x-b.x,a.z-b.z); }
     // Returns pending damage. Scene applies it after shooting, so lethal shots win this frame.
-    float Combat(YanEngine::Vector3& position, YanEngine::Vector3& rotation, const YanEngine::Vector3& target, float dt, bool dead,
+    float Combat(yanEngine::Vector3& position, yanEngine::Vector3& rotation, const yanEngine::Vector3& target, float dt, bool dead,
         float speedMultiplier=1.0f) {
         attacksThisUpdate = 0;
         const float moveSpeed=settings.moveSpeed*speedMultiplier;
-        const YanEngine::Vector3 delta{target.x-position.x,0,target.z-position.z};
+        const yanEngine::Vector3 delta{target.x-position.x,0,target.z-position.z};
         distance = std::hypot(delta.x,delta.z);
         if (dead) { state=EnemyState::Dead; return 0; }
         dt = std::isfinite(dt) ? std::max(dt,0.0f) : 0;
@@ -176,7 +176,7 @@ struct EnemyAI {
                 const float desired=rangedRetreating ? retreatRange : maximum;
                 const float remaining=std::abs(distance-desired);
                 const float travel=std::min(std::max(moveSpeed,0.0f)*dt,remaining);
-                const YanEngine::Vector3 direction=distance>1e-6f ? delta*(1.0f/distance) : YanEngine::Vector3{0,0,1};
+                const yanEngine::Vector3 direction=distance>1e-6f ? delta*(1.0f/distance) : yanEngine::Vector3{0,0,1};
                 position+=direction*(rangedRetreating ? -travel : travel);
                 rangedRetreating=rangedRetreating && travel<remaining;
                 distance=std::hypot(target.x-position.x,target.z-position.z);

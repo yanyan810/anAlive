@@ -23,7 +23,7 @@ struct EnemyModelSurface {
     std::vector<Face> faces;
     std::vector<Material> materials;
     std::map<std::string,std::vector<uint8_t>> embeddedTextures;
-    YanEngine::AABB bounds{};
+    yanEngine::AABB bounds{};
     std::string signature;
 
     size_t FindFace(const EnemyModelFaceId& id) const {
@@ -33,9 +33,9 @@ struct EnemyModelSurface {
     }
 
     // Fit to the legacy unit scale and stand the model on the spawn floor.
-    YanEngine::Vector3 Fit(const YanEngine::Vector3& position,float scale=1) const {
+    yanEngine::Vector3 Fit(const yanEngine::Vector3& position,float scale=1) const {
         const auto size=bounds.max-bounds.min;
-        const YanEngine::Vector3 base{(bounds.min.x+bounds.max.x)*.5f,bounds.min.y,(bounds.min.z+bounds.max.z)*.5f};
+        const yanEngine::Vector3 base{(bounds.min.x+bounds.max.x)*.5f,bounds.min.y,(bounds.min.z+bounds.max.z)*.5f};
         return (position-base)*(2.48f*scale/std::max({size.x,size.y,size.z}));
     }
 };
@@ -48,9 +48,9 @@ inline std::filesystem::path EnemyUtf8Path(const std::string_view& text) {
     return std::filesystem::path(std::u8string(text.begin(),text.end()));
 }
 
-inline void AppendEnemyTriangle(EnemyPartGeometry& geometry,YanEngine::AABB& bounds,
+inline void AppendEnemyTriangle(EnemyPartGeometry& geometry,yanEngine::AABB& bounds,
     const std::array<EnemyPartVertex,3>& triangle,uint32_t material=0) {
-    std::array<YanEngine::Vector3,3> positions;
+    std::array<yanEngine::Vector3,3> positions;
     if (geometry.faces.empty()) bounds={triangle[0].position,triangle[0].position};
     for (size_t i=0;i<positions.size();++i) {
         const auto p=positions[i]=triangle[i].position;

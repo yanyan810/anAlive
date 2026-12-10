@@ -3,7 +3,7 @@
 #include <cmath>
 #include <stdexcept>
 
-namespace YanEngine {
+namespace yanEngine {
 
 void FadeManager::Initialize(SpriteCommon* sprites, DirectXCommon* dx) {
     overlay_.Initialize(sprites, dx, "resources/white1x1.png");
@@ -83,4 +83,4 @@ void FadeManager::Draw() {
     overlay_.Draw();
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

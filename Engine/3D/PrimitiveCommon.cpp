@@ -1,7 +1,7 @@
 #include "PrimitiveCommon.h"
 #include "LocalLight.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 void PrimitiveCommon::Initialize(DirectXCommon* dxCommon) {
     // 初期化処理
@@ -139,4 +139,4 @@ void PrimitiveCommon::SetGraphicsPipelineStateEnvMap(BlendMode mode) {
     cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

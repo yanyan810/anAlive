@@ -7,7 +7,7 @@
 #include <fstream>
 #include <stdexcept>
 
-inline void RunWeaponReloadRuntimeTests(YanEngine::GameApp& app) {
+inline void RunWeaponReloadRuntimeTests(yanEngine::GameApp& app) {
     std::string fixture="rifle";
     const auto check=[&](bool value,const char* message) { if (!value) throw std::runtime_error(fixture+": "+message); };
     const auto draw=[&] {
@@ -61,7 +61,7 @@ inline void RunWeaponReloadRuntimeTests(YanEngine::GameApp& app) {
             check(StageLength(StagePoint(worldPosition,scene.camera_.GetViewMatrix())-pose.wrist)<.0002f,"EMA wrist missed the solved target");
         }
     };
-    const auto sameMatrix=[](const YanEngine::Matrix4x4& a,const YanEngine::Matrix4x4& b) {
+    const auto sameMatrix=[](const yanEngine::Matrix4x4& a,const yanEngine::Matrix4x4& b) {
         for (size_t row=0;row<4;++row) for (size_t col=0;col<4;++col)
             if (std::abs(a.m[row][col]-b.m[row][col])>.0001f) return false;
         return true;
@@ -121,7 +121,7 @@ inline void RunWeaponReloadRuntimeTests(YanEngine::GameApp& app) {
     check(std::abs(showroom->reloadRig_.poses_[0].shoulder.x-firstShoulder.x-.02f)<.0001f &&
         showroom->reloadRig_.fingerCurls_[0]==.2f && showroom->reloadRig_.armScale_==draft.armScale,
         "Preview did not apply shoulder, scale and finger adjustments");
-    const YanEngine::Vector3 wristDirection{.05f,0,0};
+    const yanEngine::Vector3 wristDirection{.05f,0,0};
     const auto& wristAfter=showroom->reloadRig_.wristMatrices_[0];
     check(StageLength((StagePoint(wristDirection,wristAfter)-StagePoint({},wristAfter))-
         (StagePoint(wristDirection,wristBefore)-StagePoint({},wristBefore)))>.01f,"Preview did not apply wrist correction");
@@ -175,7 +175,7 @@ inline void RunWeaponReloadRuntimeTests(YanEngine::GameApp& app) {
     const auto* rifle=game->weapons_.Find("rifle");
     check(rifle && rifle->reloadMotion,"Rifle motion was not loaded");
     {
-        YanEngine::Input input;
+        yanEngine::Input input;
         auto definition=*rifle;
         definition.magazineSize=2;
         WeaponRuntime weapon;
@@ -226,7 +226,7 @@ inline void RunWeaponReloadRuntimeTests(YanEngine::GameApp& app) {
     check(runtime.Equip(*rifle) && runtime.TryFire() && runtime.StartReload(),"Could not start reload");
     game->player_.RestoreWeaponForDebug(runtime);
     float previous=0;
-    YanEngine::Vector3 previousLeftPlane{};
+    yanEngine::Vector3 previousLeftPlane{};
     const std::pair<float,const wchar_t*> snapshots[]={{0.f,L"01-held.png"},{.235f,L"01b-transfer.png"},{.31f,L"02-grip.png"},
         {.49f,L"03-extracted.png"},{.56f,L"04-hidden.png"},{.66f,L"05-replacement.png"},{.81f,L"06-inserted.png"},{1.001f,L"07-ready.png"}};
     for (const auto& [progress,name]:snapshots) {
@@ -267,14 +267,14 @@ inline void RunWeaponReloadRuntimeTests(YanEngine::GameApp& app) {
     const auto readyWrist=game->reloadRig_.poses_[0].wrist;
     WeaponShotTimes shot;
     shot.Add(0);
-    std::array<YanEngine::Vector3,1> muzzle{};
+    std::array<yanEngine::Vector3,1> muzzle{};
     game->UpdateWeaponEffects(.012f,shot,muzzle);
     capture(L"08-recoil.png");
     verifyRig(*game);
     check(StageLength(game->reloadRig_.poses_[0].wrist-readyWrist)>.004f,"EMA hand did not follow recoil");
 
     const auto beforeJump=game->player_.GetTransform();
-    game->player_.SetStage(&game->level_.EditCollision(),beforeJump.translate+YanEngine::Vector3{0,.7f,0},beforeJump.rotate);
+    game->player_.SetStage(&game->level_.EditCollision(),beforeJump.translate+yanEngine::Vector3{0,.7f,0},beforeJump.rotate);
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
     auto airborne=game->player_.CaptureDebug();
     airborne.motion.verticalSpeed=3.0f;

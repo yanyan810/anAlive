@@ -11,7 +11,7 @@ struct ShutterProgressEvent {
 };
 struct ShutterDefinition {
     std::string id, model;
-    YanEngine::Vector3 closedPosition{}, buttonPosition{}; // Mesh origin is the closed lower edge.
+    yanEngine::Vector3 closedPosition{}, buttonPosition{}; // Mesh origin is the closed lower edge.
     StageCollider collider; // Position is relative to the lower-edge origin.
     size_t colliderIndex=0;
     double openDuration=30;
@@ -36,10 +36,10 @@ struct StageShutter {
     size_t nextProgressEvent=0;
     size_t nextEnemyWave=1;
     float Progress() const { return static_cast<float>(std::clamp(elapsedTime/definition.openDuration,0.0,1.0)); }
-    YanEngine::Vector3 Position() const {
+    yanEngine::Vector3 Position() const {
         // Defense shutters raise during the final tenth of the countdown.
         const float lift=definition.defendBeforeOpening ? std::clamp((Progress()-.9f)*10,0.f,1.f) : Progress();
-        return definition.closedPosition+YanEngine::Vector3{0,definition.openDistance*lift,0};
+        return definition.closedPosition+yanEngine::Vector3{0,definition.openDistance*lift,0};
     }
 };
 
@@ -57,18 +57,18 @@ public:
         Sync(world);
     }
     // A three-dimensional distance from the player's interaction point (chest).
-    std::optional<size_t> Nearest(const YanEngine::Vector3& feet,bool closedOnly=true) const {
+    std::optional<size_t> Nearest(const yanEngine::Vector3& feet,bool closedOnly=true) const {
         std::optional<size_t> nearest;
         float distance=std::numeric_limits<float>::max();
         for (size_t i=0;i<shutters.size();++i) {
             const auto& shutter=shutters[i];
             if (closedOnly && shutter.state!=ShutterState::Closed) continue;
-            const float candidate=StageLength(feet+YanEngine::Vector3{0,1.25f,0}-shutter.definition.buttonPosition);
+            const float candidate=StageLength(feet+yanEngine::Vector3{0,1.25f,0}-shutter.definition.buttonPosition);
             if (candidate<=shutter.definition.interactionDistance && candidate<distance) { nearest=i; distance=candidate; }
         }
         return nearest;
     }
-    bool TryInteract(const YanEngine::Vector3& feet) {
+    bool TryInteract(const yanEngine::Vector3& feet) {
         const auto nearest=Nearest(feet);
         if (!nearest) return false;
         auto& shutter=shutters[*nearest];
@@ -119,7 +119,7 @@ public:
     }
     std::vector<ShutterEvent> TakeEvents() { auto events=std::move(events_); events_.clear(); return events; }
 private:
-    static YanEngine::Vector3 ColliderPosition(const StageShutter& shutter) {
+    static yanEngine::Vector3 ColliderPosition(const StageShutter& shutter) {
         const auto& def=shutter.definition;
         const auto origin=def.defendBeforeOpening && shutter.state!=ShutterState::Open ? def.closedPosition : shutter.Position();
         return def.collider.position+origin;

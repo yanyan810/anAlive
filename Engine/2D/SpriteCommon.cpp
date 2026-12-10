@@ -4,7 +4,7 @@
 #include <dxcapi.h>
 #include <assert.h>
 
-namespace YanEngine {
+namespace yanEngine {
 
 void SpriteCommon::Initialize(DirectXCommon* dx) {
     dx_ = dx;
@@ -235,4 +235,4 @@ void SpriteCommon::DrawCircleMask(float radius01, float softness01)
     cmd->DrawInstanced(6, 1, 0, 0);
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

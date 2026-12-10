@@ -3,7 +3,7 @@
 #include <array>
 #include <cstdint>
 
-namespace YanEngine {
+namespace yanEngine {
 
 enum class TransitionState { Idle, FadeOut, Hold, FadeIn };
 enum class FadeEasing { Linear, EaseIn, EaseOut, EaseInOut };
@@ -54,4 +54,4 @@ private:
     bool initialized_ = false;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

@@ -6,7 +6,7 @@
 #include <nlohmann/json.hpp>
 #include <utility>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace {
 
@@ -269,4 +269,4 @@ bool BasicCombatDebugBot::TryChooseEnemyAction_(const DebugGameState& state, Deb
     return false;
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

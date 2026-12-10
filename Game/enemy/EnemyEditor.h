@@ -8,20 +8,20 @@
 #include <optional>
 #include <variant>
 
-namespace YanEngine { class GameApp; }
+namespace yanEngine { class GameApp; }
 struct ImVec2;
 
 class EnemyEditor {
 public:
     void Open(const std::filesystem::path& current);
-    void Update(YanEngine::GameApp& app);
+    void Update(yanEngine::GameApp& app);
     void DrawPreview();
-    void DrawUI(YanEngine::GameApp& app,bool& visible);
+    void DrawUI(yanEngine::GameApp& app,bool& visible);
     void ReportError(std::string error) { message_=std::move(error); }
     std::shared_ptr<const EnemyAsset> TakeTestRequest() { return std::exchange(testRequest_,{}); }
 
 private:
-    friend void RunEnemyPoolTests(YanEngine::GameApp& app);
+    friend void RunEnemyPoolTests(yanEngine::GameApp& app);
 
     struct Draft {
         std::shared_ptr<const EnemyModelSurface> model;
@@ -36,8 +36,8 @@ private:
     };
     struct PreviewPart {
         size_t owner;
-        std::unique_ptr<YanEngine::Model> model;
-        std::unique_ptr<YanEngine::Object3d> object;
+        std::unique_ptr<yanEngine::Model> model;
+        std::unique_ptr<yanEngine::Object3d> object;
         std::vector<uint32_t> instances;
     };
     struct FaceGroup {
@@ -54,15 +54,15 @@ private:
     };
     struct FacePicking {
         static constexpr size_t facesPerBlock=128;
-        YanEngine::Vector3 base{};
+        yanEngine::Vector3 base{};
         float scale=1;
-        std::vector<YanEngine::AABB> blocks;
-        std::vector<YanEngine::Vector3> centroids;
+        std::vector<yanEngine::AABB> blocks;
+        std::vector<yanEngine::Vector3> centroids;
         std::vector<FaceGroup> meshes,materials;
         Components connected,connectedInMaterial;
 
         explicit FacePicking(const EnemyModelSurface* model=nullptr,const EnemyModelEditingData& editing={});
-        YanEngine::Vector3 Fit(const YanEngine::Vector3& point) const { return (point-base)*scale; }
+        yanEngine::Vector3 Fit(const yanEngine::Vector3& point) const { return (point-base)*scale; }
     };
     enum class SelectionMode { Select, Deselect };
     enum class FaceScope { Triangle, Connected, Material, Mesh, ConnectedInMaterial };
@@ -86,8 +86,8 @@ private:
     using Edit=std::variant<AssignmentEdit,BulletCollisionEdit>;
 
     void RequestChange(Action action,const std::filesystem::path& path={});
-    void OpenDraft(YanEngine::GameApp& app,const Request& request);
-    std::vector<PreviewPart> BuildPreview(YanEngine::GameApp& app,const Draft& draft,const EnemyModelTextures& textures);
+    void OpenDraft(yanEngine::GameApp& app,const Request& request);
+    std::vector<PreviewPart> BuildPreview(yanEngine::GameApp& app,const Draft& draft,const EnemyModelTextures& textures);
     void DrawFiles();
     void DrawParts();
     void DrawGroups();
@@ -96,7 +96,7 @@ private:
     void DrawSurfaceGroups();
     void DrawSurfaceGroupList(std::vector<FaceGroup>& groups,size_t& active);
     void DrawBoneSelection();
-    void DrawViewport(YanEngine::GameApp& app);
+    void DrawViewport(yanEngine::GameApp& app);
     void RefreshModels();
     void SetFaceSelected(uint32_t index,bool selected);
     void ClearFaceSelection();
@@ -114,14 +114,14 @@ private:
     void SelectLinked();
     void SelectBoneCandidates();
     void ApplyPickedFace(uint32_t index);
-    void ApplyPickedRectangle(const YanEngine::Matrix4x4& vp,const ImVec2& min,const ImVec2& max,const ImVec2& lo,const ImVec2& hi);
+    void ApplyPickedRectangle(const yanEngine::Matrix4x4& vp,const ImVec2& min,const ImVec2& max,const ImVec2& lo,const ImVec2& hi);
     void ApplySelection(size_t owner);
     void ChangeOwner(uint32_t index,size_t owner);
     void SetBulletCollision(size_t owner,bool enabled);
     void RecordEdit(Edit edit);
     void StepHistory(bool redo);
     void UpdateDirtyState();
-    size_t PickFace(const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float range) const;
+    size_t PickFace(const yanEngine::Vector3& origin,const yanEngine::Vector3& direction,float range) const;
     bool Visible(size_t owner) const;
     void Save(const std::filesystem::path& path);
     void ExportBlenderMesh();
@@ -151,9 +151,9 @@ private:
     float boneThreshold_=.5f;
     bool dirty_=false,otherDirty_=false,previewDirty_=false,showUnassigned_=true,partColors_=true,isolate_=false,dimOthers_=false;
     bool showBulletCollision_=false;
-    YanEngine::Camera camera_;
+    yanEngine::Camera camera_;
     float yaw_=0,pitch_=.16f,distance_=4.8f,renderScale_=1;
-    YanEngine::Vector3 pan_{};
-    std::optional<YanEngine::Vector2> dragStart_;
+    yanEngine::Vector3 pan_{};
+    std::optional<yanEngine::Vector2> dragStart_;
 };
 #endif

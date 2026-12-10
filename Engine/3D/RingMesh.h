@@ -7,7 +7,7 @@
 #include "DirectXCommon.h"
 #include "Model.h"      // VertexData を使うため（Model::VertexData）
 
-namespace YanEngine {
+namespace yanEngine {
 
 // RingMesh.h
 class RingMesh {
@@ -25,4 +25,4 @@ private:
     uint32_t vertexCount_ = 0;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

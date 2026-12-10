@@ -18,8 +18,7 @@ struct BulletTracer {
 #endif
 };
 
-class Bullet {
-public:
+struct Bullet {
     YanEngine::Vector3 position{}, previousPosition{}, direction{0,0,1};
     float speed = 120, damage = 0, remainingLife = 3, remainingRange = 100;
     bool active = true;

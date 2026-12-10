@@ -168,25 +168,25 @@ inline void RunMuzzleLightRuntimeTests(YanEngine::GameApp& app) {
                 view.variant ? StageLighting::Preset::DarkRoom : StageLighting::Preset::Standard);
         }
         if (location == Location::Doors) {
-            auto& doors = game->level_.doors;
+            auto& doors = game->level_.EditDoors();
             if (view.variant) {
                 check(doorIndex.has_value(), "Door index was not retained");
                 doors.doors[*doorIndex].targetOpen = true;
-                doors.Update(1.0f, game->level_.collision, [](const auto&) { return false; });
+                doors.Update(1.0f, game->level_.EditCollision(), [](const auto&) { return false; });
             } else {
-                doors.Reset(game->level_.collision);
-                doorIndex = doors.Nearest(game->level_.collision, view.feet);
+                doors.Reset(game->level_.EditCollision());
+                doorIndex = doors.Nearest(game->level_.EditCollision(), view.feet);
                 check(doorIndex.has_value() && !doors.doors[*doorIndex].targetOpen, "Closed door fixture unavailable");
             }
             const auto& door = doors.doors[*doorIndex];
             check(door.angle == (view.variant ? door.openAngle : 0.0f), "Door did not reach test pose");
             StageHit hit;
-            const bool blocked = game->level_.collision.Raycast(view.feet + YanEngine::Vector3{0, 1.6f, 0},
+            const bool blocked = game->level_.EditCollision().Raycast(view.feet + YanEngine::Vector3{0, 1.6f, 0},
                 {1, 0, 0}, 3.1f, hit, 0.0f, true);
             check(view.variant ? !blocked : blocked && hit.colliderIndex == door.colliderIndex,
                 "Optical ray did not follow the actual door");
         }
-        game->player_.SetStage(&game->level_.collision, view.feet, view.rotation);
+        game->player_.SetStage(&game->level_.EditCollision(), view.feet, view.rotation);
         game->player_.RefreshVisuals();
         game->adsBlend_ = view.ads;
         game->camera_.SetFovY((view.ads > 0 ? 47.0f : 60.0f) * 0.0174532925f);
@@ -244,7 +244,7 @@ inline void RunMuzzleLightRuntimeTests(YanEngine::GameApp& app) {
     blocker.rotation = game->camera_.GetRotate();
     blocker.local = {{-20, -20, -0.035f}, {20, 20, 0.035f}};
     blocker.UpdateMatrices();
-    game->level_.collision.colliders.push_back(blocker);
+    game->level_.EditCollision().colliders.push_back(blocker);
     renderScene();
     auto blocked = capture("ballroom-hip-point-fill-blocked");
     game->heldMuzzleLightScale_.reset();
@@ -254,7 +254,7 @@ inline void RunMuzzleLightRuntimeTests(YanEngine::GameApp& app) {
     report << "ballroom-hip,point-fill-blocked,,,,," << blockedDelta.brighter << ','
         << blockedDelta.darker << ',' << blockedDelta.newlyWhite << '\n';
     check(blockedDelta.brighter < 100, "Light leaked through a thin wall proxy");
-    game->level_.collision.colliders.pop_back();
+    game->level_.EditCollision().colliders.pop_back();
 
     const auto* pistol = game->weapons_.Find("pistol");
     check(pistol && game->player_.EquipWeapon(*pistol), "Pistol fixture unavailable");
@@ -287,7 +287,7 @@ inline void RunMuzzleLightRuntimeTests(YanEngine::GameApp& app) {
     auto& settings = game->muzzleLightSettings_;
     settings = {};
     settings.directEnabled = settings.indirectEnabled = false;
-    auto& stage = game->level_.collision;
+    auto& stage = game->level_.EditCollision();
     const auto drawEnemy = [&] {
         render([&] {
             game->PrepareStageLighting();
@@ -319,10 +319,10 @@ inline void RunMuzzleLightRuntimeTests(YanEngine::GameApp& app) {
     StageDoor movingBlocker;
     movingBlocker.colliderIndex = stage.colliders.size();
     stage.colliders.push_back(incidentBlocker);
-    game->level_.doors.doors.push_back(movingBlocker);
+    game->level_.EditDoors().doors.push_back(movingBlocker);
     check(game->PrepareMuzzleLight() == 0 && game->activeMuzzleBounceLights_ == 0,
         "A movable blocker across the original muzzle ray left its held bounce active");
-    game->level_.doors.doors.pop_back();
+    game->level_.EditDoors().doors.pop_back();
     stage.colliders.pop_back();
 
     StageCollider divider;

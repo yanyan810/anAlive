@@ -12,7 +12,7 @@ inline void RunEnemyAIStageSmokeTests(YanEngine::GameApp& app,const std::string&
     app.Scenes().Register("EnemyAIStageSmoke",[stage] { return std::make_unique<GameScene>(false,stage); });
     app.Scenes().Change(app,"EnemyAIStageSmoke");
     auto* game=dynamic_cast<GameScene*>(app.Scenes().Current());
-    check(game && game->stageLoaded_ && game->level_.id==stage,"stage failed to initialize");
+    check(game && game->stageLoaded_ && game->level_.EditId()==stage,"stage failed to initialize");
     game->initialCapturePending_=false; app.GetInput()->SetCameraControlEnabled(false);
     const auto render=[&]() {
 #ifdef USE_IMGUI
@@ -45,15 +45,15 @@ inline void RunEnemyAIStageSmokeTests(YanEngine::GameApp& app,const std::string&
         }
         game->player_.SetMovementEnabled(false);
         const auto follow=[&](const YanEngine::Vector3& target,int frames) {
-            game->player_.SetStage(&game->level_.collision,target,{}); game->player_.RefreshVisuals();
+            game->player_.SetStage(&game->level_.EditCollision(),target,{}); game->player_.RefreshVisuals();
             for (int frame=0;frame<frames;++frame) {
                 game->player_.ResetHPForDebug(); game->Update(app,1.0f/60);
                 for (auto* e:doorwayEnemies) {
                     const auto& d=e->Definition();
-                    if (!EnemyNavigation::Clear(&game->level_.collision,e->GetPosition(),e->GetPosition(),d.collisionRadius,d.collisionHeight)) {
+                    if (!EnemyNavigation::Clear(&game->level_.EditCollision(),e->GetPosition(),e->GetPosition(),d.collisionRadius,d.collisionHeight)) {
                         const auto p=e->GetPosition(); std::ostringstream reason;
                         reason<<"production separation invalid: "<<e->GetId()<<" frame="<<frame<<" position="<<p.x<<','<<p.y<<','<<p.z;
-                        for (const auto& collider:game->level_.collision.colliders) {
+                        for (const auto& collider:game->level_.EditCollision().colliders) {
                             StageWorld one; one.colliders.push_back(collider);
                             if (!EnemyNavigation::Clear(&one,p,p,d.collisionRadius,d.collisionHeight)) reason<<" collider="<<collider.id;
                         }
@@ -71,10 +71,10 @@ inline void RunEnemyAIStageSmokeTests(YanEngine::GameApp& app,const std::string&
         for (auto* e:doorwayEnemies)
             check(EnemyAI::DistanceXZ(e->GetPosition(),{32,12,11.5f})<2,"production chase stopped at corridor corner");
     }
-    if (!game->level_.shutters.shutters.empty()) {
-        auto& shutter=game->level_.shutters.shutters[0];
-        check(game->level_.shutters.TryInteract(shutter.definition.buttonPosition),"shutter interaction failed");
-        game->level_.shutters.Update(31,game->level_.collision); game->SyncShutterVisuals();
+    if (!game->level_.EditShutters().shutters.empty()) {
+        auto& shutter=game->level_.EditShutters().shutters[0];
+        check(game->level_.EditShutters().TryInteract(shutter.definition.buttonPosition),"shutter interaction failed");
+        game->level_.EditShutters().Update(31,game->level_.EditCollision()); game->SyncShutterVisuals();
         check(shutter.state==ShutterState::Open,"shutter update failed"); render();
     }
     std::ofstream("generated/enemy-ai-tests/"+stage+"-smoke.txt")

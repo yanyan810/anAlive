@@ -405,7 +405,7 @@ inline void RunTitleSceneTests(YanEngine::GameApp& app) {
         const auto a=face[1]-face[0], b=face[2]-face[0];
         if (std::abs(a.x*b.y-a.y*b.x)<.0001f) continue;
         const auto origin=(face[0]+face[1]+face[2])*(1.0f/3)-YanEngine::Vector3{0,0,3};
-        const auto hit=TraceBulletPath(origin,{0,0,1},5,title->level_.collision,0,{},textTrace);
+        const auto hit=TraceBulletPath(origin,{0,0,1},5,title->level_.EditCollision(),0,{},textTrace);
         if (hit && hit->targetIndex==1) {
             instructionFirePosition=origin; foundInstructionFace=true; break;
         }
@@ -425,7 +425,7 @@ inline void RunTitleSceneTests(YanEngine::GameApp& app) {
         [&](const Bullet&,const BulletHit&) { title->BeginInstructionExplosion(); });
     check(!instruction.destroyed,"SHOOT TO START exploded through an occluding wall");
     const auto instructionAllocations=YanEngine::Object3d::DebugInitializationCount();
-    title->bullets_.Spawn(weapon,YanEngine::Matrix4x4::Translation(instructionFirePosition),0,title->random_,title->level_.collision,title->enemies_,textTrace);
+    title->bullets_.Spawn(weapon,YanEngine::Matrix4x4::Translation(instructionFirePosition),0,title->random_,title->level_.EditCollision(),title->enemies_,textTrace);
     check(!instruction.destroyed,"SHOOT TO START exploded before bullet flight");
     title->UpdateWorld(app,.1f,false);
     check(instruction.destroyed && instruction.active && instruction.elapsed==0 && instruction.fragmentCount==30 &&
@@ -601,7 +601,7 @@ inline void RunTitleSceneTests(YanEngine::GameApp& app) {
     capture(L"generated/title-tests/title-black.png",true);
     app.Scenes().Update(app,0);
     auto* game=dynamic_cast<GameScene*>(app.Scenes().Current());
-    check(game && game->stageLoaded_ && game->level_.id=="stage03" &&
+    check(game && game->stageLoaded_ && game->level_.EditId()=="stage03" &&
         app.Scenes().CurrentName()=="Stage03" && app.Scenes().Fade().Alpha()==1,"Hotel (Stage03) did not enter fully black");
     check(!game->player_.CurrentWeapon().InfiniteAmmo(), "Title unlimited ammunition leaked into gameplay");
     check(app.Render()->GetOffscreen()->GetClearColor().x==title->savedClearColor_.x &&

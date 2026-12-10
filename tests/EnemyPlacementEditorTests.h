@@ -25,7 +25,7 @@ inline void RunEnemyPlacementEditorTests(YanEngine::GameApp& app) {
     const auto original=editor->placements_.Json();
     const auto stageBytes=EnemyPlacements::ReadBytes(editor->StagePath());
     const auto sidecarBytes=EnemyPlacements::ReadBytes(editor->PlacementPath());
-    const auto colliders=editor->level_.collision.colliders;
+    const auto colliders=editor->level_.EditCollision().colliders;
     const auto capture=[&](const wchar_t* path) {
         frame(); auto* dx=app.Dx();
         dx->PreDraw(false); app.Render()->GetOffscreen()->BeginForPostEffect(); app.Render()->GetOffscreen()->End();
@@ -37,7 +37,7 @@ inline void RunEnemyPlacementEditorTests(YanEngine::GameApp& app) {
     };
     const auto captureEditor=[&](const wchar_t* path) {
         frame(); auto* dx=app.Dx(); dx->WaitForGPU();
-        auto* resource=dx->swapChainResources[1-dx->swapChain->GetCurrentBackBufferIndex()].Get();
+        auto* resource=dx->swapChainResources_[1-dx->swapChain_->GetCurrentBackBufferIndex()].Get();
         DirectX::ScratchImage pixels;
         check(SUCCEEDED(DirectX::CaptureTexture(dx->GetCommandQueue(),resource,false,pixels,D3D12_RESOURCE_STATE_PRESENT,D3D12_RESOURCE_STATE_PRESENT)),"F7 full UI capture failed");
         check(SUCCEEDED(DirectX::SaveToWICFile(*pixels.GetImage(0,0,0),DirectX::WIC_FLAGS_NONE,DirectX::GetWICCodec(DirectX::WIC_CODEC_PNG),path)),"F7 UI PNG failed");
@@ -52,10 +52,10 @@ inline void RunEnemyPlacementEditorTests(YanEngine::GameApp& app) {
     check(normal.GetHiddenMeshes().empty(),"editor mask leaked to another object sharing the model");
     for (int floor=1;floor<=3;++floor) {
         editor->floor_=floor; editor->ApplyVisibility(); frame();
-        check(editor->level_.collision.colliders.size()==colliders.size(),"floor hiding modified collision count");
+        check(editor->level_.EditCollision().colliders.size()==colliders.size(),"floor hiding modified collision count");
         for (size_t i=0;i<colliders.size();++i)
-            check(editor->level_.collision.colliders[i].id==colliders[i].id &&
-                StageLength(editor->level_.collision.colliders[i].position-colliders[i].position)==0,"render filter modified stage collider");
+            check(editor->level_.EditCollision().colliders[i].id==colliders[i].id &&
+                StageLength(editor->level_.EditCollision().colliders[i].position-colliders[i].position)==0,"render filter modified stage collider");
     }
     editor->floor_=3; editor->showRoof_=editor->showCeiling_=editor->showWalls_=editor->showLower_=editor->showUpper_=true;
     editor->ApplyVisibility(); capture(L"generated/placement-tests/top-all-geometry.png");
@@ -91,7 +91,7 @@ inline void RunEnemyPlacementEditorTests(YanEngine::GameApp& app) {
     check(editor->playerVisual_ && editor->playerVisualSettings_.yawOffsetDegrees==90,"Player Visual stage settings missing");
     editor->FocusPlayerVisual(); editor->showPlayerVisual_=true;
     editor->playerVisualSettings_.yawOffsetDegrees=0; editor->SyncPlayerVisual();
-    const float playerYaw=editor->level_.playerRotation.y;
+    const float playerYaw=editor->level_.EditPlayerRotation().y;
     const YanEngine::Vector3 fpsForward{std::sin(playerYaw),0,std::cos(playerYaw)};
     check(std::abs(StageDot(StartPlayerVisual::Forward(playerYaw,editor->playerVisualSettings_),fpsForward))<.0001f,"Normal native forward is not perpendicular before correction");
     capture(L"generated/placement-tests/player-visual-yaw-0.png");
@@ -119,7 +119,7 @@ inline void RunEnemyPlacementEditorTests(YanEngine::GameApp& app) {
     editor->playerVisualSettings_.yawOffsetDegrees=-90;
     editor->LoadPlayerVisual(visualFixture); editor->SyncPlayerVisual();
     check(editor->playerVisualSettings_.yawOffsetDegrees==45 && !editor->PlayerVisualDirty(),"F7 Player Visual reload did not restore saved yaw");
-    StageLoader visualReload; check(visualReload.Load(visualFixture) && visualReload.playerVisual.yawOffsetDegrees==45,"runtime loader differs from editor reload");
+    StageLoader visualReload; check(visualReload.Load(visualFixture) && visualReload.EditPlayerVisual().yawOffsetDegrees==45,"runtime loader differs from editor reload");
     check(StageLength(editor->player_.GetTransform().rotate-editorPlayer.rotate)==0 && StageLength(editor->player_.GetTransform().translate-editorPlayer.translate)==0,"Visual editing changed Player/FPS pose");
     check(StageLength(editor->camera_.GetRotate()-viewingCamera.rotate)==0,"Yaw editing changed the viewing camera rotation");
     check(EnemyPlacements::ReadBytes(editor->PlacementPath())==sidecarBytes,"Player Visual save changed enemy placement file");
@@ -224,14 +224,14 @@ inline void RunEnemyPlacementEditorTests(YanEngine::GameApp& app) {
     editor->SelectedCameraPoint()->position=moved; editor->SelectedCameraPoint()->fov=72;
     editor->SelectedCameraPoint()->rotation={.13f,.9f,-.08f};
     editor->SelectedCameraPoint()->rotationMode="LookAtTarget";
-    editor->SelectedCameraPoint()->target=editor->level_.playerPosition+YanEngine::Vector3{0,1,0};
+    editor->SelectedCameraPoint()->target=editor->level_.EditPlayerPosition()+YanEngine::Vector3{0,1,0};
     check(editor->SaveCameraSequence(cameraFixture),"F7 camera-only save failed");
     const auto savedCamera=CameraSequence::ToJson(editor->cameraDrafts_);
     check(!editor->CameraSequencesDirty() && editor->PlacementsDirty() && editor->placements_.Json()==edited,"camera save contaminated enemy dirty state");
     check(CameraSequenceOverrides::Read(cameraFixture)==stageBytes,"camera save wrote stage JSON");
     editor->SelectedCameraPoint()->position.x+=100; editor->LoadCameraSequences(cameraFixture);
     check(CameraSequence::ToJson(editor->cameraDrafts_)==savedCamera,"F7 camera reload lost edited pose");
-    StageLoader cameraRuntime; check(cameraRuntime.Load(cameraFixture) && CameraSequence::ToJson(cameraRuntime.cameraSequences)==savedCamera,"game loader did not consume F7 override");
+    StageLoader cameraRuntime; check(cameraRuntime.Load(cameraFixture) && CameraSequence::ToJson(cameraRuntime.EditCameraSequences())==savedCamera,"game loader did not consume F7 override");
     check(editor->RevertCameraSequence(cameraFixture) && CameraSequence::ToJson(editor->cameraDrafts_)==cameraOriginal,"F7 override removal did not restore Blender base");
     check(editor->PlacementsDirty() && editor->placements_.Json()==edited && EnemyPlacements::ReadBytes(editor->PlacementPath())==sidecarBytes,"camera revert changed enemy edits/file");
     editor->LoadCameraSequences(editor->StagePath()); editor->SetCameraSequenceMode(false);
@@ -249,14 +249,14 @@ inline void RunEnemyPlacementEditorTests(YanEngine::GameApp& app) {
     check(matched,"unsaved individual placement was not consumed by production StageStart spawn");
     // Feed the file-loaded F7 definition into the ordinary GameScene intro entry.
     const auto placementTest=test.placementTest_;
-    const auto originalSequences=test.level_.cameraSequences;
-    test.placementTest_.reset(); test.level_.cameraSequences=cameraRuntime.cameraSequences;
+    const auto originalSequences=test.level_.EditCameraSequences();
+    test.placementTest_.reset(); test.level_.EditCameraSequences()=cameraRuntime.EditCameraSequences();
     test.BeginStartSequence(app);
-    const auto savedStart = std::ranges::find(cameraRuntime.cameraSequences, "start", &CameraSequenceDefinition::id);
-    check(savedStart != cameraRuntime.cameraSequences.end() && test.sequenceOwnsCamera_ &&
+    const auto savedStart = std::ranges::find(cameraRuntime.EditCameraSequences(), "start", &CameraSequenceDefinition::id);
+    check(savedStart != cameraRuntime.EditCameraSequences().end() && test.sequenceOwnsCamera_ &&
         CameraSequence::ToJson({test.startSequence_.Definition()}) == CameraSequence::ToJson({*savedStart}),
         "normal intro did not consume loaded F7 camera definition");
-    test.FinishStartSequence(app); test.placementTest_=placementTest; test.level_.cameraSequences=originalSequences;
+    test.FinishStartSequence(app); test.placementTest_=placementTest; test.level_.EditCameraSequences()=originalSequences;
     for (int i=0;i<10;++i) { test.player_.ResetHPForDebug(); test.Update(app,1.f/60); }
     capture(L"generated/placement-tests/gameplay.png");
     editor->StopTest(app);
@@ -269,7 +269,7 @@ inline void RunEnemyPlacementEditorTests(YanEngine::GameApp& app) {
     const auto placementBytes=editor->stageSettingsBytes_,visualBytes=editor->originalStageBytes_;
     const auto pointId=editor->NewStageObjectId("testManual.");
     const auto weaponId=editor->NewStageObjectId("testWeapon.");
-    const auto location=editor->level_.playerPosition+YanEngine::Vector3{2,0,2};
+    const auto location=editor->level_.EditPlayerPosition()+YanEngine::Vector3{2,0,2};
     editor->stageDraft_["spawnPoints"].push_back({{"id",pointId},{"position",{location.x,location.y,location.z}},
         {"rotation",{0,0,0}},{"activation","Manual"},{"enemy","normal"},{"spawnCount",1},
         {"maxAlive",2},{"initialDelay",.2},{"spawnInterval",.4},{"mode","Sequential"}});

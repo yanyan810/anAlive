@@ -44,7 +44,7 @@ inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
     };
     const auto verifyLaunch=[&](const char* launchName,const char* slideName,const char* straightName) {
         Require(game->escapeCarWheels_.size()==4,"Each tire and hub has its own axle transform");
-        const auto& escape=*game->level_.hotelEscape;
+        const auto& escape=*game->level_.EditHotelEscape();
         const auto& motion=escape.bodyMotion;
         const auto seek=[&](double seconds) { game->Update(app,static_cast<float>(seconds-game->escapeTime_)); };
         const double slideEnd=escape.departure+escape.drift.slideSeconds;
@@ -172,7 +172,7 @@ inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
             slipAngle(game->escapeTime_)<.5f*deg,
             "Countersteer follows travel back to the centerline");
         seek(recoveryEnd);
-        captureFrame(("escape-"+game->level_.id+"-facing").c_str());
+        captureFrame(("escape-"+game->level_.EditId()+"-facing").c_str());
         const float initialScreenY=projectCar(.8f).y;
         const float initialScreenHeight=projectCar(1.55f).y-projectCar(0).y;
         auto previousPosition=game->escapeCar_->GetTranslate();
@@ -213,7 +213,7 @@ inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
             "The car visibly advances and recedes in the frame after both straight impacts");
     };
     const auto capture=[&](const char* name,const YanEngine::Vector3& feet,const YanEngine::Vector3& rotation) {
-        game->player_.SetStage(&game->level_.collision,feet,rotation);
+        game->player_.SetStage(&game->level_.EditCollision(),feet,rotation);
         game->player_.RefreshVisuals();
         game->ground_.Update(0);
         game->SyncDoorVisuals();
@@ -241,12 +241,12 @@ inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
     std::vector<double> previewTimes;
     for (const auto& entry:game->escapeEnemies_) previewTimes.push_back(entry.impactTime);
     while (game->escapeTime_<previewTimes.back()+.05) game->Update(app,1.f/37);
-    Require(game->escapeTime_>game->level_.hotelEscape->cut && std::all_of(game->escapeEnemies_.begin(),game->escapeEnemies_.end(),[](const auto& entry) {
+    Require(game->escapeTime_>game->level_.EditHotelEscape()->cut && std::all_of(game->escapeEnemies_.begin(),game->escapeEnemies_.end(),[](const auto& entry) {
         const auto state=entry.enemy->CaptureDebug();
         return entry.enemy->IsDead() && (!state.faces.empty() || !state.detached.empty());
     }),"All three impacts use existing fragmentation during the rear chase");
     const auto impactView=game->camera_.GetTranslate();
-    const auto& escape=*game->level_.hotelEscape;
+    const auto& escape=*game->level_.EditHotelEscape();
     const float impactRange=StageLength(escape.CarAt(game->escapeTime_).position-impactView);
     game->Update(app,2);
     Require(game->camera_.GetTranslate().y>impactView.y+4 &&
@@ -273,7 +273,7 @@ inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
         Require(game->escapeEnemies_[i].impactTime==previewTimes[i] && !game->escapeEnemies_[i].enemy->IsDead(),
             "Impact schedule is identical on replay");
     for (const auto& wheel:game->escapeCarWheels_)
-        Require(StageLength(wheel.visual->GetRotate()-game->level_.hotelEscape->rotation)<.0001f,"Wheel spin resets on replay");
+        Require(StageLength(wheel.visual->GetRotate()-game->level_.EditHotelEscape()->rotation)<.0001f,"Wheel spin resets on replay");
     if (std::wstring_view(GetCommandLineW()).find(L"--escape-launch-capture")!=std::wstring_view::npos) {
         std::filesystem::create_directories("generated/upper-hotel-tests/escape-launch-frames");
         game->Update(app,.25f);
@@ -306,17 +306,17 @@ inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
         "Escape preview writes the existing diagnostics CSV schema and samples");
 #endif
     const auto shootWindow=[&](const std::string_view& name,const YanEngine::Vector3& feet,float yaw) {
-        const auto& windows=game->level_.removableMeshes;
+        const auto& windows=game->level_.EditRemovableMeshes();
         const auto window=std::find_if(windows.begin(),windows.end(),
             [&](const auto& entry) { return entry.meshNode==name; });
         Require(window!=windows.end(),"missing breakable window: "+std::string(name));
-        auto& collider=game->level_.collision.colliders[window->colliderIndex];
+        auto& collider=game->level_.EditCollision().colliders[window->colliderIndex];
         Require(collider.enabled,"pane was already broken");
-        game->player_.SetStage(&game->level_.collision,feet,{0,yaw,0});
+        game->player_.SetStage(&game->level_.EditCollision(),feet,{0,yaw,0});
         game->player_.RefreshVisuals();
         auto weapon=game->player_.CurrentWeapon().Definition();
         weapon.hipSpreadDegrees=weapon.adsSpreadDegrees=0;
-        game->bullets_.Spawn(weapon,game->camera_.GetWorldMatrix(),0,game->pelletRandom_,game->level_.collision,game->enemies_);
+        game->bullets_.Spawn(weapon,game->camera_.GetWorldMatrix(),0,game->pelletRandom_,game->level_.EditCollision(),game->enemies_);
         Require(collider.enabled,"aiming or bullet spawn removed glass before impact");
         game->UpdatePlayerBullets(.1f);
         Require(!collider.enabled,"player bullet did not break "+std::string(name));
@@ -331,7 +331,7 @@ inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
         });
     };
     const auto breachHidden=[&](const std::string_view& name) {
-        const auto& meshes=game->level_.removableMeshes;
+        const auto& meshes=game->level_.EditRemovableMeshes();
         const auto mesh=std::find_if(meshes.begin(),meshes.end(),[&](const auto& item) { return item.meshNode==name; });
         Require(mesh!=meshes.end() && !mesh->breakOnBullet,"missing event-only breach mesh");
         const auto binding=static_cast<size_t>(mesh-meshes.begin());
@@ -341,17 +341,17 @@ inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
     const YanEngine::Vector3 startDoor{6.35f,UpperHotelChecks::Upper,36.5f};
     capture("01-start-door",startDoor,{0,1.5708f,0});
     UpperHotelChecks::WalkRoute(game->level_,game->stage_,[&](const YanEngine::Vector3& feet,const std::string& name) {
-        game->player_.SetStage(&game->level_.collision,feet,{});
-        const auto index=game->level_.doors.Nearest(game->level_.collision,feet);
-        Require(index && game->level_.doors.doors[*index].closed.id==name,"E target "+name);
-        auto& door=game->level_.doors.doors[*index];
+        game->player_.SetStage(&game->level_.EditCollision(),feet,{});
+        const auto index=game->level_.EditDoors().Nearest(game->level_.EditCollision(),feet);
+        Require(index && game->level_.EditDoors().doors[*index].closed.id==name,"E target "+name);
+        auto& door=game->level_.EditDoors().doors[*index];
         game->HandleInteraction(false,true);
         Require(!door.targetOpen,"door moved before E");
         game->HandleInteraction(true,true);
         for (int i=0;i<30;++i) game->UpdateDoors(1.f/60);
         Require(door.targetOpen && door.angle==door.openAngle,"E opened "+name);
     },[&](const std::string_view& part,const YanEngine::Vector3& feet) {
-        game->player_.SetStage(&game->level_.collision,feet,{});
+        game->player_.SetStage(&game->level_.EditCollision(),feet,{});
         game->UpdateEnemySpawns(1.f/60);
         if (part=="item") {
             const auto& pickup=game->weapons_.Pickups().front();
@@ -385,7 +385,7 @@ inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
             game->Update(app,1.f/60);
             const auto& equipped=game->player_.CurrentWeapon();
             Require(game->transferUsed_ && game->stage_.IsPlaying() &&
-                StageLength(game->player_.GetTransform().translate-game->level_.transfer->arrivalPosition)<.01f,
+                StageLength(game->player_.GetTransform().translate-game->level_.EditTransfer()->arrivalPosition)<.01f,
                 "entering 4F cabin transfers to 1F");
             Require(equipped.Definition().id==weapon.Definition().id && equipped.Magazine()==weapon.Magazine() &&
                 equipped.Reserve()==weapon.Reserve() && game->player_.GetHP()==hp,"transfer must retain inventory and HP");
@@ -394,8 +394,8 @@ inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
             for (const auto* enemy : game->enemies_)
                 Require(enemy->AI().paused==!enemy->GetSpawnTriggerId().starts_with("F1_"),
                     "only enemies left upstairs are paused after transfer");
-            capture("17-first-floor-elevator-arrival",game->level_.transfer->arrivalPosition,
-                game->level_.transfer->arrivalRotation);
+            capture("17-first-floor-elevator-arrival",game->level_.EditTransfer()->arrivalPosition,
+                game->level_.EditTransfer()->arrivalRotation);
         } else if (part=="lobby") {
             capture("11-first-floor-lobby",feet,{0,1.32f,0});
         } else if (part=="stair-collapse") {
@@ -464,21 +464,21 @@ inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
             if (finalPane) capture("06-window-broken",feet,{});
         }
     },[&](const YanEngine::Vector3& feet) {
-        game->player_.SetStage(&game->level_.collision,feet,{});
+        game->player_.SetStage(&game->level_.EditCollision(),feet,{});
         game->HandleInteraction(true,true);
         game->ProcessShutterEvents();
     },[&]() { game->ProcessShutterEvents(); });
     Require(game->stage_.State()==StageState::Cleared,"1F final goal");
-    game->player_.SetStage(&game->level_.collision,startDoor,{});
-    const auto index=game->level_.doors.Nearest(game->level_.collision,startDoor);
+    game->player_.SetStage(&game->level_.EditCollision(),startDoor,{});
+    const auto index=game->level_.EditDoors().Nearest(game->level_.EditCollision(),startDoor);
     Require(index.has_value(),"open door must still be reachable");
     game->HandleInteraction(true,true);
     for (int i=0;i<30;++i) game->UpdateDoors(1.f/60);
-    Require(!game->level_.doors.doors[*index].targetOpen && game->level_.doors.doors[*index].angle==0,"E closes door");
+    Require(!game->level_.EditDoors().doors[*index].targetOpen && game->level_.EditDoors().doors[*index].angle==0,"E closes door");
 
     const auto fallToDeath=[&](const YanEngine::Vector3& from) {
         game->stage_.Reset();
-        game->player_.SetStage(&game->level_.collision,from,{});
+        game->player_.SetStage(&game->level_.EditCollision(),from,{});
         for (int i=0;i<90 && !game->gameOver_.Active();++i) game->Update(app,1.f/60);
         Require(game->player_.IsDead() && game->gameOver_.Active(),"fall must allow a retry");
     };
@@ -488,22 +488,22 @@ inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
     app.Scenes().Change(app,game->SceneName());
     game=dynamic_cast<GameScene*>(app.Scenes().Current());
     Require(game && game->stageLoaded_ && game->stage_.IsPlaying() && game->enemies_.size()==8 &&
-        StageLength(game->player_.GetTransform().translate-game->level_.playerPosition)<.001f &&
+        StageLength(game->player_.GetTransform().translate-game->level_.EditPlayerPosition())<.001f &&
         game->weapons_.Pickups().size()==1 && game->weapons_.Pickups()[0].visible,"Restart resets upper hotel");
-    for (const auto& door : game->level_.doors.doors)
+    for (const auto& door : game->level_.EditDoors().doors)
         Require(door.targetOpen==door.initiallyOpen && door.angle==(door.initiallyOpen ? door.openAngle : 0),
             "Restart resets authored state for "+door.closed.id);
-    for (const auto& mesh : game->level_.removableMeshes)
-        Require(game->level_.collision.colliders[mesh.colliderIndex].enabled,"Restart restores glass and breach collision");
+    for (const auto& mesh : game->level_.EditRemovableMeshes())
+        Require(game->level_.EditCollision().colliders[mesh.colliderIndex].enabled,"Restart restores glass and breach collision");
     Require(game->ground_.GetHiddenMeshes().empty(),"Restart restores glass meshes");
     Require(!game->EscapePlaying() && game->escapeEnemies_.empty() &&
         StageLength(game->escapeCar_->GetTranslate()-parked)<.001f,"Restart resets escape car and cast");
-    Require(!game->transferUsed_ && game->level_.shutters.shutters.front().state==ShutterState::Closed &&
+    Require(!game->transferUsed_ && game->level_.EditShutters().shutters.front().state==ShutterState::Closed &&
         countEnemies("F1_ArrivalEnemy_")==4 && countEnemies("F1_Defense_")==0,
         "Restart restores the initial lobby enemies and resets defense");
     const YanEngine::Vector3 outsideLedge{11,UpperHotelChecks::Lower,-2.2f};
     game->ConfigurePlacementTest(EnemyPlacements{});
-    game->player_.SetStage(&game->level_.collision,outsideLedge,{});
+    game->player_.SetStage(&game->level_.EditCollision(),outsideLedge,{});
     for (int i=0;i<90 && !game->PlacementTestFinished();++i) game->Update(app,1.f/60);
     Require(game->player_.IsDead() && game->PlacementTestFinished(),"F7 test play must end after a fatal fall");
     const auto stopped=game->player_.GetTransform().translate;
@@ -518,7 +518,7 @@ inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app) {
     Require(game && game->stageLoaded_ && game->escapeCar_ && !game->escapeHiddenMeshes_.empty(),"Stage03 escape configuration");
     const auto lowerParked=game->escapeCar_->GetTranslate();
     const auto hidden=game->ground_.GetHiddenMeshes();
-    game->player_.SetStage(&game->level_.collision,{-16,0,18},{});
+    game->player_.SetStage(&game->level_.EditCollision(),{-16,0,18},{});
     game->stage_.ObserveEnemy(10000,true);
     game->Update(app,0);
     Require(game->EscapePlaying() && game->escapeEnemies_.size()==3 &&

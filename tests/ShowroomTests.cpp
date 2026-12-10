@@ -9,7 +9,7 @@
 int main() {
     const std::string path="../../resources/levels/showroom/showroom.json";
     StageLoader level; assert(level.Load(path)); assert(level.ValidateAssets("../../resources"));
-    assert(level.id=="showroom" && level.collision.colliders.size()==5);
+    assert(level.EditId()=="showroom" && level.EditCollision().colliders.size()==5);
     EnemyDefinitions definitions; assert(definitions.Load("../../resources/Data/enemies.json"));
     EnemySpawnSystem spawns; assert(spawns.Load(path,definitions));
     StageProgress progress; assert(progress.LoadGoals(path));
@@ -40,7 +40,7 @@ int main() {
     assert(!EnemyPartsDead(restored));
     for (const auto& part:restored) assert(part.hp==part.maxHp);
     int triggered=0;
-    spawns.Update(10000,level.playerPosition,[&](const auto&,const auto&){++triggered;return uint64_t{0};},[](uint64_t){return true;});
+    spawns.Update(10000,level.EditPlayerPosition(),[&](const auto&,const auto&){++triggered;return uint64_t{0};},[](uint64_t){return true;});
     assert(triggered==0);
     WeaponSystem weapons; assert(weapons.Load("../../resources/Data/weapons.json",path));
     assert(weapons.Pickups().size()==weapons.Points().size());
@@ -66,10 +66,10 @@ int main() {
     assert(!main.Pickups().front().pickedUp && main.Pickups().front().visible);
     assert(gun.Definition().id==main.Pickups().front().weaponId);
     // Floor permits level walking; room wall blocks travel and bullet rays.
-    const auto moved=level.collision.Move({0,0,0},{1,0,1});
+    const auto moved=level.EditCollision().Move({0,0,0},{1,0,1});
     assert(std::abs(moved.x-1)<.01f && std::abs(moved.z-1)<.01f);
-    const auto blocked=level.collision.Move({0,0,0},{30,0,0}); assert(blocked.x<24);
-    StageHit wall; assert(level.collision.Raycast({0,1.6f,0},{0,0,1},100,wall));
+    const auto blocked=level.EditCollision().Move({0,0,0},{30,0,0}); assert(blocked.x<24);
+    StageHit wall; assert(level.EditCollision().Raycast({0,1.6f,0},{0,0,1},100,wall));
     assert(std::abs(wall.distance-40)<.01f);
     std::cout<<"Showroom tests passed: assets, lineup/order/spacing/facing, no triggers/goals, all weapons, repeat pickups, damage, room collision, main pickup isolation.\n";
 }

@@ -124,8 +124,8 @@ inline void RunCameraPathEditorTests(YanEngine::GameApp& app,const std::function
     editor->LoadCameraSequences(fixture); editor->cameraDrafts_=authored; editor->EnsureCameraSelection();
     check(editor->SaveCameraSequence(fixture),"Bezier override save failed"); const auto saved=CameraSequence::ToJson(editor->cameraDrafts_);
     editor->LoadCameraSequences(fixture); check(CameraSequence::ToJson(editor->cameraDrafts_)==saved,"Bezier override reload changed path/handles");
-    StageLoader runtime; check(runtime.Load(fixture) && CameraSequence::ToJson(runtime.cameraSequences)==saved,"runtime did not load Bezier override");
-    CameraSequence reloaded; check(reloaded.Start(runtime.cameraSequences.front(),editor->CameraEyePose(),editor->level_.playerPosition),"runtime Bezier start failed");
+    StageLoader runtime; check(runtime.Load(fixture) && CameraSequence::ToJson(runtime.EditCameraSequences())==saved,"runtime did not load Bezier override");
+    CameraSequence reloaded; check(reloaded.Start(runtime.EditCameraSequences().front(),editor->CameraEyePose(),editor->level_.EditPlayerPosition()),"runtime Bezier start failed");
     for (int j=0;j<=100;++j) check(StageLength(reloaded.Evaluate(reloaded.Duration()*j/100).position-evaluator.Evaluate(evaluator.Duration()*j/100).position)<.0001f,"saved runtime and F7 curve differ");
     check(editor->RevertCameraSequence(fixture),"Bezier override revert failed");
     check(CameraSequenceOverrides::Read(editor->StagePath())==originalStage && CameraSequenceOverrides::Read(editor->PlacementPath())==originalEnemies && editor->placements_.Json()==oldPlacements && editor->playerVisualSettings_.yawOffsetDegrees==oldVisual,"path edits contaminated stage/enemies/Player Visual");

@@ -22,23 +22,82 @@ public:
             return std::abs(d.x)<=size.x*.5f && std::abs(d.y)<=size.y*.5f && std::abs(d.z)<=size.z*.5f;
         }
     };
-    std::string id, model;
-    YanEngine::Vector3 playerPosition{3,0,-6}, playerRotation{};
-    StageWorld collision;
-    StageShutterSystem shutters;
-    StageDoorSystem doors;
-    std::vector<RemovableMesh> removableMeshes;
-    std::optional<Transfer> transfer;
-    std::optional<float> fallDeathY;
-    std::vector<CameraSequenceDefinition> cameraSequences;
-    std::vector<CameraSequenceDefinition> blenderCameraSequences;
-    CameraSequenceOverrides cameraOverrides;
-    std::string cameraOverrideWarning;
-    std::string cameraWarning;
-    std::optional<HotelEscape> hotelEscape;
-    std::string hotelEscapeWarning;
-    PlayerVisualSettings playerVisual;
-    std::string playerVisualWarning;
+private:
+    std::string id_, model_;
+    YanEngine::Vector3 playerPosition_{3,0,-6}, playerRotation_{};
+    StageWorld collision_;
+    StageShutterSystem shutters_;
+    StageDoorSystem doors_;
+    std::vector<RemovableMesh> removableMeshes_;
+    std::optional<Transfer> transfer_;
+    std::optional<float> fallDeathY_;
+    std::vector<CameraSequenceDefinition> cameraSequences_;
+    std::vector<CameraSequenceDefinition> blenderCameraSequences_;
+    CameraSequenceOverrides cameraOverrides_;
+    std::string cameraOverrideWarning_;
+    std::string cameraWarning_;
+    std::optional<HotelEscape> hotelEscape_;
+    std::string hotelEscapeWarning_;
+    PlayerVisualSettings playerVisual_;
+    std::string playerVisualWarning_;
+public:
+    const std::string& GetId() const { return id_; }
+    std::string& EditId() { return id_; }
+    const std::string& EditId() const { return id_; }
+    const std::string& GetModel() const { return model_; }
+    std::string& EditModel() { return model_; }
+    const std::string& EditModel() const { return model_; }
+    const YanEngine::Vector3& GetPlayerPosition() const { return playerPosition_; }
+    YanEngine::Vector3& EditPlayerPosition() { return playerPosition_; }
+    const YanEngine::Vector3& EditPlayerPosition() const { return playerPosition_; }
+    const YanEngine::Vector3& GetPlayerRotation() const { return playerRotation_; }
+    YanEngine::Vector3& EditPlayerRotation() { return playerRotation_; }
+    const YanEngine::Vector3& EditPlayerRotation() const { return playerRotation_; }
+    const StageWorld& GetCollision() const { return collision_; }
+    StageWorld& EditCollision() { return collision_; }
+    const StageWorld& EditCollision() const { return collision_; }
+    const StageShutterSystem& GetShutters() const { return shutters_; }
+    StageShutterSystem& EditShutters() { return shutters_; }
+    const StageShutterSystem& EditShutters() const { return shutters_; }
+    const StageDoorSystem& GetDoors() const { return doors_; }
+    StageDoorSystem& EditDoors() { return doors_; }
+    const StageDoorSystem& EditDoors() const { return doors_; }
+    const std::vector<RemovableMesh>& GetRemovableMeshes() const { return removableMeshes_; }
+    std::vector<RemovableMesh>& EditRemovableMeshes() { return removableMeshes_; }
+    const std::vector<RemovableMesh>& EditRemovableMeshes() const { return removableMeshes_; }
+    const std::optional<Transfer>& GetTransfer() const { return transfer_; }
+    std::optional<Transfer>& EditTransfer() { return transfer_; }
+    const std::optional<Transfer>& EditTransfer() const { return transfer_; }
+    const std::optional<float>& GetFallDeathY() const { return fallDeathY_; }
+    std::optional<float>& EditFallDeathY() { return fallDeathY_; }
+    const std::optional<float>& EditFallDeathY() const { return fallDeathY_; }
+    const std::vector<CameraSequenceDefinition>& GetCameraSequences() const { return cameraSequences_; }
+    std::vector<CameraSequenceDefinition>& EditCameraSequences() { return cameraSequences_; }
+    const std::vector<CameraSequenceDefinition>& EditCameraSequences() const { return cameraSequences_; }
+    const std::vector<CameraSequenceDefinition>& GetBlenderCameraSequences() const { return blenderCameraSequences_; }
+    std::vector<CameraSequenceDefinition>& EditBlenderCameraSequences() { return blenderCameraSequences_; }
+    const std::vector<CameraSequenceDefinition>& EditBlenderCameraSequences() const { return blenderCameraSequences_; }
+    const CameraSequenceOverrides& GetCameraOverrides() const { return cameraOverrides_; }
+    CameraSequenceOverrides& EditCameraOverrides() { return cameraOverrides_; }
+    const CameraSequenceOverrides& EditCameraOverrides() const { return cameraOverrides_; }
+    const std::string& GetCameraOverrideWarning() const { return cameraOverrideWarning_; }
+    std::string& EditCameraOverrideWarning() { return cameraOverrideWarning_; }
+    const std::string& EditCameraOverrideWarning() const { return cameraOverrideWarning_; }
+    const std::string& GetCameraWarning() const { return cameraWarning_; }
+    std::string& EditCameraWarning() { return cameraWarning_; }
+    const std::string& EditCameraWarning() const { return cameraWarning_; }
+    const std::optional<HotelEscape>& GetHotelEscape() const { return hotelEscape_; }
+    std::optional<HotelEscape>& EditHotelEscape() { return hotelEscape_; }
+    const std::optional<HotelEscape>& EditHotelEscape() const { return hotelEscape_; }
+    const std::string& GetHotelEscapeWarning() const { return hotelEscapeWarning_; }
+    std::string& EditHotelEscapeWarning() { return hotelEscapeWarning_; }
+    const std::string& EditHotelEscapeWarning() const { return hotelEscapeWarning_; }
+    const PlayerVisualSettings& GetPlayerVisual() const { return playerVisual_; }
+    PlayerVisualSettings& EditPlayerVisual() { return playerVisual_; }
+    const PlayerVisualSettings& EditPlayerVisual() const { return playerVisual_; }
+    const std::string& GetPlayerVisualWarning() const { return playerVisualWarning_; }
+    std::string& EditPlayerVisualWarning() { return playerVisualWarning_; }
+    const std::string& EditPlayerVisualWarning() const { return playerVisualWarning_; }
     const std::string& Error() const { return error_; }
     bool Load(const std::string& path, const nlohmann::json* draft = nullptr) {
         try {
@@ -51,35 +110,35 @@ public:
             }
             if (data.at("version")!=1) throw std::runtime_error("Unsupported stage version");
             StageLoader next;
-            try { next.playerVisual=PlayerVisualSettings::FromStage(data); }
-            catch (const std::exception& error) { next.playerVisualWarning=error.what(); }
+            try { next.playerVisual_=PlayerVisualSettings::FromStage(data); }
+            catch (const std::exception& error) { next.playerVisualWarning_=error.what(); }
             // Optional presentation errors must not invalidate playable stage data.
-            try { next.cameraSequences=CameraSequence::Parse(data); }
-            catch (const std::exception& error) { next.cameraWarning=error.what(); }
-            next.id=data.at("stage").at("id").get<std::string>();
-            if (HotelEscape::IsHotel(next.id) && data.contains("hotelEscape")) {
-                try { next.hotelEscape=HotelEscape::Parse(data.at("hotelEscape")); }
-                catch (const std::exception& error) { next.hotelEscapeWarning=error.what(); }
+            try { next.cameraSequences_=CameraSequence::Parse(data); }
+            catch (const std::exception& error) { next.cameraWarning_=error.what(); }
+            next.id_=data.at("stage").at("id").get<std::string>();
+            if (HotelEscape::IsHotel(next.id_) && data.contains("hotelEscape")) {
+                try { next.hotelEscape_=HotelEscape::Parse(data.at("hotelEscape")); }
+                catch (const std::exception& error) { next.hotelEscapeWarning_=error.what(); }
             }
-            next.blenderCameraSequences=next.cameraSequences;
-            if (next.cameraOverrides.Load(CameraSequenceOverrides::PathFor(path),next.id)) {
-                auto merged=CameraSequenceOverrides::Merge(next.cameraSequences,next.cameraOverrides.sequences);
-                if (merged.size()<=128) next.cameraSequences=std::move(merged);
-                else next.cameraOverrideWarning="Camera overrides exceed the 128 Sequence ID limit";
-            } else next.cameraOverrideWarning=next.cameraOverrides.error;
-            next.model=data.at("stage").at("model").get<std::string>();
-            next.collision.playerGravity=data.at("stage").value("playerGravity",false);
-            next.collision.fallDeathDistance=data.at("stage").value("fallDeathDistance",0.0f);
-            if (!std::isfinite(next.collision.fallDeathDistance) || next.collision.fallDeathDistance<0 ||
-                next.collision.fallDeathDistance>1e6f)
+            next.blenderCameraSequences_=next.cameraSequences_;
+            if (next.cameraOverrides_.Load(CameraSequenceOverrides::PathFor(path),next.id_)) {
+                auto merged=CameraSequenceOverrides::Merge(next.cameraSequences_,next.cameraOverrides_.sequences);
+                if (merged.size()<=128) next.cameraSequences_=std::move(merged);
+                else next.cameraOverrideWarning_="Camera overrides exceed the 128 Sequence ID limit";
+            } else next.cameraOverrideWarning_=next.cameraOverrides_.error;
+            next.model_=data.at("stage").at("model").get<std::string>();
+            next.collision_.playerGravity=data.at("stage").value("playerGravity",false);
+            next.collision_.fallDeathDistance=data.at("stage").value("fallDeathDistance",0.0f);
+            if (!std::isfinite(next.collision_.fallDeathDistance) || next.collision_.fallDeathDistance<0 ||
+                next.collision_.fallDeathDistance>1e6f)
                 throw std::runtime_error("Invalid fallDeathDistance");
             if (data.at("stage").contains("fallDeathY")) {
-                next.fallDeathY=data.at("stage").at("fallDeathY").get<float>();
-                if (!std::isfinite(*next.fallDeathY) || std::abs(*next.fallDeathY)>1e6f)
+                next.fallDeathY_=data.at("stage").at("fallDeathY").get<float>();
+                if (!std::isfinite(*next.fallDeathY_) || std::abs(*next.fallDeathY_)>1e6f)
                     throw std::runtime_error("Invalid fallDeathY");
             }
-            const std::filesystem::path modelPath(next.model);
-            if (next.id.empty() || next.model.empty() || modelPath.is_absolute() || modelPath.extension()!=".gltf")
+            const std::filesystem::path modelPath(next.model_);
+            if (next.id_.empty() || next.model_.empty() || modelPath.is_absolute() || modelPath.extension()!=".gltf")
                 throw std::runtime_error("Invalid stage id/model");
             for (const auto& part : modelPath) if (part=="..") throw std::runtime_error("Model path must stay inside resources");
             const auto vector=[](const nlohmann::json& value) {
@@ -88,8 +147,8 @@ public:
                 for (float n : {p.x,p.y,p.z}) if (!std::isfinite(n) || std::abs(n)>1e6f) throw std::runtime_error("Invalid stage number");
                 return p;
             };
-            next.playerPosition=vector(data.at("playerSpawn").at("position"));
-            next.playerRotation=vector(data.at("playerSpawn").at("rotation"));
+            next.playerPosition_=vector(data.at("playerSpawn").at("position"));
+            next.playerRotation_=vector(data.at("playerSpawn").at("rotation"));
             std::set<std::string> ids;
             for (const char* name : {"colliders","spawnPoints","spawnTriggers","weaponSpawnPoints","goalTriggers"}) {
                 if (std::string(name)=="spawnTriggers" && !data.contains(name)) continue;
@@ -121,7 +180,7 @@ public:
                 if (t.size.x<=0 || t.size.y<=0 || t.size.z<=0 || t.Contains(t.arrivalPosition) ||
                     (!t.spawnGroup.empty() && !hasManualGroup(t.spawnGroup)))
                     throw std::runtime_error("Invalid stage transfer: "+key);
-                next.transfer=std::move(t);
+                next.transfer_=std::move(t);
             }
             const auto readCollider=[&](const nlohmann::json& item) {
                 StageCollider c;
@@ -146,9 +205,9 @@ public:
                     if (node.empty() || !removableNodes.insert(node).second || collider.walkable || collider.playerOnly ||
                         (bullet && item.contains("eventMesh")))
                         throw std::runtime_error("Invalid removable mesh: "+collider.id);
-                    next.removableMeshes.push_back({next.collision.colliders.size(),std::move(node),bullet});
+                    next.removableMeshes_.push_back({next.collision_.colliders.size(),std::move(node),bullet});
                 }
-                next.collision.colliders.push_back(std::move(collider));
+                next.collision_.colliders.push_back(std::move(collider));
             }
             if (data.contains("doors")) {
                 if (!data.at("doors").is_array()) throw std::runtime_error("doors must be an array");
@@ -162,11 +221,11 @@ public:
                     if (!std::isfinite(door.openAngle) || std::abs(door.openAngle)<.17453f || std::abs(door.openAngle)>2.09440f ||
                         door.closed.rotation.x!=0 || door.closed.rotation.z!=0 || door.closed.walkable || door.closed.playerOnly)
                         throw std::runtime_error("Invalid hinged door: "+key);
-                    door.colliderIndex=next.collision.colliders.size();
-                    next.collision.colliders.push_back(door.closed);
-                    next.doors.doors.push_back(std::move(door));
+                    door.colliderIndex=next.collision_.colliders.size();
+                    next.collision_.colliders.push_back(door.closed);
+                    next.doors_.doors.push_back(std::move(door));
                 }
-                next.doors.Reset(next.collision);
+                next.doors_.Reset(next.collision_);
             }
             if (data.contains("shutters")) {
                 if (!data.at("shutters").is_array()) throw std::runtime_error("shutters must be an array");
@@ -221,20 +280,20 @@ public:
                             throw std::runtime_error("Shutter event references missing Manual spawn group: "+command.spawnGroup);
                         if (marker.contains("openCollider")) {
                             const auto target=marker.at("openCollider").get<std::string>();
-                            const auto panel=std::find_if(next.removableMeshes.begin(),next.removableMeshes.end(),[&](const auto& mesh) {
-                                return !mesh.breakOnBullet && next.collision.colliders[mesh.colliderIndex].id==target;
+                            const auto panel=std::find_if(next.removableMeshes_.begin(),next.removableMeshes_.end(),[&](const auto& mesh) {
+                                return !mesh.breakOnBullet && next.collision_.colliders[mesh.colliderIndex].id==target;
                             });
-                            if (panel==next.removableMeshes.end()) throw std::runtime_error("Shutter event references missing event mesh: "+target);
+                            if (panel==next.removableMeshes_.end()) throw std::runtime_error("Shutter event references missing event mesh: "+target);
                             command.openCollider=panel->colliderIndex;
                         }
                         s.progressEvents.push_back(std::move(command));
                     }
                     std::stable_sort(s.progressEvents.begin(),s.progressEvents.end(),[](const auto& a,const auto& b){return a.progress<b.progress;});
-                    s.colliderIndex=next.collision.colliders.size();
-                    next.collision.colliders.push_back(s.collider);
-                    next.shutters.shutters.push_back({std::move(s)});
+                    s.colliderIndex=next.collision_.colliders.size();
+                    next.collision_.colliders.push_back(s.collider);
+                    next.shutters_.shutters.push_back({std::move(s)});
                 }
-                next.shutters.Reset(next.collision);
+                next.shutters_.Reset(next.collision_);
             }
             *this=std::move(next); return true;
         } catch (const std::exception& e) { error_=e.what(); return false; }
@@ -242,17 +301,17 @@ public:
     // Check assets before Object3d's importer (which asserts on missing files).
     bool ValidateAssets(const std::string& resources="resources") {
         try {
-            std::vector<std::string> models{model};
-            for (const auto& shutter : shutters.shutters) models.push_back(shutter.definition.model);
+            std::vector<std::string> models{model_};
+            for (const auto& shutter : shutters_.shutters) models.push_back(shutter.definition.model);
             for (const auto& name : models) {
             const auto path=std::filesystem::path(resources)/name;
             std::ifstream input(path);
-            if (!input) throw std::runtime_error("Missing stage model: "+path.string());
+            if (!input) throw std::runtime_error("Missing stage model_: "+path.string());
             const auto gltf=nlohmann::json::parse(input);
             if (!gltf.contains("meshes") || gltf.at("meshes").empty()) throw std::runtime_error("Stage has no meshes");
-                if (name==model && !removableMeshes.empty()) {
+                if (name==model_ && !removableMeshes_.empty()) {
                     const auto& nodes=gltf.at("nodes");
-                    for (const auto& mesh : removableMeshes) {
+                    for (const auto& mesh : removableMeshes_) {
                         if (std::count_if(nodes.begin(),nodes.end(),[&](const auto& node) {
                             return node.contains("mesh") && node.value("name",std::string{})==mesh.meshNode;
                         })!=1) throw std::runtime_error("Missing/ambiguous removable mesh: "+mesh.meshNode);

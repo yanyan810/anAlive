@@ -12,15 +12,15 @@ inline void Require(bool condition, const std::string& message) {
 template<class Open, class Visit, class Interact, class Advance>
 void WalkRoute(StageLoader& level, StageProgress& progress, Open open, Visit visit,
     Interact interact, Advance advance) {
-    Require(level.id=="stage04" && level.collision.playerGravity && level.doors.doors.size()==30,
+    Require(level.EditId()=="stage04" && level.EditCollision().playerGravity && level.EditDoors().doors.size()==30,
         "Upper hotel stage / door count");
-    const auto upperWindows=std::count_if(level.removableMeshes.begin(),level.removableMeshes.end(),
+    const auto upperWindows=std::count_if(level.EditRemovableMeshes().begin(),level.EditRemovableMeshes().end(),
         [](const auto& window) { return window.meshNode.starts_with("F5_"); });
-    Require(upperWindows==16 && level.removableMeshes.size()==33 && level.transfer.has_value() &&
-        level.collision.fallDeathDistance==3,
+    Require(upperWindows==16 && level.EditRemovableMeshes().size()==33 && level.EditTransfer().has_value() &&
+        level.EditCollision().fallDeathDistance==3,
         "Window, breach, transfer and fall settings");
-    auto& world=level.collision;
-    auto feet=level.playerPosition;
+    auto& world=level.EditCollision();
+    auto feet=level.EditPlayerPosition();
     StageWorld::PlayerMotion motion;
     const auto walk=[&](const YanEngine::Vector3& destination,const char* name) {
         constexpr float tick=1.0f/60.0f;
@@ -125,16 +125,16 @@ void WalkRoute(StageLoader& level, StageProgress& progress, Open open, Visit vis
     walk({14.25f,Lower,9.5f},"4F elevator approach");
     visit("elevator",feet);
     walk({14.25f,Lower,13.3f},"4F elevator");
-    Require(level.transfer->Contains(feet) && !progress.Update(0,feet),"4F elevator must lead to 1F");
+    Require(level.EditTransfer()->Contains(feet) && !progress.Update(0,feet),"4F elevator must lead to 1F");
     visit("transfer",feet);
-    feet=level.transfer->arrivalPosition;
+    feet=level.EditTransfer()->arrivalPosition;
     motion={};
     constexpr float lobby=.08f;
-    const float arrivalYaw=level.transfer->arrivalRotation.y;
+    const float arrivalYaw=level.EditTransfer()->arrivalRotation.y;
     StageHit shutterView;
-    Require(level.shutters.shutters.size()==1 &&
+    Require(level.EditShutters().shutters.size()==1 &&
         world.Raycast(feet+YanEngine::Vector3{0,1.65f,0},{std::sin(arrivalYaw),0,std::cos(arrivalYaw)},45,shutterView) &&
-        shutterView.colliderIndex==level.shutters.shutters.front().definition.colliderIndex,
+        shutterView.colliderIndex==level.EditShutters().shutters.front().definition.colliderIndex,
         "1F elevator arrival faces the shutter through the open doorway");
     walk({21,lobby,7.67f},"1F elevator exit");
     walk({21,lobby,9.5f},"1F lobby north aisle");
@@ -168,12 +168,12 @@ void WalkRoute(StageLoader& level, StageProgress& progress, Open open, Visit vis
     const YanEngine::Vector3 sourceA{23,lobby,3.9f}, roomA{23,lobby,7.6f};
     const YanEngine::Vector3 sourceB{42,lobby,9.5f}, roomB{37,lobby,9.5f};
     const YanEngine::Vector3 sourceC{19.7f,lobby,30}, roomC{19.7f,lobby,24.8f};
-    Require(level.shutters.shutters.size()==1 && closed(),"exit starts closed");
+    Require(level.EditShutters().shutters.size()==1 && closed(),"exit starts closed");
     Require(!clear(sourceA,roomA) && !clear(sourceB,roomB) && !clear(sourceC,roomC),"breaches start sealed");
     interact(feet);
-    Require(level.shutters.shutters.front().state==ShutterState::Opening,"E starts defense");
+    Require(level.EditShutters().shutters.front().state==ShutterState::Opening,"E starts defense");
     const auto tick=[&](float dt) {
-        level.shutters.Update(dt,world);
+        level.EditShutters().Update(dt,world);
         advance();
     };
     tick(2.1f);
@@ -193,10 +193,10 @@ void WalkRoute(StageLoader& level, StageProgress& progress, Open open, Visit vis
     Require(clear(sourceA,roomA) && clear(sourceB,roomB) && clear(sourceC,roomC),"C opens at 26s");
     visit("breachC",feet);
     tick(3.65f); // 29.85 s, visually raised, but still locked.
-    Require(closed() && level.shutters.shutters.front().state==ShutterState::Opening,"exit must hold until 30s");
+    Require(closed() && level.EditShutters().shutters.front().state==ShutterState::Opening,"exit must hold until 30s");
     visit("lastWave",feet);
     tick(.16f);
-    Require(!closed() && level.shutters.shutters.front().state==ShutterState::Open,"shutter opens at 30s");
+    Require(!closed() && level.EditShutters().shutters.front().state==ShutterState::Open,"shutter opens at 30s");
     visit("open",beforeShutter);
     walk(beforeShutter,"move to the opened exit");
     walk(afterShutter,"walk straight to the final goal");

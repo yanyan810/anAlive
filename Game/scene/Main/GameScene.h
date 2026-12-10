@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "IScene.h"
 #include "Camera.h"
 #include "Object3d.h"
@@ -296,7 +296,7 @@ private:
     StageLoader level_;
     bool HasFatalStageFall() const {
         return player_.HasFatalFall() ||
-            (level_.fallDeathY && player_.GetTransform().translate.y<*level_.fallDeathY);
+            (level_.EditFallDeathY() && player_.GetTransform().translate.y<*level_.EditFallDeathY());
     }
     void UpdateStageTransfer();
     bool transferUsed_=false;

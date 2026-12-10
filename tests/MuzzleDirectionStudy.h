@@ -37,7 +37,7 @@ inline void RunMuzzleDirectionStudy(YanEngine::GameApp& app) {
         app.Scenes().Change(app, view.name);
         auto* game = dynamic_cast<GameScene*>(app.Scenes().Current());
         check(game && game->stageLoaded_, "Corner study stage unavailable");
-        auto& stage = game->level_.collision;
+        auto& stage = game->level_.EditCollision();
         game->player_.SetStage(&stage, view.feet, view.rotation);
         game->player_.RefreshVisuals();
         game->camera_.SetAspect(1280.0f / 720.0f);

@@ -1,7 +1,8 @@
-#pragma once
+﻿#pragma once
 #include "MathStruct.h"
 #include <algorithm>
 #include <string>
+#include <cstdint>
 #include <vector>
 #include <format>
 #include <filesystem>
@@ -26,8 +27,7 @@ namespace YanEngine {
 class PrimitiveCommon;
 class DirectionalShadowMap;
 
-class Object3d
-{
+class Object3d{
 
 public:
 
@@ -65,7 +65,7 @@ public:
 public:
 
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
-    static size_t DebugInitializationCount() { return debugInitializationCount_; }
+    static size_t DebugInitializationCount() { return sDebugInitializationCount_; }
 #endif
 	void Initialize(Object3dCommon* object3dCommon, DirectXCommon* dx);
 	void Initialize(Object3dCommon* object3dCommon, DirectXCommon* dx, SrvManager* srv, SkinningCommon* skinCom);
@@ -85,14 +85,14 @@ public:
 	bool GetBillboard() const { return isBillboard_; }
 
 public:
-	void SetScale(const Vector3& s) { transform.scale = s; }
-	void SetRotate(const Vector3& r) { transform.rotate = r; }
-	void SetTranslate(const Vector3& t) { transform.translate = t; }
+	void SetScale(const Vector3& s) { transform_.scale = s; }
+	void SetRotate(const Vector3& r) { transform_.rotate = r; }
+	void SetTranslate(const Vector3& t) { transform_.translate = t; }
 
-	const Vector3& GetScale()     const { return transform.scale; }
-	const Vector3& GetRotate()    const { return transform.rotate; }
-	const Vector3& GetTranslate() const { return transform.translate; }
-	const Matrix4x4& GetWorldMatrix() const { return transformationMatrixDataModel->world; }
+	const Vector3& GetScale()     const { return transform_.scale; }
+	const Vector3& GetRotate()    const { return transform_.rotate; }
+	const Vector3& GetTranslate() const { return transform_.translate; }
+	const Matrix4x4& GetWorldMatrix() const { return transformationMatrixDataModel_->world; }
 
 	void SetLightColor(const Vector4& color) { light_->SetDirectionalLightColor(color); }
 	void SetDirection(const Vector3& direction) { light_->SetDirectionalLightDirection(direction); }
@@ -102,7 +102,7 @@ public:
 	const Vector3& GetDirection() const { return light_->GetDirectionalLightDirection(); }
 	float          GetIntensity() const { return light_->GetDirectionalLightIntensity(); }
 
-	void SetEnableLighting(int enable) {
+	void SetEnableLighting(int32_t enable) {
 		EnsureInstanceMaterial_();
 		if (instanceMaterialData_) {
 			instanceMaterialData_->enableLighting = enable;
@@ -116,7 +116,7 @@ public:
 			instanceMaterialInitializedFromModel_ = true;
 		}
 	}
-	int GetEnableLighting() const {
+	int32_t GetEnableLighting() const {
 		return instanceMaterialData_ ? instanceMaterialData_->enableLighting : 0;
 	}
 	float GetShininess() const {
@@ -226,7 +226,7 @@ public:
 
 private:
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
-    inline static size_t debugInitializationCount_=0; // Main render thread only.
+    inline static size_t sDebugInitializationCount_ =0; // Main render thread only.
 #endif
 	void EnsureInstanceMaterial_();
 	void BindLighting_(ID3D12GraphicsCommandList* cmd);
@@ -242,18 +242,18 @@ private:
 
 	DirectXCommon* dx_ = nullptr;
 
-	Object3dCommon* object3dCommon = nullptr;
+	Object3dCommon* object3dCommon_= nullptr;
 
 	SkinningCommon* skinningCommon_ = nullptr;
 
 	Model* model_ = nullptr;
 
 	std::optional<Matrix4x4> worldMatrixOverride_;
-	Microsoft::WRL::ComPtr<ID3D12Resource> transformationMatrixResourceModel;/* = dxCommon->CreateBufferResource(sizeof(TransformationMatrix));*/
-	TransformationMatrix* transformationMatrixDataModel = nullptr;
+	Microsoft::WRL::ComPtr<ID3D12Resource> transformationMatrixResourceModel_;/* = dxCommon->CreateBufferResource(sizeof(TransformationMatrix));*/
+	TransformationMatrix* transformationMatrixDataModel_ = nullptr;
 
-	Transform transform;
-	Transform cameraTransform;
+	Transform transform_;
+	Transform cameraTransform_;
 	Camera* camera_ = nullptr;
 
 	Microsoft::WRL::ComPtr<ID3D12Resource> cameraResource_;

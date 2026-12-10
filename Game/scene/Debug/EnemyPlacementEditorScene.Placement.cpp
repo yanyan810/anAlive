@@ -139,8 +139,8 @@ void EnemyPlacementEditorScene::DrawStagePlacementControls(YanEngine::GameApp& a
     ImGui::TextWrapped("保存先: %s\n敵の個別位置・種類・有効数は「敵の個別配置を保存」で保存します。",StagePath().c_str());
     const auto atCamera=[&]() {
         auto p=camera_.GetTranslate();
-        p.y=floor_>0 ? metadata_.floors[static_cast<size_t>(floor_-1)] : level_.playerPosition.y;
-        EnemyPlacements::SnapFloor(p,level_.collision,3,3); return json::array({p.x,p.y,p.z});
+        p.y=floor_>0 ? metadata_.floors[static_cast<size_t>(floor_-1)] : level_.EditPlayerPosition().y;
+        EnemyPlacements::SnapFloor(p,level_.EditCollision(),3,3); return json::array({p.x,p.y,p.z});
     };
     const auto focus=[&](const json& row) {
         const auto p=Position(row); mode_=CameraMode::Free; camera_.SetOrthographic(false);
@@ -170,7 +170,7 @@ void EnemyPlacementEditorScene::DrawStagePlacementControls(YanEngine::GameApp& a
             Vector("位置 (m)",*row,"position"); Vector("回転 (度)",*row,"rotation",true);
             if (ImGui::Button("この配置へカメラ移動")) focus(*row);
             ImGui::SameLine(); if (ImGui::Button("床へスナップ")) {
-                auto p=Position(*row); if (EnemyPlacements::SnapFloor(p,level_.collision,3,3)) (*row)["position"]={p.x,p.y,p.z};
+                auto p=Position(*row); if (EnemyPlacements::SnapFloor(p,level_.EditCollision(),3,3)) (*row)["position"]={p.x,p.y,p.z};
                 else stageSettingsStatus_="上下3m以内に床がありません。";
             }
             auto filter=row->value("filter",json::object());

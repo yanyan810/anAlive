@@ -1,4 +1,4 @@
-﻿#include "GameScene.h"
+#include "GameScene.h"
 #include "GameApp.h"
 #include <limits>
 #include <map>
@@ -20,9 +20,9 @@ namespace {
     }
 
     const CameraSequenceDefinition* FindEscapeCamera(const StageLoader& level,const std::string& id) {
-        const auto it=std::find_if(level.cameraSequences.begin(),level.cameraSequences.end(),
+        const auto it=std::find_if(level.EditCameraSequences().begin(),level.EditCameraSequences().end(),
             [&](const auto& camera) { return camera.id==id && camera.enabled && !camera.points.back().playerEye; });
-        return it==level.cameraSequences.end() ? nullptr : &*it;
+        return it==level.EditCameraSequences().end() ? nullptr : &*it;
     }
 
     double EscapeImpactTime(const HotelEscape& escape,const YanEngine::Vector3& feet,const EnemyDefinition& enemy) {
@@ -53,10 +53,10 @@ namespace {
 
 void GameScene::InitializeHotelEscape(YanEngine::GameApp& app) {
     escapeMode_=EscapeMode::Idle;
-    if (!level_.hotelEscapeWarning.empty())
-        OutputDebugStringA(("Hotel escape disabled: "+level_.hotelEscapeWarning+"\n").c_str());
-    if (!level_.hotelEscape || showroom_ || placementTest_) return;
-    const auto& escape=*level_.hotelEscape;
+    if (!level_.EditHotelEscapeWarning().empty())
+        OutputDebugStringA(("Hotel escape disabled: "+level_.EditHotelEscapeWarning()+"\n").c_str());
+    if (!level_.EditHotelEscape() || showroom_ || placementTest_) return;
+    const auto& escape=*level_.EditHotelEscape();
     const auto goal=std::find_if(stage_.Goals().begin(),stage_.Goals().end(),
         [&](const auto& item) { return item.id==escape.goal; });
     if (goal==stage_.Goals().end() || !FindEscapeCamera(level_,escape.cameras[0]) ||
@@ -144,7 +144,7 @@ void GameScene::InitializeHotelEscape(YanEngine::GameApp& app) {
 }
 
 void GameScene::PositionEscapeCar(double elapsed) {
-    const auto& escape=*level_.hotelEscape;
+    const auto& escape=*level_.EditHotelEscape();
     const auto [position,heading]=escape.CarAt(elapsed);
     const auto motion=EscapePlaying() ? escape.BodyAt(elapsed) : HotelEscape::BodyPose{};
     const auto orientation=YanEngine::Matrix4x4::RotateXYZ(heading.x,heading.y,heading.z);
@@ -180,7 +180,7 @@ bool GameScene::BeginHotelEscape(YanEngine::GameApp& app,bool preview) {
     if (!escapeCar_ || EscapePlaying() || sequenceOwnsCamera_ || gameOver_.Active() ||
         (preview && (!stage_.IsPlaying() || app.Scenes().IsTransitioning()))) return false;
 
-    const auto& escape=*level_.hotelEscape;
+    const auto& escape=*level_.EditHotelEscape();
 
     if (!preview && std::none_of(stage_.Goals().begin(),stage_.Goals().end(),
         [&](const auto& goal) { return goal.id==escape.goal && goal.activated; })) return false;
@@ -239,7 +239,7 @@ bool GameScene::HandleHotelEscapeKey(YanEngine::GameApp& app) {
 #endif
 
 void GameScene::UpdateHotelEscape(YanEngine::GameApp& app,float dt) {
-    const auto& escape=*level_.hotelEscape;
+    const auto& escape=*level_.EditHotelEscape();
 
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
     const auto diagnosticNow = std::chrono::steady_clock::now();
@@ -470,7 +470,7 @@ void GameScene::UpdateHotelEscape(YanEngine::GameApp& app,float dt) {
 }
 
 void GameScene::DrawEscapeFade(const YanEngine::Matrix4x4& view,const YanEngine::Matrix4x4& projection) {
-    const auto& escape=*level_.hotelEscape;
+    const auto& escape=*level_.EditHotelEscape();
     const auto opacity=static_cast<float>(std::clamp((escapeTime_-escape.fade)/(escape.duration-escape.fade),0.0,1.0));
     if (opacity<=0) return;
     escapeFade_.SetColor({0,0,0,opacity});

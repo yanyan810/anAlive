@@ -24,7 +24,7 @@ int main() {
     for (const auto* stage:{"stage01","stage02","stage03"}) {
         const auto path=std::string("../../resources/levels/")+stage+"/"+stage+".json";
         const auto original=PlayerVisualSettings::ReadBytes(path);
-        StageLoader loader; assert(loader.Load(path) && loader.playerVisualWarning.empty() && loader.playerVisual.yawOffsetDegrees==90);
+        StageLoader loader; assert(loader.Load(path) && loader.EditPlayerVisualWarning().empty() && loader.EditPlayerVisual().yawOffsetDegrees==90);
         const auto edited=settings.UpdatedStageBytes(original,stage);
         auto before=json::parse(original),after=json::parse(edited);
         assert(after.at("playerVisual").at("yawOffsetDegrees")==-33.25f);
@@ -42,17 +42,17 @@ int main() {
         assert(settings.SaveStage(fixture,stage,original,error));
         assert(PlayerVisualSettings::ReadBytes(fixture)==edited);
         assert(PlayerVisualSettings::ReadBytes(fixture+".player-visual-backup")==original);
-        assert(loader.Load(fixture) && loader.playerVisual.yawOffsetDegrees==-33.25f);
+        assert(loader.Load(fixture) && loader.EditPlayerVisual().yawOffsetDegrees==-33.25f);
         assert(!settings.SaveStage(fixture,stage,original,error)); // stale draft cannot overwrite external data
         assert(PlayerVisualSettings::ReadBytes(fixture)==edited);
         auto invalid=json::parse(original); invalid["playerVisual"]["yawOffsetDegrees"]="bad";
         { std::ofstream file(fixture); file<<invalid; }
-        assert(loader.Load(fixture) && !loader.playerVisualWarning.empty() && loader.playerVisual.yawOffsetDegrees==0);
+        assert(loader.Load(fixture) && !loader.EditPlayerVisualWarning().empty() && loader.EditPlayerVisual().yawOffsetDegrees==0);
         invalid.erase("playerVisual"); { std::ofstream file(fixture); file<<invalid; }
-        assert(loader.Load(fixture) && loader.playerVisual.yawOffsetDegrees==0);
+        assert(loader.Load(fixture) && loader.EditPlayerVisual().yawOffsetDegrees==0);
         const auto legacy=PlayerVisualSettings::ReadBytes(fixture);
         assert(settings.SaveStage(fixture,stage,legacy,error));
-        assert(loader.Load(fixture) && loader.playerVisual.yawOffsetDegrees==-33.25f);
+        assert(loader.Load(fixture) && loader.EditPlayerVisual().yawOffsetDegrees==-33.25f);
     }
     // Nested keys, escaped strings and future model properties must survive a field update.
     const std::string complex=R"({ "stage":{"id":"test"}, "notes":"escaped \"playerVisual\": { }", "nested":{"playerVisual":[1,{"x":2}]}, "playerVisual":{"yawOffsetDegrees":0,"futureModel":{"path":"final.gltf","forward":"+Z"}}, "tail": 1.2000e2 })";

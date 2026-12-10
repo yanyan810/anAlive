@@ -37,7 +37,7 @@ void TitleScene::PrepareBackgroundExplosions(YanEngine::GameApp& app) {
         if (mask&1) for (uint32_t index : unaliveExplosion_.meshes) filtered.meshes[index].indexCount=0;
         if (mask&2) for (uint32_t index : instructionExplosion_.meshes) filtered.meshes[index].indexCount=0;
         environmentTextVariants_[mask]=YanEngine::ModelManager::GetInstance()->CreatePrimitiveModel(
-            "TitleEnvironment/hiddenText"+std::to_string(mask)+"/"+level_.model,filtered);
+            "TitleEnvironment/hiddenText"+std::to_string(mask)+"/"+level_.EditModel(),filtered);
     }
 }
 
@@ -80,7 +80,7 @@ void TitleScene::PrepareBackgroundText(YanEngine::GameApp& app,TextExplosion& bu
     if (geometry->triangles.empty()) throw std::runtime_error("Title text mesh is missing: "+label);
     source.geometry=std::move(geometry);
     burst.hitParts.clear(); burst.hitParts.push_back(source);
-    PrepareTextExplosion(app,burst,"TitleText/"+nodePrefix+"/"+level_.model,"resources/white1x1.png");
+    PrepareTextExplosion(app,burst,"TitleText/"+nodePrefix+"/"+level_.EditModel(),"resources/white1x1.png");
 }
 
 std::optional<BulletHit> TitleScene::TraceUnalive(const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float distance) const {
@@ -236,7 +236,7 @@ void TitleScene::LaunchTextExplosion(TextExplosion& burst,const YanEngine::Vecto
     const auto randomForce=[&]() { return YanEngine::Vector3{jitter(random_),jitter(random_),jitter(random_)}*settings.randomPower; };
     DetachedPartSettings physics;
     physics.upwardPower=settings.upwardPower; physics.lifeTime=settings.lifetime;
-    physics.groundHeight=level_.playerPosition.y;
+    physics.groundHeight=level_.EditPlayerPosition().y;
     const auto launch=[&](DetachedEnemyPart& piece,const YanEngine::Vector3& position,const YanEngine::Vector3& scale) {
         const auto outward=position-center;
         const float distance=std::hypot(outward.x,outward.y,outward.z);
@@ -499,7 +499,7 @@ void TitleScene::OnEnter(YanEngine::GameApp& app) {
     app.ObjCom()->SetDefaultCamera(&camera_);
     player_.Initialize(app.ObjCom(),app.Dx(),&camera_,&app.Settings());
     player_.SetMovementEnabled(true);
-    player_.SetStage(&level_.collision,level_.playerPosition,level_.playerRotation);
+    player_.SetStage(&level_.EditCollision(),level_.EditPlayerPosition(),level_.EditPlayerRotation());
     player_.EquipWeapon(*weapons_.Find(weaponId_));
     player_.SetInfiniteAmmo(true);
     player_.Update(input,0);
@@ -517,7 +517,7 @@ void TitleScene::OnEnter(YanEngine::GameApp& app) {
     PrepareStartExplosion(app);
     environment_.Initialize(app.ObjCom(),app.Dx());
     environment_.SetCamera(&camera_);
-    environment_.SetModel(level_.model); environment_.StopAnimation();
+    environment_.SetModel(level_.EditModel()); environment_.StopAnimation();
     roomShadowMeshes_.clear();
     // Use exported node names, so re-exporting or reordering glTF meshes keeps this selection valid.
     const auto collectRoomMeshes=[&](const auto& self,const YanEngine::Model::Node& node,bool room) -> void {
@@ -669,7 +669,7 @@ void TitleScene::UpdateWorld(YanEngine::GameApp& app, float dt, bool controls) {
     // uses the new text's exact triangles and never damages/consumes GAME START.
     auto targets=enemies_;
     if (mode_==Mode::GameOver) std::erase(targets,startTarget_.get());
-    bullets_.Update(dt,level_.collision,targets,[this](const BulletEnemyImpact& hit) { OnBulletImpact(hit); },
+    bullets_.Update(dt,level_.EditCollision(),targets,[this](const BulletEnemyImpact& hit) { OnBulletImpact(hit); },
         titleTarget,[this](const Bullet& bullet,const BulletHit& hit) {
             if (bullet.damage<=0) return;
             if (hit.targetIndex==0) BeginUnaliveExplosion();
@@ -683,7 +683,7 @@ void TitleScene::UpdateWorld(YanEngine::GameApp& app, float dt, bool controls) {
     const auto& weapon = player_.CurrentWeapon();
     const int shots = player_.UpdateShooting(input,dt,controls && !suppressFireUntilRelease_,false);
     for (int shot=0; shot<shots; ++shot)
-        bullets_.Spawn(weapon.Definition(),camera_.GetWorldMatrix(),0,random_,level_.collision,targets,titleTarget);
+        bullets_.Spawn(weapon.Definition(),camera_.GetWorldMatrix(),0,random_,level_.EditCollision(),targets,titleTarget);
     ApplyStartCameraShake();
     UpdateStartExplosionVisuals();
     environment_.Update(dt);

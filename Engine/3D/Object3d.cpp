@@ -1,4 +1,4 @@
-#include "../Utility/AssetLoadProfile.h"
+﻿#include "../Utility/AssetLoadProfile.h"
 #include "Object3d.h"
 #include "Object3dCommon.h"
 #include "PrimitiveCommon.h"
@@ -63,9 +63,9 @@ void Object3d::Initialize(Object3dCommon* object3dCommon, DirectXCommon* dx) {
 
 void Object3d::Initialize(Object3dCommon* object3dCommon, DirectXCommon* dx, SrvManager* srv, SkinningCommon* skinCom) {
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
-    ++debugInitializationCount_;
+    ++sDebugInitializationCount_;
 #endif
-	this->object3dCommon = object3dCommon;
+	this->object3dCommon_ = object3dCommon;
 	dx_ = dx;
 	srvManager_ = srv;
 	skinningCommon_ = skinCom;
@@ -74,9 +74,9 @@ void Object3d::Initialize(Object3dCommon* object3dCommon, DirectXCommon* dx, Srv
 		throw std::invalid_argument("Object3d requires a renderer");
 	}
 
-	transformationMatrixResourceModel = dx_->CreateMappedBuffer(transformationMatrixDataModel);
-	transformationMatrixDataModel->wvp = Matrix4x4::MakeIdentity4x4();
-	transformationMatrixDataModel->world = Matrix4x4::MakeIdentity4x4();
+	transformationMatrixResourceModel_ = dx_->CreateMappedBuffer(transformationMatrixDataModel_);
+	transformationMatrixDataModel_->wvp = Matrix4x4::MakeIdentity4x4();
+	transformationMatrixDataModel_->world = Matrix4x4::MakeIdentity4x4();
 
 	light_ = std::make_unique<Object3dLight>();
 	light_->Initialize(dx);
@@ -96,10 +96,10 @@ void Object3d::Initialize(Object3dCommon* object3dCommon, DirectXCommon* dx, Srv
 		}
 	}
 
-	transform = { {1.0f,1.0f,1.0f},
-				  {0.0f,0.0f,0.0f},
-				  {0.0f,0.0f,0.0f} };
-	cameraTransform = { {1.0f,1.0f,1.0f},
+	transform_ = { {1.0f,1.0f,1.0f},
+					{0.0f,0.0f,0.0f},
+					{0.0f,0.0f,0.0f} };
+	cameraTransform_ = { {1.0f,1.0f,1.0f},
 						{0.3f,0.0f,0.0f},
 						{0.0f,4.0f,-10.0f} };
 
@@ -125,8 +125,7 @@ void Object3d::Initialize(Object3dCommon* object3dCommon, DirectXCommon* dx, Srv
 	}
 }
 
-void Object3d::EnsureInstanceMaterial_()
-{
+void Object3d::EnsureInstanceMaterial_(){
 	if (!dx_) {
 		return;
 	}
@@ -158,8 +157,8 @@ void Object3d::EnsureInstanceMaterial_()
 Matrix4x4 Object3d::CalculateWorldMatrix() const {
 	if (worldMatrixOverride_) return *worldMatrixOverride_;
 	if (isBillboard_ && camera_) {
-		Matrix4x4 s = Matrix4x4::Scale(transform.scale);
-		Matrix4x4 r_local = Matrix4x4::RotateXYZ(transform.rotate.x, transform.rotate.y, transform.rotate.z);
+		Matrix4x4 s = Matrix4x4::Scale(transform_.scale);
+		Matrix4x4 r_local = Matrix4x4::RotateXYZ(transform_.rotate.x, transform_.rotate.y, transform_.rotate.z);
 		
 		const Matrix4x4& camWorld = camera_->GetWorldMatrix();
 		Matrix4x4 r_cam = Matrix4x4::MakeIdentity4x4();
@@ -168,14 +167,13 @@ Matrix4x4 Object3d::CalculateWorldMatrix() const {
 		r_cam.m[2][0] = camWorld.m[2][0]; r_cam.m[2][1] = camWorld.m[2][1]; r_cam.m[2][2] = camWorld.m[2][2];
 		
 		Matrix4x4 r = Matrix4x4::Multiply(r_local, r_cam);
-		Matrix4x4 t = Matrix4x4::Translation(transform.translate);
+		Matrix4x4 t = Matrix4x4::Translation(transform_.translate);
 		return Matrix4x4::Multiply(Matrix4x4::Multiply(s, r), t);
 	}
-	return Matrix4x4::MakeAffineMatrix(transform.scale, transform.rotate, transform.translate);
+	return Matrix4x4::MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
 }
 
-void Object3d::Update(float dt)
-{
+void Object3d::Update(float dt){
 	Matrix4x4 worldMatrixModel = CalculateWorldMatrix();
 
 	if (animator_) {
@@ -196,7 +194,7 @@ void Object3d::Update(float dt)
 
 	// 3) camera
 	if (!camera_) {
-		camera_ = object3dCommon->GetDefaultCamera();
+		camera_ = object3dCommon_->GetDefaultCamera();
 	}
 
 	if (debugDrawBones_ && model_ && model_->HasSkinning() && animator_ && animator_->IsPoseReady()) {
@@ -266,12 +264,12 @@ void Object3d::Update(float dt)
 		wvpModel = Matrix4x4::Multiply(worldMatrixModel, vp);
 	}
 
-	transformationMatrixDataModel->wvp = wvpModel;
-	transformationMatrixDataModel->world = worldMatrixModel;
+	transformationMatrixDataModel_->wvp = wvpModel;
+	transformationMatrixDataModel_->world = worldMatrixModel;
 
 	// 4) WorldInverseTranspose
 	Matrix4x4 invW = Matrix4x4::Inverse(worldMatrixModel);
-	transformationMatrixDataModel->worldInverseTranspose = Matrix4x4::Transpose(invW);
+	transformationMatrixDataModel_->worldInverseTranspose = Matrix4x4::Transpose(invW);
 
 	if (effectParamData_) {
 		effectParamData_->outlineColor = outlineColor_;
@@ -293,8 +291,7 @@ void Object3d::Update(float dt)
 
 
 
-void Object3d::Draw()
-{
+void Object3d::Draw(){
 	if (!isVisible_) {
 		return;
 	}
@@ -399,9 +396,9 @@ void Object3d::Draw()
 				}
 			} else {
 				if (useEnvironmentMap_) {
-					object3dCommon->SetGraphicsPipelineStateEnvMap(blendMode_);
+					object3dCommon_->SetGraphicsPipelineStateEnvMap(blendMode_);
 				} else {
-					object3dCommon->SetGraphicsPipelineState(blendMode_);
+					object3dCommon_->SetGraphicsPipelineState(blendMode_);
 				}
 			}
 			BindLighting_(cmd);
@@ -411,7 +408,7 @@ void Object3d::Draw()
 		SetNormalPipelineState();
 
 		// Transform (Root 1)
-		cmd->SetGraphicsRootConstantBufferView(1, transformationMatrixResourceModel->GetGPUVirtualAddress());
+		cmd->SetGraphicsRootConstantBufferView(1, transformationMatrixResourceModel_->GetGPUVirtualAddress());
 
 		BindEnvironmentMapIfNeeded();
 
@@ -420,8 +417,8 @@ void Object3d::Draw()
 		}
 
 		if (animator_ && animator_->IsPoseReady()) {
-			if (enableOutline_ && object3dCommon) {
-				object3dCommon->SetGraphicsPipelineStateOutline();
+			if (enableOutline_ && object3dCommon_) {
+				object3dCommon_->SetGraphicsPipelineStateOutline();
 				cmd->SetGraphicsRootConstantBufferView(8, effectParamResource_->GetGPUVirtualAddress());
 				model_->DrawSkinnedCompute(cmd, animator_->GetSkinCluster(), overrideTexture);
 				SetNormalPipelineState();
@@ -447,9 +444,9 @@ void Object3d::Draw()
 					}
 				} else {
 					if (useEnvironmentMap_) {
-						object3dCommon->SetGraphicsPipelineStateEnvMap(blendMode_);
+						object3dCommon_->SetGraphicsPipelineStateEnvMap(blendMode_);
 					} else {
-						object3dCommon->SetGraphicsPipelineState(blendMode_);
+						object3dCommon_->SetGraphicsPipelineState(blendMode_);
 					}
 				}
 				BindLighting_(cmd);
@@ -476,7 +473,7 @@ void Object3d::Draw()
 			cmd->IASetIndexBuffer(&model_->GetIBV());
 
 			const Matrix4x4& vp = camera_->GetViewProjectionMatrix();
-			const Matrix4x4 originalWorld = transformationMatrixDataModel->world;
+			const Matrix4x4 originalWorld = transformationMatrixDataModel_->world;
 			const Matrix4x4 baseWorld = CalculateWorldMatrix();
 
 			// -------------------------------------------------
@@ -510,15 +507,15 @@ void Object3d::Draw()
 				Matrix4x4 world = Matrix4x4::Multiply(nodeWorld, baseWorld);
 				Matrix4x4 wvpM = Matrix4x4::Multiply(world, vp);
 
-				transformationMatrixDataModel->world = world;
-				transformationMatrixDataModel->wvp = wvpM;
-				transformationMatrixDataModel->worldInverseTranspose =
+				transformationMatrixDataModel_->world = world;
+				transformationMatrixDataModel_->wvp = wvpM;
+				transformationMatrixDataModel_->worldInverseTranspose =
 					Matrix4x4::Transpose(Matrix4x4::Inverse(world));
 
-				cmd->SetGraphicsRootConstantBufferView(1, transformationMatrixResourceModel->GetGPUVirtualAddress());
+				cmd->SetGraphicsRootConstantBufferView(1, transformationMatrixResourceModel_->GetGPUVirtualAddress());
 				
-				if (enableOutline_ && object3dCommon) {
-					object3dCommon->SetGraphicsPipelineStateOutline();
+				if (enableOutline_ && object3dCommon_) {
+					object3dCommon_->SetGraphicsPipelineStateOutline();
 					cmd->SetGraphicsRootConstantBufferView(8, effectParamResource_->GetGPUVirtualAddress());
 					model_->DrawOneMesh(cmd, inst.meshIndex, 2, overrideTexture);
 					SetNormalPipelineState();
@@ -532,9 +529,9 @@ void Object3d::Draw()
 				model_->DrawOneMesh(cmd, inst.meshIndex, 2, overrideTexture);
 			}
 
-			transformationMatrixDataModel->world = originalWorld;
-			transformationMatrixDataModel->wvp = Matrix4x4::Multiply(originalWorld, vp);
-			transformationMatrixDataModel->worldInverseTranspose =
+			transformationMatrixDataModel_->world = originalWorld;
+			transformationMatrixDataModel_->wvp = Matrix4x4::Multiply(originalWorld, vp);
+			transformationMatrixDataModel_->worldInverseTranspose =
 				Matrix4x4::Transpose(Matrix4x4::Inverse(originalWorld));
 		}
 	} else {
@@ -552,9 +549,9 @@ void Object3d::Draw()
 				}
 			} else {
 				if (useEnvironmentMap_) {
-					object3dCommon->SetGraphicsPipelineStateEnvMap(blendMode_);
+					object3dCommon_->SetGraphicsPipelineStateEnvMap(blendMode_);
 				} else {
-					object3dCommon->SetGraphicsPipelineState(blendMode_);
+					object3dCommon_->SetGraphicsPipelineState(blendMode_);
 				}
 			}
 			BindLighting_(cmd);
@@ -600,7 +597,7 @@ void Object3d::Draw()
 			model_->ComputeNodeGlobalMatrices(anim, animTime, nodeGlobals);
 
 			const Matrix4x4& vp = camera_->GetViewProjectionMatrix();
-			const Matrix4x4 originalWorld = transformationMatrixDataModel->world;
+			const Matrix4x4 originalWorld = transformationMatrixDataModel_->world;
 			const Matrix4x4 baseWorld = CalculateWorldMatrix();
 
 			for (const auto& inst : model_->GetNodeInstances()) {
@@ -610,16 +607,16 @@ void Object3d::Draw()
 				Matrix4x4 world = Matrix4x4::Multiply(nodeWorld, baseWorld);
 				Matrix4x4 wvp = Matrix4x4::Multiply(world, vp);
 
-				transformationMatrixDataModel->world = world;
-				transformationMatrixDataModel->wvp = wvp;
-				transformationMatrixDataModel->worldInverseTranspose =
+				transformationMatrixDataModel_->world = world;
+				transformationMatrixDataModel_->wvp = wvp;
+				transformationMatrixDataModel_->worldInverseTranspose =
 					Matrix4x4::Transpose(Matrix4x4::Inverse(world));
 
 				cmd->SetGraphicsRootConstantBufferView(
-					1, transformationMatrixResourceModel->GetGPUVirtualAddress());
+					1, transformationMatrixResourceModel_->GetGPUVirtualAddress());
 
-				if (enableOutline_ && object3dCommon) {
-					object3dCommon->SetGraphicsPipelineStateOutline();
+				if (enableOutline_ && object3dCommon_) {
+					object3dCommon_->SetGraphicsPipelineStateOutline();
 					cmd->SetGraphicsRootConstantBufferView(8, effectParamResource_->GetGPUVirtualAddress());
 					model_->DrawOneMesh(cmd, inst.meshIndex, 2, overrideTexture);
 					SetNormalPipelineState();
@@ -628,12 +625,12 @@ void Object3d::Draw()
 				model_->DrawOneMesh(cmd, inst.meshIndex, 2, overrideTexture);
 			}
 
-			transformationMatrixDataModel->world = originalWorld;
-			transformationMatrixDataModel->wvp = Matrix4x4::Multiply(originalWorld, vp);
-			transformationMatrixDataModel->worldInverseTranspose =
+			transformationMatrixDataModel_->world = originalWorld;
+			transformationMatrixDataModel_->wvp = Matrix4x4::Multiply(originalWorld, vp);
+			transformationMatrixDataModel_->worldInverseTranspose =
 				Matrix4x4::Transpose(Matrix4x4::Inverse(originalWorld));
 		} else {
-			cmd->SetGraphicsRootConstantBufferView(1, transformationMatrixResourceModel->GetGPUVirtualAddress());
+			cmd->SetGraphicsRootConstantBufferView(1, transformationMatrixResourceModel_->GetGPUVirtualAddress());
 
             const auto drawVisible=[&](const D3D12_GPU_DESCRIPTOR_HANDLE* texture) {
                 if (hiddenMeshes_.empty()) {
@@ -656,8 +653,8 @@ void Object3d::Draw()
 				if (useOverrideTexture_) {
 					auto handle = TextureManager::GetInstance()->GetSrvHandleGPU(texturePath_);
 					
-					if (enableOutline_ && object3dCommon) {
-						object3dCommon->SetGraphicsPipelineStateOutline();
+					if (enableOutline_ && object3dCommon_) {
+						object3dCommon_->SetGraphicsPipelineStateOutline();
 						cmd->SetGraphicsRootConstantBufferView(8, effectParamResource_->GetGPUVirtualAddress());
 						drawVisible(&handle);
 						SetNormalPipelineState();
@@ -665,8 +662,8 @@ void Object3d::Draw()
 					
 					drawVisible(&handle);
 				} else {
-					if (enableOutline_ && object3dCommon) {
-						object3dCommon->SetGraphicsPipelineStateOutline();
+					if (enableOutline_ && object3dCommon_) {
+						object3dCommon_->SetGraphicsPipelineStateOutline();
 						cmd->SetGraphicsRootConstantBufferView(8, effectParamResource_->GetGPUVirtualAddress());
 						drawVisible(nullptr);
 						SetNormalPipelineState();
@@ -694,7 +691,7 @@ void Object3d::Draw()
 }
 
 void Object3d::BindLighting_(ID3D12GraphicsCommandList* cmd) {
-    const auto* light = sceneLight_ ? sceneLight_ : object3dCommon->GetLightingEnvironment();
+    const auto* light = sceneLight_ ? sceneLight_ : object3dCommon_->GetLightingEnvironment();
     if (!light) light = light_.get();
     cmd->SetGraphicsRootConstantBufferView(3, light->GetDirectionalLightResource()->GetGPUVirtualAddress());
     cmd->SetGraphicsRootConstantBufferView(4, cameraResource_->GetGPUVirtualAddress());
@@ -703,7 +700,7 @@ void Object3d::BindLighting_(ID3D12GraphicsCommandList* cmd) {
     auto shadow = light->GetDirectionalShadowSrv();
     if (!shadow.ptr) shadow = TextureManager::GetInstance()->GetSrvHandleGPU("resources/white1x1.png");
     cmd->SetGraphicsRootDescriptorTable(10, shadow);
-    cmd->SetGraphicsRootConstantBufferView(localLighting::kObjectRootIndex, object3dCommon->GetLocalLightAddress());
+    cmd->SetGraphicsRootConstantBufferView(localLighting::kObjectRootIndex, object3dCommon_->GetLocalLightAddress());
 }
 
 void Object3d::DrawDirectionalShadow(DirectionalShadowMap& shadow, const std::vector<uint32_t>& excludedMeshes) {
@@ -725,8 +722,7 @@ void Object3d::DrawDirectionalShadow(DirectionalShadowMap& shadow, const std::ve
     }
 }
 
-void Object3d::DrawWithOverrideSrv(const D3D12_GPU_DESCRIPTOR_HANDLE& srv)
-{
+void Object3d::DrawWithOverrideSrv(const D3D12_GPU_DESCRIPTOR_HANDLE& srv){
 	if (!isVisible_) {
 		return;
 	}
@@ -750,9 +746,9 @@ void Object3d::DrawWithOverrideSrv(const D3D12_GPU_DESCRIPTOR_HANDLE& srv)
 		}
 	} else {
 		if (useEnvironmentMap_) {
-			object3dCommon->SetGraphicsPipelineStateEnvMap(blendMode_);
+			object3dCommon_->SetGraphicsPipelineStateEnvMap(blendMode_);
 		} else {
-			object3dCommon->SetGraphicsPipelineState(blendMode_);
+			object3dCommon_->SetGraphicsPipelineState(blendMode_);
 		}
 	}
 
@@ -781,7 +777,7 @@ void Object3d::DrawWithOverrideSrv(const D3D12_GPU_DESCRIPTOR_HANDLE& srv)
 		instanceMaterialResource_
 			? instanceMaterialResource_->GetGPUVirtualAddress()
 			: model_->GetMaterialCBV());
-	cmd->SetGraphicsRootConstantBufferView(1, transformationMatrixResourceModel->GetGPUVirtualAddress());
+	cmd->SetGraphicsRootConstantBufferView(1, transformationMatrixResourceModel_->GetGPUVirtualAddress());
 
 	if (!maskTexturePath_.empty()) {
 		cmd->SetGraphicsRootDescriptorTable(9, TextureManager::GetInstance()->GetSrvHandleGPU(maskTexturePath_));
@@ -792,8 +788,7 @@ void Object3d::DrawWithOverrideSrv(const D3D12_GPU_DESCRIPTOR_HANDLE& srv)
 	model_->ClearMaterialCBVOverride();
 }
 
-void Object3d::SetTexture(const std::string& path)
-{
+void Object3d::SetTexture(const std::string& path){
 	texturePath_ = path;
 	TextureManager::GetInstance()->LoadTexture(path);
 	useOverrideTexture_ = true;
@@ -809,7 +804,7 @@ void Object3d::EnsureBoneDebugObjects_() {
 
 		for (size_t i = 0; i < skel.joints.size(); ++i) {
 			auto marker = std::make_unique<Object3d>();
-			marker->Initialize(object3dCommon, dx_, srvManager_,skinningCommon_);
+			marker->Initialize(object3dCommon_, dx_, srvManager_,skinningCommon_);
 			marker->SetModel(boneMarkerModel_);
 			marker->SetScale({
 				debugBoneMarkerScale_,
@@ -823,7 +818,7 @@ void Object3d::EnsureBoneDebugObjects_() {
 
 			if (skel.joints[i].parent) {
 				auto link = std::make_unique<Object3d>();
-				link->Initialize(object3dCommon, dx_, srvManager_, skinningCommon_);
+				link->Initialize(object3dCommon_, dx_, srvManager_, skinningCommon_);
 				link->SetModel(boneMarkerModel_);
 				link->SetScale({ 0.01f, 0.01f, 0.01f });
 				link->SetRotate({ 0,0,0 });
@@ -884,15 +879,13 @@ void Object3d::SetModel(const std::string& filePath) {
 
 
 
-Matrix4x4 Object3d::GetJointWorldMatrix(const std::string& jointName) const
-{
+Matrix4x4 Object3d::GetJointWorldMatrix(const std::string& jointName) const{
 	Matrix4x4 jointWorld = Matrix4x4::MakeIdentity4x4();
 	TryGetJointWorldMatrix(jointName, jointWorld);
 	return jointWorld;
 }
 
-bool Object3d::TryGetJointWorldMatrix(const std::string& jointName, Matrix4x4& out) const
-{
+bool Object3d::TryGetJointWorldMatrix(const std::string& jointName, Matrix4x4& out) const{
 	if (!model_ || !model_->HasSkinning() || !animator_ || !animator_->IsPoseReady()) {
 		return false;
 	}
@@ -913,8 +906,7 @@ bool Object3d::TryGetJointWorldMatrix(const std::string& jointName, Matrix4x4& o
 	return true;
 }
 
-bool Object3d::GetJointWorldPosition(const std::string& jointName, Vector3& out, const Vector3& localOffset) const
-{
+bool Object3d::GetJointWorldPosition(const std::string& jointName, Vector3& out, const Vector3& localOffset) const{
 	Matrix4x4 jointWorld{};
 	if (!TryGetJointWorldMatrix(jointName, jointWorld)) {
 		return false;
@@ -924,8 +916,7 @@ bool Object3d::GetJointWorldPosition(const std::string& jointName, Vector3& out,
 	return true;
 }
 
-bool Object3d::AttachObjectToJoint(Object3d& target, const std::string& jointName, const Vector3& localOffset, const Vector3& rotate, const Vector3& scale) const
-{
+bool Object3d::AttachObjectToJoint(Object3d& target, const std::string& jointName, const Vector3& localOffset, const Vector3& rotate, const Vector3& scale) const{
 	Vector3 position{};
 	if (!GetJointWorldPosition(jointName, position, localOffset)) {
 		return false;
@@ -937,8 +928,7 @@ bool Object3d::AttachObjectToJoint(Object3d& target, const std::string& jointNam
 	return true;
 }
 
-bool Object3d::HasJoint(const std::string& jointName) const
-{
+bool Object3d::HasJoint(const std::string& jointName) const{
 	if (!model_ || !model_->HasSkinning() || !animator_ || !animator_->IsPoseReady()) {
 		return false;
 	}
@@ -947,8 +937,7 @@ bool Object3d::HasJoint(const std::string& jointName) const
 	return poseSkeleton.jointMap.contains(jointName);
 }
 
-void Object3d::SetManualJointTransform(int32_t jointIndex, const Vector3& translate, const Vector3& rotate, const Vector3& scale)
-{
+void Object3d::SetManualJointTransform(int32_t jointIndex, const Vector3& translate, const Vector3& rotate, const Vector3& scale){
 	if (!animator_) {
 		return;
 	}
@@ -960,8 +949,8 @@ void Object3d::SetManualJointTransform(int32_t jointIndex, const Vector3& transl
 	animator_->SetManualJointTransform(jointIndex, transform);
 }
 
-bool Object3d::SetManualJointTransform(const std::string& jointName, const Vector3& translate, const Vector3& rotate, const Vector3& scale)
-{
+bool Object3d::SetManualJointTransform(const std::string& jointName,
+	const Vector3& translate, const Vector3& rotate, const Vector3& scale){
 	if (!animator_ || !animator_->IsPoseReady()) {
 		return false;
 	}
@@ -976,8 +965,7 @@ bool Object3d::SetManualJointTransform(const std::string& jointName, const Vecto
 	return true;
 }
 
-void Object3d::ResetManualJointTransforms()
-{
+void Object3d::ResetManualJointTransforms(){
 	if (animator_) {
 		animator_->ResetManualJointTransforms();
 	}

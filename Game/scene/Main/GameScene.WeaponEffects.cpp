@@ -147,7 +147,7 @@ void GameScene::UpdateWeaponEffects(float dt, const WeaponShotTimes& shots, cons
                 const float radius = casing.shotgunShell ? kShotgunShellScale.x : kRifleCasingScale.x;
                 const YanEngine::Vector3 from{next.x, entry.position.y + .001f, next.z};
                 StageHit hit;
-                if (level_.collision.Raycast(from, {0, -1, 0}, drop + radius + .001f, hit) && hit.normal.y > .5f) {
+                if (level_.EditCollision().Raycast(from, {0, -1, 0}, drop + radius + .001f, hit) && hit.normal.y > .5f) {
                     next.y = from.y - hit.distance + radius;
                     entry.velocity = {entry.velocity.x * .52f, -entry.velocity.y * .28f, entry.velocity.z * .52f};
                     if (++entry.bounceCount >= 3 || entry.velocity.y < .35f) {

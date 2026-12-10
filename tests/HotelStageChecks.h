@@ -53,13 +53,13 @@ inline void Validate(const std::string& resources,bool checkAllFrameRates=true) 
     const auto path=resources+"/levels/stage03/stage03.json";
     StageLoader level;
     Check(level.Load(path) && level.ValidateAssets(resources),"Hotel assets: "+level.Error());
-    Check(level.id=="stage03" && level.collision.playerGravity && Near(level.playerPosition.y,12),"Hotel spawn / gravity");
-    Check(Near(level.playerPosition.x,34) && Near(level.playerPosition.z,19),"Room308 spawn location");
+    Check(level.EditId()=="stage03" && level.EditCollision().playerGravity && Near(level.EditPlayerPosition().y,12),"Hotel spawn / gravity");
+    Check(Near(level.EditPlayerPosition().x,34) && Near(level.EditPlayerPosition().z,19),"Room308 spawn location");
     nlohmann::json gltf;
-    std::ifstream(resources+"/"+level.model)>>gltf;
-    for (const auto& collider : level.collision.colliders) {
+    std::ifstream(resources+"/"+level.EditModel())>>gltf;
+    for (const auto& collider : level.EditCollision().colliders) {
         if (collider.id.starts_with("COL_")) continue; // Independent invisible proxies.
-        if (std::any_of(level.shutters.shutters.begin(),level.shutters.shutters.end(),[&](const auto& s){return s.definition.id==collider.id;})) continue;
+        if (std::any_of(level.EditShutters().shutters.begin(),level.EditShutters().shutters.end(),[&](const auto& s){return s.definition.id==collider.id;})) continue;
         const nlohmann::json* node=nullptr;
         for (const auto& entry : gltf.at("nodes"))
             if (entry.value("name",std::string{}).starts_with(collider.id)) { node=&entry; break; }
@@ -73,12 +73,12 @@ inline void Validate(const std::string& resources,bool checkAllFrameRates=true) 
             Near(box.min.z,low[2].get<float>(),.002f) && Near(box.max.z,high[2].get<float>(),.002f),
             "Mesh/collider alignment: "+collider.id);
     }
-    for (const auto& shutter : level.shutters.shutters) {
+    for (const auto& shutter : level.EditShutters().shutters) {
         const auto& def=shutter.definition;
         nlohmann::json mesh; std::ifstream(resources+"/"+def.model)>>mesh;
         const auto& accessor=mesh.at("accessors").at(mesh.at("meshes").at(0).at("primitives").at(0).at("attributes").at("POSITION").get<size_t>());
         const auto low=accessor.at("min"),high=accessor.at("max");
-        const auto box=YanEngine::TransformAABB(level.collision.colliders[def.colliderIndex].local,level.collision.colliders[def.colliderIndex].world);
+        const auto box=YanEngine::TransformAABB(level.EditCollision().colliders[def.colliderIndex].local,level.EditCollision().colliders[def.colliderIndex].world);
         Check(Near(box.min.x,def.closedPosition.x-high[0].get<float>(),.002f) &&
             Near(box.max.x,def.closedPosition.x-low[0].get<float>(),.002f) &&
             Near(box.min.y,def.closedPosition.y+low[1].get<float>(),.002f) &&
@@ -103,60 +103,60 @@ inline void Validate(const std::string& resources,bool checkAllFrameRates=true) 
     // Starting room walls obscure the west staircase; long frame movement must
     // also stop at each guest partition, corridor wall and outer facade.
     StageHit sight;
-    const YanEngine::Vector3 eye=level.playerPosition+YanEngine::Vector3{0,1.6f,0};
+    const YanEngine::Vector3 eye=level.EditPlayerPosition()+YanEngine::Vector3{0,1.6f,0};
     const YanEngine::Vector3 stairEye{4.4f,13.6f,10.8f};
     const auto toStair=stairEye-eye;
-    Check(level.collision.Raycast(eye,toStair,StageLength(toStair),sight),"Staircase visible through starting room walls");
+    Check(level.EditCollision().Raycast(eye,toStair,StageLength(toStair),sight),"Staircase visible through starting room walls");
     for (int i=0;i<8;++i) {
         const bool north=i<4;
         const float left=north ? 6+6.5f*i : 9+7.25f*(i-4);
         const float centerZ=north ? 4.0f : 19.0f;
         const float doorway=left+4.5f;
         StageWorld::PlayerMotion wallMotion;
-        const auto across=level.collision.MovePlayer({doorway,12,centerZ},{left-2,12,centerZ},1,wallMotion);
+        const auto across=level.EditCollision().MovePlayer({doorway,12,centerZ},{left-2,12,centerZ},1,wallMotion);
         Check(across.x>left+.5f,"Guest room partition tunnelled");
         wallMotion={};
-        const auto outside=level.collision.MovePlayer({doorway,12,centerZ},{doorway,12,north ? -10.0f : 32.0f},1,wallMotion);
+        const auto outside=level.EditCollision().MovePlayer({doorway,12,centerZ},{doorway,12,north ? -10.0f : 32.0f},1,wallMotion);
         Check(outside.z>.5f && outside.z<21.5f,"Guest facade tunnelled");
         wallMotion={};
-        const auto closed=level.collision.MovePlayer({left+3.2f,12,north ? 8.0f : 15.0f},
+        const auto closed=level.EditCollision().MovePlayer({left+3.2f,12,north ? 8.0f : 15.0f},
             {left+3.2f,12,11.5f},1,wallMotion);
         Check(north ? closed.z<9.5f : closed.z>13.5f,"Guest corridor wall tunnelled");
         // The future bathroom core also has a real opening from its own room.
         YanEngine::Vector3 bath{doorway,12,centerZ};
         wallMotion={};
-        Walk(level.collision,bath,{left+1.35f,12,centerZ},60,wallMotion);
-        Walk(level.collision,bath,{left+1.35f,12,north ? 8.5f : 14.5f},60,wallMotion);
+        Walk(level.EditCollision(),bath,{left+1.35f,12,centerZ},60,wallMotion);
+        Walk(level.EditCollision(),bath,{left+1.35f,12,north ? 8.5f : 14.5f},60,wallMotion);
     }
     StageWorld::PlayerMotion liftMotion;
-    const auto liftStop=level.collision.MovePlayer({35,12,6},{35,12,0},1,liftMotion);
+    const auto liftStop=level.EditCollision().MovePlayer({35,12,6},{35,12,0},1,liftMotion);
     Check(liftStop.z>3.4f,"Stopped elevator entered");
     if (checkAllFrameRates) for (int fps : {30,60,144}) {
         StageWorld::PlayerMotion motion;
-        auto position=level.playerPosition;
-        for (const auto& target : route) Walk(level.collision,position,target,fps,motion);
+        auto position=level.EditPlayerPosition();
+        for (const auto& target : route) Walk(level.EditCollision(),position,target,fps,motion);
         Check(progress.Update(0,position),"Outdoor goal not reached");
         // Reverse verifies uphill movement and both floor/ramp transitions.
-        for (auto target=route.rbegin();target!=route.rend();++target) Walk(level.collision,position,*target,fps,motion);
+        for (auto target=route.rbegin();target!=route.rend();++target) Walk(level.EditCollision(),position,*target,fps,motion);
         Check(Near(position.y,12),"Reverse route did not return to 3F");
         progress.Reset();
     }
     // The stair-lobby entrance is closed; the foyer entrance is the route into the hall.
     StageWorld::PlayerMotion alternateMotion;
     YanEngine::Vector3 alternate{9,6,13};
-    Walk(level.collision,alternate,{9,6,10},60,alternateMotion);
-    const auto sealed=level.collision.MovePlayer(alternate,{16,6,10},1,alternateMotion);
+    Walk(level.EditCollision(),alternate,{9,6,10},60,alternateMotion);
+    const auto sealed=level.EditCollision().MovePlayer(alternate,{16,6,10},1,alternateMotion);
     Check(sealed.x<11.5f,"Sealed stair-lobby entrance remained usable");
-    Walk(level.collision,alternate,{9,6,26},60,alternateMotion);
-    Walk(level.collision,alternate,{16,6,26},60,alternateMotion);
-    Walk(level.collision,alternate,{16,6,10},60,alternateMotion);
+    Walk(level.EditCollision(),alternate,{9,6,26},60,alternateMotion);
+    Walk(level.EditCollision(),alternate,{16,6,26},60,alternateMotion);
+    Walk(level.EditCollision(),alternate,{16,6,10},60,alternateMotion);
     // Every accessible support space has a real doorway, rather than a named cavity.
     const std::vector<YanEngine::Vector3> supportRoute={{22.5f,6,10},{22.5f,6,3},{22.5f,6,10},
         {22.5f,6,26},{22.5f,6,33},{22.5f,6,26},{9,6,26},{6,6,26},{6,6,33},{6,6,26}};
-    for (const auto& target : supportRoute) Walk(level.collision,alternate,target,60,alternateMotion);
+    for (const auto& target : supportRoute) Walk(level.EditCollision(),alternate,target,60,alternateMotion);
     alternate={8,0,18}; alternateMotion={};
     for (const auto& target : std::vector<YanEngine::Vector3>{{8,0,10},{8,0,18},{8,0,26},{8,0,18}})
-        Walk(level.collision,alternate,target,60,alternateMotion);
+        Walk(level.EditCollision(),alternate,target,60,alternateMotion);
     for (const auto& point : spawns.Points()) {
         if (point.position.y!=0 || point.activation!=SpawnActivation::Manual || (point.position.z>=6 && point.position.z<=30)) continue;
         const bool upper=point.position.z<6;
@@ -164,28 +164,28 @@ inline void Validate(const std::string& resources,bool checkAllFrameRates=true) 
         const float sign=upper ? -1.0f : 1.0f;
         YanEngine::Vector3 start{point.position.x,0,doorway-sign*2};
         StageWorld::PlayerMotion motion;
-        const auto stopped=level.collision.MovePlayer(start,point.position,1,motion);
+        const auto stopped=level.EditCollision().MovePlayer(start,point.position,1,motion);
         Check(sign*(stopped.z-doorway)<-.4f,"Player entered "+point.id);
-        const auto enemy=level.collision.Move(point.position,{point.position.x,0,doorway-sign*2});
+        const auto enemy=level.EditCollision().Move(point.position,{point.position.x,0,doorway-sign*2});
         Check(Near(enemy.z,doorway-sign*2),"Enemy exit blocked: "+point.id);
     }
     StageWorld::PlayerMotion fall;
     YanEngine::Vector3 feet{22.5f,4,18};
-    for (int i=0;i<120;++i) feet=level.collision.MovePlayer(feet,feet,1.0f/60,fall);
+    for (int i=0;i<120;++i) feet=level.EditCollision().MovePlayer(feet,feet,1.0f/60,fall);
     Check(Near(feet.y,0,.003f) && fall.grounded,"Gravity did not land on floor");
-    const auto stopped=level.collision.MovePlayer({16,0,12},{-100,0,12},1,fall);
+    const auto stopped=level.EditCollision().MovePlayer({16,0,12},{-100,0,12},1,fall);
     Check(stopped.x>12.5f,"Long frame tunnelled through ballroom wall");
     // Upper-floor slab underside is the real ceiling; no detached ceiling layer.
     StageHit ceiling;
     for (float y : {2.0f,8.0f}) {
-        Check(level.collision.Raycast({22.5f,y,18},{0,1,0},10,ceiling),"Shared slab ceiling missing");
+        Check(level.EditCollision().Raycast({22.5f,y,18},{0,1,0},10,ceiling),"Shared slab ceiling missing");
         Check(Near(ceiling.distance,3.65f,.003f) && ceiling.normal.y<-.99f,"Floor/ceiling height mismatch");
     }
     for (const auto& point : std::vector<YanEngine::Vector3>{{10.5f,13,4},{34,13,19},{20,13,11.5f},{35,13,6},{3,13,15.5f}})
-        Check(level.collision.Raycast(point,{0,1,0},10,ceiling) && Near(ceiling.distance,2,.003f),"Guest floor 3 m ceiling");
+        Check(level.EditCollision().Raycast(point,{0,1,0},10,ceiling) && Near(ceiling.distance,2,.003f),"Guest floor 3 m ceiling");
     for (const auto& guard : std::vector<YanEngine::Vector3>{{1.6f,12,10.8f},{33.6f,6,10.8f}}) {
         StageWorld::PlayerMotion guardMotion;
-        const auto guarded=level.collision.MovePlayer(guard,{guard.x,guard.y,8},1,guardMotion);
+        const auto guarded=level.EditCollision().MovePlayer(guard,{guard.x,guard.y,8},1,guardMotion);
         Check(guarded.z>10.5f && Near(guarded.y,guard.y),"Upper landing allowed fall into other flight");
     }
     std::cout<<"Hotel PASS: assets/mesh-collider agreement, Room308 spawn, 8 guest rooms and bathrooms, linen/cleaning/lift hall, sealed lift, hidden stair, guest walls, 15 initial enemies and manual reinforcements, down/up full route at 30/60/144 FPS, "

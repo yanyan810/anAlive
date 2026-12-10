@@ -63,19 +63,19 @@ int main() {
     // Splitting legacy Catmull curves must also freeze affected neighbour polynomials.
     for (const auto* stage:{"stage01","stage02","stage03"}) {
         StageLoader level; assert(level.Load(std::string("../../resources/levels/")+stage+"/"+stage+".json"));
-        const auto start=std::find_if(level.blenderCameraSequences.begin(),level.blenderCameraSequences.end(),
+        const auto start=std::find_if(level.EditBlenderCameraSequences().begin(),level.EditBlenderCameraSequences().end(),
             [](const auto& sequence) { return sequence.id=="start"; });
-        assert(start!=level.blenderCameraSequences.end());
+        assert(start!=level.EditBlenderCameraSequences().end());
         auto route=*start; route.enabled=true;
-        CameraSequence old; assert(old.Start(route,{level.playerPosition+YanEngine::Vector3{0,1.6f,0},level.playerRotation,1.04719755f},level.playerPosition));
+        CameraSequence old; assert(old.Start(route,{level.EditPlayerPosition()+YanEngine::Vector3{0,1.6f,0},level.EditPlayerRotation(),1.04719755f},level.EditPlayerPosition()));
         CameraSequence held;
-        assert(held.Start(old.SplitSegment(0,.3f,"hold-insert"),{level.playerPosition+YanEngine::Vector3{0,1.6f,0},level.playerRotation,1.04719755f},level.playerPosition));
+        assert(held.Start(old.SplitSegment(0,.3f,"hold-insert"),{level.EditPlayerPosition()+YanEngine::Vector3{0,1.6f,0},level.EditPlayerRotation(),1.04719755f},level.EditPlayerPosition()));
         for (int j=0;j<=200;++j) {
             const auto before=old.Evaluate(old.Duration()*j/200),after=held.Evaluate(held.Duration()*j/200);
             Near(before.position,after.position); Near(before.rotation,after.rotation); assert(std::abs(before.fov-after.fov)<.00001f);
         }
         const auto split=old.SplitSegment(2,.37f,"legacy-insert"); CameraSequence edited;
-        assert(edited.Start(split,{level.playerPosition+YanEngine::Vector3{0,1.6f,0},level.playerRotation,1.04719755f},level.playerPosition));
+        assert(edited.Start(split,{level.EditPlayerPosition()+YanEngine::Vector3{0,1.6f,0},level.EditPlayerRotation(),1.04719755f},level.EditPlayerPosition()));
         for (size_t i=0;i+1<old.Definition().points.size();++i) for (int j=0;j<=30;++j) {
             const float u=static_cast<float>(j)/30;
             if (i==2) { Near(edited.SegmentPosition(2,u),old.SegmentPosition(2,u*.37f)); Near(edited.SegmentPosition(3,u),old.SegmentPosition(2,.37f+u*.63f)); }

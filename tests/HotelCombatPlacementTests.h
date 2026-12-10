@@ -22,7 +22,7 @@ inline void RunHotelCombatPlacementTests(YanEngine::GameApp& app) {
         for (const auto& p:g.enemies) if (p.enabled) {
             const auto* d=game->enemyDefinitions_.Find(p.enemy); check(d!=nullptr,"Unknown enemy: "+p.enemy);
             const auto position=EnemyPlacements::WorldPosition(p,point->position,point->rotation);
-            check(EnemyPlacements::InvalidReason(position,*d,game->level_.collision).empty(),"Blocked enemy placement: "+id+" / "+p.id);
+            check(EnemyPlacements::InvalidReason(position,*d,game->level_.EditCollision()).empty(),"Blocked enemy placement: "+id+" / "+p.id);
             if (point->activation!=SpawnActivation::Manual) ++count;
         }
     }
@@ -33,21 +33,21 @@ inline void RunHotelCombatPlacementTests(YanEngine::GameApp& app) {
         enemy->SetAIPaused(true);
         if (enemy->Definition().type==EnemyType::Tank) { ++tanks; check(enemy->GetPosition().y==12 && enemy->Definition().collisionHeight<3,"Tank must fit the third-floor room"); }
         if (enemy->GetPosition().y==12) ++rooms;
-        check(EnemyAI::DistanceXZ(enemy->GetPosition(),game->level_.playerPosition)>3,"Enemy inside respawn room");
+        check(EnemyAI::DistanceXZ(enemy->GetPosition(),game->level_.EditPlayerPosition())>3,"Enemy inside respawn room");
     }
     check(rooms==8 && tanks==1,"Room enemy/tank count mismatch");
     // The stair-lobby doorway is sealed; the foyer entrance remains usable.
     StageHit closureHit;
-    check(game->level_.collision.Raycast({9,7.5f,10},{1,0,0},6,closureHit) && closureHit.distance<3.2f,"Sealed lobby doorway does not block sight/shots");
+    check(game->level_.EditCollision().Raycast({9,7.5f,10},{1,0,0},6,closureHit) && closureHit.distance<3.2f,"Sealed lobby doorway does not block sight/shots");
     StageWorld::PlayerMotion closureMotion;
-    const auto stopped=game->level_.collision.MovePlayer({9,6,10},{15,6,10},1,closureMotion);
+    const auto stopped=game->level_.EditCollision().MovePlayer({9,6,10},{15,6,10},1,closureMotion);
     check(stopped.x<11.5f && stopped.y==6,"Player crossed sealed lobby doorway");
     closureMotion={};
-    check(game->level_.collision.MovePlayer({15,6,10},{9,6,10},1,closureMotion).x>12.5f,"Player crossed sealed doorway from hall side");
-    check(!EnemyNavigation::Clear(&game->level_.collision,{9,6,10},{15,6,10},.4f,2.1f),"Enemy crossed sealed lobby doorway");
-    check(EnemyNavigation::Clear(&game->level_.collision,{9,6,26},{15,6,26},.4f,2.1f),"Foyer entrance was sealed too");
+    check(game->level_.EditCollision().MovePlayer({15,6,10},{9,6,10},1,closureMotion).x>12.5f,"Player crossed sealed doorway from hall side");
+    check(!EnemyNavigation::Clear(&game->level_.EditCollision(),{9,6,10},{15,6,10},.4f,2.1f),"Enemy crossed sealed lobby doorway");
+    check(EnemyNavigation::Clear(&game->level_.EditCollision(),{9,6,26},{15,6,26},.4f,2.1f),"Foyer entrance was sealed too");
     EnemyNavigation detour;
-    check(detour.Plan(&game->level_.collision,{9,6,10},{15,6,10},.4f,2.1f) && detour.path.size()>1,"Lobby closure left no enemy route through foyer");
+    check(detour.Plan(&game->level_.EditCollision(),{9,6,10},{15,6,10},.4f,2.1f) && detour.path.size()>1,"Lobby closure left no enemy route through foyer");
     nlohmann::json roomLayout,roomTags;
     std::ifstream("resources/levels/stage03/stage03-layout.json")>>roomLayout;
     std::ifstream("resources/levels/stage03/editor_metadata.json")>>roomTags;
@@ -72,7 +72,7 @@ inline void RunHotelCombatPlacementTests(YanEngine::GameApp& app) {
             if (start) check(d->infiniteReserveAmmo,"Starting Sub has finite reserve");
         }
         auto feet=point.position; feet.y-=.25f;
-        check(EnemyNavigation::Clear(&game->level_.collision,feet,feet,.25f,.5f),"Blocked weapon: "+point.id);
+        check(EnemyNavigation::Clear(&game->level_.EditCollision(),feet,feet,.25f,.5f),"Blocked weapon: "+point.id);
     }
     check(game->player_.CurrentWeapon().Definition().id.empty(),"Game must start unarmed");
     auto unarmed=game->player_.CurrentWeapon();
@@ -108,7 +108,7 @@ inline void RunHotelCombatPlacementTests(YanEngine::GameApp& app) {
             "Ground model render fixture could not load");
         app.Dx()->WaitForGPU();
         game->weaponVisuals_.clear();
-        game->player_.SetStage(&game->level_.collision,{9,6,16},{.57f,0,0});
+        game->player_.SetStage(&game->level_.EditCollision(),{9,6,16},{.57f,0,0});
         const bool shadowEnabled=game->stageLighting_.shadow.enabled;
         game->stageLighting_.shadow.enabled=true;
         capture(L"generated/hotel-combat-tests/07-ground-models.png");
@@ -126,7 +126,7 @@ inline void RunHotelCombatPlacementTests(YanEngine::GameApp& app) {
         check(body>=0 && magazineNode>=0 && body!=magazineNode && smgModel->FindNodeIndexByName("GripHandAnchor")>=0 &&
             smgModel->FindNodeIndexByName("SupportHandAnchor")>=0 && smgModel->FindNodeIndexByName("MagazineHandAnchor")>=0,
             "SMG runtime import lost the magazine or hand anchors");
-        game->player_.SetStage(&game->level_.collision,{9.5f,6,19.1f},{});
+        game->player_.SetStage(&game->level_.EditCollision(),{9.5f,6,19.1f},{});
         game->player_.RefreshVisuals();
         WeaponRuntime smg;
         check(smg.Equip(*game->weapons_.Find("smg")) && smg.TryFire() && smg.StartReload(),"SMG shooting fixture failed");
@@ -182,7 +182,7 @@ inline void RunHotelCombatPlacementTests(YanEngine::GameApp& app) {
         check(dropped.savedWeapon && dropped.savedWeapon->Magazine()==smg.Magazine() && dropped.savedWeapon->Reserve()==smg.Reserve() &&
             dropped.dropMotion && dropped.dropMotion->active && game->weaponVisuals_.back().object->GetModel()==smgModel,
             "SMG drop lost the model, motion or ammo");
-        game->weapons_.UpdateDrops(1.f/60,&game->level_.collision);
+        game->weapons_.UpdateDrops(1.f/60,&game->level_.EditCollision());
         check(game->weapons_.Pickups().back().dropMotion->active && !aimAtWeapon(ids.size()).empty() &&
             game->shownPickup_==AimedPickup{PickupKind::Weapon,ids.size()} && game->HandleInteraction(true,true) &&
             game->player_.CurrentWeapon().Magazine()==smg.Magazine() && game->player_.CurrentWeapon().Reserve()==smg.Reserve(),
@@ -193,14 +193,14 @@ inline void RunHotelCombatPlacementTests(YanEngine::GameApp& app) {
         app.Dx()->WaitForGPU();
         game->weaponVisuals_.clear();
         game->weapons_=std::move(stageWeapons);
-        game->player_.SetStage(&game->level_.collision,game->level_.playerPosition,game->level_.playerRotation);
+        game->player_.SetStage(&game->level_.EditCollision(),game->level_.EditPlayerPosition(),game->level_.EditPlayerRotation());
     }
     capture(L"generated/hotel-combat-tests/00-unarmed-start.png");
     const auto starter=std::find_if(game->weapons_.Points().begin(),game->weapons_.Points().end(),
         [](const auto& point) { return point.id=="WP_F3_308_Sub"; });
     check(starter!=game->weapons_.Points().end(),"Starting Sub placement missing");
     auto nearStarter=starter->position+YanEngine::Vector3{0,-.25f,1};
-    game->player_.SetStage(&game->level_.collision,nearStarter,game->level_.playerRotation);
+    game->player_.SetStage(&game->level_.EditCollision(),nearStarter,game->level_.EditPlayerRotation());
     const auto starterIndex=static_cast<size_t>(starter-game->weapons_.Points().begin());
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
     auto crouched=game->player_.CaptureDebug();
@@ -219,11 +219,11 @@ inline void RunHotelCombatPlacementTests(YanEngine::GameApp& app) {
     check(refilledSub.Definition().id==firedSub.Definition().id && refilledSub.Magazine()==firedSub.Definition().magazineSize &&
         refilledSub.Cooldown()==firedSub.Cooldown() && game->weapons_.Pickups().size()==5,"Same weapon pickup changed weapon or created a drop");
     capture(L"generated/hotel-combat-tests/01-respawn-sub.png");
-    game->player_.SetStage(&game->level_.collision,{9,6,10},{0,1.5707963f,0});
+    game->player_.SetStage(&game->level_.EditCollision(),{9,6,10},{0,1.5707963f,0});
     capture(L"generated/hotel-combat-tests/01-sealed-stair-lobby.png");
-    game->player_.SetStage(&game->level_.collision,{28,12,6},{0,3.14159265f,0});
+    game->player_.SetStage(&game->level_.EditCollision(),{28,12,6},{0,3.14159265f,0});
     capture(L"generated/hotel-combat-tests/02-room304-tank.png");
-    game->player_.SetStage(&game->level_.collision,{9,6,18},{0,1.5707963f,0});
+    game->player_.SetStage(&game->level_.EditCollision(),{9,6,18},{0,1.5707963f,0});
     game->initialCapturePending_=false; app.GetInput()->SetCameraControlEnabled(false);
     game->Update(app,1.f/60); check(game->enemies_.size()==15,"Unexpected foyer spawn");
     capture(L"generated/hotel-combat-tests/02-foyer-weapons.png");
@@ -245,33 +245,33 @@ inline void RunHotelCombatPlacementTests(YanEngine::GameApp& app) {
     check(!dropped.savedWeapon->Reloading() && dropped.dropMotion && dropped.dropMotion->active &&
         dropped.position.y>6.5f,"Dropped rifle did not release from hand height or its reload continued");
     check(game->weaponVisuals_.back().bounds.has_value(),"Dropped rifle still uses a placeholder");
-    for (int frame=0; frame<180; ++frame) game->weapons_.UpdateDrops(1.f/60, &game->level_.collision);
+    for (int frame=0; frame<180; ++frame) game->weapons_.UpdateDrops(1.f/60, &game->level_.EditCollision());
     const auto& landed=game->weapons_.Pickups().back();
     check(!landed.dropMotion->active && std::abs(landed.dropMotion->GroundPose().position.y-6)<.015f,
         "Dropped rifle did not settle on the foyer floor");
-    game->player_.SetStage(&game->level_.collision,{landed.position.x,6,landed.position.z},{});
+    game->player_.SetStage(&game->level_.EditCollision(),{landed.position.x,6,landed.position.z},{});
     check(!aimAtWeapon(5).empty() && game->HandleInteraction(true,true),"Dropped rifle cannot be picked up again");
     game->SyncWeaponVisuals(app);
     check(game->player_.CurrentWeapon().Definition().id=="rifle" && game->player_.CurrentWeapon().Magazine()==magazine && game->player_.CurrentWeapon().Reserve()==reserve,"Production pickup refilled worn rifle");
     check(game->weapons_.Pickups().size()==6,"Ground exchange duplicated a dropped item");
-    game->player_.SetStage(&game->level_.collision,{9,6,18},{});
+    game->player_.SetStage(&game->level_.EditCollision(),{9,6,18},{});
     check(!aimAtWeapon(foyerIndex).empty() && game->shownPickup_==AimedPickup{PickupKind::Weapon,foyerIndex} &&
         game->HandleInteraction(true,true),"Foyer source cannot be reused");
-    for (int frame=0; frame<180; ++frame) game->weapons_.UpdateDrops(1.f/60, &game->level_.collision);
+    for (int frame=0; frame<180; ++frame) game->weapons_.UpdateDrops(1.f/60, &game->level_.EditCollision());
     game->SyncWeaponVisuals(app);
-    game->player_.SetStage(&game->level_.collision,{10,6,21},{.65f,3.14159265f,0});
+    game->player_.SetStage(&game->level_.EditCollision(),{10,6,21},{.65f,3.14159265f,0});
     capture(L"generated/hotel-combat-tests/02-foyer-exchanged-weapons.png");
     game->weapons_.ResetPickups(); game->SyncWeaponVisuals(app);
     check(game->weapons_.Pickups().size()==5,"Pickup reset retained loose weapons");
-    game->player_.SetStage(&game->level_.collision,{13,6,18},{0,1.5707963f,0});
+    game->player_.SetStage(&game->level_.EditCollision(),{13,6,18},{0,1.5707963f,0});
     game->Update(app,1.f/60);
     check(game->enemies_.size()==15,"Entering hall duplicated initial enemies");
     for (auto* e:game->enemies_) e->SetAIPaused(true);
     capture(L"generated/hotel-combat-tests/03-ballroom-7.png");
-    game->player_.SetStage(&game->level_.collision,{9,6,18},{}); game->Update(app,1.f/60);
-    game->player_.SetStage(&game->level_.collision,{13,6,18},{}); game->Update(app,1.f/60);
+    game->player_.SetStage(&game->level_.EditCollision(),{9,6,18},{}); game->Update(app,1.f/60);
+    game->player_.SetStage(&game->level_.EditCollision(),{13,6,18},{}); game->Update(app,1.f/60);
     check(game->enemies_.size()==15,"Hall trigger repeated on reentry");
-    game->player_.SetStage(&game->level_.collision,{18,0,18},{0,-1.5707963f,0});
+    game->player_.SetStage(&game->level_.EditCollision(),{18,0,18},{0,-1.5707963f,0});
     capture(L"generated/hotel-combat-tests/04-shutter-weapons.png");
     // A nearby ally receives the discovery; a wall or distance must block it.
     std::vector<Enemy*> hall; std::vector<EnemySenses> originalSenses; std::vector<YanEngine::Vector3> originalPositions;
@@ -286,8 +286,8 @@ inline void RunHotelCombatPlacementTests(YanEngine::GameApp& app) {
     hall[1]->SetPosition({18,6,14}); // Near, same side of the west wall.
     hall[2]->SetPosition({24,6,14}); // Outside the observer's six-metre radius.
     hall[3]->SetPosition({9,6,14});  // Nearby but across the solid west wall.
-    for (size_t i=0;i<4;++i) check(EnemyNavigation::Clear(&game->level_.collision,hall[i]->GetPosition(),hall[i]->GetPosition(),hall[i]->Definition().collisionRadius,hall[i]->Definition().collisionHeight),"Alert fixture inside geometry");
-    game->player_.SetStage(&game->level_.collision,{13,6,14},{}); game->initialCapturePending_=false;
+    for (size_t i=0;i<4;++i) check(EnemyNavigation::Clear(&game->level_.EditCollision(),hall[i]->GetPosition(),hall[i]->GetPosition(),hall[i]->Definition().collisionRadius,hall[i]->Definition().collisionHeight),"Alert fixture inside geometry");
+    game->player_.SetStage(&game->level_.EditCollision(),{13,6,14},{}); game->initialCapturePending_=false;
     app.GetInput()->SetCameraControlEnabled(false);
     game->Update(app,.2f); check(!hall.front()->AI().pursuitOrdered && !hall[1]->AI().pursuitOrdered,"Alert bypassed detection time");
     game->Update(app,.2f);
@@ -299,13 +299,13 @@ inline void RunHotelCombatPlacementTests(YanEngine::GameApp& app) {
     check(StageLength(hall[1]->GetPosition()-beforeBlind)>.01f,"Nearby alerted ally did not move");
     // Remove all new direct sightings to isolate persistence and prevent hidden relays.
     observerSenses.viewDistance=0; hall.front()->ConfigureSenses(observerSenses);
-    game->player_.SetStage(&game->level_.collision,{9,6,18},{});
+    game->player_.SetStage(&game->level_.EditCollision(),{9,6,18},{});
     for (int frame=0;frame<70;++frame) {
         game->player_.ResetHPForDebug(); game->Update(app,.1f);
         for (size_t i:{size_t{0},size_t{1}}) {
             const auto* e=hall[i];
             check(e->AI().pursuitOrdered && StageLength(e->AI().lastSeen-game->player_.GetTransform().translate)<.001f && e->AI().state!=EnemyState::Search,"Alerted enemy stopped pursuit after losing sight");
-            check(EnemyNavigation::Clear(&game->level_.collision,e->GetPosition(),e->GetPosition(),e->Definition().collisionRadius,e->Definition().collisionHeight),"Alerted enemy crossed hotel wall");
+            check(EnemyNavigation::Clear(&game->level_.EditCollision(),e->GetPosition(),e->GetPosition(),e->Definition().collisionRadius,e->Definition().collisionHeight),"Alerted enemy crossed hotel wall");
         }
         check(!hall[2]->AI().pursuitOrdered && !hall[3]->AI().pursuitOrdered,"Hidden alerted ally relayed discovery through walls/range");
     }
@@ -313,9 +313,9 @@ inline void RunHotelCombatPlacementTests(YanEngine::GameApp& app) {
     for (size_t i=0;i<hall.size();++i) { hall[i]->ConfigureSenses(originalSenses[i]); hall[i]->SetPosition(originalPositions[i]); hall[i]->SetAIPaused(true); }
     std::ofstream("generated/hotel-combat-tests/pursuit.txt")<<"PASS: discovery persists for observer and nearby unobstructed ally, outside-radius and wall-separated allies stay idle, no hidden relay, 7s pursuit after sight loss, no hotel wall penetration, 3F isolation.\n";
     // Full production shutter timeline: six batches, including the 60-second batch.
-    auto& shutter=game->level_.shutters.shutters[0];
+    auto& shutter=game->level_.EditShutters().shutters[0];
     check(shutter.definition.openDuration==60 && shutter.definition.enemyWaveInterval==10,"Wrong shutter timing");
-    game->player_.SetStage(&game->level_.collision,{14,0,21.5f},{});
+    game->player_.SetStage(&game->level_.EditCollision(),{14,0,21.5f},{});
     game->initialCapturePending_=false; app.GetInput()->SetCameraControlEnabled(false);
     const auto tick=[&](float dt) {
         game->player_.ResetHPForDebug(); game->Update(app,dt);
@@ -323,8 +323,8 @@ inline void RunHotelCombatPlacementTests(YanEngine::GameApp& app) {
     };
     tick(20); check(game->enemies_.size()==15 && shutter.state==ShutterState::Closed,"Waves started before switch");
     game->spawnSystem_.SetSeed(12345);
-    game->player_.SetStage(&game->level_.collision,{14.1f,0,21},{});
-    check(game->level_.shutters.Nearest(game->player_.GetTransform().translate)==0 && !aimAtWeapon(4).empty() &&
+    game->player_.SetStage(&game->level_.EditCollision(),{14.1f,0,21},{});
+    check(game->level_.EditShutters().Nearest(game->player_.GetTransform().translate)==0 && !aimAtWeapon(4).empty() &&
         game->shownPickup_==AimedPickup{PickupKind::Weapon,4},"Shutter and aimed weapon overlap fixture failed");
     const auto equippedBeforeSwitch=game->player_.WeaponEquipRevision();
     check(!game->HandleInteraction(true,true) && shutter.state==ShutterState::Opening &&
@@ -353,7 +353,7 @@ inline void RunHotelCombatPlacementTests(YanEngine::GameApp& app) {
         if (wave==1) {
             auto* chasing=game->enemies_[before]; const auto start=chasing->GetPosition();
             chasing->SetAIPaused(false);
-            for (int frame=0;frame<60;++frame) chasing->Update(1.f/60,game->player_.GetTransform().translate,&game->level_.collision,game->player_.Settings().cameraHeight);
+            for (int frame=0;frame<60;++frame) chasing->Update(1.f/60,game->player_.GetTransform().translate,&game->level_.EditCollision(),game->player_.Settings().cameraHeight);
             check(StageLength(chasing->GetPosition()-start)>.1f,"Spawned reinforcement did not leave its spawn toward player");
             chasing->SetAIPaused(true);
             capture(L"generated/hotel-combat-tests/05-shutter-first-wave.png");
@@ -368,14 +368,14 @@ inline void RunHotelCombatPlacementTests(YanEngine::GameApp& app) {
     check(game && game->player_.CurrentWeapon().Definition().id.empty(),"Restart retained the equipped weapon");
     check(game->weapons_.Pickups().size()==5 && !game->weapons_.Pickups().back().dropMotion,
         "Restart retained a loose weapon or active drop");
-    check(game && game->enemies_.size()==15 && game->level_.shutters.shutters[0].state==ShutterState::Closed,
+    check(game && game->enemies_.size()==15 && game->level_.EditShutters().shutters[0].state==ShutterState::Closed,
         "Restart state: scene="+app.Scenes().CurrentName()+" count="+(game ? std::to_string(game->enemies_.size()) : "null")+
-        " state="+(game && !game->level_.shutters.shutters.empty() ? std::to_string(static_cast<int>(game->level_.shutters.shutters[0].state)) : "none")+
+        " state="+(game && !game->level_.EditShutters().shutters.empty() ? std::to_string(static_cast<int>(game->level_.EditShutters().shutters[0].state)) : "none")+
         " srv="+std::to_string(app.Srv()->ActiveCount())+" high="+std::to_string(app.Srv()->HighWaterMark()));
     for (auto* e:game->enemies_) { check(!e->AI().pursuitOrdered,"Restart retained pursuit state"); e->SetAIPaused(true); }
-    game->player_.SetStage(&game->level_.collision,{14,0,21.5f},{}); game->initialCapturePending_=false;
-    check(game->level_.shutters.TryInteract(game->player_.GetTransform().translate),"Restart switch failed");
-    tick(60); check(game->enemies_.size()==57 && game->level_.shutters.shutters[0].state==ShutterState::Open,"Large-dt wave catch-up lost a batch");
+    game->player_.SetStage(&game->level_.EditCollision(),{14,0,21.5f},{}); game->initialCapturePending_=false;
+    check(game->level_.EditShutters().TryInteract(game->player_.GetTransform().translate),"Restart switch failed");
+    tick(60); check(game->enemies_.size()==57 && game->level_.EditShutters().shutters[0].state==ShutterState::Open,"Large-dt wave catch-up lost a batch");
 
     std::ofstream("generated/hotel-combat-tests/result.txt")<<"PASS: 3F doorway facing and room-sized Tank, local radius/LOS alert with blocked/out-of-range allies excluded and persistent pursuit, immediate reinforcement pursuit, 7 hall enemies on stage start, unarmed start/retry and first Sub pickup, five source weapons with one on 2F, reusable pickup and rendered exchange with exact ammunition, all initial geometry/weapon filters, 60-second shutter, no pre-switch waves, 6x7 first-floor reinforcements at 10-60s (6 Normal + 1 random non-Normal), pause/stop/restart and large-dt catch-up, real GameScene/EnemyPool/GPU captures.\n";
 }

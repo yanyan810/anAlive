@@ -1,18 +1,18 @@
 ﻿// Matrix4x4.cpp
 #include "Matrix4x4.h"
-
+#include <cstdint>
 namespace yanEngine {
 
 // Matrix4x4.cpp
 Matrix4x4::Matrix4x4() {
-    for (int i = 0; i < 4; ++i)
-        for (int j = 0; j < 4; ++j)
+    for (int32_t i = 0; i < 4; ++i)
+        for (int32_t j = 0; j < 4; ++j)
             m[i][j] = 0.0f;
 }
 
 Matrix4x4 Matrix4x4::MakeIdentity4x4() {
     Matrix4x4 mat;
-    for (int i = 0; i < 4; ++i)
+    for (int32_t i = 0; i < 4; ++i)
         mat.m[i][i] = 1.0f;
     return mat;
 }
@@ -109,8 +109,8 @@ Matrix4x4 Matrix4x4::PerspectiveFov(float fovY, float aspect, float nearZ, float
 
 Matrix4x4 Matrix4x4::Multiply(const Matrix4x4& m1, const Matrix4x4& m2) {
     Matrix4x4 result;
-    for (int y = 0; y < 4; ++y) {
-        for (int x = 0; x < 4; ++x) {
+    for (int32_t y = 0; y < 4; ++y) {
+        for (int32_t x = 0; x < 4; ++x) {
             result.m[y][x] =
                 m1.m[y][0] * m2.m[0][x] +
                 m1.m[y][1] * m2.m[1][x] +
@@ -373,8 +373,8 @@ Matrix4x4& Matrix4x4::operator*=(const Matrix4x4& rhs) {
 Matrix4x4 Matrix4x4::Transpose(const Matrix4x4& a)
 {
     Matrix4x4 r{};
-    for (int i = 0; i < 4; ++i) {
-        for (int j = 0; j < 4; ++j) {
+    for (int32_t i = 0; i < 4; ++i) {
+        for (int32_t j = 0; j < 4; ++j) {
             r.m[i][j] = a.m[j][i];
         }
     }

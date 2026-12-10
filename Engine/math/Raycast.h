@@ -1,7 +1,8 @@
-#pragma once
+﻿#pragma once
 #include "AABB.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 namespace yanEngine {
 

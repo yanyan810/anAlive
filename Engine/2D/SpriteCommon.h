@@ -28,7 +28,7 @@ private:
     void CreateGraphicsPipelineState();
 
     // ★追加：円マスク用
-    void CreateCircleMaskPipeline_();
+    void CreateCircleMaskPipeline();
 
 private:
     DirectXCommon* dx_ = nullptr;

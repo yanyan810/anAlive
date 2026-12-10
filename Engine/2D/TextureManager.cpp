@@ -142,7 +142,7 @@ void TextureManager::RegisterPrepared(const PreparedTexture& prepared) {
     if(!prepared.canonical.empty()) {
         if(auto it=textureDatas_.find(prepared.canonical);it!=textureDatas_.end()) { textureDatas_.emplace(prepared.key,it->second); return; }
     }
-    RegisterImage_(prepared.key,*prepared.image);
+    RegisterImage(prepared.key,*prepared.image);
     if(!prepared.canonical.empty()) textureDatas_.emplace(prepared.canonical,textureDatas_.at(prepared.key));
 }
 std::unordered_set<std::string> TextureManager::GetResidentKeys() const {
@@ -150,7 +150,7 @@ std::unordered_set<std::string> TextureManager::GetResidentKeys() const {
     for(const auto& pair:textureDatas_) keys.insert(pair.first);
     return keys;
 }
-void TextureManager::RegisterImage_(const std::string& key,const DirectX::ScratchImage& image) {
+void TextureManager::RegisterImage(const std::string& key,const DirectX::ScratchImage& image) {
     assetLoading::Timer timer("texture.upload-record",key);
     TextureData tex;
     tex.metadata=image.GetMetadata(); tex.resource=dx_->CreateTextureResource(tex.metadata);
@@ -214,7 +214,7 @@ void TextureManager::LoadTextureFromMemory(const std::string& key,const uint8_t*
 
 
 const TextureManager::TextureData&
-TextureManager::GetDataByPathOrWhite_(const std::string& filePath) const
+TextureManager::GetDataByPathOrWhite(const std::string& filePath) const
 {
     if (filePath.empty()) {
         return textureDatas_.at(kWhiteKey);
@@ -227,7 +227,7 @@ TextureManager::GetDataByPathOrWhite_(const std::string& filePath) const
 }
 
 TextureManager::TextureData&
-TextureManager::GetDataByPathOrWhite_(const std::string& filePath)
+TextureManager::GetDataByPathOrWhite(const std::string& filePath)
 {
     if (filePath.empty()) {
         return textureDatas_.at(kWhiteKey);
@@ -241,17 +241,17 @@ TextureManager::GetDataByPathOrWhite_(const std::string& filePath)
 
 uint32_t TextureManager::GetSrvIndex(const std::string& filePath) const
 {
-    return GetDataByPathOrWhite_(filePath).srvIndex;
+    return GetDataByPathOrWhite(filePath).srvIndex;
 }
 
 D3D12_GPU_DESCRIPTOR_HANDLE TextureManager::GetSrvHandleGPU(const std::string& filePath) const
 {
-    return GetDataByPathOrWhite_(filePath).srvHandleGPU;
+    return GetDataByPathOrWhite(filePath).srvHandleGPU;
 }
 
 const DirectX::TexMetadata& TextureManager::GetMetaData(const std::string& filePath) const
 {
-    return GetDataByPathOrWhite_(filePath).metadata;
+    return GetDataByPathOrWhite(filePath).metadata;
 }
 
 ID3D12DescriptorHeap* TextureManager::GetSrvDescriptorHeap() const

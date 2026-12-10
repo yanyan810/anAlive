@@ -2,14 +2,12 @@ name: DevelopmentBuild
 
 on:
   push:
-    branches:
-      - master    # ← ここを追加（または develop を master に変更）
+    branches: [master]
+  pull_request:
+    branches: [master]
 
-env:
-  # ソリューションのパス
-  SOLUTION_FILE_PATH: CG2_Setup.sln
-  # Development は Releaseベースでビルド
-  CONFIGURATION: Release
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -17,25 +15,23 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@v2
+        uses: microsoft/setup-msbuild@v3
         with:
           msbuild-architecture: x64
 
-      - name: Restore NuGet packages (if any)
-        run: nuget restore "${{ env.SOLUTION_FILE_PATH }}" || echo "No NuGet packages to restore"
-
-      - name: Build solution
-        run: |
-          echo "Building Development (Release-based) version on master..."
-          msbuild "${{ env.SOLUTION_FILE_PATH }}" /p:Platform=x64 /p:Configuration=${{ env.CONFIGURATION }} /m /verbosity:minimal
+      - name: Rebuild solution (Development x64)
+        run: msbuild CG2_Setup.sln /t:Rebuild /p:Platform=x64 /p:Configuration=Development /m /warnAsError /verbosity:normal
 
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: DevelopmentBuild
+          if-no-files-found: error
           path: |
-            **/x64/${{ env.CONFIGURATION }}/*.exe
-            **/x64/${{ env.CONFIGURATION }}/*.dll
+            ../generated/outputs/Development/*.exe
+            ../generated/outputs/Development/*.dll

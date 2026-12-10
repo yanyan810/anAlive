@@ -1,4 +1,4 @@
-#include "Player.h"
+﻿#include "Player.h"
 #include "Input.h"
 #include "GameSettings.h"
 
@@ -58,7 +58,7 @@ void Player::Update(const yanEngine::Input& input, float dt, bool stancePrepared
     if (movementEnabled_ && stageWorld_) transform_.translate=stageWorld_->MovePlayer(previous,transform_.translate,dt,motion_,.4f,ColliderHeight(),true);
     SyncVisuals(dt);
 }
-int Player::UpdateShooting(const yanEngine::Input& input, float dt, bool allowFire, bool allowReload, bool cancelBurst, WeaponShotTimes* times) {
+int32_t Player::UpdateShooting(const yanEngine::Input& input, float dt, bool allowFire, bool allowReload, bool cancelBurst, WeaponShotTimes* times) {
     // A burst started before opening the settings menu must not fire on resume.
     const auto mouseButtonResetCount = input.MouseButtonResetCount();
     if (mouseButtonResetCount_ != mouseButtonResetCount || (!allowFire && cancelBurst)) {

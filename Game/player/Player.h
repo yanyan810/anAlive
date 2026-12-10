@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "Object3d.h"
 #include "FPSMotion.h"
 #include "PlayerHitReaction.h"
@@ -23,7 +23,7 @@ public:
     void RefreshVisuals() { SyncVisuals(0); }
     void SetMovementEnabled(bool enabled) { movementEnabled_ = enabled; }
     bool IsMovementEnabled() const { return movementEnabled_; }
-    int UpdateShooting(const yanEngine::Input& input, float dt, bool allowFire, bool allowReload,
+    int32_t UpdateShooting(const yanEngine::Input& input, float dt, bool allowFire, bool allowReload,
         bool cancelBurst = true, WeaponShotTimes* times = nullptr);
     void SetStage(const StageWorld* world,const yanEngine::Vector3& position,const yanEngine::Vector3& rotation) {
         stageWorld_=world; transform_.translate=position; transform_.rotate=rotation;

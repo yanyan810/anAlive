@@ -392,7 +392,7 @@ static void TestInfiniteAmmo(const WeaponSystem& system) {
         for (int i=0; i<100; ++i) {
             assert(weapon.Step(1,true,true,true)==1);
             const int extra = weapon.Step(1,false,false,false);
-            assert(extra==(definition.fireMode==WeaponFireMode::Burst ? definition.burstCount-1 : 0));
+            assert(extra==(definition.fireMode==WeaponFireMode::kBurst ? definition.burstCount-1 : 0));
             assert(weapon.Magazine()==definition.magazineSize && weapon.Reserve()==0 && !weapon.Reloading());
         }
         assert(!weapon.StartReload());
@@ -418,8 +418,8 @@ static void TestExtendedModes(const WeaponSystem& system) {
     const auto pump=*system.Find("pump_shotgun");
     const auto automatic=*system.Find("auto_shotgun");
     assert(pump.reloadMode==WeaponReloadMode::PerRound && pump.pelletCount==8);
-    assert(automatic.fireMode==WeaponFireMode::FullAuto && automatic.pelletCount==6);
-    assert(burst.fireMode==WeaponFireMode::Burst && burst.burstCount==3);
+    assert(automatic.fireMode==WeaponFireMode::kFullAuto && automatic.pelletCount==6);
+    assert(burst.fireMode==WeaponFireMode::kBurst && burst.burstCount==3);
     WeaponRuntime weapon;
     weapon.Equip(pistol);
     assert(weapon.Step(0,true,true,false)==1);
@@ -815,40 +815,40 @@ int main() {
 
     {
         // FireMode
-        assert(pistol.fireMode == WeaponFireMode::SemiAuto);
-        assert(smg.fireMode == WeaponFireMode::FullAuto);
-        assert(rifle.fireMode == WeaponFireMode::FullAuto);
-        assert(shotgun.fireMode == WeaponFireMode::SemiAuto);
+        assert(pistol.fireMode == WeaponFireMode::kSemiAuto);
+        assert(smg.fireMode == WeaponFireMode::kFullAuto);
+        assert(rifle.fireMode == WeaponFireMode::kFullAuto);
+        assert(shotgun.fireMode == WeaponFireMode::kSemiAuto);
 
         // SemiAuto:
         // 押した瞬間だけ発射要求
         assert(WeaponWantsFire(
-            WeaponFireMode::SemiAuto,
+            WeaponFireMode::kSemiAuto,
             true,
             true));
 
         // 長押しだけでは次弾を撃たない
         assert(!WeaponWantsFire(
-            WeaponFireMode::SemiAuto,
+            WeaponFireMode::kSemiAuto,
             false,
             true));
 
         // FullAuto:
         // 最初のクリックでも撃つ
         assert(WeaponWantsFire(
-            WeaponFireMode::FullAuto,
+            WeaponFireMode::kFullAuto,
             true,
             true));
 
         // クリックTriggerがなくても長押し中なら撃つ
         assert(WeaponWantsFire(
-            WeaponFireMode::FullAuto,
+            WeaponFireMode::kFullAuto,
             false,
             true));
 
         // 離したら撃たない
         assert(!WeaponWantsFire(
-            WeaponFireMode::FullAuto,
+            WeaponFireMode::kFullAuto,
             false,
             false));
 

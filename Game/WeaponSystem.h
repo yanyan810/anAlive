@@ -17,9 +17,9 @@ namespace YanEngine { class Matrix4x4; }
 namespace YanEngine { struct AABB; }
 
 enum class WeaponFireMode {
-    SemiAuto,
-    FullAuto,
-    Burst
+    kSemiAuto,
+    kFullAuto,
+    kBurst
 };
 
 struct WeaponFireModeEntry {
@@ -27,9 +27,9 @@ struct WeaponFireModeEntry {
     const char* name;
 };
 inline constexpr auto kWeaponFireModes = std::to_array<WeaponFireModeEntry>({
-    {WeaponFireMode::SemiAuto, "SemiAuto"},
-    {WeaponFireMode::FullAuto, "FullAuto"},
-    {WeaponFireMode::Burst, "Burst"},
+    {WeaponFireMode::kSemiAuto, "SemiAuto"},
+    {WeaponFireMode::kFullAuto, "FullAuto"},
+    {WeaponFireMode::kBurst, "Burst"},
 });
 
 inline const char* WeaponFireModeName(WeaponFireMode mode) {
@@ -42,7 +42,7 @@ inline bool WeaponWantsFire(
     bool trigger,
     bool held) {
 
-    return mode == WeaponFireMode::FullAuto
+    return mode == WeaponFireMode::kFullAuto
         ? held
         : trigger;
 }
@@ -211,13 +211,13 @@ struct WeaponDefinition {
     // Typeは種類、Slotは装備分類。レアリティと抽選重みも性能から独立させる。
     std::string type = "Unknown";
     WeaponSlot slot = WeaponSlot::Main;
-    int rarity = 1;
+    int32_t rarity = 1;
     double spawnWeight = 1;
 
-    WeaponFireMode fireMode = WeaponFireMode::SemiAuto;
-    int burstCount = 3;
+    WeaponFireMode fireMode = WeaponFireMode::kSemiAuto;
+    int32_t burstCount = 3;
     float burstInterval = .07f;
-    int ammoPerShot = 1;
+    int32_t ammoPerShot = 1;
 
     float damage = 0;
     float fireInterval = 0;
@@ -225,9 +225,9 @@ struct WeaponDefinition {
     float bulletSpeed = 120.0f;
     float bulletLifeTime = 3.0f;
 
-    int magazineSize = 0;
-    int reserveAmmo = 0;
-    int maxReserveAmmo = 0;
+    int32_t magazineSize = 0;
+    int32_t reserveAmmo = 0;
+    int32_t maxReserveAmmo = 0;
     bool infiniteReserveAmmo = false; // Magazine consumption and reload timing remain finite.
 
     float reloadTime = 0;
@@ -238,7 +238,7 @@ struct WeaponDefinition {
     bool reloadCanInterrupt = true;
     std::optional<WeaponReloadMotion> reloadMotion;
 
-    int pelletCount = 1;
+    int32_t pelletCount = 1;
 
     // 通常射撃とADS射撃の拡散半角（度）
     float hipSpreadDegrees = 0.0f;
@@ -318,7 +318,7 @@ public:
             !duration(definition.fireInterval) || !duration(definition.burstInterval) ||
             !duration(definition.reloadTime) || !duration(definition.reloadStartTime) ||
             !duration(definition.reloadPerRoundTime) || !duration(definition.reloadEndTime) ||
-            definition.fireMode < WeaponFireMode::SemiAuto || definition.fireMode > WeaponFireMode::Burst ||
+            definition.fireMode < WeaponFireMode::kSemiAuto || definition.fireMode > WeaponFireMode::kBurst ||
             definition.reloadMode < WeaponReloadMode::Magazine || definition.reloadMode > WeaponReloadMode::PerRound)
             return false;
         definition_ = definition;
@@ -418,7 +418,7 @@ public:
         }
         if (!infiniteAmmo_) magazine_ -= definition_.ammoPerShot;
         cooldown_ = definition_.fireInterval;
-        if (definition_.fireMode == WeaponFireMode::Burst && definition_.burstCount > 1 && HasAmmo()) {
+        if (definition_.fireMode == WeaponFireMode::kBurst && definition_.burstCount > 1 && HasAmmo()) {
             burstShotsRemaining_ = definition_.burstCount-1;
             burstTimer_ = definition_.burstInterval;
             cooldown_ = 0;

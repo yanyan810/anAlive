@@ -2,7 +2,7 @@
 #include "DirectXCommon.h"
 #include <wrl.h>
 
-namespace YanEngine {
+namespace yanEngine {
 
 class SkyboxCommon {
 public:
@@ -31,4 +31,4 @@ private:
 	};
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

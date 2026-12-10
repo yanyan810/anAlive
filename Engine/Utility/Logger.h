@@ -2,7 +2,7 @@
 #include <string>
 #include "WinApp.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace logger {
 
@@ -10,4 +10,4 @@ namespace logger {
 
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

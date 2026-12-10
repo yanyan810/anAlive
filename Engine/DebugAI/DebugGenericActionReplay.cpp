@@ -8,7 +8,7 @@
 #include <iomanip>
 #include <sstream>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace {
 
@@ -207,4 +207,4 @@ bool DebugGenericActionReplay::PopDue(std::uint64_t currentFrame, DebugGenericRe
     return true;
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

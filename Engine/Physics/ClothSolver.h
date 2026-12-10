@@ -3,7 +3,7 @@
 #include <vector>
 #include <cstddef>
 
-namespace YanEngine {
+namespace yanEngine {
 
 struct PhysicsParticle {
     Vector3 position{}, previous{}, target{}, frameTarget{};
@@ -77,4 +77,4 @@ private:
     void RefreshCollisionSamples();
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

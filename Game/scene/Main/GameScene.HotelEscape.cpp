@@ -9,10 +9,10 @@
 #endif
 
 namespace {
-    YanEngine::Vector3 RollEscapeBody(const YanEngine::Vector3& heading,float roll) {
+    yanEngine::Vector3 RollEscapeBody(const yanEngine::Vector3& heading,float roll) {
         if (roll==0) return heading;
         // Apply roll about the car's local forward axis before its road heading.
-        const auto m=YanEngine::Matrix4x4::RotateZ(roll)*YanEngine::Matrix4x4::RotateXYZ(heading.x,heading.y,heading.z);
+        const auto m=yanEngine::Matrix4x4::RotateZ(roll)*yanEngine::Matrix4x4::RotateXYZ(heading.x,heading.y,heading.z);
         const float horizontal=std::hypot(m.m[0][0],m.m[0][1]);
         const float yaw=std::atan2(-m.m[0][2],horizontal);
         if (horizontal<1e-6f) return {std::atan2(-m.m[2][1],m.m[1][1]),yaw,0};
@@ -25,7 +25,7 @@ namespace {
         return it==level.EditCameraSequences().end() ? nullptr : &*it;
     }
 
-    double EscapeImpactTime(const HotelEscape& escape,const YanEngine::Vector3& feet,const EnemyDefinition& enemy) {
+    double EscapeImpactTime(const HotelEscape& escape,const yanEngine::Vector3& feet,const EnemyDefinition& enemy) {
         const auto overlaps=[&](double time) {
             const auto car=escape.CarAt(time);
             if (feet.y>car.position.y+1.05f || feet.y+enemy.collisionHeight<car.position.y+.25f) return false;
@@ -51,7 +51,7 @@ namespace {
     }
 }
 
-void GameScene::InitializeHotelEscape(YanEngine::GameApp& app) {
+void GameScene::InitializeHotelEscape(yanEngine::GameApp& app) {
     escapeMode_=EscapeMode::Idle;
     if (!level_.EditHotelEscapeWarning().empty())
         OutputDebugStringA(("Hotel escape disabled: "+level_.EditHotelEscapeWarning()+"\n").c_str());
@@ -66,7 +66,7 @@ void GameScene::InitializeHotelEscape(YanEngine::GameApp& app) {
     }
 
     const auto makeObject=[&] {
-        auto object=std::make_unique<YanEngine::Object3d>();
+        auto object=std::make_unique<yanEngine::Object3d>();
         object->Initialize(app.ObjCom(),app.Dx());
         object->SetCamera(&camera_);
         object->SetEnableLighting(1);
@@ -85,7 +85,7 @@ void GameScene::InitializeHotelEscape(YanEngine::GameApp& app) {
         escapeCar_->SetMaterialColor({.18f,.38f,.46f,1});
     }
     auto* model=escapeCar_->GetModel();
-    struct WheelMeshes { std::vector<uint32_t> meshes; std::optional<YanEngine::AABB> tire; };
+    struct WheelMeshes { std::vector<uint32_t> meshes; std::optional<yanEngine::AABB> tire; };
     std::map<std::string,WheelMeshes> groups;
     const auto meshBounds=model->GetMeshesLocalAABBs();
     const auto meshCount=model->GetMeshCount();
@@ -115,7 +115,7 @@ void GameScene::InitializeHotelEscape(YanEngine::GameApp& app) {
     }
     escapeCar_->SetHiddenMeshes(std::move(hiddenOnBody));
     if (escapeCarWheels_.empty()) {
-        YanEngine::AABB bounds;
+        yanEngine::AABB bounds;
         if (model->GetLocalAABB(bounds)) escapeUnsplitCarBounds_=bounds;
     }
     PositionEscapeCar(0);
@@ -125,7 +125,7 @@ void GameScene::InitializeHotelEscape(YanEngine::GameApp& app) {
         road->SetMaterialColor({.13f,.145f,.16f,1});
         road->SetRotate(segment.Heading());
         road->SetScale({escape.roadWidth*.5f,.13f,segment.length*.5f+2.5f});
-        road->SetTranslate(segment.start+segment.direction*(segment.length*.5f)-YanEngine::Vector3{0,.14f,0});
+        road->SetTranslate(segment.start+segment.direction*(segment.length*.5f)-yanEngine::Vector3{0,.14f,0});
         escapeRoad_.push_back(std::move(road));
     }
     if (!escape.hiddenMeshes.empty()) {
@@ -138,21 +138,21 @@ void GameScene::InitializeHotelEscape(YanEngine::GameApp& app) {
     }
 
     escapeFade_.Initialize(app.SpriteCom(),app.Dx(),"resources/white1x1.png");
-    const auto& size=YanEngine::TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
-    escapeFade_.SetScale({static_cast<float>(YanEngine::WinApp::kClientWidth)/size.width,
-        static_cast<float>(YanEngine::WinApp::kClientHeight)/size.height,1});
+    const auto& size=yanEngine::TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
+    escapeFade_.SetScale({static_cast<float>(yanEngine::WinApp::kClientWidth)/size.width,
+        static_cast<float>(yanEngine::WinApp::kClientHeight)/size.height,1});
 }
 
 void GameScene::PositionEscapeCar(double elapsed) {
     const auto& escape=*level_.EditHotelEscape();
     const auto [position,heading]=escape.CarAt(elapsed);
     const auto motion=EscapePlaying() ? escape.BodyAt(elapsed) : HotelEscape::BodyPose{};
-    const auto orientation=YanEngine::Matrix4x4::RotateXYZ(heading.x,heading.y,heading.z);
+    const auto orientation=yanEngine::Matrix4x4::RotateXYZ(heading.x,heading.y,heading.z);
     for (auto& wheel:escapeCarWheels_) {
         const auto axle=position+StagePoint(wheel.center,orientation);
         const float spin=escape.WheelAngleAt(elapsed,wheel.radius,wheel.center.z<0);
-        const auto rotation=heading+YanEngine::Vector3{spin,0,0};
-        const auto spun=YanEngine::Matrix4x4::RotateXYZ(rotation.x,rotation.y,rotation.z);
+        const auto rotation=heading+yanEngine::Vector3{spin,0,0};
+        const auto spun=yanEngine::Matrix4x4::RotateXYZ(rotation.x,rotation.y,rotation.z);
         // The GLB positions are baked in chassis space. Recenter each wheel on its fixed axle.
         wheel.visual->SetTranslate(axle-StagePoint(wheel.center,spun));
         wheel.visual->SetRotate(rotation);
@@ -161,13 +161,13 @@ void GameScene::PositionEscapeCar(double elapsed) {
     if (escapeUnsplitCarBounds_) {
         // Keep the lowest corner on or above the road plane when the whole mesh tilts.
         const auto scale=escapeCar_->GetScale();
-        const auto tilted=YanEngine::Matrix4x4::Scale(scale)*YanEngine::Matrix4x4::RotateZ(motion.roll)*YanEngine::Matrix4x4::RotateX(motion.pitch);
+        const auto tilted=yanEngine::Matrix4x4::Scale(scale)*yanEngine::Matrix4x4::RotateZ(motion.roll)*yanEngine::Matrix4x4::RotateX(motion.pitch);
         height=std::max(height-escapeUnsplitCarBounds_->min.y*scale.y,
-            -YanEngine::TransformAABB(*escapeUnsplitCarBounds_,tilted).min.y);
+            -yanEngine::TransformAABB(*escapeUnsplitCarBounds_,tilted).min.y);
     }
-    const YanEngine::Vector3 up{orientation.m[1][0],orientation.m[1][1],orientation.m[1][2]};
+    const yanEngine::Vector3 up{orientation.m[1][0],orientation.m[1][1],orientation.m[1][2]};
     escapeCar_->SetTranslate(position+up*height);
-    escapeCar_->SetRotate(RollEscapeBody(heading+YanEngine::Vector3{motion.pitch,0,0},motion.roll));
+    escapeCar_->SetRotate(RollEscapeBody(heading+yanEngine::Vector3{motion.pitch,0,0},motion.roll));
     RefreshEscapeCarVisuals();
 }
 
@@ -176,7 +176,7 @@ void GameScene::RefreshEscapeCarVisuals() {
     for (const auto& wheel:escapeCarWheels_) wheel.visual->Update(0);
 }
 
-bool GameScene::BeginHotelEscape(YanEngine::GameApp& app,bool preview) {
+bool GameScene::BeginHotelEscape(yanEngine::GameApp& app,bool preview) {
     if (!escapeCar_ || EscapePlaying() || sequenceOwnsCamera_ || gameOver_.Active() ||
         (preview && (!stage_.IsPlaying() || app.Scenes().IsTransitioning()))) return false;
 
@@ -233,12 +233,12 @@ bool GameScene::BeginHotelEscape(YanEngine::GameApp& app,bool preview) {
 }
 
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
-bool GameScene::HandleHotelEscapeKey(YanEngine::GameApp& app) {
+bool GameScene::HandleHotelEscapeKey(yanEngine::GameApp& app) {
     return app.GetInput()->IsKeyTrigger(DIK_K) && BeginHotelEscape(app,true);
 }
 #endif
 
-void GameScene::UpdateHotelEscape(YanEngine::GameApp& app,float dt) {
+void GameScene::UpdateHotelEscape(yanEngine::GameApp& app,float dt) {
     const auto& escape=*level_.EditHotelEscape();
 
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
@@ -280,7 +280,7 @@ void GameScene::UpdateHotelEscape(YanEngine::GameApp& app,float dt) {
         const float side=std::clamp(StageDot(actor.position-car.position,car.Right()),-1.f,1.f);
         const float authoredLength=StageLength(actor.launchDirection);
         const auto direction=authoredLength>1e-5f ? actor.launchDirection*(1/authoredLength) :
-            movement+car.Right()*(side*.35f)+YanEngine::Vector3{0,.22f,0};
+            movement+car.Right()*(side*.35f)+yanEngine::Vector3{0,.22f,0};
         enemy.BreakForImpact(direction,actor.launchPower,actor.position.y);
     }
 
@@ -301,14 +301,14 @@ void GameScene::UpdateHotelEscape(YanEngine::GameApp& app,float dt) {
 
         if (length > 0.0001f)
         {
-            const YanEngine::Vector3 forward{
+            const yanEngine::Vector3 forward{
                 segment.direction.x / length,
                 0.0f,
                 segment.direction.z / length
             };
 
             // 車の進行方向に対する右側
-            const YanEngine::Vector3 right{
+            const yanEngine::Vector3 right{
                 forward.z,
                 0.0f,
                 -forward.x
@@ -321,19 +321,19 @@ void GameScene::UpdateHotelEscape(YanEngine::GameApp& app,float dt) {
             constexpr float lookForward = 7.0f;
 
             // カメラ位置
-            const YanEngine::Vector3 cameraPosition =
+            const yanEngine::Vector3 cameraPosition =
                 escape.start +
                 forward * cameraForward +
                 right * cameraSide +
-                YanEngine::Vector3{ 0.0f, cameraHeight, 0.0f };
+                yanEngine::Vector3{ 0.0f, cameraHeight, 0.0f };
 
             // 道路の少し先を見る
-            const YanEngine::Vector3 target =
+            const yanEngine::Vector3 target =
                 escape.start +
                 forward * lookForward +
-                YanEngine::Vector3{ 0.0f, 1.0f, 0.0f };
+                yanEngine::Vector3{ 0.0f, 1.0f, 0.0f };
 
-            const YanEngine::Vector3 direction = target - cameraPosition;
+            const yanEngine::Vector3 direction = target - cameraPosition;
             const float horizontal = std::hypot(
                 direction.x,
                 direction.z
@@ -469,7 +469,7 @@ void GameScene::UpdateHotelEscape(YanEngine::GameApp& app,float dt) {
     suppressFireUntilRelease_=suppressFireUntilRelease_ || input.IsLeftMousePressed();
 }
 
-void GameScene::DrawEscapeFade(const YanEngine::Matrix4x4& view,const YanEngine::Matrix4x4& projection) {
+void GameScene::DrawEscapeFade(const yanEngine::Matrix4x4& view,const yanEngine::Matrix4x4& projection) {
     const auto& escape=*level_.EditHotelEscape();
     const auto opacity=static_cast<float>(std::clamp((escapeTime_-escape.fade)/(escape.duration-escape.fade),0.0,1.0));
     if (opacity<=0) return;

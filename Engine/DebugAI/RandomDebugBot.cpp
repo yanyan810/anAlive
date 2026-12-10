@@ -1,6 +1,6 @@
 ﻿#include "RandomDebugBot.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 RandomDebugBot::RandomDebugBot(unsigned int seed)
     : random_(seed) {
@@ -16,4 +16,4 @@ bool RandomDebugBot::ChooseAction(const DebugGameState& state, DebugAction& outA
     return true;
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

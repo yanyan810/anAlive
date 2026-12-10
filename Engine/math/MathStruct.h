@@ -8,6 +8,6 @@
 #include <algorithm>
 #include <cmath>
 
-namespace YanEngine {
+namespace yanEngine {
 
-} // namespace YanEngine
+} // namespace yanEngine

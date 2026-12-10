@@ -12,7 +12,7 @@
 #include "SkinningTypes.h"
 #include "AnimationEvaluate.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 class Model
 {
@@ -419,4 +419,4 @@ private:
 
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

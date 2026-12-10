@@ -6,7 +6,7 @@
 #include <vector>
 #include "FadeManager.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 class GameApp;
 class IScene;
@@ -79,4 +79,4 @@ private:
     std::string currentName_;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

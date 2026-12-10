@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-namespace YanEngine {
+namespace yanEngine {
 
 #ifdef USE_IMGUI
 ImVec2 gSceneImageMin = ImVec2(0.0f, 0.0f);
@@ -511,4 +511,4 @@ bool ImGuiManager::GetSceneImageRect(RECT& rect) const {
 #endif
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

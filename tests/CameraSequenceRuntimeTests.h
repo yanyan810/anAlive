@@ -8,7 +8,7 @@
 #include <fstream>
 #include <stdexcept>
 
-inline void RunCameraSequenceRuntimeTests(YanEngine::GameApp& app) {
+inline void RunCameraSequenceRuntimeTests(yanEngine::GameApp& app) {
     const auto check=[](bool ok,const char* message) { if (!ok) throw std::runtime_error(message); };
     const std::wstring args=GetCommandLineW();
     const std::string stage=args.find(L"--camera-stage03")!=std::wstring::npos ? "stage03" :
@@ -60,7 +60,7 @@ inline void RunCameraSequenceRuntimeTests(YanEngine::GameApp& app) {
     const auto player=game->player_.GetTransform(); const auto hp=game->player_.GetHP();
     const auto count=game->enemyPool_.Active(); const auto spawnTime=game->spawnSystem_.ElapsedTime();
     const auto ammo=game->player_.CurrentWeapon().Magazine();
-    std::vector<YanEngine::Vector3> enemies; for (auto* enemy:game->enemies_) enemies.push_back(enemy->GetPosition());
+    std::vector<yanEngine::Vector3> enemies; for (auto* enemy:game->enemies_) enemies.push_back(enemy->GetPosition());
     float previous=0;
     for (const auto& checkpoint:std::vector<std::pair<float,const char*>>{{.5f,"05-hold"},{1.5f,"15-orbit"},{2.5f,"25-behind"},{3.5f,"35-ingress"},{3.9f,"39-eye"}}) {
         // Saved camera overrides can change the original four-second timing.

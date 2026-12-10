@@ -14,7 +14,7 @@
 
 #endif
 
-namespace YanEngine {
+namespace yanEngine {
 
 #ifdef USE_IMGUI
 
@@ -272,4 +272,4 @@ DebugAIImGuiPanelRequests DrawDebugAIImGuiPanel(
 
 #endif
 
-} // namespace YanEngine
+} // namespace yanEngine

@@ -12,7 +12,7 @@
 #include <unordered_set>
 #include <nlohmann/json.hpp>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace storage {
 namespace {
@@ -544,4 +544,4 @@ void RunAutomatic(const fileSystem::path& root) {
 
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

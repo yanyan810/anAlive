@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <unordered_set>
 
-namespace YanEngine {
+namespace yanEngine {
 
 using Json = nlohmann::json;
 
@@ -624,4 +624,4 @@ Vector4 EffectManager::GetPrimaryOutlineBloomColor() const {
     return { 1.0f, 0.72f, 0.22f, 1.0f };
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

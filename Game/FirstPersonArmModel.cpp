@@ -20,39 +20,39 @@ Json ReadSettings(const std::string& path) {
     return Json::parse(file);
 }
 
-YanEngine::Vector3 ReadVector(const Json& object,const char* field) {
+yanEngine::Vector3 ReadVector(const Json& object,const char* field) {
     const auto& value=object.at(field);
     if (!value.is_array() || value.size()!=3) throw std::runtime_error(std::string("Invalid rig vector: ")+field);
-    const YanEngine::Vector3 vector{value.at(0).get<float>(),value.at(1).get<float>(),value.at(2).get<float>()};
+    const yanEngine::Vector3 vector{value.at(0).get<float>(),value.at(1).get<float>(),value.at(2).get<float>()};
     if (!std::isfinite(StageLength(vector))) throw std::runtime_error(std::string("Invalid rig vector: ")+field);
     return vector;
 }
 
-YanEngine::Vector3 Translation(const YanEngine::Matrix4x4& matrix) { return {matrix.m[3][0],matrix.m[3][1],matrix.m[3][2]}; }
+yanEngine::Vector3 Translation(const yanEngine::Matrix4x4& matrix) { return {matrix.m[3][0],matrix.m[3][1],matrix.m[3][2]}; }
 
-YanEngine::Matrix4x4 RotationOnly(const YanEngine::Matrix4x4& transform) {
+yanEngine::Matrix4x4 RotationOnly(const yanEngine::Matrix4x4& transform) {
     auto matrix = transform;
     matrix.m[3][0]=matrix.m[3][1]=matrix.m[3][2]=0;
     return matrix;
 }
 
-YanEngine::Matrix4x4 ArmBasis(const YanEngine::Vector3& forward,const YanEngine::Vector3& side) {
-    const auto z=YanEngine::Matrix4x4::Normalize(forward);
-    const auto x=YanEngine::Matrix4x4::Normalize(side-z*StageDot(side,z));
-    const auto y=YanEngine::Matrix4x4::Cross(z,x);
-    auto matrix=YanEngine::Matrix4x4::MakeIdentity4x4();
-    const YanEngine::Vector3 axes[]{x,y,z};
+yanEngine::Matrix4x4 ArmBasis(const yanEngine::Vector3& forward,const yanEngine::Vector3& side) {
+    const auto z=yanEngine::Matrix4x4::Normalize(forward);
+    const auto x=yanEngine::Matrix4x4::Normalize(side-z*StageDot(side,z));
+    const auto y=yanEngine::Matrix4x4::Cross(z,x);
+    auto matrix=yanEngine::Matrix4x4::MakeIdentity4x4();
+    const yanEngine::Vector3 axes[]{x,y,z};
     for (size_t row=0;row<3;++row) {
         matrix.m[row][0]=axes[row].x; matrix.m[row][1]=axes[row].y; matrix.m[row][2]=axes[row].z;
     }
     return matrix;
 }
 
-YanEngine::Vector3 BasisAxis(const YanEngine::Matrix4x4& matrix,size_t row) {
+yanEngine::Vector3 BasisAxis(const yanEngine::Matrix4x4& matrix,size_t row) {
     return {matrix.m[row][0],matrix.m[row][1],matrix.m[row][2]};
 }
 
-YanEngine::Matrix4x4 FitWristRotation(const YanEngine::Matrix4x4& wrist,const YanEngine::Matrix4x4& forearm,
+yanEngine::Matrix4x4 FitWristRotation(const yanEngine::Matrix4x4& wrist,const yanEngine::Matrix4x4& forearm,
     float bendLimitDegrees,float rollInfluence) {
     if (bendLimitDegrees==180 && rollInfluence==1) return RotationOnly(wrist);
     const auto forearmForward=BasisAxis(forearm,2);
@@ -62,25 +62,25 @@ YanEngine::Matrix4x4 FitWristRotation(const YanEngine::Matrix4x4& wrist,const Ya
     if (alignment<std::cos(limit)) {
         auto bend=forward-forearmForward*alignment;
         if (StageLength(bend)<1e-5f) bend=BasisAxis(forearm,1);
-        forward=forearmForward*std::cos(limit)+YanEngine::Matrix4x4::Normalize(bend)*std::sin(limit);
+        forward=forearmForward*std::cos(limit)+yanEngine::Matrix4x4::Normalize(bend)*std::sin(limit);
     }
     const auto forearmSide=BasisAxis(forearm,0);
     auto side=forearmSide*(1-rollInfluence)+BasisAxis(wrist,0)*rollInfluence;
-    if (StageLength(YanEngine::Matrix4x4::Cross(forward,side))<1e-4f)
+    if (StageLength(yanEngine::Matrix4x4::Cross(forward,side))<1e-4f)
         side=std::abs(StageDot(forward,forearmSide))<.9f ? forearmSide : BasisAxis(forearm,1);
     return ArmBasis(forward,side);
 }
 
 // Keep arms by skin influence, since the face, torso and sleeves need not have
 // separate materials. Remapping vertices preserves the source weights and UVs.
-YanEngine::Model::ModelData SelectArmSurface(YanEngine::Model::ModelData source,const Json& profile) {
+yanEngine::Model::ModelData SelectArmSurface(yanEngine::Model::ModelData source,const Json& profile) {
     if (!source.hasSkinning || source.meshes.empty()) throw std::runtime_error("Player source model has no skinned mesh");
     const std::string clavicles[]{profile.at("right").at("clavicle"),profile.at("left").at("clavicle")};
     const auto materials=profile.at("materials").get<std::vector<std::string>>();
     const float minimum=profile.value("minimumArmWeight",.999f);
     if (!(minimum>.5f && minimum<=1)) throw std::runtime_error("minimumArmWeight must be greater than 0.5 and at most 1");
     std::unordered_map<std::string,size_t> armBones;
-    const auto collect=[&](auto&& self,const YanEngine::Model::Node& node,const std::optional<size_t>& inheritedArm) -> void {
+    const auto collect=[&](auto&& self,const yanEngine::Model::Node& node,const std::optional<size_t>& inheritedArm) -> void {
         auto arm = inheritedArm;
         for (size_t side=0;side<2;++side) if (node.name==clavicles[side]) arm=side;
         if (arm) armBones.emplace(node.name,*arm);
@@ -96,7 +96,7 @@ YanEngine::Model::ModelData SelectArmSurface(YanEngine::Model::ModelData source,
             for (const auto& weight:data.vertexWeights) armWeights.at(weight.vertexIndex)[it->second]+=weight.weight;
         }
     }
-    YanEngine::Model::ModelData result;
+    yanEngine::Model::ModelData result;
     result.hasSkinning=true;
     result.materials=std::move(source.materials);
     std::vector<uint32_t> remap(vertexCount,kUnmapped);
@@ -104,7 +104,7 @@ YanEngine::Model::ModelData SelectArmSurface(YanEngine::Model::ModelData source,
     std::array<size_t,2> faces{};
     for (const auto& old:source.meshes) {
         if (!old.skinned || (!materials.empty() && std::find(materials.begin(),materials.end(),old.name)==materials.end())) continue;
-        YanEngine::Model::MeshData mesh;
+        yanEngine::Model::MeshData mesh;
         mesh.name=old.name;
         mesh.materialIndex=old.materialIndex;
         mesh.skinned=true;
@@ -145,7 +145,7 @@ YanEngine::Model::ModelData SelectArmSurface(YanEngine::Model::ModelData source,
     // Preserve the PMX hierarchy for twist bones, cuffs, and fingers. The
     // renderer draws only the compact view mesh; the shared model is untouched.
     result.rootNode=std::move(source.rootNode);
-    const auto clearMeshes=[](auto&& self,YanEngine::Model::Node& node) -> void {
+    const auto clearMeshes=[](auto&& self,yanEngine::Model::Node& node) -> void {
         node.meshIndices.clear();
         for (auto& child:node.children) self(self,child);
     };
@@ -154,7 +154,7 @@ YanEngine::Model::ModelData SelectArmSurface(YanEngine::Model::ModelData source,
     return result;
 }
 
-bool DescendsFrom(const YanEngine::Model::Skeleton& skeleton,int32_t child,int32_t ancestor) {
+bool DescendsFrom(const yanEngine::Model::Skeleton& skeleton,int32_t child,int32_t ancestor) {
     for (auto parent=skeleton.joints.at(child).parent;parent;parent=skeleton.joints.at(*parent).parent)
         if (*parent==ancestor) return true;
     return false;
@@ -162,9 +162,9 @@ bool DescendsFrom(const YanEngine::Model::Skeleton& skeleton,int32_t child,int32
 
 // Reuse the Normal humanoid's arm triangles. Only the first-person copy gains
 // a skeleton, with fixed shoulder/upper-arm links and two blended joints.
-YanEngine::Model::ModelData RigArmParts(const std::string& path,const Json& profile) {
-    using YanEngine::Model;
-    using YanEngine::Matrix4x4;
+yanEngine::Model::ModelData RigArmParts(const std::string& path,const Json& profile) {
+    using yanEngine::Model;
+    using yanEngine::Matrix4x4;
     const auto asset=EnemyAsset::Load(EnemyUtf8Path(path));
     Model::ModelData result;
     result.hasSkinning=true;
@@ -177,7 +177,7 @@ YanEngine::Model::ModelData RigArmParts(const std::string& path,const Json& prof
         if (part==asset->defaults.end() || part->role!=EnemyPartRole::Arm || !part->geometry)
             throw std::runtime_error("Missing arm surface: "+partName);
         const char* names[]{"clavicle","upperArm","forearm","wrist"};
-        std::array<YanEngine::Vector3,4> bind{};
+        std::array<yanEngine::Vector3,4> bind{};
         std::array<Model::JointWeightData*,4> weights{};
         Model::Node* parent=&result.rootNode;
         for (size_t i=0;i<bind.size();++i) {
@@ -271,7 +271,7 @@ FirstPersonArmModel FirstPersonArmModel::Load(const WeaponArmProfile& entry) {
     if (!(result.wristBendLimitDegrees>0 && result.wristBendLimitDegrees<=180 &&
         result.wristRollInfluence>=0 && result.wristRollInfluence<=1))
         throw std::runtime_error("Invalid player wrist limits");
-    auto& manager=*YanEngine::ModelManager::GetInstance();
+    auto& manager=*yanEngine::ModelManager::GetInstance();
     const auto key="FirstPersonArmSurface/"+std::to_string(std::hash<std::string>{}(profile.dump()));
     result.model=manager.FindModel(key);
     if (!result.model) {
@@ -280,7 +280,7 @@ FirstPersonArmModel FirstPersonArmModel::Load(const WeaponArmProfile& entry) {
         } else {
             const auto slash=result.sourcePath.find_last_of("/\\");
             if (slash==std::string::npos) throw std::runtime_error("Player model must specify a resource path");
-            auto source=YanEngine::Model::ReadSourceData(result.sourcePath.substr(0,slash),result.sourcePath.substr(slash+1));
+            auto source=yanEngine::Model::ReadSourceData(result.sourcePath.substr(0,slash),result.sourcePath.substr(slash+1));
             result.model=manager.CreatePrimitiveModel(key,SelectArmSurface(std::move(source),profile));
         }
     }
@@ -291,7 +291,7 @@ FirstPersonArmModel FirstPersonArmModel::Load(const WeaponArmProfile& entry) {
         if (it==skeleton.jointMap.end()) throw std::runtime_error("Missing player rig bone: "+name);
         return it->second;
     };
-    const auto bind=[&](int32_t index) -> const YanEngine::Matrix4x4& { return skeleton.joints.at(index).skeletonSpaceMatrix; };
+    const auto bind=[&](int32_t index) -> const yanEngine::Matrix4x4& { return skeleton.joints.at(index).skeletonSpaceMatrix; };
     for (size_t side=0;side<2;++side) {
         auto& arm=result.arms[side];
         const auto& data=profile.at(kSides[side]);
@@ -310,16 +310,16 @@ FirstPersonArmModel FirstPersonArmModel::Load(const WeaponArmProfile& entry) {
         if (!(arm.upperLength>.02f && arm.upperLength<1 && arm.lowerLength>.02f && arm.lowerLength<1))
             throw std::runtime_error("Player arm lengths are outside the view rig limits");
         arm.clavicleRotation=RotationOnly(bind(arm.clavicle))*result.bodyRotation;
-        arm.clavicleToShoulder=StagePoint(StagePoint(upper,YanEngine::Matrix4x4::Inverse(bind(arm.clavicle))),arm.clavicleRotation);
+        arm.clavicleToShoulder=StagePoint(StagePoint(upper,yanEngine::Matrix4x4::Inverse(bind(arm.clavicle))),arm.clavicleRotation);
         const auto armSide=ReadVector(data,"armSideAxis");
-        const auto correction=[&](int32_t joint,const YanEngine::Vector3& forward,const YanEngine::Vector3& sideAxis) {
-            if (StageLength(YanEngine::Matrix4x4::Cross(forward,sideAxis))<.0001f)
+        const auto correction=[&](int32_t joint,const yanEngine::Vector3& forward,const yanEngine::Vector3& sideAxis) {
+            if (StageLength(yanEngine::Matrix4x4::Cross(forward,sideAxis))<.0001f)
                 throw std::runtime_error("Player rig orientation axes must be independent");
-            return RotationOnly(bind(joint))*YanEngine::Matrix4x4::Inverse(ArmBasis(forward,sideAxis));
+            return RotationOnly(bind(joint))*yanEngine::Matrix4x4::Inverse(ArmBasis(forward,sideAxis));
         };
         arm.upperCorrection=correction(arm.upperArm,lower-upper,armSide);
         arm.lowerCorrection=correction(arm.forearm,wrist-lower,armSide);
-        YanEngine::Vector3 handForward;
+        yanEngine::Vector3 handForward;
         if (data.contains("handForwardBone")) {
             const auto forwardBone=find(data.at("handForwardBone"));
             if (!DescendsFrom(skeleton,forwardBone,arm.wrist)) throw std::runtime_error("Hand forward bone must descend from the wrist");
@@ -331,7 +331,7 @@ FirstPersonArmModel FirstPersonArmModel::Load(const WeaponArmProfile& entry) {
             const auto bones=finger.at("bones").get<std::vector<std::string>>();
             const auto degrees=finger.at("closedDegrees").get<std::vector<float>>();
             if (bones.size()!=degrees.size() || StageLength(rawAxis)<.0001f) throw std::runtime_error("Invalid player finger mapping");
-            const auto axis=YanEngine::Matrix4x4::Normalize(rawAxis);
+            const auto axis=yanEngine::Matrix4x4::Normalize(rawAxis);
             int32_t parent=arm.wrist;
             for (size_t joint=0;joint<bones.size();++joint) {
                 const auto index=find(bones[joint]);
@@ -345,20 +345,20 @@ FirstPersonArmModel FirstPersonArmModel::Load(const WeaponArmProfile& entry) {
     return result;
 }
 
-void FirstPersonArmModel::ApplyPose(YanEngine::Model::Skeleton& skeleton,const std::array<ArmIKPose,2>& poses,
-    const std::array<YanEngine::Matrix4x4,2>& wrists,const std::array<float,2>& curls,float armScale) const {
+void FirstPersonArmModel::ApplyPose(yanEngine::Model::Skeleton& skeleton,const std::array<ArmIKPose,2>& poses,
+    const std::array<yanEngine::Matrix4x4,2>& wrists,const std::array<float,2>& curls,float armScale) const {
     const float unitsPerMeter=1/(metersPerUnit*armScale);
     const auto shoulderCenter=(poses[0].shoulder+poses[1].shoulder)*(.5f*unitsPerMeter);
     // A sleeve can retain a small torso influence at the seam. Keep the
     // undisplayed body in view-model space so that influence stays near the arm.
-    const auto body=YanEngine::Matrix4x4::Translation(bindShoulderCenter*-1)*bodyRotation*YanEngine::Matrix4x4::Translation(shoulderCenter);
-    std::array<YanEngine::Matrix4x4,2> forearmBases, wristBases;
+    const auto body=yanEngine::Matrix4x4::Translation(bindShoulderCenter*-1)*bodyRotation*yanEngine::Matrix4x4::Translation(shoulderCenter);
+    std::array<yanEngine::Matrix4x4,2> forearmBases, wristBases;
     for (size_t side=0;side<2;++side) {
         const auto& pose=poses[side];
-        const auto axis=YanEngine::Matrix4x4::Normalize(pose.wrist-pose.elbow);
+        const auto axis=yanEngine::Matrix4x4::Normalize(pose.wrist-pose.elbow);
         const auto& wrist=wrists[side].m;
-        const YanEngine::Vector3 handSide{wrist[0][0],wrist[0][1],wrist[0][2]};
-        const auto tangent=YanEngine::Matrix4x4::Cross(axis,pose.planeNormal);
+        const yanEngine::Vector3 handSide{wrist[0][0],wrist[0][1],wrist[0][2]};
+        const auto tangent=yanEngine::Matrix4x4::Cross(axis,pose.planeNormal);
         // Share a bounded part of the hand's roll with the forearm. The sine
         // projection stays continuous even when the requested wrist rolls past 180 degrees.
         const float roll=.55f*StageDot(tangent,handSide);
@@ -367,9 +367,9 @@ void FirstPersonArmModel::ApplyPose(YanEngine::Model::Skeleton& skeleton,const s
         for (const auto& finger:arms[side].fingers) {
             const float half=finger.radians*std::clamp(curls[side],0.f,1.f)*.5f;
             const auto axis=finger.axis*std::sin(half);
-            const YanEngine::Quaternion bend{axis.x,axis.y,axis.z,std::cos(half)};
+            const yanEngine::Quaternion bend{axis.x,axis.y,axis.z,std::cos(half)};
             auto& local=skeleton.joints[finger.index].localMatrix;
-            local=YanEngine::MakeRotateMatrixFromQuaternion_Row(bend)*local;
+            local=yanEngine::MakeRotateMatrixFromQuaternion_Row(bend)*local;
         }
     }
     // Animator restores the bind locals each frame. Compose untouched
@@ -381,13 +381,13 @@ void FirstPersonArmModel::ApplyPose(YanEngine::Model::Skeleton& skeleton,const s
             const auto& arm=arms[side];
             const auto& p=poses[side];
             if (joint.index==arm.clavicle)
-                joint.skeletonSpaceMatrix=arm.clavicleRotation*YanEngine::Matrix4x4::Translation(p.shoulder*unitsPerMeter-arm.clavicleToShoulder);
+                joint.skeletonSpaceMatrix=arm.clavicleRotation*yanEngine::Matrix4x4::Translation(p.shoulder*unitsPerMeter-arm.clavicleToShoulder);
             else if (joint.index==arm.upperArm)
-                joint.skeletonSpaceMatrix=arm.upperCorrection*ArmBasis(p.elbow-p.shoulder,p.planeNormal)*YanEngine::Matrix4x4::Translation(p.shoulder*unitsPerMeter);
+                joint.skeletonSpaceMatrix=arm.upperCorrection*ArmBasis(p.elbow-p.shoulder,p.planeNormal)*yanEngine::Matrix4x4::Translation(p.shoulder*unitsPerMeter);
             else if (joint.index==arm.forearm)
-                joint.skeletonSpaceMatrix=arm.lowerCorrection*forearmBases[side]*YanEngine::Matrix4x4::Translation(p.elbow*unitsPerMeter);
+                joint.skeletonSpaceMatrix=arm.lowerCorrection*forearmBases[side]*yanEngine::Matrix4x4::Translation(p.elbow*unitsPerMeter);
             else if (joint.index==arm.wrist)
-                joint.skeletonSpaceMatrix=arm.wristCorrection*wristBases[side]*YanEngine::Matrix4x4::Translation(p.wrist*unitsPerMeter);
+                joint.skeletonSpaceMatrix=arm.wristCorrection*wristBases[side]*yanEngine::Matrix4x4::Translation(p.wrist*unitsPerMeter);
         }
     }
 }

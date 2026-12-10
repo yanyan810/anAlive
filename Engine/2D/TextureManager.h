@@ -9,7 +9,7 @@
 #include <memory>
 #include <unordered_set>
 
-namespace YanEngine {
+namespace yanEngine {
 
 class TextureManager
 {
@@ -80,4 +80,4 @@ private:
     void RegisterImage_(const std::string& key, const DirectX::ScratchImage& image);
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

@@ -6,7 +6,7 @@
 
 #include <mutex>
 
-namespace YanEngine {
+namespace yanEngine {
 
 //Vector3 Normalize(const Vector3& v) {
 //	float length = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
@@ -991,4 +991,4 @@ void Object3d::PrepareInstanceMeshMaterials_() {
     }
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

@@ -7,7 +7,7 @@
 #include <iomanip>
 #include <sstream>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace {
 
@@ -273,4 +273,4 @@ void DebugInputReplay::SetError_(std::string message) {
     lastError_ = std::move(message);
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

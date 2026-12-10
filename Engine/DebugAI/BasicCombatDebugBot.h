@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace YanEngine {
+namespace yanEngine {
 
 class BasicCombatDebugBot : public IDebugBot {
 public:
@@ -44,4 +44,4 @@ private:
     std::string behaviorPlanPath_ = "resources/debug_ai/behavior_plan.json";
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

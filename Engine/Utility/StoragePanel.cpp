@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <format>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace storage {
 namespace {
@@ -190,5 +190,5 @@ void DrawManagerButton() {
 }
 }
 
-} // namespace YanEngine
+} // namespace yanEngine
 #endif

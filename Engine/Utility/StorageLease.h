@@ -3,7 +3,7 @@
 #include <Windows.h>
 #include <filesystem>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace storage {
 class VerificationLease {
@@ -47,4 +47,4 @@ private:
 };
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

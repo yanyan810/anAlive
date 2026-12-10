@@ -9,9 +9,9 @@ struct StageLighting {
     Preset preset = Preset::Standard;
     bool ambientEnabled = true;
     bool directionalEnabled = true;
-    YanEngine::Object3dLight::Environment environment{
+    yanEngine::Object3dLight::Environment environment{
         {1.0f, 1.0f, 1.0f}, 0.12f, {1.0f, 1.0f, 1.0f}, 0.88f,
-        {0.3f, -1.0f, 0.5f}, YanEngine::Object3dLight::DiffuseMode::Lambert, 0.2f
+        {0.3f, -1.0f, 0.5f}, yanEngine::Object3dLight::DiffuseMode::Lambert, 0.2f
     };
 
     struct Shadow {
@@ -20,7 +20,7 @@ struct StageLighting {
         bool followCamera = true;
         float strength = 0.65f;
         float depthBias = 0.0015f;
-        YanEngine::Vector3 center{};
+        yanEngine::Vector3 center{};
         float viewSize = 36.0f;
         float lightDistance = 36.0f;
         float nearClip = 0.1f;
@@ -32,5 +32,5 @@ struct StageLighting {
     static StageLighting FromJson(const nlohmann::json& data);
     static StageLighting Load(const std::filesystem::path& path);
     nlohmann::json ToJson() const;
-    void Apply(YanEngine::Object3dLight& light) const;
+    void Apply(yanEngine::Object3dLight& light) const;
 };

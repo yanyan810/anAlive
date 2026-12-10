@@ -1,7 +1,7 @@
 #pragma once
 #include "DeathPostEffect.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 // Reusable camera effects. Callers supply exposure/contact time; no scene or AI dependency.
 struct DoubleVisionSettings {
@@ -58,4 +58,4 @@ inline void ApplyViewPostEffects(DeathPostEffectParameters& target,const ViewPos
     target.impactBlurPixels=ViewPostLimit(effects.impactBlurPixels,0,3);
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

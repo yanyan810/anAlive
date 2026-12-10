@@ -2,18 +2,18 @@
 #include "IScene.h"
 #include "Sprite.h"
 
-class GameOverScene : public YanEngine::IScene {
+class GameOverScene : public yanEngine::IScene {
 public:
-    void OnEnter(YanEngine::GameApp& app) override;
-    void OnExit(YanEngine::GameApp& app) override;
-    void Update(YanEngine::GameApp& app, float dt) override;
-    void DrawRender(YanEngine::GameApp& app) override;
-    void DrawOverlay2D(YanEngine::GameApp& app) override;
-    void Draw(YanEngine::GameApp&) override {}
+    void OnEnter(yanEngine::GameApp& app) override;
+    void OnExit(yanEngine::GameApp& app) override;
+    void Update(yanEngine::GameApp& app, float dt) override;
+    void DrawRender(yanEngine::GameApp& app) override;
+    void DrawOverlay2D(yanEngine::GameApp& app) override;
+    void Draw(yanEngine::GameApp&) override {}
 private:
-    YanEngine::Sprite background_;
-    YanEngine::Sprite logo_;
-    YanEngine::Sprite pressSpace_;
-    YanEngine::Matrix4x4 uiView_{};
-    YanEngine::Matrix4x4 uiProjection_{};
+    yanEngine::Sprite background_;
+    yanEngine::Sprite logo_;
+    yanEngine::Sprite pressSpace_;
+    yanEngine::Matrix4x4 uiView_{};
+    yanEngine::Matrix4x4 uiProjection_{};
 };

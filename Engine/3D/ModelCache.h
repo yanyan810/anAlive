@@ -6,7 +6,7 @@
 #include <type_traits>
 #include <nlohmann/json.hpp>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace modelCache {
 constexpr uint64_t kCacheVersion=5; // Bump when import rules or cached structures change.
@@ -164,4 +164,4 @@ inline void Save(const std::string& path,const Model::ModelData& data) {
 }
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-namespace YanEngine {
+namespace yanEngine {
 
 class GeminiDebugActionProvider {
 public:
@@ -66,4 +66,4 @@ private:
     mutable std::vector<DebugAILoadingSourceFile> cachedLoadingSourceFiles_;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

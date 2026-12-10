@@ -7,18 +7,18 @@
 enum class EnemyProjectileType { Bullet, Bomb };
 struct EnemyProjectile {
     EnemyProjectileType type=EnemyProjectileType::Bullet;
-    YanEngine::Vector3 position{}, velocity{};
+    yanEngine::Vector3 position{}, velocity{};
     float radius=.2f, damage=0, lifetime=5;
     float fuseRemaining=0, explosionRadius=0, explosionDamage=0, gravity=9.8f;
     bool active=true, grounded=false;
 };
-inline float EnemyVectorLength(const YanEngine::Vector3& v) { return std::hypot(v.x,v.y,v.z); }
-inline EnemyProjectile MakeEnemyProjectile(const EnemyDefinition& d, const YanEngine::Vector3& origin, const YanEngine::Vector3& playerFeet) {
+inline float EnemyVectorLength(const yanEngine::Vector3& v) { return std::hypot(v.x,v.y,v.z); }
+inline EnemyProjectile MakeEnemyProjectile(const EnemyDefinition& d, const yanEngine::Vector3& origin, const yanEngine::Vector3& playerFeet) {
     EnemyProjectile p;
     p.position=origin; p.radius=d.projectileRadius; p.damage=d.attackDamage; p.lifetime=d.projectileLifetime;
-    const auto delta=playerFeet+YanEngine::Vector3{0,1,0}-origin;
+    const auto delta=playerFeet+yanEngine::Vector3{0,1,0}-origin;
     const float distance=EnemyVectorLength(delta);
-    p.velocity=distance>1e-6f ? delta*(d.projectileSpeed/distance) : YanEngine::Vector3{0,0,d.projectileSpeed};
+    p.velocity=distance>1e-6f ? delta*(d.projectileSpeed/distance) : yanEngine::Vector3{0,0,d.projectileSpeed};
     if (d.type==EnemyType::Bomber) {
         p.type=EnemyProjectileType::Bomb; p.damage=0;
         p.fuseRemaining=d.fuseTime; p.explosionRadius=d.explosionRadius; p.explosionDamage=d.explosionDamage; p.gravity=d.bombGravity;
@@ -31,14 +31,14 @@ inline EnemyProjectile MakeEnemyProjectile(const EnemyDefinition& d, const YanEn
 }
 // Player body is a sphere at feet + (0,1,0). Sweep bullets to prevent tunnelling.
 // Returns damage once; inactive projectiles never deal damage again.
-inline float StepEnemyProjectile(EnemyProjectile& p, float dt, const YanEngine::Vector3& playerFeet) {
+inline float StepEnemyProjectile(EnemyProjectile& p, float dt, const yanEngine::Vector3& playerFeet) {
     if (!p.active || !std::isfinite(dt) || dt<=0) return 0;
     const float elapsed=std::min(dt,std::max(0.0f,p.lifetime));
     p.lifetime-=elapsed;
     float damage=0;
     if (p.type==EnemyProjectileType::Bullet) {
-        const YanEngine::Vector3 travel=p.velocity*elapsed;
-        const YanEngine::Vector3 offset=playerFeet+YanEngine::Vector3{0,1,0}-p.position;
+        const yanEngine::Vector3 travel=p.velocity*elapsed;
+        const yanEngine::Vector3 offset=playerFeet+yanEngine::Vector3{0,1,0}-p.position;
         const float lengthSquared=travel.x*travel.x+travel.y*travel.y+travel.z*travel.z;
         const float fraction=lengthSquared>0 ? std::clamp((offset.x*travel.x+offset.y*travel.y+offset.z*travel.z)/lengthSquared,0.0f,1.0f) : 0;
         if (EnemyVectorLength(offset-travel*fraction)<=p.radius+.65f) { damage=p.damage; p.active=false; }
@@ -49,7 +49,7 @@ inline float StepEnemyProjectile(EnemyProjectile& p, float dt, const YanEngine::
             const float height=std::max(0.0f,p.position.y-p.radius);
             const float hitTime=(p.velocity.y+std::sqrt(p.velocity.y*p.velocity.y+2*p.gravity*height))/p.gravity;
             const float flight=std::min(elapsed,hitTime);
-            p.position+=p.velocity*flight+YanEngine::Vector3{0,-.5f*p.gravity*flight*flight,0};
+            p.position+=p.velocity*flight+yanEngine::Vector3{0,-.5f*p.gravity*flight*flight,0};
             p.velocity.y-=p.gravity*flight;
             groundedTime=elapsed-flight;
             if (hitTime<=elapsed) { p.position.y=p.radius; p.velocity={}; p.grounded=true; }
@@ -70,7 +70,7 @@ class EnemyProjectileSystem {
 public:
     const std::vector<EnemyProjectile>& Projectiles() const { return projectiles_; }
     bool Spawn(const EnemyProjectile& projectile) {
-        const auto finiteVector=[](const YanEngine::Vector3& v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); };
+        const auto finiteVector=[](const yanEngine::Vector3& v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); };
         if (!projectile.active || !finiteVector(projectile.position) || !finiteVector(projectile.velocity) ||
             !std::isfinite(projectile.radius) || projectile.radius <= 0 ||
             !std::isfinite(projectile.damage) || projectile.damage < 0 ||
@@ -85,8 +85,8 @@ public:
         return true;
     }
     void Clear() { projectiles_.clear(); }
-    float Update(float dt, const YanEngine::Vector3& player, const StageWorld& world, YanEngine::Vector3* impactDirection = nullptr, bool firstHitOnly = false);
-    float Update(float dt,const YanEngine::Vector3& playerFeet,bool firstHitOnly=false) {
+    float Update(float dt, const yanEngine::Vector3& player, const StageWorld& world, yanEngine::Vector3* impactDirection = nullptr, bool firstHitOnly = false);
+    float Update(float dt,const yanEngine::Vector3& playerFeet,bool firstHitOnly=false) {
         float damage=0;
         for (auto& p : projectiles_) {
             const float hit=StepEnemyProjectile(p,dt,playerFeet);

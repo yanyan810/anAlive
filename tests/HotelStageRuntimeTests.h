@@ -10,7 +10,7 @@
 #include <numbers>
 #include "EncapsulationChecks.h"
 
-inline void RunHotelStageRuntimeTests(YanEngine::GameApp& app) {
+inline void RunHotelStageRuntimeTests(yanEngine::GameApp& app) {
     RunEncapsulationChecks();
     using HotelStageChecks::Check;
     if (std::wstring(GetCommandLineW()).find(L"--hotel-regression-test")!=std::wstring::npos) {
@@ -40,11 +40,11 @@ inline void RunHotelStageRuntimeTests(YanEngine::GameApp& app) {
             Check(display != displays.end(),"Showroom display exists");
             const auto* definition = regression->weapons_.PickupDefinition(*display);
             Check(definition != nullptr,"Showroom display definition");
-            const YanEngine::Vector3 position{display->position.x, regression->level_.EditPlayerPosition().y, display->position.z};
+            const yanEngine::Vector3 position{display->position.x, regression->level_.EditPlayerPosition().y, display->position.z};
             regression->player_.SetStage(&regression->level_.EditCollision(),position,{});
             const auto index=static_cast<size_t>(display-displays.begin());
             const auto bounds=regression->weaponVisuals_[index].bounds;
-            const auto center=bounds ? (bounds->min+bounds->max)*.5f : YanEngine::Vector3{};
+            const auto center=bounds ? (bounds->min+bounds->max)*.5f : yanEngine::Vector3{};
             AimPickupTestCamera(regression->player_,regression->camera_,StagePoint(center,regression->WeaponPickupWorld(index,*definition)));
             Check(regression->RefreshPickupPrompt(false)=="E PICK UP - "+definition->displayName,"Showroom display prompt");
             Check(regression->HandleInteraction(true,false),"E equips a display weapon in weapon test mode");
@@ -104,7 +104,7 @@ inline void RunHotelStageRuntimeTests(YanEngine::GameApp& app) {
     const auto& pickup=game->weapons_.Pickups().front();
     const auto pickupId=pickup.weaponId;
     const auto bounds=game->weaponVisuals_.front().bounds;
-    const auto center=bounds ? (bounds->min+bounds->max)*.5f : YanEngine::Vector3{};
+    const auto center=bounds ? (bounds->min+bounds->max)*.5f : yanEngine::Vector3{};
     AimPickupTestCamera(game->player_,game->camera_,StagePoint(center,game->WeaponPickupWorld(0,*game->weapons_.PickupDefinition(pickup))));
     Check(game->FindAimedPickup(true)==AimedPickup{PickupKind::Weapon,0},"Overlapping weapon is under the crosshair");
     game->HandleInteraction(false,true);
@@ -161,7 +161,7 @@ inline void RunHotelStageRuntimeTests(YanEngine::GameApp& app) {
     }
     Check(game->stage_.Update(0,routePosition),"Actual GameScene outdoor goal");
     game->stage_.Reset();
-    const YanEngine::Vector3 views[]={{34,12,19},{35,12,6},{30,12,11.5f},{16,6,26},{36.4f,4.5f,6},{30,0,18},{-2,0,18}};
+    const yanEngine::Vector3 views[]={{34,12,19},{35,12,6},{30,12,11.5f},{16,6,26},{36.4f,4.5f,6},{30,0,18},{-2,0,18}};
     const char* names[]={"3f-room308","3f-elevator-hall","3f-corridor","2f-ballroom","stair-to-1f","1f-ballroom","outdoor"};
     std::set<uint64_t> viewSignatures;
     for (size_t i=0;i<std::size(views);++i) {

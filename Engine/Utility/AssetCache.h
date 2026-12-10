@@ -8,7 +8,7 @@
 #include <span>
 #include <Windows.h>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace assetLoading {
 inline const std::filesystem::path kCacheRoot=L"generated/asset-cache";
@@ -67,4 +67,4 @@ inline void SaveBlob(const std::filesystem::path& target,uint64_t sourceSignatur
 }
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

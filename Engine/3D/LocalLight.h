@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <stdexcept>
 
-namespace YanEngine {
+namespace yanEngine {
 
 // Pixel shader b6. Static and compute-skinned Object3d use the same layout.
 namespace localLighting {
@@ -92,4 +92,4 @@ namespace localLighting {
     };
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

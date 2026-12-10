@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace debugJson {
 
@@ -20,4 +20,4 @@ bool TryParseActionResponseJson(const std::string& jsonText, DebugAction& outAct
 
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

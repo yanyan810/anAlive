@@ -16,7 +16,7 @@
 #include <Windows.h>
 #include <commdlg.h>
 
-namespace YanEngine {
+namespace yanEngine {
 
 using Json = nlohmann::json;
 
@@ -2115,4 +2115,4 @@ bool ParticleManager::OpenModelFileDialog_(std::string& outModelPath)
     return true;
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

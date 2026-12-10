@@ -8,7 +8,7 @@
 #include <filesystem>
 #include <fstream>
 
-namespace YanEngine {
+namespace yanEngine {
 
 NamedPipeDebugAITransport::~NamedPipeDebugAITransport() { Stop(); }
 
@@ -141,4 +141,4 @@ void NamedPipeDebugAITransport::SetError_(std::string message) {
     if (log) log << lastError_ << '\n';
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

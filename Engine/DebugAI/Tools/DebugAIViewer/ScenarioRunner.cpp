@@ -10,7 +10,7 @@
 #include <map>
 #include <sstream>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace {
 using Json = nlohmann::json;
@@ -524,4 +524,4 @@ std::filesystem::path ScenarioRunner::ResultPath() const {
     return resultPath_;
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

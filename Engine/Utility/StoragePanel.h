@@ -1,9 +1,9 @@
 #pragma once
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace storage {
 void DrawManagerButton();
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

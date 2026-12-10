@@ -1,7 +1,7 @@
 #include "SkinningCommon.h"
 #include <cassert>
 
-namespace YanEngine {
+namespace yanEngine {
 
 void SkinningCommon::Initialize(DirectXCommon* dxCommon)
 {
@@ -337,4 +337,4 @@ void SkinningCommon::SetGraphicsPipelineStateEnvMap(BlendMode mode, D3D12_GPU_VI
     cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

@@ -11,25 +11,25 @@
 
 struct EnemyRenderAsset {
     std::shared_ptr<const EnemyAsset> source;
-    std::vector<std::unique_ptr<YanEngine::Model>> ownedModels;
-    std::vector<YanEngine::Model*> models;
-    std::vector<std::vector<YanEngine::Model*>> chunks;
+    std::vector<std::unique_ptr<yanEngine::Model>> ownedModels;
+    std::vector<yanEngine::Model*> models;
+    std::vector<std::vector<yanEngine::Model*>> chunks;
 };
 struct EnemyPartVisual {
     EnemyPartType type = EnemyPartType::None;
-    std::unique_ptr<YanEngine::Object3d> object;
+    std::unique_ptr<yanEngine::Object3d> object;
     bool visible = true;
 };
 
 struct DetachedEnemyPart {
-    std::unique_ptr<YanEngine::Object3d> object;
+    std::unique_ptr<yanEngine::Object3d> object;
     DetachedPartMotion motion;
     uint64_t spawnOrder = 0;
 };
 
 enum class FragmentMode { Chunk, Face };
 struct FaceShard {
-    std::array<YanEngine::Vector3,3> vertices{}; // world-oriented offsets from triangle centroid
+    std::array<yanEngine::Vector3,3> vertices{}; // world-oriented offsets from triangle centroid
     DetachedPartMotion motion;
     uint64_t spawnOrder = 0;
 };
@@ -42,58 +42,58 @@ public:
     static void PreloadAssets();
     static void ReleasePreloadedAssets();
     ~Enemy();
-    void Initialize(YanEngine::Object3dCommon* common, YanEngine::DirectXCommon* dx, YanEngine::Camera* camera, bool useSplitAssets = false);
-    void PrepareForPool(YanEngine::Object3dCommon* common,YanEngine::DirectXCommon* dx,YanEngine::Camera* camera,const EnemyDefinition& definition,
+    void Initialize(yanEngine::Object3dCommon* common, yanEngine::DirectXCommon* dx, yanEngine::Camera* camera, bool useSplitAssets = false);
+    void PrepareForPool(yanEngine::Object3dCommon* common,yanEngine::DirectXCommon* dx,yanEngine::Camera* camera,const EnemyDefinition& definition,
         const std::shared_ptr<const EnemyRenderAsset>& renderAsset={});
     // Owns instance constants only; meshes are shared through the existing asset cache.
     // This object is never registered in EnemyPool or advanced through Enemy::Update.
-    void PreparePlacementPreview(YanEngine::Object3dCommon* common,YanEngine::DirectXCommon* dx,YanEngine::Camera* camera,const EnemyDefinition& definition) {
+    void PreparePlacementPreview(yanEngine::Object3dCommon* common,yanEngine::DirectXCommon* dx,yanEngine::Camera* camera,const EnemyDefinition& definition) {
         placementPreview_=true; PrepareForPool(common,dx,camera,definition); SetAIPaused(true);
     }
     void HighlightPlacement(bool selected) {
-        const auto apply=[&](YanEngine::Object3d* object) { if (object) { object->SetEnableOutline(selected); object->SetOutlineColor({1,.8f,.05f,1}); object->SetOutlineThickness(.025f); } };
+        const auto apply=[&](yanEngine::Object3d* object) { if (object) { object->SetEnableOutline(selected); object->SetOutlineColor({1,.8f,.05f,1}); object->SetOutlineThickness(.025f); } };
         apply(&object_); apply(fallbackVisual_.get());
         for (auto& visual:visuals_) apply(visual.object.get());
     }
     // Definition-specific slots retain their prepared GPU resources for their lifetime.
-    void ResetForSpawn(uint64_t spawnId,const std::string& trigger,const YanEngine::Vector3& position,const YanEngine::Vector3& rotation);
+    void ResetForSpawn(uint64_t spawnId,const std::string& trigger,const yanEngine::Vector3& position,const yanEngine::Vector3& rotation);
     void RetireFromPool();
     bool CanReturnToPool() const { return IsDead() && detachedParts_.empty() && faceShards_.empty() && explosionTime_<=0; }
     using RaycastHit = EnemyPartHit;
-    bool Raycast(const YanEngine::Vector3& origin, const YanEngine::Vector3& direction, float maxDistance, RaycastHit& hit) const;
-    bool RaycastBullet(const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float maxDistance,RaycastHit& hit) const;
+    bool Raycast(const yanEngine::Vector3& origin, const yanEngine::Vector3& direction, float maxDistance, RaycastHit& hit) const;
+    bool RaycastBullet(const yanEngine::Vector3& origin,const yanEngine::Vector3& direction,float maxDistance,RaycastHit& hit) const;
     void ShowHitFeedback(EnemyPartType part);
     void ShowHitFeedback(size_t part);
     const std::string& PartName(size_t index) const { static const std::string none="None"; return index<parts_.size()?parts_[index].name:none; }
-    float ApplyDamage(size_t part,float damage,const YanEngine::Vector3& shotDirection);
-    EnemyBulletHitResult ApplyBulletDamage(size_t part,float damage,const YanEngine::Vector3& direction);
-    float ApplyDamage(EnemyPartType part, float damage, const YanEngine::Vector3& shotDirection);
-    EnemyBulletHitResult ApplyBulletDamage(EnemyPartType part, float damage, const YanEngine::Vector3& direction);
+    float ApplyDamage(size_t part,float damage,const yanEngine::Vector3& shotDirection);
+    EnemyBulletHitResult ApplyBulletDamage(size_t part,float damage,const yanEngine::Vector3& direction);
+    float ApplyDamage(EnemyPartType part, float damage, const yanEngine::Vector3& shotDirection);
+    EnemyBulletHitResult ApplyBulletDamage(EnemyPartType part, float damage, const yanEngine::Vector3& direction);
     void ApplyExplosionDamage(const EnemyExplosion& explosion);
-    struct AreaDamage { YanEngine::Vector3 center; float radius, local, shared; };
+    struct AreaDamage { yanEngine::Vector3 center; float radius, local, shared; };
     struct PartDamage { size_t index=kNoEnemyPart; float local=0, shared=0; };
     void ApplyThrowableBlast(const AreaDamage& blast,const EnemyPartDamageMultipliers& blastMultipliers,
         const PartDamage& direct,const EnemyPartDamageMultipliers& directMultipliers);
     void ApplyCorrosionDamage(float legLocal,float legShared,float fallback,const EnemyPartDamageMultipliers& multipliers);
-    void Die(const YanEngine::Vector3& direction = {0,1,0});
-    void BreakForImpact(const YanEngine::Vector3& direction, float launchPower, float groundHeight);
-    void DrawPartDebug(const YanEngine::Matrix4x4& viewProjection, const YanEngine::Vector2& screenMin, const YanEngine::Vector2& screenMax, bool forceParts=false, bool forceMovement=false, bool rangeOnly=false) const;
+    void Die(const yanEngine::Vector3& direction = {0,1,0});
+    void BreakForImpact(const yanEngine::Vector3& direction, float launchPower, float groundHeight);
+    void DrawPartDebug(const yanEngine::Matrix4x4& viewProjection, const yanEngine::Vector2& screenMin, const yanEngine::Vector2& screenMax, bool forceParts=false, bool forceMovement=false, bool rangeOnly=false) const;
     void DrawImGui();
     const EnemyDefinition& Definition() const { return definition_; }
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
-    YanEngine::Vector3 HeadCenterForDebug() const {
+    yanEngine::Vector3 HeadCenterForDebug() const {
         for (size_t i=0;i<parts_.size();++i) if (parts_[i].role==EnemyPartRole::Head && !parts_[i].Destroyed())
             return EnemyPartTransformPoint((parts_[i].bounds.min+parts_[i].bounds.max)*.5f,PartWorldMatrix(i));
         return position_;
     }
-    struct DebugDetached { YanEngine::Model* model=nullptr; DetachedPartMotion motion; uint64_t order=0; };
+    struct DebugDetached { yanEngine::Model* model=nullptr; DetachedPartMotion motion; uint64_t order=0; };
     struct DebugState {
         EnemyDefinition definition;
         EnemyAI ai;
         std::optional<EnemyNavigation> attractionNavigation;
         EnemyProceduralAnimation animation;
         EnemyParts parts;
-        YanEngine::Vector3 position{},rotation{},scale{};
+        yanEngine::Vector3 position{},rotation{},scale{};
         uint64_t spawnId=0,nextOrder=0;
         std::string trigger;
         unsigned long long attacks=0;
@@ -101,12 +101,12 @@ public:
         float explosionTime=0;
         bool exploded=false,splitVisuals=false,hasHitBox=false;
         float blastHitTime=0, lastBlastDamage=0;
-        YanEngine::Vector3 explosionCenter{};
+        yanEngine::Vector3 explosionCenter{};
         std::mt19937 random;
-        std::vector<YanEngine::Model*> models;
+        std::vector<yanEngine::Model*> models;
         std::shared_ptr<const EnemyRenderAsset> asset;
         std::vector<bool> visible;
-        std::vector<YanEngine::Transform> visualTransforms; // Diagnostics; restored from animation + bind pose.
+        std::vector<yanEngine::Transform> visualTransforms; // Diagnostics; restored from animation + bind pose.
         std::vector<DebugDetached> detached;
         std::vector<FaceShard> faces;
         FragmentMode breakMode=FragmentMode::Face;
@@ -122,7 +122,7 @@ public:
         struct HpGroup { std::string id; float hp; };
         std::string definitionId;
         uint64_t spawnId, nextOrder;
-        YanEngine::Vector3 position, rotation, explosionCenter;
+        yanEngine::Vector3 position, rotation, explosionCenter;
         EnemyAI ai;
         EnemyProceduralAnimation animation;
         std::vector<Part> parts;
@@ -139,9 +139,9 @@ public:
     std::pair<float, float> LiveHealth() const noexcept;
 #endif
 #endif
-    float Update(float dt, const YanEngine::Vector3& playerPosition,const StageWorld* world=nullptr,float playerEyeHeight=1.65f,
+    float Update(float dt, const yanEngine::Vector3& playerPosition,const StageWorld* world=nullptr,float playerEyeHeight=1.65f,
         int navigationBudget=std::numeric_limits<int>::max(),float speedMultiplier=1.0f,
-        const std::optional<YanEngine::Vector3>& attraction=std::nullopt);
+        const std::optional<yanEngine::Vector3>& attraction=std::nullopt);
     bool IsAttracted() const { return attractionNavigation_.has_value(); }
     const EnemyAI& AI() const { return ai_; }
     const EnemySenses& Senses() const { return ai_.settings.senses; }
@@ -151,17 +151,17 @@ public:
         return true;
     }
     void SetAIPaused(bool paused) { ai_.paused=paused; ai_.attacksThisUpdate=0; }
-    void PursuePlayer(const YanEngine::Vector3& target) { if (!IsDead()) ai_.OrderPursuit(target); }
+    void PursuePlayer(const yanEngine::Vector3& target) { if (!IsDead()) ai_.OrderPursuit(target); }
     void ResetAI() {
         const auto settings=ai_.settings; ai_={}; ai_.settings=settings;
         ai_.random=static_cast<uint32_t>(spawnId_)^0x9e3779b9u;
         attractionNavigation_.reset();
     }
     void UpdateVisuals(float dt); // Includes fragment lifetime/physics, but no AI or attacks.
-    const YanEngine::Vector3& GetPosition() const { return position_; }
-    const YanEngine::Vector3& GetRotation() const { return rotation_; }
-    void SetPosition(const YanEngine::Vector3& position) { position_ = position; }
-    void SetRotation(const YanEngine::Vector3& rotation) { rotation_ = rotation; }
+    const yanEngine::Vector3& GetPosition() const { return position_; }
+    const yanEngine::Vector3& GetRotation() const { return rotation_; }
+    void SetPosition(const yanEngine::Vector3& position) { position_ = position; }
+    void SetRotation(const yanEngine::Vector3& rotation) { rotation_ = rotation; }
     uint64_t GetSpawnId() const { return spawnId_; }
     const std::string& GetId() const { return id_; }
     const std::string& GetSpawnTriggerId() const { return spawnTriggerId_; }
@@ -170,15 +170,15 @@ public:
     bool IsDead() const { return exploded_ || EnemyPartsDead(parts_); }
     EnemyState GetState() const { return IsDead() ? EnemyState::Dead : ai_.state; }
     void Draw(bool showMarker=true,float cameraClearance=0);
-    void DrawDirectionalShadow(YanEngine::DirectionalShadowMap& shadow);
-    void SetSceneLight(const YanEngine::Object3dLight* light) { sceneLight_ = light; }
+    void DrawDirectionalShadow(yanEngine::DirectionalShadowMap& shadow);
+    void SetSceneLight(const yanEngine::Object3dLight* light) { sceneLight_ = light; }
     void DrawExplosion();
     void SetPartVisible(EnemyPartType type, bool visible);
     void SetPartVisible(size_t index,bool visible) { if (index<visuals_.size()) visuals_[index].visible=visible; }
 private:
-    void ApplyPartHits(const std::vector<PartDamage>& hits,const YanEngine::Vector3& direction,bool blast);
-    const YanEngine::Matrix4x4* HittablePartWorld(size_t index) const;
-    bool RaycastParts(const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float maxDistance,RaycastHit& hit,bool bullet) const;
+    void ApplyPartHits(const std::vector<PartDamage>& hits,const yanEngine::Vector3& direction,bool blast);
+    const yanEngine::Matrix4x4* HittablePartWorld(size_t index) const;
+    bool RaycastParts(const yanEngine::Vector3& origin,const yanEngine::Vector3& direction,float maxDistance,RaycastHit& hit,bool bullet) const;
     void ApplyDefinition(const EnemyDefinition& definition,const std::shared_ptr<const EnemyRenderAsset>& renderAsset={});
     void SetSpawnIdentity(uint64_t id, const std::string& trigger) {
         spawnId_ = id;
@@ -186,13 +186,13 @@ private:
         spawnTriggerId_ = trigger;
     }
     bool placementPreview_=false;
-    const YanEngine::Object3dLight* sceneLight_ = nullptr;
-    void ApplySceneLight(YanEngine::Object3d& object);
+    const yanEngine::Object3dLight* sceneLight_ = nullptr;
+    void ApplySceneLight(yanEngine::Object3d& object);
     EnemyDefinition spawnDefinition_;
     EnemyParts spawnParts_;
     EnemyAI spawnAI_;
-    std::vector<YanEngine::Model*> spawnModels_;
-    void DetachPart(size_t index,const YanEngine::Vector3& direction,bool forceFaces=false);
+    std::vector<yanEngine::Model*> spawnModels_;
+    void DetachPart(size_t index,const yanEngine::Vector3& direction,bool forceFaces=false);
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
     std::string dimensionFileStatus_;
 #endif
@@ -208,8 +208,8 @@ private:
         for (size_t i=0;i<parts_.size();++i) if (parts_[i].type==type) return i;
         return kNoEnemyPart;
     }
-    YanEngine::Vector3 ExplosionCenter() const;
-    const YanEngine::Matrix4x4& PartWorldMatrix(size_t index) const;
+    yanEngine::Vector3 ExplosionCenter() const;
+    const yanEngine::Matrix4x4& PartWorldMatrix(size_t index) const;
     void ConfigureLegacyPartCollision();
     void RebuildTypeMarker();
     uint64_t spawnId_ = 0;
@@ -222,37 +222,37 @@ private:
     unsigned long long attackCount_ = 0;
     float lastAttackDamage_ = 0;
     float attackFlash_ = 0;
-    YanEngine::Object3d object_;
-    std::unique_ptr<YanEngine::Object3d> fallbackVisual_; // Whole-model drawing, independent of collision object_.
-    YanEngine::ModelCommon explosionModelCommon_;
-    std::unique_ptr<YanEngine::Model> explosionModel_;
-    std::unique_ptr<YanEngine::Object3d> explosionVisual_;
+    yanEngine::Object3d object_;
+    std::unique_ptr<yanEngine::Object3d> fallbackVisual_; // Whole-model drawing, independent of collision object_.
+    yanEngine::ModelCommon explosionModelCommon_;
+    std::unique_ptr<yanEngine::Model> explosionModel_;
+    std::unique_ptr<yanEngine::Object3d> explosionVisual_;
     float explosionTime_ = 0;
     bool exploded_=false;
     float blastHitTime_ = 0, lastBlastDamage_ = 0;
-    YanEngine::Vector3 explosionCenter_{};
+    yanEngine::Vector3 explosionCenter_{};
     static constexpr float kExplosionDuration = .7f;
-    std::unique_ptr<YanEngine::Object3d> typeMarker_; // Visual only: never included in EnemyParts or fragments.
+    std::unique_ptr<yanEngine::Object3d> typeMarker_; // Visual only: never included in EnemyParts or fragments.
     FragmentMode breakMode_ = FragmentMode::Face;
     // Immutable between startup preload and shutdown; shared by every enemy.
     inline static bool assetsPreloaded_ = false;
     inline static bool splitAssetsAvailable_ = false;
-    inline static std::array<std::vector<std::array<YanEngine::Vector3,3>>,6> faceData_{};
+    inline static std::array<std::vector<std::array<yanEngine::Vector3,3>>,6> faceData_{};
     inline static std::array<std::shared_ptr<const EnemyPartGeometry>,6> legacyPartGeometry_{};
     std::vector<FaceShard> faceShards_;
-    YanEngine::ModelCommon faceModelCommon_;
-    std::unique_ptr<YanEngine::Model> faceModel_;
-    std::unique_ptr<YanEngine::Object3d> faceBatch_;
+    yanEngine::ModelCommon faceModelCommon_;
+    std::unique_ptr<yanEngine::Model> faceModel_;
+    std::unique_ptr<yanEngine::Object3d> faceBatch_;
     inline static int maxActiveFaces_ = 256;
     int maxFacesPerBreak_ = 64;
     float faceLifetime_ = 5.0f;
     static constexpr size_t kFaceCapacity = 1024;
     void TrimFacePool(size_t reserve);
-    bool SpawnFaces(size_t part, const YanEngine::Vector3& direction,bool deathBurst=false);
+    bool SpawnFaces(size_t part, const yanEngine::Vector3& direction,bool deathBurst=false);
     void DrawFaces(float cameraClearance=0);
-    YanEngine::Object3dCommon* common_ = nullptr;
-    YanEngine::DirectXCommon* dx_ = nullptr;
-    YanEngine::Camera* camera_ = nullptr;
+    yanEngine::Object3dCommon* common_ = nullptr;
+    yanEngine::DirectXCommon* dx_ = nullptr;
+    yanEngine::Camera* camera_ = nullptr;
     inline static std::array<std::vector<std::string>, 6> fragmentFiles_{};
     float spreadPower_ = 1.5f;
     float outwardPower_ = 1.5f;
@@ -269,8 +269,8 @@ private:
     bool showPartColliders_ = false;
     bool showMovementCollider_ = false;
     bool showExplosionRange_ = true;
-    YanEngine::Vector3 position_{3.0f,0.0f,18.0f};
-    YanEngine::Vector3 rotation_{0.0f,1.5707963f,0.0f};
-    YanEngine::Vector3 scale_{2.0f,2.0f,2.0f};
+    yanEngine::Vector3 position_{3.0f,0.0f,18.0f};
+    yanEngine::Vector3 rotation_{0.0f,1.5707963f,0.0f};
+    yanEngine::Vector3 scale_{2.0f,2.0f,2.0f};
     bool hasHitBox_ = false;
 };

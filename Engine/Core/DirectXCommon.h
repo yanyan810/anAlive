@@ -14,11 +14,11 @@
 #include <vector>
 #include "MathStruct.h"
 
-namespace YanEngine { class GameApp; }
-inline void RunEnemyPlacementEditorTests(YanEngine::GameApp& app);
-inline void RunClothRuntimeTests(YanEngine::GameApp& app);
+namespace yanEngine { class GameApp; }
+inline void RunEnemyPlacementEditorTests(yanEngine::GameApp& app);
+inline void RunClothRuntimeTests(yanEngine::GameApp& app);
 
-namespace YanEngine {
+namespace yanEngine {
 
 class DirectXCommon{
 
@@ -281,4 +281,4 @@ private:
 
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

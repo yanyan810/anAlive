@@ -9,7 +9,7 @@
 
 #include <format>
 
-namespace YanEngine {
+namespace yanEngine {
 
 static inline void HR_(HRESULT hr, const char* expr, const char* file, int line)
 {
@@ -833,4 +833,4 @@ bool VideoPlayerMF::SetAudioTrack(int trackIndex)
 	return true;
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

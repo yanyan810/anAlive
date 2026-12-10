@@ -4,7 +4,7 @@
 
 #include <string>
 
-namespace YanEngine {
+namespace yanEngine {
 
 class IGenericDebugActionProvider {
 public:
@@ -19,4 +19,4 @@ public:
     virtual const std::string& LastStatus() const = 0;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

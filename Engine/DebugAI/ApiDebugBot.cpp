@@ -4,7 +4,7 @@
 
 #include <utility>
 
-namespace YanEngine {
+namespace yanEngine {
 
 ApiDebugBot::ApiDebugBot(ActionProvider provider)
     : provider_(std::move(provider)) {
@@ -83,4 +83,4 @@ bool ApiDebugBot::IsAllowedAction_(const DebugGameState& state, const DebugActio
     return false;
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

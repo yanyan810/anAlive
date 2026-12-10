@@ -1,6 +1,6 @@
 ﻿#include "Object3dLight.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 void Object3dLight::SetEnvironment(const Environment& environment) {
     if (!directionalLightData_) return;
@@ -51,4 +51,4 @@ void Object3dLight::Initialize(DirectXCommon* dx) {
 	spotLightData_->specularStrength = 1.0f; // Preserve the legacy single-light appearance.
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

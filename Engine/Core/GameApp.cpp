@@ -71,7 +71,7 @@
 #endif
 #endif
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace {
 #ifdef USE_IMGUI
@@ -784,4 +784,4 @@ void GameApp::Draw() {
     dx_->PostDraw();
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

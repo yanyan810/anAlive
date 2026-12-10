@@ -6,7 +6,7 @@
 #include <filesystem>
 #include <Windows.h>
 
-namespace YanEngine {
+namespace yanEngine {
 
 using namespace stringUtility;
 
@@ -260,4 +260,4 @@ ID3D12DescriptorHeap* TextureManager::GetSrvDescriptorHeap() const
     return srvManager_->GetDescriptorHeap();
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

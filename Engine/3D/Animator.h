@@ -7,7 +7,7 @@
 #include "SrvManager.h"
 #include "DirectXCommon.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 class Animator {
 public:
@@ -92,4 +92,4 @@ private:
 	std::vector<ManualJointTransform> manualJointTransforms_;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

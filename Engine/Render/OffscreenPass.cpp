@@ -3,7 +3,7 @@
 #include "SrvManager.h"
 #include <cassert>
 
-namespace YanEngine {
+namespace yanEngine {
 
 void OffscreenPass::Initialize(
     DirectXCommon* dx,
@@ -94,4 +94,4 @@ void OffscreenPass::TransitionToShaderResource()
     currentState_ = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

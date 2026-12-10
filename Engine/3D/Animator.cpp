@@ -5,7 +5,7 @@
 #include <cassert>
 #include <cmath>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace {
 Quaternion MultiplyQuaternion(const Quaternion& a, const Quaternion& b)
@@ -464,4 +464,4 @@ void Animator::CreateSkinCluster(
 	}
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

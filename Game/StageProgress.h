@@ -12,10 +12,10 @@
 enum class StageState { Playing, Cleared };
 struct GoalTrigger {
     std::string id;
-    YanEngine::Vector3 position{};
-    YanEngine::Vector3 size{}; // full AABB extents, position is center
+    yanEngine::Vector3 position{};
+    yanEngine::Vector3 size{}; // full AABB extents, position is center
     bool activated = false;
-    bool Contains(const YanEngine::Vector3& player) const {
+    bool Contains(const yanEngine::Vector3& player) const {
         const auto delta = player - position;
         return std::abs(delta.x) <= size.x*.5f && std::abs(delta.y) <= size.y*.5f && std::abs(delta.z) <= size.z*.5f;
     }
@@ -33,7 +33,7 @@ public:
     const std::string& Error() const { return error_; }
     // Called after player motion, BEFORE any spawn, enemy AI, shot or attack.
     // Returns true only on the transition; residual enemies are irrelevant.
-    bool Update(float dt, const YanEngine::Vector3& player) {
+    bool Update(float dt, const yanEngine::Vector3& player) {
         if (!IsPlaying()) return false;
         if (std::isfinite(dt)) elapsed_ += std::max(0.0, static_cast<double>(dt));
         for (auto& goal : goals_) {

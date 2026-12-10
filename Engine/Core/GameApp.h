@@ -10,9 +10,9 @@
 #include "SkyboxCommon.h"
 
 class TemporarySceneTransitionCheck;
-namespace YanEngine { class GameApp; }
-inline void RunScreenTransitionTests(YanEngine::GameApp& app);
-namespace YanEngine {
+namespace yanEngine { class GameApp; }
+inline void RunScreenTransitionTests(yanEngine::GameApp& app);
+namespace yanEngine {
 
 class WinApp;
 class DirectXCommon;
@@ -110,4 +110,4 @@ private:
 
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

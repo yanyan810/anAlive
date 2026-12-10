@@ -6,11 +6,11 @@
 // Sprite-based text also works in Release without ImGui.
 class StageClearOverlay {
 public:
-    void Initialize(YanEngine::SpriteCommon* common, YanEngine::DirectXCommon* dx) {
+    void Initialize(yanEngine::SpriteCommon* common, yanEngine::DirectXCommon* dx) {
         panel_.Initialize(common, dx, "resources/white1x1.png");
         panel_.SetAnchorPoint({.5f,.5f});
         panel_.SetColor({.015f,.025f,.045f,.9f});
-        const auto& white = YanEngine::TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
+        const auto& white = yanEngine::TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
         panel_.SetScale({620.0f/static_cast<float>(white.width),420.0f/static_cast<float>(white.height),1});
         titleButton_.Initialize(common, dx, "resources/white1x1.png");
         titleButton_.SetAnchorPoint({.5f,.5f});
@@ -30,14 +30,14 @@ public:
         AddLine("RETURN TO TITLE", width*.5f, height*.5f+133, 18, {1,1,1,1});
         AddLine("ENTER / CLICK", width*.5f, height*.5f+182, 11, {.65f,.75f,.85f,1});
     }
-    bool IsTitleHovered(const YanEngine::Vector2& point) const {
+    bool IsTitleHovered(const yanEngine::Vector2& point) const {
         const auto& center = titleButton_.GetPosition();
         return std::abs(point.x-center.x)<=170 && std::abs(point.y-center.y)<=22;
     }
     void SetTitleHovered(bool hovered) {
-        titleButton_.SetColor(hovered ? YanEngine::Vector4{.2f,.4f,.6f,1} : YanEngine::Vector4{.08f,.18f,.3f,1});
+        titleButton_.SetColor(hovered ? yanEngine::Vector4{.2f,.4f,.6f,1} : yanEngine::Vector4{.08f,.18f,.3f,1});
     }
-    void Draw(const YanEngine::Matrix4x4& view, const YanEngine::Matrix4x4& projection) {
+    void Draw(const yanEngine::Matrix4x4& view, const yanEngine::Matrix4x4& projection) {
         panel_.Update(view, projection);
         panel_.Draw();
         titleButton_.Update(view, projection);
@@ -45,10 +45,10 @@ public:
         font_.Draw(view, projection);
     }
 private:
-    void AddLine(const std::string& text, float center, float y, float advance, const YanEngine::Vector4& color) {
+    void AddLine(const std::string& text, float center, float y, float advance, const yanEngine::Vector4& color) {
         font_.DrawText(text, center - static_cast<float>(text.size()) * advance * .5f, y, advance, color);
     }
-    YanEngine::Sprite panel_;
-    YanEngine::Sprite titleButton_;
+    yanEngine::Sprite panel_;
+    yanEngine::Sprite titleButton_;
     UIFont font_;
 };

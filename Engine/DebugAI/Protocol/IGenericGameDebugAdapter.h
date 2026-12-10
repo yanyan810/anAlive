@@ -2,7 +2,7 @@
 
 #include "DebugGenericTypes.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 class IGenericGameDebugAdapter {
 public:
@@ -16,4 +16,4 @@ public:
     virtual bool SetDebugSimulationPaused(bool) { return false; }
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

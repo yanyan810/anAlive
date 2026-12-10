@@ -24,11 +24,11 @@ struct Probe {
     int readyAfter = 0;
     bool failEnter = false, failLoading = false, recursive = false, recursiveRejected = false;
 };
-class ProbeScene final : public YanEngine::IScene {
+class ProbeScene final : public yanEngine::IScene {
     std::shared_ptr<Probe> probe_;
 public:
     explicit ProbeScene(std::shared_ptr<Probe> probe) : probe_(std::move(probe)) {}
-    void OnEnter(YanEngine::GameApp& app) override {
+    void OnEnter(yanEngine::GameApp& app) override {
         ++probe_->enters;
         probe_->loads = 0;
         if (probe_->recursive) {
@@ -38,17 +38,17 @@ public:
         }
         if (probe_->failEnter) throw std::runtime_error("Injected OnEnter failure");
     }
-    void OnExit(YanEngine::GameApp&) override { ++probe_->exits; }
-    void Update(YanEngine::GameApp&, float) override { ++probe_->updates; }
-    void UpdateLoading(YanEngine::GameApp&, float) override { ++probe_->loads; }
+    void OnExit(yanEngine::GameApp&) override { ++probe_->exits; }
+    void Update(yanEngine::GameApp&, float) override { ++probe_->updates; }
+    void UpdateLoading(yanEngine::GameApp&, float) override { ++probe_->loads; }
     bool IsReadyForTransition() const override { return probe_->loads >= probe_->readyAfter; }
     std::string InitializationError() const override {
         return probe_->failLoading && probe_->loads >= 2 ? "Injected deferred load failure" : "";
     }
-    void Draw(YanEngine::GameApp&) override { ++probe_->draws; }
+    void Draw(yanEngine::GameApp&) override { ++probe_->draws; }
 };
 
-inline void Draw(YanEngine::GameApp& app, [[maybe_unused]] bool expectDebugInput = true) {
+inline void Draw(yanEngine::GameApp& app, [[maybe_unused]] bool expectDebugInput = true) {
 #ifdef USE_IMGUI
     app.ImGui()->Begin();
 #endif
@@ -62,7 +62,7 @@ inline void Draw(YanEngine::GameApp& app, [[maybe_unused]] bool expectDebugInput
 
 // Read back actual pickup pixels without the stage, HUD or fade hiding a
 // stale camera transform. No simulation or camera update is performed here.
-inline std::vector<uint8_t> CaptureWeaponPlacement(YanEngine::GameApp& app,
+inline std::vector<uint8_t> CaptureWeaponPlacement(yanEngine::GameApp& app,
     const auto& visuals, const wchar_t* path = nullptr) {
     auto* dx = app.Dx();
     auto* target = app.Render()->GetOffscreen();
@@ -91,7 +91,7 @@ inline std::vector<uint8_t> CaptureWeaponPlacement(YanEngine::GameApp& app,
 
 // Capture every pixel, including the boundary, in different actual D3D12
 // target/viewport resolutions. Green UI is drawn underneath the overlay.
-inline void CheckPixels(YanEngine::GameApp& app, YanEngine::FadeManager& fade, uint32_t width, uint32_t height,
+inline void CheckPixels(yanEngine::GameApp& app, yanEngine::FadeManager& fade, uint32_t width, uint32_t height,
     uint8_t red, uint8_t green, uint8_t blue, const wchar_t* path) {
     auto* dx = app.Dx();
     const auto format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
@@ -101,12 +101,12 @@ inline void CheckPixels(YanEngine::GameApp& app, YanEngine::FadeManager& fade, u
     rtv.Format = format; rtv.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D;
     const auto handle = heap->GetCPUDescriptorHandleForHeapStart();
     dx->GetDevice()->CreateRenderTargetView(target.Get(), &rtv, handle);
-    YanEngine::Sprite hud;
+    yanEngine::Sprite hud;
     hud.Initialize(app.SpriteCom(), dx, "resources/white1x1.png");
-    const auto& texture = YanEngine::TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
+    const auto& texture = yanEngine::TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
     hud.SetScale({1.0f / static_cast<float>(texture.width), 1.0f / static_cast<float>(texture.height), 1});
     hud.SetColor({0,1,0,1});
-    hud.Update(YanEngine::Matrix4x4::MakeIdentity4x4(), YanEngine::Matrix4x4::MakeOrthographicMatrix(0,0,1,1,0,100));
+    hud.Update(yanEngine::Matrix4x4::MakeIdentity4x4(), yanEngine::Matrix4x4::MakeOrthographicMatrix(0,0,1,1,0,100));
     dx->PreDraw(false);
     auto* command = dx->GetCommandList();
     command->OMSetRenderTargets(1, &handle, FALSE, nullptr);
@@ -139,7 +139,7 @@ struct FadeFrame {
 
 // Read back both the faded RGBA image and the final ImGui image composite.
 // RGB-only checks miss a second application of alpha by ImGui::Image.
-inline FadeFrame CaptureFadeFrame(YanEngine::GameApp& app, YanEngine::FadeManager& fade) {
+inline FadeFrame CaptureFadeFrame(yanEngine::GameApp& app, yanEngine::FadeManager& fade) {
     auto* dx = app.Dx();
     constexpr auto format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
     auto scene = dx->CreateRenderTextureResource(64, 64, format, {0,0,0,1});
@@ -159,12 +159,12 @@ inline FadeFrame CaptureFadeFrame(YanEngine::GameApp& app, YanEngine::FadeManage
     app.ImGui()->SetWeaponWorkspace(true); // Only the image under test is submitted.
     app.ImGui()->Begin();
 #endif
-    YanEngine::Sprite hud;
+    yanEngine::Sprite hud;
     hud.Initialize(app.SpriteCom(), dx, "resources/white1x1.png");
-    const auto& texture = YanEngine::TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
+    const auto& texture = yanEngine::TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
     hud.SetScale({1.0f/static_cast<float>(texture.width),1.0f/static_cast<float>(texture.height),1});
     hud.SetColor({0,1,0,1});
-    hud.Update(YanEngine::Matrix4x4::MakeIdentity4x4(), YanEngine::Matrix4x4::MakeOrthographicMatrix(0,0,1,1,0,100));
+    hud.Update(yanEngine::Matrix4x4::MakeIdentity4x4(), yanEngine::Matrix4x4::MakeOrthographicMatrix(0,0,1,1,0,100));
     dx->PreDraw(false);
     auto* command = dx->GetCommandList();
     command->OMSetRenderTargets(1, &sceneHandle, FALSE, nullptr);
@@ -207,54 +207,54 @@ inline FadeFrame CaptureFadeFrame(YanEngine::GameApp& app, YanEngine::FadeManage
     return frame;
 }
 
-inline void CheckCompletedTransition(YanEngine::GameApp& app, const std::string& scene) {
+inline void CheckCompletedTransition(yanEngine::GameApp& app, const std::string& scene) {
     auto& scenes = app.Scenes();
-    const auto outStarts = scenes.Fade().StateStartCount(YanEngine::TransitionState::FadeOut);
-    const auto inStarts = scenes.Fade().StateStartCount(YanEngine::TransitionState::FadeIn);
+    const auto outStarts = scenes.Fade().StateStartCount(yanEngine::TransitionState::FadeOut);
+    const auto inStarts = scenes.Fade().StateStartCount(yanEngine::TransitionState::FadeIn);
     for (int frame=0; frame<12; ++frame) {
         app.Update(0, 1.0f/60);
         Draw(app, false); // Normal gameplay can capture the mouse after FadeIn.
         Check(scenes.CurrentName()==scene && !scenes.IsTransitioning() && scenes.Fade().Alpha()==0 &&
-            scenes.Fade().StateStartCount(YanEngine::TransitionState::FadeOut)==outStarts &&
-            scenes.Fade().StateStartCount(YanEngine::TransitionState::FadeIn)==inStarts,
+            scenes.Fade().StateStartCount(yanEngine::TransitionState::FadeOut)==outStarts &&
+            scenes.Fade().StateStartCount(yanEngine::TransitionState::FadeIn)==inStarts,
             "Completed scene transition restarted fading on a later host frame");
     }
 }
 }
 
-inline void RunScreenTransitionTests(YanEngine::GameApp& app) {
+inline void RunScreenTransitionTests(yanEngine::GameApp& app) {
     ScenePolymorphismTests::Run(app);
     using namespace ScreenTransitionTests;
-    YanEngine::FadeManager fade;
-    Check(fade.State() == YanEngine::TransitionState::Idle && fade.Alpha() == 0, "Initial fade state");
+    yanEngine::FadeManager fade;
+    Check(fade.State() == yanEngine::TransitionState::Idle && fade.Alpha() == 0, "Initial fade state");
     const std::array<float,4> expected{.25f,.0625f,.4375f,.125f};
     for (size_t i=0; i<expected.size(); ++i) {
-        fade.Reset(); fade.SetEasing(static_cast<YanEngine::FadeEasing>(i)); fade.FadeOut(2); fade.Update(.5f);
+        fade.Reset(); fade.SetEasing(static_cast<yanEngine::FadeEasing>(i)); fade.FadeOut(2); fade.Update(.5f);
         Check(std::abs(fade.Alpha()-expected[i]) < 1e-6f && fade.Progress()==.25f, "FadeOut easing");
         fade.Update(100);
-        Check(fade.State()==YanEngine::TransitionState::Hold && fade.Alpha()==1, "FadeOut did not enter Hold");
+        Check(fade.State()==yanEngine::TransitionState::Hold && fade.Alpha()==1, "FadeOut did not enter Hold");
         fade.Update(1000); Check(fade.Alpha()==1 && fade.IsFinished(), "Hold expired automatically");
         fade.FadeIn(2); fade.Update(.5f);
         Check(std::abs(fade.Alpha()-(1-expected[i])) < 1e-6f, "FadeIn easing");
-        fade.Update(2); Check(fade.State()==YanEngine::TransitionState::Idle && fade.Alpha()==0, "FadeIn endpoint");
+        fade.Update(2); Check(fade.State()==yanEngine::TransitionState::Idle && fade.Alpha()==0, "FadeIn endpoint");
     }
-    fade.SetEasing(YanEngine::FadeEasing::Linear);
-    const auto outStarts = fade.StateStartCount(YanEngine::TransitionState::FadeOut);
-    const auto outEnds = fade.StateEndCount(YanEngine::TransitionState::FadeOut);
+    fade.SetEasing(yanEngine::FadeEasing::Linear);
+    const auto outStarts = fade.StateStartCount(yanEngine::TransitionState::FadeOut);
+    const auto outEnds = fade.StateEndCount(yanEngine::TransitionState::FadeOut);
     fade.FadeOut(0);
-    Check(fade.Alpha()==1 && fade.State()==YanEngine::TransitionState::Hold &&
-        fade.StateStartCount(YanEngine::TransitionState::FadeOut)==outStarts+1 &&
-        fade.StateEndCount(YanEngine::TransitionState::FadeOut)==outEnds+1, "Instant fade lost state notifications");
-    fade.FadeIn(0); Check(fade.Alpha()==0 && fade.State()==YanEngine::TransitionState::Idle, "Instant FadeIn");
+    Check(fade.Alpha()==1 && fade.State()==yanEngine::TransitionState::Hold &&
+        fade.StateStartCount(yanEngine::TransitionState::FadeOut)==outStarts+1 &&
+        fade.StateEndCount(yanEngine::TransitionState::FadeOut)==outEnds+1, "Instant fade lost state notifications");
+    fade.FadeIn(0); Check(fade.Alpha()==0 && fade.State()==yanEngine::TransitionState::Idle, "Instant FadeIn");
     fade.FadeOut(1); fade.Update(.25f); fade.SetDuration(2);
     Check(fade.Duration()==2 && fade.Elapsed()==.25f && fade.Alpha()==.125f, "Live duration editing");
-    fade.SetEasing(YanEngine::FadeEasing::EaseIn); Check(fade.Alpha()==.015625f, "Live easing editing");
-    fade.SetDuration(0); Check(fade.State()==YanEngine::TransitionState::Hold && fade.Alpha()==1, "Live instant duration");
+    fade.SetEasing(yanEngine::FadeEasing::EaseIn); Check(fade.Alpha()==.015625f, "Live easing editing");
+    fade.SetDuration(0); Check(fade.State()==yanEngine::TransitionState::Hold && fade.Alpha()==1, "Live instant duration");
     fade.FadeIn(1); fade.Update(-1); fade.Update(std::numeric_limits<float>::quiet_NaN());
     Check(fade.Alpha()==1, "Invalid delta advanced fade");
     bool rejected = false;
     try { fade.FadeOut(-1); } catch (const std::invalid_argument&) { rejected = true; }
-    Check(rejected && fade.State()==YanEngine::TransitionState::FadeIn, "Invalid duration changed fade state");
+    Check(rejected && fade.State()==yanEngine::TransitionState::FadeIn, "Invalid duration changed fade state");
     fade.Initialize(app.SpriteCom(), app.Dx());
     fade.Hold();
     CheckPixels(app, fade, 853, 481, 0,0,0, L"generated/transition-tests/black-853x481.png");
@@ -264,8 +264,8 @@ inline void RunScreenTransitionTests(YanEngine::GameApp& app) {
     CheckPixels(app, fade, 127, 255, 255,0,255, L"generated/transition-tests/color-127x255.png");
     fade.Reset();
     CheckPixels(app, fade, 853, 481, 0,255,0, L"generated/transition-tests/reset-ui.png");
-    fade.SetColor({0,0,0}); fade.SetEasing(YanEngine::FadeEasing::Linear); fade.FadeIn(1);
-    const auto fadeInStarts = fade.StateStartCount(YanEngine::TransitionState::FadeIn);
+    fade.SetColor({0,0,0}); fade.SetEasing(yanEngine::FadeEasing::Linear); fade.FadeIn(1);
+    const auto fadeInStarts = fade.StateStartCount(yanEngine::TransitionState::FadeIn);
     uint64_t previousEnergy = 0;
     bool opaqueScene = true, monotonicDisplay = true;
     std::ofstream frames("generated/transition-tests/fade-in-frames.csv");
@@ -281,19 +281,19 @@ inline void RunScreenTransitionTests(YanEngine::GameApp& app) {
     frames.close();
     Check(opaqueScene, "Fade changed Scene texture alpha: ImGui applies opacity a second time");
     Check(monotonicDisplay, "Final display darkened again during FadeIn or after completion");
-    Check(fade.State()==YanEngine::TransitionState::Idle && fade.StateStartCount(YanEngine::TransitionState::FadeIn)==fadeInStarts,
+    Check(fade.State()==yanEngine::TransitionState::Idle && fade.StateStartCount(yanEngine::TransitionState::FadeIn)==fadeInStarts,
         "Completed FadeIn restarted");
 
     auto& scenes = app.Scenes();
-    const auto gameOutStarts = scenes.Fade().StateStartCount(YanEngine::TransitionState::FadeOut);
-    const auto gameInStarts = scenes.Fade().StateStartCount(YanEngine::TransitionState::FadeIn);
+    const auto gameOutStarts = scenes.Fade().StateStartCount(yanEngine::TransitionState::FadeOut);
+    const auto gameInStarts = scenes.Fade().StateStartCount(yanEngine::TransitionState::FadeIn);
     Check(scenes.TransitionTo("Game",.05f,.05f), "Stage entry request rejected");
     bool checkedPlacement = false;
     std::vector<uint8_t> pickupPixels;
     for (int frame=0; frame<60 && scenes.IsTransitioning(); ++frame) {
         app.Update(0,1.0f/60);
         auto* incoming = dynamic_cast<GameScene*>(scenes.Current());
-        if (incoming && !checkedPlacement && scenes.Fade().State()==YanEngine::TransitionState::Hold) {
+        if (incoming && !checkedPlacement && scenes.Fade().State()==yanEngine::TransitionState::Hold) {
             Check(!incoming->weaponVisuals_.empty(), "Stage entry has no weapon pickups to check");
             pickupPixels = CaptureWeaponPlacement(app,incoming->weaponVisuals_,L"generated/transition-tests/weapons-incoming.png");
             size_t colored = 0;
@@ -306,15 +306,15 @@ inline void RunScreenTransitionTests(YanEngine::GameApp& app) {
             Check(incoming->stage_.Time()==0 && incoming->shotCount_==0 && incoming->enemies_.empty(),
                 "Incoming visual initialization advanced gameplay");
             checkedPlacement = true;
-        } else if (incoming && checkedPlacement && scenes.Fade().State()==YanEngine::TransitionState::FadeIn) {
+        } else if (incoming && checkedPlacement && scenes.Fade().State()==yanEngine::TransitionState::FadeIn) {
             Check(CaptureWeaponPlacement(app,incoming->weaponVisuals_)==pickupPixels,
                 "Weapon placement changed during FadeIn");
         }
         Draw(app);
     }
     Check(checkedPlacement, "Incoming black frame weapon placement was not checked");
-    Check(!scenes.IsTransitioning() && scenes.Fade().StateStartCount(YanEngine::TransitionState::FadeOut)==gameOutStarts+1 &&
-        scenes.Fade().StateStartCount(YanEngine::TransitionState::FadeIn)==gameInStarts+1, "Stage entry faded more than once");
+    Check(!scenes.IsTransitioning() && scenes.Fade().StateStartCount(yanEngine::TransitionState::FadeOut)==gameOutStarts+1 &&
+        scenes.Fade().StateStartCount(yanEngine::TransitionState::FadeIn)==gameInStarts+1, "Stage entry faded more than once");
     CheckCompletedTransition(app, "Game");
     auto* game = dynamic_cast<GameScene*>(scenes.Current());
     Check(game && CaptureWeaponPlacement(app,game->weaponVisuals_,L"generated/transition-tests/weapons-after-fade.png")==pickupPixels,
@@ -438,8 +438,8 @@ inline void RunScreenTransitionTests(YanEngine::GameApp& app) {
     scenes.Update(app, .016f); Check(b->updates==1, "Gameplay did not resume");
     scenes.Change(app,"TransitionProbeA");
 
-    scenes.Register("TransitionNull", [] { return std::unique_ptr<YanEngine::IScene>{}; });
-    scenes.Register("TransitionThrow", []() -> std::unique_ptr<YanEngine::IScene> { throw std::runtime_error("Injected factory failure"); });
+    scenes.Register("TransitionNull", [] { return std::unique_ptr<yanEngine::IScene>{}; });
+    scenes.Register("TransitionThrow", []() -> std::unique_ptr<yanEngine::IScene> { throw std::runtime_error("Injected factory failure"); });
     const auto fail = std::make_shared<Probe>(); fail->failEnter = true;
     scenes.Register("TransitionFail", [fail] { return std::make_unique<ProbeScene>(fail); });
     const auto asyncFail = std::make_shared<Probe>(); asyncFail->readyAfter = 100; asyncFail->failLoading = true;
@@ -472,7 +472,7 @@ inline void RunScreenTransitionTests(YanEngine::GameApp& app) {
     Check(!scenes.IsTransitioning(), "Bounded fade did not finish");
     Check(scenes.TransitionTo("TransitionProbeA",1,1), "Valid request after failure rejected");
     scenes.Change(app,"TransitionProbeB");
-    Check(!scenes.IsTransitioning() && scenes.Fade().State()==YanEngine::TransitionState::Idle, "Immediate change left pending fade");
+    Check(!scenes.IsTransitioning() && scenes.Fade().State()==yanEngine::TransitionState::Idle, "Immediate change left pending fade");
     std::ofstream("generated/transition-tests/result.txt") <<
         "PASS: four easing curves and endpoints; explicit Hold; zero duration and state notifications; live duration/easing/color; "
         "invalid input; real D3D12 all-pixel UI coverage at 853x481, 1920x1080 and 127x255; "

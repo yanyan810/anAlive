@@ -1,7 +1,7 @@
 #pragma once
 #include "Player.h"
 
-inline void AimPickupTestCamera(Player& player, YanEngine::Camera& camera, const YanEngine::Vector3& target) {
+inline void AimPickupTestCamera(Player& player, yanEngine::Camera& camera, const yanEngine::Vector3& target) {
     player.RefreshVisuals();
     const auto direction=target-camera.GetTranslate();
     camera.SetRotate({std::atan2(-direction.y,std::hypot(direction.x,direction.z)),

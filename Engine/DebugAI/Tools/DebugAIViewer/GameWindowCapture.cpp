@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cstdint>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace {
 
@@ -311,4 +311,4 @@ std::string Base64Encode(const std::vector<unsigned char>& bytes) {
     return result;
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

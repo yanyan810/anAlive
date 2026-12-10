@@ -12,22 +12,22 @@ class TemporarySceneTransitionCheck {
 public:
     enum class Action { Title, Start, Clear, Defeat, FadeCycle };
 
-    void Initialize(YanEngine::GameApp& app) {
+    void Initialize(yanEngine::GameApp& app) {
         panel_.Initialize(app.SpriteCom(), app.Dx(), "resources/white1x1.png");
         panel_.SetPosition({0,0});
         panel_.SetColor({.015f,.025f,.045f,.94f});
-        const auto& white = YanEngine::TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
-        panel_.SetScale({static_cast<float>(YanEngine::WinApp::kClientWidth)/static_cast<float>(white.width),
+        const auto& white = yanEngine::TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
+        panel_.SetScale({static_cast<float>(yanEngine::WinApp::kClientWidth)/static_cast<float>(white.width),
             88.0f/static_cast<float>(white.height),1});
         font_.Initialize(app.SpriteCom(), app.Dx(), 320);
-        view_ = YanEngine::Matrix4x4::MakeIdentity4x4();
-        projection_ = YanEngine::Matrix4x4::MakeOrthographicMatrix(0,0,
-            static_cast<float>(YanEngine::WinApp::kClientWidth),static_cast<float>(YanEngine::WinApp::kClientHeight),0,100);
+        view_ = yanEngine::Matrix4x4::MakeIdentity4x4();
+        projection_ = yanEngine::Matrix4x4::MakeOrthographicMatrix(0,0,
+            static_cast<float>(yanEngine::WinApp::kClientWidth),static_cast<float>(yanEngine::WinApp::kClientHeight),0,100);
     }
 
-    void Update(YanEngine::GameApp& app) {
+    void Update(yanEngine::GameApp& app) {
         auto& fade = app.Scenes().Fade();
-        if (fadeCycle_ && blackFrameDrawn_ && fade.State()==YanEngine::TransitionState::Hold) {
+        if (fadeCycle_ && blackFrameDrawn_ && fade.State()==yanEngine::TransitionState::Hold) {
             fadeCycle_ = false;
             blackFrameDrawn_ = false;
             fade.FadeIn(.75f);
@@ -44,7 +44,7 @@ public:
         else if (input.IsKeyTrigger(DIK_F5)) Execute(app,Action::FadeCycle);
     }
 
-    bool Execute(YanEngine::GameApp& app, Action action) {
+    bool Execute(yanEngine::GameApp& app, Action action) {
         auto& scenes = app.Scenes();
         auto* title = dynamic_cast<TitleScene*>(scenes.Current());
         auto* game = dynamic_cast<GameScene*>(scenes.Current());
@@ -73,7 +73,7 @@ public:
             return true;
         case Action::FadeCycle:
             scenes.Fade().SetColor({0,0,0});
-            scenes.Fade().SetEasing(YanEngine::FadeEasing::Linear);
+            scenes.Fade().SetEasing(yanEngine::FadeEasing::Linear);
             scenes.Fade().FadeOut(.75f);
             app.GetInput()->SetCameraControlEnabled(false);
             fadeCycle_ = true;
@@ -83,15 +83,15 @@ public:
         return false;
     }
 
-    void Draw(YanEngine::GameApp& app) {
+    void Draw(yanEngine::GameApp& app) {
         auto& scenes = app.Scenes();
         const auto& fade = scenes.Fade();
-        if (fadeCycle_ && fade.State()==YanEngine::TransitionState::Hold) blackFrameDrawn_ = true;
+        if (fadeCycle_ && fade.State()==yanEngine::TransitionState::Hold) blackFrameDrawn_ = true;
         const char* state = "IDLE";
         switch (fade.State()) {
-        case YanEngine::TransitionState::FadeOut: state="FADE OUT"; break;
-        case YanEngine::TransitionState::Hold: state="HOLD"; break;
-        case YanEngine::TransitionState::FadeIn: state="FADE IN"; break;
+        case yanEngine::TransitionState::FadeOut: state="FADE OUT"; break;
+        case yanEngine::TransitionState::Hold: state="HOLD"; break;
+        case yanEngine::TransitionState::FadeIn: state="FADE IN"; break;
         default: break;
         }
         auto* game = dynamic_cast<GameScene*>(scenes.Current());
@@ -105,7 +105,7 @@ public:
         else status << " - F2 TO PLAY";
         if (!scenes.LastTransitionError().empty()) status << " - LOAD ERROR";
         // The supplied GameOver logo reaches the top edge; keep it unobscured.
-        const float panelY = scenes.CurrentName()=="GameOver" ? static_cast<float>(YanEngine::WinApp::kClientHeight)-88 : 0;
+        const float panelY = scenes.CurrentName()=="GameOver" ? static_cast<float>(yanEngine::WinApp::kClientHeight)-88 : 0;
         panel_.SetPosition({0,panelY});
         font_.Reset();
         font_.DrawText("TEMPORARY TRANSITION CHECK",16,panelY+9,12,{1,.8f,.3f,1});
@@ -117,8 +117,8 @@ public:
     }
 
 private:
-    YanEngine::Sprite panel_;
+    yanEngine::Sprite panel_;
     UIFont font_;
-    YanEngine::Matrix4x4 view_{}, projection_{};
+    yanEngine::Matrix4x4 view_{}, projection_{};
     bool fadeCycle_ = false, blackFrameDrawn_ = false;
 };

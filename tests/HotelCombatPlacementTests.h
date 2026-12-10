@@ -6,7 +6,7 @@
 #include "PickupTestAim.h"
 #include <fstream>
 
-inline void RunHotelCombatPlacementTests(YanEngine::GameApp& app) {
+inline void RunHotelCombatPlacementTests(yanEngine::GameApp& app) {
     const auto check=[](bool ok,const std::string& why) { if (!ok) throw std::runtime_error(why); };
     app.Scenes().Register("HotelCombatTest",[] {
         auto scene=std::make_unique<GameScene>(false,"stage03"); scene->SetStartSequenceEnabled(false); return scene;
@@ -53,7 +53,7 @@ inline void RunHotelCombatPlacementTests(YanEngine::GameApp& app) {
     std::ifstream("resources/levels/stage03/editor_metadata.json")>>roomTags;
     for (const auto* e:game->enemies_) if (e->GetPosition().y==12) {
         const auto tag=roomTags["spawns"].at(e->GetSpawnTriggerId())["room"].get<std::string>();
-        const int number=std::stoi(tag.substr(4)); YanEngine::Vector3 doorway{};
+        const int number=std::stoi(tag.substr(4)); yanEngine::Vector3 doorway{};
         for (const auto& room:roomLayout["rooms"]) if (room["number"]==number) doorway={room["door"][0].get<float>(),12,room["door"][1].get<float>()};
         const auto delta=doorway-e->GetPosition(); const float length=std::hypot(delta.x,delta.z),yaw=e->GetRotation().y;
         check((-std::cos(yaw)*delta.x+std::sin(yaw)*delta.z)/length>.999f,"3F enemy is not facing its corridor doorway");
@@ -91,14 +91,14 @@ inline void RunHotelCombatPlacementTests(YanEngine::GameApp& app) {
         const auto& pickup=game->weapons_.Pickups()[index];
         const auto local=game->weaponVisuals_[index].bounds;
         const auto world=game->WeaponPickupWorld(index,*game->weapons_.PickupDefinition(pickup));
-        AimPickupTestCamera(game->player_,game->camera_,StagePoint(local ? (local->min+local->max)*.5f : YanEngine::Vector3{},world));
+        AimPickupTestCamera(game->player_,game->camera_,StagePoint(local ? (local->min+local->max)*.5f : yanEngine::Vector3{},world));
         return game->RefreshPickupPrompt(true);
     };
     {
         auto stageWeapons=std::move(game->weapons_);
         // Fixture uses the normal stage spawn loader and production GPU pickup visuals.
         const std::array<const char*, 6> ids{"Revolver", "rifle", "burst_rifle", "auto_shotgun", "smg", "pistol"};
-        const YanEngine::Vector3 positions[]{{8,6.25f,18},{9,6.25f,18},{10,6.25f,18},{8.5f,6.25f,19.1f},{10.8f,6.25f,19.1f},{9.5f,6.25f,19.1f}};
+        const yanEngine::Vector3 positions[]{{8,6.25f,18},{9,6.25f,18},{10,6.25f,18},{8.5f,6.25f,19.1f},{10.8f,6.25f,19.1f},{9.5f,6.25f,19.1f}};
         nlohmann::json draft={{"weaponSpawnPoints",nlohmann::json::array()}};
         for (size_t i=0; i<ids.size(); ++i) {
             const auto& p=positions[i];
@@ -117,7 +117,7 @@ inline void RunHotelCombatPlacementTests(YanEngine::GameApp& app) {
             const auto& visual=game->weaponVisuals_[i];
             check(visual.object->GetModel() && visual.bounds.has_value()==(i+1<ids.size()), std::string("Unexpected pickup model for ")+ids[i]);
             if (!visual.bounds) continue;
-            const auto bounds=YanEngine::TransformAABB(*visual.bounds, visual.object->GetWorldMatrix());
+            const auto bounds=yanEngine::TransformAABB(*visual.bounds, visual.object->GetWorldMatrix());
             check(std::abs(bounds.min.y-6)<.02f && bounds.max.y-bounds.min.y<.17f,
                 std::string("Pickup does not lie on floor: ")+ids[i]);
         }
@@ -153,7 +153,7 @@ inline void RunHotelCombatPlacementTests(YanEngine::GameApp& app) {
         const auto& effects=*smg.Definition().shotEffects;
         WeaponShotTimes shots;
         shots.Add(0);
-        std::array<YanEngine::Vector3,1> tracerMuzzle{};
+        std::array<yanEngine::Vector3,1> tracerMuzzle{};
         game->UpdateWeaponEffects(0,shots,tracerMuzzle);
         const auto world=game->WeaponViewWorld(effects,0.,game->camera_.GetWorldMatrix());
         const auto flash=game->ResolveWeaponMuzzle(effects,world);
@@ -199,7 +199,7 @@ inline void RunHotelCombatPlacementTests(YanEngine::GameApp& app) {
     const auto starter=std::find_if(game->weapons_.Points().begin(),game->weapons_.Points().end(),
         [](const auto& point) { return point.id=="WP_F3_308_Sub"; });
     check(starter!=game->weapons_.Points().end(),"Starting Sub placement missing");
-    auto nearStarter=starter->position+YanEngine::Vector3{0,-.25f,1};
+    auto nearStarter=starter->position+yanEngine::Vector3{0,-.25f,1};
     game->player_.SetStage(&game->level_.EditCollision(),nearStarter,game->level_.EditPlayerRotation());
     const auto starterIndex=static_cast<size_t>(starter-game->weapons_.Points().begin());
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
@@ -274,7 +274,7 @@ inline void RunHotelCombatPlacementTests(YanEngine::GameApp& app) {
     game->player_.SetStage(&game->level_.EditCollision(),{18,0,18},{0,-1.5707963f,0});
     capture(L"generated/hotel-combat-tests/04-shutter-weapons.png");
     // A nearby ally receives the discovery; a wall or distance must block it.
-    std::vector<Enemy*> hall; std::vector<EnemySenses> originalSenses; std::vector<YanEngine::Vector3> originalPositions;
+    std::vector<Enemy*> hall; std::vector<EnemySenses> originalSenses; std::vector<yanEngine::Vector3> originalPositions;
     for (auto* e:game->enemies_) if (e->GetSpawnTriggerId()=="SP_F2_Ballroom") {
         hall.push_back(e); originalSenses.push_back(e->Senses()); originalPositions.push_back(e->GetPosition());
         e->ResetAI(); auto senses=e->Senses(); senses.viewDistance=0; e->ConfigureSenses(senses); e->SetAIPaused(false);

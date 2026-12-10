@@ -4,7 +4,7 @@
 #include <wrl.h>
 #include <array>
 
-namespace YanEngine {
+namespace yanEngine {
 
 class Object3dLight {
 public:
@@ -115,4 +115,4 @@ private:
 	SpotLights* spotLightArrayData_ = nullptr;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

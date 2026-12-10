@@ -14,7 +14,7 @@
 #include <sstream>
 #include <vector>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace {
 using Json = nlohmann::json;
@@ -649,4 +649,4 @@ AdapterDiagnosticResult AdapterDiagnostics::Run(
     }
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

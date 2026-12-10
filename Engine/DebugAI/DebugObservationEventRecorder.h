@@ -9,7 +9,7 @@
 #include <string>
 #include <unordered_map>
 
-namespace YanEngine {
+namespace yanEngine {
 
 // Builds a compact, engine-independent event timeline by comparing generic
 // observations. Games only need to expose properties/entities through their
@@ -73,4 +73,4 @@ private:
     std::unordered_map<std::string, RecentAction> recentActions_;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

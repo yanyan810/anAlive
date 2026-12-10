@@ -5,7 +5,7 @@
 #pragma comment(lib, "dxguid.lib")   // ← これ重要
 #endif
 
-namespace YanEngine {
+namespace yanEngine {
 
 D3DResourceLeakChecker::~D3DResourceLeakChecker() {
 	#ifdef _DEBUG
@@ -21,4 +21,4 @@ D3DResourceLeakChecker::~D3DResourceLeakChecker() {
 	#endif
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

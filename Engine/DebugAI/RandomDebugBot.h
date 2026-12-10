@@ -5,7 +5,7 @@
 
 #include <random>
 
-namespace YanEngine {
+namespace yanEngine {
 
 class RandomDebugBot : public IDebugBot {
 public:
@@ -18,4 +18,4 @@ private:
     std::mt19937 random_;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

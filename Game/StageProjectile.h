@@ -2,7 +2,7 @@
 #include "StageWorld.h"
 #include "EnemyProjectile.h"
 
-inline float StepStageProjectile(EnemyProjectile& p,float dt,const YanEngine::Vector3& player,const StageWorld& world) {
+inline float StepStageProjectile(EnemyProjectile& p,float dt,const yanEngine::Vector3& player,const StageWorld& world) {
     if (!p.active || !std::isfinite(dt) || dt<=0) return 0;
     if (p.type==EnemyProjectileType::Bullet) {
         const float elapsed=std::min(dt,std::max(0.0f,p.lifetime));
@@ -20,7 +20,7 @@ inline float StepStageProjectile(EnemyProjectile& p,float dt,const YanEngine::Ve
         float step=std::min(remaining,1.0f/120);
         float groundedTime=p.grounded ? step : 0;
         if (!p.grounded) {
-            const auto travel=p.velocity*step+YanEngine::Vector3{0,-.5f*p.gravity*step*step,0};
+            const auto travel=p.velocity*step+yanEngine::Vector3{0,-.5f*p.gravity*step*step,0};
             const float distance=StageLength(travel);
             StageHit hit;
             if (distance>0 && world.Raycast(p.position,travel,distance,hit,p.radius)) {
@@ -42,7 +42,7 @@ inline float StepStageProjectile(EnemyProjectile& p,float dt,const YanEngine::Ve
     if (p.lifetime<=1e-6f) p.active=false;
     return 0;
 }
-inline float EnemyProjectileSystem::Update(float dt,const YanEngine::Vector3& player,const StageWorld& world,YanEngine::Vector3* impactDirection,bool firstHitOnly) {
+inline float EnemyProjectileSystem::Update(float dt,const yanEngine::Vector3& player,const StageWorld& world,yanEngine::Vector3* impactDirection,bool firstHitOnly) {
     float damage=0;
     for (auto& p : projectiles_) {
         const float hit=StepStageProjectile(p,dt,player,world);
@@ -53,6 +53,6 @@ inline float EnemyProjectileSystem::Update(float dt,const YanEngine::Vector3& pl
     std::erase_if(projectiles_,[](const auto& p) { return !p.active; });
     return damage;
 }
-inline float UpdateStageProjectiles(EnemyProjectileSystem& system,float dt,const YanEngine::Vector3& player,const StageWorld& world,YanEngine::Vector3* impactDirection=nullptr,bool firstHitOnly=false) {
+inline float UpdateStageProjectiles(EnemyProjectileSystem& system,float dt,const yanEngine::Vector3& player,const StageWorld& world,yanEngine::Vector3* impactDirection=nullptr,bool firstHitOnly=false) {
     return system.Update(dt,player,world,impactDirection,firstHitOnly);
 }

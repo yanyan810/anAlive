@@ -7,7 +7,7 @@
 #include "MathStruct.h"
 #include "Animation.h"   // Keyframe / Curve / NodeAnimation / Animation
 
-namespace YanEngine {
+namespace yanEngine {
 
 // ---- Vector3 lerp ----
 static inline Vector3 Lerp(const Vector3& a, const Vector3& b, float t) {
@@ -72,4 +72,4 @@ static inline Quaternion CalculateValue(const std::vector<KeyframeQuaternion>& k
     return Normalize(keyframes.back().value);
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

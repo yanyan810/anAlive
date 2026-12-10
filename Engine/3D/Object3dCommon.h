@@ -5,7 +5,7 @@
 #include "MeshPipeline.h"
 #include "LocalLight.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 class SrvManager;
 class SkinningCommon;
@@ -105,4 +105,4 @@ private:
     D3D12_INPUT_LAYOUT_DESC inputLayout_{ inputElems_, 3 };
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

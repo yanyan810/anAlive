@@ -19,13 +19,13 @@ namespace {
 
 }
 
-void TitleScene::PrepareStartExplosion(YanEngine::GameApp& app) {
+void TitleScene::PrepareStartExplosion(yanEngine::GameApp& app) {
     const auto& asset = *startDefinition_.partAsset;
     startExplosion_.source=asset.defaults[0];
     PrepareTextExplosion(app,startExplosion_,"TitleStart/"+asset.path,asset.texture);
 }
 
-void TitleScene::PrepareBackgroundExplosions(YanEngine::GameApp& app) {
+void TitleScene::PrepareBackgroundExplosions(yanEngine::GameApp& app) {
     environmentFull_=environment_.GetModel();
     PrepareBackgroundText(app,unaliveExplosion_,"Game_Title","UNALIVE");
     PrepareBackgroundText(app,instructionExplosion_,"Start_Instruction","SHOOT TO START");
@@ -36,35 +36,35 @@ void TitleScene::PrepareBackgroundExplosions(YanEngine::GameApp& app) {
         auto filtered=environmentFull_->GetModelData();
         if (mask&1) for (uint32_t index : unaliveExplosion_.meshes) filtered.meshes[index].indexCount=0;
         if (mask&2) for (uint32_t index : instructionExplosion_.meshes) filtered.meshes[index].indexCount=0;
-        environmentTextVariants_[mask]=YanEngine::ModelManager::GetInstance()->CreatePrimitiveModel(
+        environmentTextVariants_[mask]=yanEngine::ModelManager::GetInstance()->CreatePrimitiveModel(
             "TitleEnvironment/hiddenText"+std::to_string(mask)+"/"+level_.EditModel(),filtered);
     }
 }
 
-void TitleScene::PrepareBackgroundText(YanEngine::GameApp& app,TextExplosion& burst,const std::string& nodePrefix,const std::string& label) {
+void TitleScene::PrepareBackgroundText(yanEngine::GameApp& app,TextExplosion& burst,const std::string& nodePrefix,const std::string& label) {
     const auto& model=environmentFull_->GetModelData();
     auto geometry=std::make_shared<EnemyPartGeometry>();
     auto& source=burst.source;
     source=EnemyPart{}; source.name=label; source.hp=source.maxHp=1;
     burst.meshes.clear();
-    const auto base=YanEngine::Matrix4x4::MakeAffineMatrix(environment_.GetScale(),environment_.GetRotate(),environment_.GetTranslate());
+    const auto base=yanEngine::Matrix4x4::MakeAffineMatrix(environment_.GetScale(),environment_.GetRotate(),environment_.GetTranslate());
     // Locate the exported title node rather than depending on mesh ordering.
     // Bake its transform once so raycasts and detached glyphs share world positions.
-    const auto collect=[&](const auto& self,const YanEngine::Model::Node& node,const YanEngine::Matrix4x4& parent,bool title) -> void {
-        const auto world=YanEngine::Matrix4x4::Multiply(node.localMatrix,parent);
+    const auto collect=[&](const auto& self,const yanEngine::Model::Node& node,const yanEngine::Matrix4x4& parent,bool title) -> void {
+        const auto world=yanEngine::Matrix4x4::Multiply(node.localMatrix,parent);
         title=title || node.name.starts_with(nodePrefix) || node.name==label;
         if (title) for (uint32_t index : node.meshIndices) {
             const auto& mesh=model.meshes.at(index);
-            const auto normals=YanEngine::Matrix4x4::Transpose(YanEngine::Matrix4x4::Inverse(world));
+            const auto normals=yanEngine::Matrix4x4::Transpose(yanEngine::Matrix4x4::Inverse(world));
             for (uint32_t i=0;i+2<mesh.indexCount;i+=3) {
                 std::array<EnemyPartVertex,3> triangle;
-                std::array<YanEngine::Vector3,3> face;
+                std::array<yanEngine::Vector3,3> face;
                 for (size_t v=0;v<3;++v) {
                     const auto& vertex=mesh.vertices.at(model.indices.at(mesh.startIndex+i+v));
                     const auto p=StagePoint({vertex.position.x,vertex.position.y,vertex.position.z},world);
                     const auto n=StagePoint(vertex.normal,normals)-StagePoint({},normals);
                     const float length=StageLength(n);
-                    triangle[v]={p,length>1e-5f ? n*(1/length) : YanEngine::Vector3{0,1,0},vertex.texcoord};
+                    triangle[v]={p,length>1e-5f ? n*(1/length) : yanEngine::Vector3{0,1,0},vertex.texcoord};
                     face[v]=p;
                     if (geometry->triangles.empty() && v==0) source.bounds={p,p};
                     source.bounds.min={std::min(source.bounds.min.x,p.x),std::min(source.bounds.min.y,p.y),std::min(source.bounds.min.z,p.z)};
@@ -83,15 +83,15 @@ void TitleScene::PrepareBackgroundText(YanEngine::GameApp& app,TextExplosion& bu
     PrepareTextExplosion(app,burst,"TitleText/"+nodePrefix+"/"+level_.EditModel(),"resources/white1x1.png");
 }
 
-std::optional<BulletHit> TitleScene::TraceUnalive(const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float distance) const {
+std::optional<BulletHit> TitleScene::TraceUnalive(const yanEngine::Vector3& origin,const yanEngine::Vector3& direction,float distance) const {
     return TraceBackgroundText(unaliveExplosion_,0,origin,direction,distance);
 }
 
-std::optional<BulletHit> TitleScene::TraceInstruction(const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float distance) const {
+std::optional<BulletHit> TitleScene::TraceInstruction(const yanEngine::Vector3& origin,const yanEngine::Vector3& direction,float distance) const {
     return TraceBackgroundText(instructionExplosion_,1,origin,direction,distance);
 }
 
-std::optional<BulletHit> TitleScene::TraceTitleText(const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float distance) const {
+std::optional<BulletHit> TitleScene::TraceTitleText(const yanEngine::Vector3& origin,const yanEngine::Vector3& direction,float distance) const {
     const auto title=TraceUnalive(origin,direction,distance);
     const auto instruction=TraceInstruction(origin,direction,title ? title->distance : distance);
     const auto nearest=instruction ? instruction : title;
@@ -100,10 +100,10 @@ std::optional<BulletHit> TitleScene::TraceTitleText(const YanEngine::Vector3& or
 }
 
 std::optional<BulletHit> TitleScene::TraceBackgroundText(const TextExplosion& burst,size_t index,
-    const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float distance) const {
+    const yanEngine::Vector3& origin,const yanEngine::Vector3& direction,float distance) const {
     if (burst.destroyed || burst.preview) return std::nullopt;
     EnemyPartHit part;
-    if (!RaycastEnemyParts(burst.hitParts,YanEngine::Matrix4x4::MakeIdentity4x4(),origin,direction,distance,part)) return std::nullopt;
+    if (!RaycastEnemyParts(burst.hitParts,yanEngine::Matrix4x4::MakeIdentity4x4(),origin,direction,distance,part)) return std::nullopt;
     BulletHit hit;
     hit.distance=part.distance; hit.position=part.position; hit.wall=false; hit.targetIndex=index;
     return hit;
@@ -125,7 +125,7 @@ void TitleScene::RestoreInstruction() {
     RestoreBackgroundText(instructionExplosion_);
 }
 
-void TitleScene::BeginBackgroundTextExplosion(TextExplosion& burst,const YanEngine::Vector3& tint,bool preview) {
+void TitleScene::BeginBackgroundTextExplosion(TextExplosion& burst,const yanEngine::Vector3& tint,bool preview) {
     if (!preview && (burst.destroyed || burst.preview)) return;
     burst.destroyed=!preview; burst.preview=preview; burst.active=true;
     RefreshTitleEnvironment();
@@ -145,7 +145,7 @@ void TitleScene::RefreshTitleEnvironment() {
     environment_.SetModel(environmentTextVariants_[mask]);
 }
 
-void TitleScene::PrepareTextExplosion(YanEngine::GameApp& app,TextExplosion& burst,const std::string& key,const std::string& texture) {
+void TitleScene::PrepareTextExplosion(yanEngine::GameApp& app,TextExplosion& burst,const std::string& key,const std::string& texture) {
     burst.letters.clear(); burst.fragments.clear();
     const auto& triangles = burst.source.geometry->triangles;
     // Weld coincident vertex positions to recover connected whole glyphs, including
@@ -174,7 +174,7 @@ void TitleScene::PrepareTextExplosion(YanEngine::GameApp& app,TextExplosion& bur
     std::vector<Glyph> letters;
     for (auto& [component,glyph] : components) letters.push_back(std::move(glyph));
     std::sort(letters.begin(),letters.end(),[](const Glyph& a,const Glyph& b) { return a.left<b.left; });
-    std::vector<YanEngine::Model::ModelData> geometries(letters.size());
+    std::vector<yanEngine::Model::ModelData> geometries(letters.size());
     for (auto& geometry : geometries) {
         geometry.materials.push_back({texture});
         geometry.meshes.emplace_back(); geometry.rootNode.meshIndices.push_back(0);
@@ -188,9 +188,9 @@ void TitleScene::PrepareTextExplosion(YanEngine::GameApp& app,TextExplosion& bur
             }
         }
     }
-    const auto prepare=[&](YanEngine::Model* model) {
+    const auto prepare=[&](yanEngine::Model* model) {
         DetachedEnemyPart piece;
-        piece.object=std::make_unique<YanEngine::Object3d>();
+        piece.object=std::make_unique<yanEngine::Object3d>();
         piece.object->Initialize(app.ObjCom(),app.Dx());
         piece.object->SetCamera(&camera_); piece.object->SetModel(model); piece.object->StopAnimation();
         piece.object->SetSceneLight(&sceneLight_); piece.object->SetEnableLighting(2);
@@ -201,17 +201,17 @@ void TitleScene::PrepareTextExplosion(YanEngine::GameApp& app,TextExplosion& bur
     for (size_t i=0;i<geometries.size();++i) {
         auto& geometry=geometries[i];
         geometry.meshes[0].indexCount=static_cast<uint32_t>(geometry.indices.size());
-        auto* model=YanEngine::ModelManager::GetInstance()->CreatePrimitiveModel(
+        auto* model=yanEngine::ModelManager::GetInstance()->CreatePrimitiveModel(
             key+"/letter"+std::to_string(i),geometry);
         burst.letters.push_back(prepare(model));
     }
-    YanEngine::Model::ModelData box;
+    yanEngine::Model::ModelData box;
     box.materials.push_back({texture}); box.meshes.emplace_back();
-    box.meshes[0].vertices=YanEngine::geometryGenerator::GenerateBoxTriList(1,1,1);
+    box.meshes[0].vertices=yanEngine::geometryGenerator::GenerateBoxTriList(1,1,1);
     box.meshes[0].indexCount=static_cast<uint32_t>(box.meshes[0].vertices.size());
     for (uint32_t i=0;i<box.meshes[0].indexCount;++i) box.indices.push_back(i);
     box.rootNode.meshIndices.push_back(0);
-    auto* cube=YanEngine::ModelManager::GetInstance()->CreatePrimitiveModel("TitleStart/fragmentBox",box);
+    auto* cube=yanEngine::ModelManager::GetInstance()->CreatePrimitiveModel("TitleStart/fragmentBox",box);
     burst.fragments.reserve(kMaxStartFragments);
     for (size_t i=0;i<kMaxStartFragments;++i) burst.fragments.push_back(prepare(cube));
 }
@@ -226,25 +226,25 @@ void TitleScene::BeginStartExplosion(bool preview) {
     ApplyLighting();
 }
 
-void TitleScene::LaunchTextExplosion(TextExplosion& burst,const YanEngine::Vector3& tint) {
+void TitleScene::LaunchTextExplosion(TextExplosion& burst,const yanEngine::Vector3& tint) {
     burst.elapsed=0;
     const auto& settings=explosionSettings_;
     const auto& part=burst.source;
     const auto center=(part.bounds.min+part.bounds.max)*.5f;
     std::uniform_real_distribution<float> unit(0,1), jitter(-1,1);
     const auto spin=[&]() { return settings.angularVelocity*(.35f+.65f*unit(random_))*(jitter(random_)<0?-1.0f:1.0f); };
-    const auto randomForce=[&]() { return YanEngine::Vector3{jitter(random_),jitter(random_),jitter(random_)}*settings.randomPower; };
+    const auto randomForce=[&]() { return yanEngine::Vector3{jitter(random_),jitter(random_),jitter(random_)}*settings.randomPower; };
     DetachedPartSettings physics;
     physics.upwardPower=settings.upwardPower; physics.lifeTime=settings.lifetime;
     physics.groundHeight=level_.EditPlayerPosition().y;
-    const auto launch=[&](DetachedEnemyPart& piece,const YanEngine::Vector3& position,const YanEngine::Vector3& scale) {
+    const auto launch=[&](DetachedEnemyPart& piece,const yanEngine::Vector3& position,const yanEngine::Vector3& scale) {
         const auto outward=position-center;
         const float distance=std::hypot(outward.x,outward.y,outward.z);
         physics.launchPower=settings.explosionPower*(.8f+.4f*unit(random_));
         const auto pivot=(piece.motion.bounds.min+piece.motion.bounds.max)*.5f;
-        const auto translation=position-YanEngine::Vector3{pivot.x*scale.x,pivot.y*scale.y,pivot.z*scale.z};
+        const auto translation=position-yanEngine::Vector3{pivot.x*scale.x,pivot.y*scale.y,pivot.z*scale.z};
         piece.motion.Initialize(piece.motion.bounds,translation,{},scale,
-            distance>1e-5f ? outward : YanEngine::Vector3{jitter(random_),0,jitter(random_)},
+            distance>1e-5f ? outward : yanEngine::Vector3{jitter(random_),0,jitter(random_)},
             EnemyPartType::None,{spin(),spin(),spin()},physics);
         piece.motion.velocity=piece.motion.velocity+randomForce();
     };
@@ -258,16 +258,16 @@ void TitleScene::LaunchTextExplosion(TextExplosion& burst,const YanEngine::Vecto
     const auto& faces=part.geometry->faces;
     std::uniform_int_distribution<size_t> faceIndex(0,faces.size()-1);
     const auto& cameraWorld=camera_.GetWorldMatrix();
-    const YanEngine::Vector3 right{cameraWorld.m[0][0],cameraWorld.m[0][1],cameraWorld.m[0][2]};
-    const YanEngine::Vector3 up{cameraWorld.m[1][0],cameraWorld.m[1][1],cameraWorld.m[1][2]};
-    const YanEngine::Vector3 forward{cameraWorld.m[2][0],cameraWorld.m[2][1],cameraWorld.m[2][2]};
+    const yanEngine::Vector3 right{cameraWorld.m[0][0],cameraWorld.m[0][1],cameraWorld.m[0][2]};
+    const yanEngine::Vector3 up{cameraWorld.m[1][0],cameraWorld.m[1][1],cameraWorld.m[1][2]};
+    const yanEngine::Vector3 forward{cameraWorld.m[2][0],cameraWorld.m[2][1],cameraWorld.m[2][2]};
     const size_t nearPassCount=std::min(size_t{4},burst.fragmentCount/8);
     for (size_t i=0;i<burst.fragmentCount;++i) {
         auto& fragment=burst.fragments[i];
         const auto& face=faces[faceIndex(random_)];
         const auto origin=(face[0]+face[1]+face[2])*(1.0f/3);
         const float size=settings.minScale+(settings.maxScale-settings.minScale)*unit(random_);
-        YanEngine::Vector3 scale{size,size,size};
+        yanEngine::Vector3 scale{size,size,size};
         if (i%3==1) scale={size*2.4f,size*.45f,size*.45f};
         if (i%3==2) scale={size*1.7f,size*1.2f,size*.25f};
         const bool nearPass=i<nearPassCount && settings.explosionPower>0;
@@ -280,7 +280,7 @@ void TitleScene::LaunchTextExplosion(TextExplosion& burst,const YanEngine::Vecto
             const float side=(i%2==0 ? -1.0f : 1.0f)*(.7f+.4f*unit(random_));
             const auto destination=camera_.GetTranslate()+forward*1.25f+right*side+up*(.15f+.35f*unit(random_));
             const float travelTime=std::clamp(start_.delay*.85f*7.5f/settings.explosionPower,.2f,.8f);
-            fragment.motion.velocity=(destination-origin)*(1/travelTime)+YanEngine::Vector3{0,-.5f*physics.gravity*travelTime,0};
+            fragment.motion.velocity=(destination-origin)*(1/travelTime)+yanEngine::Vector3{0,-.5f*physics.gravity*travelTime,0};
         }
         burst.castsShadow[i]=!nearPass && std::max({scale.x,scale.y,scale.z})>=.20f;
     }
@@ -325,7 +325,7 @@ void TitleScene::UpdateTextExplosionVisuals(TextExplosion& burst) {
         auto& object=*piece.object;
         object.SetTranslate(piece.motion.Translation()); object.SetRotate(piece.motion.rotation);
         object.SetScale(piece.motion.scale);
-        const auto color=letter ? YanEngine::Vector4{1,1,1,1} : burst.color;
+        const auto color=letter ? yanEngine::Vector4{1,1,1,1} : burst.color;
         object.SetMaterialColor({color.x*brightness,color.y*brightness,color.z*brightness,1});
         object.SetEnableLighting(flash ? 0 : 2); // Existing unlit material provides the short impact flash.
         object.Update(0);
@@ -354,7 +354,7 @@ void TitleScene::ApplyStartCameraShake() {
     const float t=elapsed/explosionSettings_.shakeDuration;
     const float strength=explosionSettings_.shakeStrength*(1-t)*(1-t);
     const auto& world=camera_.GetWorldMatrix();
-    const YanEngine::Vector3 right{world.m[0][0],world.m[0][1],world.m[0][2]}, up{world.m[1][0],world.m[1][1],world.m[1][2]};
+    const yanEngine::Vector3 right{world.m[0][0],world.m[0][1],world.m[0][2]}, up{world.m[1][0],world.m[1][1],world.m[1][2]};
     camera_.SetTranslate(camera_.GetTranslate()+right*(std::cos(t*31)*strength)+up*(std::sin(t*43+.6f)*strength*.65f));
     camera_.Update();
     // Refresh camera-dependent matrices after the render-only offset. Gameplay
@@ -465,7 +465,7 @@ bool TitleScene::LoadLayout() {
     } catch (const std::exception& e) { error_ = e.what(); return false; }
 }
 
-void TitleScene::OnEnter(YanEngine::GameApp& app) {
+void TitleScene::OnEnter(yanEngine::GameApp& app) {
     mode_=Mode::GameStart; pendingDemoTransition_=false;
     app.Render()->ResetDeathPostEffect(); app.Render()->ResetViewPostPreview();
     savedClearColor_ = app.Render()->GetOffscreen()->GetClearColor();
@@ -520,7 +520,7 @@ void TitleScene::OnEnter(YanEngine::GameApp& app) {
     environment_.SetModel(level_.EditModel()); environment_.StopAnimation();
     roomShadowMeshes_.clear();
     // Use exported node names, so re-exporting or reordering glTF meshes keeps this selection valid.
-    const auto collectRoomMeshes=[&](const auto& self,const YanEngine::Model::Node& node,bool room) -> void {
+    const auto collectRoomMeshes=[&](const auto& self,const yanEngine::Model::Node& node,bool room) -> void {
         room=room || node.name.starts_with("Backdrop") || node.name.starts_with("Floor");
         if (room) roomShadowMeshes_.insert(roomShadowMeshes_.end(),node.meshIndices.begin(),node.meshIndices.end());
         for (const auto& child : node.children) self(self,child,room);
@@ -531,11 +531,11 @@ void TitleScene::OnEnter(YanEngine::GameApp& app) {
     environment_.Update(0);
     PrepareBackgroundExplosions(app);
     PrepareDemoText(app);
-    const float width = static_cast<float>(YanEngine::WinApp::kClientWidth), height = static_cast<float>(YanEngine::WinApp::kClientHeight);
-    uiView_ = YanEngine::Matrix4x4::MakeIdentity4x4();
-    uiProjection_ = YanEngine::Matrix4x4::MakeOrthographicMatrix(0,0,width,height,0,100);
-    const auto& white = YanEngine::TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
-    for (YanEngine::Sprite* sprite : {&crosshairHorizontal_, &crosshairVertical_}) {
+    const float width = static_cast<float>(yanEngine::WinApp::kClientWidth), height = static_cast<float>(yanEngine::WinApp::kClientHeight);
+    uiView_ = yanEngine::Matrix4x4::MakeIdentity4x4();
+    uiProjection_ = yanEngine::Matrix4x4::MakeOrthographicMatrix(0,0,width,height,0,100);
+    const auto& white = yanEngine::TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
+    for (yanEngine::Sprite* sprite : {&crosshairHorizontal_, &crosshairVertical_}) {
         sprite->Initialize(app.SpriteCom(),app.Dx(),"resources/white1x1.png");
         sprite->SetAnchorPoint({.5f,.5f}); sprite->SetPosition({width*.5f,height*.5f});
         sprite->SetColor({1,1,1,1});
@@ -567,7 +567,7 @@ void TitleScene::OnBulletImpact(const BulletEnemyImpact& impact) {
     }
     ApplyLighting();
 }
-void TitleScene::OnExit(YanEngine::GameApp& app) {
+void TitleScene::OnExit(yanEngine::GameApp& app) {
     pendingDemoTransition_=false; mode_=Mode::GameStart;
     app.Render()->ResetDeathPostEffect(); app.Render()->ResetViewPostPreview();
     app.Render()->GetOffscreen()->SetClearColor(savedClearColor_);
@@ -581,7 +581,7 @@ void TitleScene::OnExit(YanEngine::GameApp& app) {
     // Keep GPU resources alive until SceneManager releases the retired scene.
     ready_ = false;
 }
-void TitleScene::Update(YanEngine::GameApp& app, float dt) {
+void TitleScene::Update(yanEngine::GameApp& app, float dt) {
     if (!ready_ || !NextScene().empty()) return;
     if (mode_==Mode::GameOver && transitionRequested_) return;
     auto& input = *app.GetInput();
@@ -643,7 +643,7 @@ void TitleScene::Update(YanEngine::GameApp& app, float dt) {
     const bool controls = wasCaptured && input.IsCameraControlEnabled() && input.HasFocus();
     UpdateWorld(app,dt,controls);
 }
-void TitleScene::UpdateWorld(YanEngine::GameApp& app, float dt, bool controls) {
+void TitleScene::UpdateWorld(yanEngine::GameApp& app, float dt, bool controls) {
     if (mode_==Mode::GameOver && transitionRequested_) return;
     auto& input = *app.GetInput();
     UpdateLightFlicker(dt);
@@ -652,7 +652,7 @@ void TitleScene::UpdateWorld(YanEngine::GameApp& app, float dt, bool controls) {
     start_.Update(dt);
     UpdateStartExplosion(dt);
     if (start_.Finished() && !transitionRequested_)
-        transitionRequested_ = app.Scenes().TransitionTo(gameStartScene_, .75f, .75f, {0,0,0}, YanEngine::FadeEasing::Linear);
+        transitionRequested_ = app.Scenes().TransitionTo(gameStartScene_, .75f, .75f, {0,0,0}, yanEngine::FadeEasing::Linear);
         // Accepted once after the existing explosion hold; SceneManager keeps
         // this overlay alive through hotel loading and the incoming frame.
     for (auto* enemy : enemies_) enemy->UpdateVisuals(dt); // No AI/attacks/player damage.
@@ -662,7 +662,7 @@ void TitleScene::UpdateWorld(YanEngine::GameApp& app, float dt, bool controls) {
             pool_.Release(enemies_[0]); SpawnEnemy(); respawnTime_ = 0;
         }
     }
-    const BulletTrace titleTarget=[this](const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float distance) {
+    const BulletTrace titleTarget=[this](const yanEngine::Vector3& origin,const yanEngine::Vector3& direction,float distance) {
         return TraceTitleText(origin,direction,distance);
     };
     // The title label is an Enemy-shaped target only in normal mode. Demo mode
@@ -690,7 +690,7 @@ void TitleScene::UpdateWorld(YanEngine::GameApp& app, float dt, bool controls) {
     demoText_.Update(0); // Refresh WVP after camera movement/shake, including while the text is hidden.
     ApplyLighting(); // Include this frame's impacts, respawns and preview restoration.
 }
-void TitleScene::DrawShadow(YanEngine::GameApp&) {
+void TitleScene::DrawShadow(yanEngine::GameApp&) {
     if (!ready_) return;
     const auto& shadow=lighting_.shadow;
     if (shadow.enabled && shadow.strength>0) {
@@ -707,10 +707,10 @@ void TitleScene::DrawShadow(YanEngine::GameApp&) {
         shadowMap_.End();
     }
     sceneLight_.SetDirectionalShadow(shadowMap_.ViewProjection(),
-        {shadow.enabled ? shadow.strength : 0,shadow.bias,1.0f/YanEngine::DirectionalShadowMap::kResolution,lighting_.ambientIntensity},shadowMap_.Srv());
+        {shadow.enabled ? shadow.strength : 0,shadow.bias,1.0f/yanEngine::DirectionalShadowMap::kResolution,lighting_.ambientIntensity},shadowMap_.Srv());
 }
 
-void TitleScene::DrawRender(YanEngine::GameApp& app) {
+void TitleScene::DrawRender(yanEngine::GameApp& app) {
     if (!ready_) return;
     app.Render()->ResetDeathPostEffect();
     environment_.Draw();
@@ -724,7 +724,7 @@ void TitleScene::DrawRender(YanEngine::GameApp& app) {
     bullets_.Draw();
     for (auto* enemy : enemies_) enemy->DrawExplosion();
 }
-void TitleScene::DrawOverlay2D(YanEngine::GameApp&) {
+void TitleScene::DrawOverlay2D(yanEngine::GameApp&) {
     if (!ready_ || start_.Starting()) return;
     crosshairHorizontal_.Draw(); crosshairVertical_.Draw();
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
@@ -733,7 +733,7 @@ void TitleScene::DrawOverlay2D(YanEngine::GameApp&) {
 #endif
 }
 
-void TitleScene::DrawImGui(YanEngine::GameApp& app) {
+void TitleScene::DrawImGui(yanEngine::GameApp& app) {
 #ifdef USE_IMGUI
     if (!ready_) return;
     if (ImGui::Begin("Title Lighting")) {
@@ -753,7 +753,7 @@ void TitleScene::DrawImGui(YanEngine::GameApp& app) {
         ImGui::EndDisabled();
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
         if (ImGui::Button("Cloth Physics Showroom")) RequestChangeScene_("ClothShowroom");
-        YanEngine::storage::DrawManagerButton();
+        yanEngine::storage::DrawManagerButton();
 #endif
         ImGui::TextUnformatted("Esc: release mouse to edit. Click Scene to resume shooting.");
         const bool captured = app.GetInput()->IsCameraControlEnabled();
@@ -792,7 +792,7 @@ void TitleScene::DrawImGui(YanEngine::GameApp& app) {
             ImGui::PopID();
         }
         bool changed = false, flickerChanged = false;
-        const auto axis = [](const char* label, YanEngine::Vector3& direction) {
+        const auto axis = [](const char* label, yanEngine::Vector3& direction) {
             if (!ImGui::DragFloat3(label,&direction.x,.01f,-1e6f,1e6f,"%.3f",ImGuiSliderFlags_AlwaysClamp)) return false;
             if (direction.x*direction.x+direction.y*direction.y+direction.z*direction.z<1e-10f)
                 direction={0,-1,0};

@@ -9,7 +9,7 @@
 namespace {
 using nlohmann::json;
 constexpr float toDegrees=180/std::numbers::pi_v<float>;
-YanEngine::Vector3 Position(const json& row) {
+yanEngine::Vector3 Position(const json& row) {
     const auto& p=row.at("position"); return {p[0].get<float>(),p[1].get<float>(),p[2].get<float>()};
 }
 json* FindRow(json& rows,const std::string& id) {
@@ -128,7 +128,7 @@ bool EnemyPlacementEditorScene::SaveStageSettings(const std::string& path) {
     }
 }
 
-void EnemyPlacementEditorScene::DrawStagePlacementControls(YanEngine::GameApp& app) {
+void EnemyPlacementEditorScene::DrawStagePlacementControls(yanEngine::GameApp& app) {
 #ifdef USE_IMGUI
     ImGui::SeparatorText("武器配置・敵の出現設定");
     ImGui::TextWrapped("%s",stageSettingsStatus_.c_str());
@@ -144,7 +144,7 @@ void EnemyPlacementEditorScene::DrawStagePlacementControls(YanEngine::GameApp& a
     };
     const auto focus=[&](const json& row) {
         const auto p=Position(row); mode_=CameraMode::Free; camera_.SetOrthographic(false);
-        camera_.SetTranslate(p+YanEngine::Vector3{0,3,-4}); camera_.SetRotate({.45f,0,0}); camera_.Update();
+        camera_.SetTranslate(p+yanEngine::Vector3{0,3,-4}); camera_.SetRotate({.45f,0,0}); camera_.Update();
         floor_=metadata_.FloorAt(p.y); ApplyVisibility();
     };
     if (weaponPlacementMode_) {
@@ -415,12 +415,12 @@ void EnemyPlacementEditorScene::DrawStagePlacementControls(YanEngine::GameApp& a
 #endif
 }
 
-void EnemyPlacementEditorScene::DrawStagePlacementMarkers(YanEngine::GameApp& app) {
+void EnemyPlacementEditorScene::DrawStagePlacementMarkers(yanEngine::GameApp& app) {
 #ifdef USE_IMGUI
     if (!showWeapons_ && weaponPlacementMode_) return;
     RECT rect{}; if (!app.ImGui()->GetSceneImageRect(rect)) return;
     const auto vp=camera_.GetViewProjectionMatrix(); auto* draw=ImGui::GetForegroundDrawList();
-    const auto project=[&](const YanEngine::Vector3& p,ImVec2& out) {
+    const auto project=[&](const yanEngine::Vector3& p,ImVec2& out) {
         const float w=p.x*vp.m[0][3]+p.y*vp.m[1][3]+p.z*vp.m[2][3]+vp.m[3][3];
         const float z=p.x*vp.m[0][2]+p.y*vp.m[1][2]+p.z*vp.m[2][2]+vp.m[3][2];
         if (w<=.0001f || z<0 || z>w) return false;
@@ -437,7 +437,7 @@ void EnemyPlacementEditorScene::DrawStagePlacementMarkers(YanEngine::GameApp& ap
         draw->AddRect({pixel.x-7,pixel.y-7},{pixel.x+7,pixel.y+7},color,2,0,selected ? 3.f : 2.f);
         draw->AddText({pixel.x+10,pixel.y},color,id.c_str());
         const auto rotation=row.value("rotation",json::array({0,0,0})); const float yaw=rotation[1].get<float>(); ImVec2 tip;
-        if (project(p+YanEngine::Vector3{std::sin(yaw),0,std::cos(yaw)},tip)) draw->AddLine(pixel,tip,color,2);
+        if (project(p+yanEngine::Vector3{std::sin(yaw),0,std::cos(yaw)},tip)) draw->AddLine(pixel,tip,color,2);
         const auto mouse=ImGui::GetIO().MousePos; const float distance=std::hypot(mouse.x-pixel.x,mouse.y-pixel.y);
         if (distance<nearest) { picked=id; nearest=distance; }
     }
@@ -446,12 +446,12 @@ void EnemyPlacementEditorScene::DrawStagePlacementMarkers(YanEngine::GameApp& ap
     const bool hover=app.ImGui()->IsSceneImageHovered() && !app.GetInput()->IsCameraControlEnabled();
     if (weaponPlacementMode_) if (auto* row=FindRow(stageDraft_["weaponSpawnPoints"],selectedWeapon_)) {
         const auto position=Position(*row); ImVec2 center;
-        if (project(position+YanEngine::Vector3{0,.2f,0},center)) {
+        if (project(position+yanEngine::Vector3{0,.2f,0},center)) {
             if (gizmo_==0) {
-                const YanEngine::Vector3 axes[]={{1.5f,0,0},{0,1.5f,0},{0,0,1.5f}};
+                const yanEngine::Vector3 axes[]={{1.5f,0,0},{0,1.5f,0},{0,0,1.5f}};
                 const ImU32 colors[]={IM_COL32(255,60,60,255),IM_COL32(70,255,90,255),IM_COL32(80,130,255,255)};
                 for (int axis=0;axis<3;++axis) {
-                    ImVec2 end; if (!project(position+YanEngine::Vector3{0,.2f,0}+axes[axis],end)) continue;
+                    ImVec2 end; if (!project(position+yanEngine::Vector3{0,.2f,0}+axes[axis],end)) continue;
                     draw->AddLine(center,end,colors[axis],3); draw->AddCircleFilled(end,6,colors[axis]);
                     if (hover && ImGui::IsMouseClicked(0) && std::hypot(mouse.x-end.x,mouse.y-end.y)<10) { dragAxis_=axis; dragWorld_=position; usedGizmo=true; }
                     if (dragAxis_==axis && ImGui::IsMouseDown(0) && !ImGui::IsMouseClicked(0)) {
@@ -481,8 +481,8 @@ void EnemyPlacementEditorScene::DrawStagePlacementMarkers(YanEngine::GameApp& ap
     if (!weaponPlacementMode_) for (const auto& row:stageDraft_.value("spawnTriggers",json::array())) {
         const auto center=Position(row); const auto& size=row.at("size");
         if (!VisibleFloor(metadata_.FloorAt(center.y))) continue;
-        const YanEngine::Vector3 half{size[0].get<float>()*.5f,size[1].get<float>()*.5f,size[2].get<float>()*.5f};
-        YanEngine::Vector3 corners[8]; for (int i=0;i<8;++i) corners[i]=center+YanEngine::Vector3{i&1 ? half.x : -half.x,i&2 ? half.y : -half.y,i&4 ? half.z : -half.z};
+        const yanEngine::Vector3 half{size[0].get<float>()*.5f,size[1].get<float>()*.5f,size[2].get<float>()*.5f};
+        yanEngine::Vector3 corners[8]; for (int i=0;i<8;++i) corners[i]=center+yanEngine::Vector3{i&1 ? half.x : -half.x,i&2 ? half.y : -half.y,i&4 ? half.z : -half.z};
         for (int i=0;i<8;++i) for (int bit:{1,2,4}) if (!(i&bit)) {
             ImVec2 a,b; if (project(corners[i],a) && project(corners[i|bit],b)) draw->AddLine(a,b,IM_COL32(220,100,255,180),2);
         }

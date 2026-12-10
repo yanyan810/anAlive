@@ -65,8 +65,8 @@ int main() {
         assert(Near(scale.y,2*expected.at(1).get<float>()));
         assert(Near(scale.z,2*expected.at(2).get<float>()));
         assert(d.typeMarker.enabled==(d.type!=EnemyType::Normal));
-        const YanEngine::Vector3 position{3,0,7}, rotation{0,.7f,0};
-        const auto world=YanEngine::Matrix4x4::MakeAffineMatrix(scale,rotation,position);
+        const yanEngine::Vector3 position{3,0,7}, rotation{0,.7f,0};
+        const auto world=yanEngine::Matrix4x4::MakeAffineMatrix(scale,rotation,position);
         const auto parts=MakeEnemyParts({{0,0,0},{1,2.48f,1}});
         const auto& body=parts[1]; const auto center=(body.bounds.min+body.bounds.max)*.5f;
         const auto origin=EnemyPartTransformPoint({-2,center.y,center.z},world);
@@ -76,7 +76,7 @@ int main() {
         assert(hit.part==EnemyPartType::Body && Near(hit.distance,2*scale.x));
         DetachedPartMotion detached;
         detached.Initialize(body.bounds,position,rotation,scale,{1,0,0},body.type,{},{});
-        const auto detachedWorld=YanEngine::Matrix4x4::MakeAffineMatrix(scale,rotation,detached.Translation());
+        const auto detachedWorld=yanEngine::Matrix4x4::MakeAffineMatrix(scale,rotation,detached.Translation());
         const auto vertex=EnemyPartTransformPoint(body.bounds.max,world);
         const auto detachedVertex=EnemyPartTransformPoint(body.bounds.max,detachedWorld);
         assert(EnemyVectorLength(vertex-detachedVertex)<.001f);
@@ -115,9 +115,9 @@ int main() {
         EnemyAI ai; ai.settings={d.detectionRange,d.attackRange,d.moveSpeed,d.attackDamage,d.attackInterval,d.IsRanged(),d.minRange,d.maxRange};
         ai.settings.senses={d.detectionRange,360,0};
         ai.settings.preferredRange=d.preferredRange;
-        YanEngine::Vector3 pos{}, rot{};
+        yanEngine::Vector3 pos{}, rot{};
         ai.Update(pos,rot,{0,0,d.maxRange+2},.1f,false); assert(pos.z>0 && ai.attacksThisUpdate==0);
-        const YanEngine::Vector3 target{0,0,d.minRange-.1f};
+        const yanEngine::Vector3 target{0,0,d.minRange-.1f};
         pos={}; ai.Update(pos,rot,target,.1f,false);
         assert(ai.distance>d.minRange && ai.distance<d.preferredRange && ai.attacksThisUpdate==0);
         for (int i=0;i<100 && ai.distance<d.preferredRange-.001f;++i) {
@@ -137,7 +137,7 @@ int main() {
     EnemyAI slow; slow.settings={bomber.detectionRange,bomber.attackRange,bomber.moveSpeed,
         bomber.attackDamage,bomber.attackInterval,bomber.IsRanged(),bomber.minRange,bomber.maxRange};
     slow.settings.senses={bomber.detectionRange,360,0};
-    YanEngine::Vector3 slowPosition{},slowRotation{};
+    yanEngine::Vector3 slowPosition{},slowRotation{};
     slow.Update(slowPosition,slowRotation,{0,0,5},1,false);
     assert(Near(slowPosition.z,bomber.moveSpeed) && slow.state==EnemyState::Chase);
     slow.Update(slowPosition,slowRotation,{0,0,5},10,false);
@@ -199,7 +199,7 @@ int main() {
     // 周囲の敵へ爆風を適用したときのHP遷移と、範囲外・死亡済みの扱いを確認する。
     auto nearby=MakeEnemyParts({{0,0,0},{1,2,1}});
     auto outsideBlast=nearby;
-    const auto applyBlast=[&](EnemyParts& target, const YanEngine::Vector3& feet) {
+    const auto applyBlast=[&](EnemyParts& target, const yanEngine::Vector3& feet) {
         if (EnemyPartsDead(target)) return 0.0f;
         return DamageEnemyPart(target, EnemyPartType::Body, EnemyExplosionDamage(blast,feet,.4f,2));
     };

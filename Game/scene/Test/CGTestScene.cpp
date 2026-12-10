@@ -20,16 +20,16 @@ namespace {
 constexpr const char* kEvaluationModelPath = "CGTest/BrainStem.glb";
 }
 
-void CGTestScene::OnEnter(YanEngine::GameApp& app) {
+void CGTestScene::OnEnter(yanEngine::GameApp& app) {
     input_ = app.GetInput();
 
-    camera_ = std::make_unique<YanEngine::Camera>();
+    camera_ = std::make_unique<yanEngine::Camera>();
     camera_->SetTranslate({ 0.0f, 1.25f, -4.0f });
     camera_->SetRotate({ 0.0f, 0.0f, 0.0f });
     camera_->Update();
     app.ObjCom()->SetDefaultCamera(camera_.get());
 
-    model_ = std::make_unique<YanEngine::Object3d>();
+    model_ = std::make_unique<yanEngine::Object3d>();
     model_->Initialize(app.ObjCom(), app.Dx());
     model_->SetCamera(camera_.get());
     model_->SetModel(kEvaluationModelPath);
@@ -50,7 +50,7 @@ void CGTestScene::OnEnter(YanEngine::GameApp& app) {
     }
 }
 
-void CGTestScene::OnExit(YanEngine::GameApp&) {
+void CGTestScene::OnExit(yanEngine::GameApp&) {
     model_.reset();
     camera_.reset();
     animationNames_.clear();
@@ -67,7 +67,7 @@ void CGTestScene::SelectAnimation_(int index) {
     animationPlaying_ = true;
 }
 
-void CGTestScene::Update(YanEngine::GameApp&, float dt) {
+void CGTestScene::Update(yanEngine::GameApp&, float dt) {
     if (input_) {
         if (input_->IsKeyTrigger(DIK_ESCAPE)) {
             RequestChangeScene_("Game");
@@ -107,28 +107,28 @@ void CGTestScene::Update(YanEngine::GameApp&, float dt) {
     }
 }
 
-void CGTestScene::DrawRender(YanEngine::GameApp&) {
+void CGTestScene::DrawRender(yanEngine::GameApp&) {
     if (model_) {
         model_->Draw();
     }
 }
 
-void CGTestScene::Draw(YanEngine::GameApp&) {
+void CGTestScene::Draw(yanEngine::GameApp&) {
 }
 
-void CGTestScene::DrawImGui(YanEngine::GameApp&) {
+void CGTestScene::DrawImGui(yanEngine::GameApp&) {
 #ifdef USE_IMGUI
     ImGui::Begin("CG Evaluation Test");
     ImGui::TextUnformatted("BrainStem - MultiMesh / MultiMaterial / Animation");
     ImGui::Separator();
 
     if (model_ && model_->GetModel()) {
-        const YanEngine::Model* loadedModel = model_->GetModel();
+        const yanEngine::Model* loadedModel = model_->GetModel();
         ImGui::Text("Meshes: %u", loadedModel->GetMeshCount());
         ImGui::Text("Materials: %d", static_cast<int>(loadedModel->GetMaterials().size()));
         ImGui::Text("Animations: %d", static_cast<int>(animationNames_.size()));
         ImGui::Text("Skinning: %s", loadedModel->HasSkinning() ? "GPU Compute Skinning" : "None");
-        const YanEngine::Model::Skeleton* skeleton = model_->GetSkeleton();
+        const yanEngine::Model::Skeleton* skeleton = model_->GetSkeleton();
         ImGui::Text("Bones: %d", skeleton ? static_cast<int>(skeleton->joints.size()) : 0);
     }
     ImGui::Text("Playing: %s",
@@ -169,7 +169,7 @@ void CGTestScene::DrawImGui(YanEngine::GameApp&) {
 
     ImGui::SeparatorText("Bone Debug Inspector");
     if (model_ && model_->GetSkeleton()) {
-        const YanEngine::Model::Skeleton& skeleton = *model_->GetSkeleton();
+        const yanEngine::Model::Skeleton& skeleton = *model_->GetSkeleton();
 
         if (ImGui::SliderFloat("Marker Size", &boneMarkerScale_, 0.005f, 0.15f, "%.3f")) {
             model_->SetDebugBoneMarkerScale(boneMarkerScale_);
@@ -180,7 +180,7 @@ void CGTestScene::DrawImGui(YanEngine::GameApp&) {
         ImGui::InputTextWithHint("Bone Search", "name...", boneSearch_, sizeof(boneSearch_));
 
         const std::string search = boneSearch_;
-        auto containsSearch = [&](const YanEngine::Model::Joint& joint) {
+        auto containsSearch = [&](const yanEngine::Model::Joint& joint) {
             if (search.empty()) return true;
             std::string name = joint.name;
             std::string filter = search;
@@ -192,7 +192,7 @@ void CGTestScene::DrawImGui(YanEngine::GameApp&) {
         ImGui::BeginChild("BoneHierarchy", ImVec2(0.0f, 220.0f), ImGuiChildFlags_Borders);
         std::function<bool(int32_t)> subtreeMatches = [&](int32_t index) {
             if (index < 0 || index >= static_cast<int32_t>(skeleton.joints.size())) return false;
-            const YanEngine::Model::Joint& joint = skeleton.joints[index];
+            const yanEngine::Model::Joint& joint = skeleton.joints[index];
             if (containsSearch(joint)) return true;
             for (int32_t child : joint.children) {
                 if (subtreeMatches(child)) return true;
@@ -204,7 +204,7 @@ void CGTestScene::DrawImGui(YanEngine::GameApp&) {
                 !subtreeMatches(index)) {
                 return;
             }
-            const YanEngine::Model::Joint& joint = skeleton.joints[index];
+            const yanEngine::Model::Joint& joint = skeleton.joints[index];
             ImGuiTreeNodeFlags flags =
                 ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth;
             if (joint.children.empty()) flags |= ImGuiTreeNodeFlags_Leaf;
@@ -228,7 +228,7 @@ void CGTestScene::DrawImGui(YanEngine::GameApp&) {
 
         if (selectedBone_ >= 0 &&
             selectedBone_ < static_cast<int>(skeleton.joints.size())) {
-            const YanEngine::Model::Joint& joint = skeleton.joints[selectedBone_];
+            const yanEngine::Model::Joint& joint = skeleton.joints[selectedBone_];
             ImGui::Text("Selected: %s", joint.name.c_str());
             if (joint.parent.has_value() &&
                 *joint.parent >= 0 &&

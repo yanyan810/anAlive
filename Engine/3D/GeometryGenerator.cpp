@@ -3,7 +3,7 @@
 #include <cmath>
 #include <algorithm>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace {
 
@@ -467,4 +467,4 @@ geometryGenerator::GenerateCapsuleTriList(uint32_t sliceCount, uint32_t hemisphe
 	return v;
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

@@ -11,12 +11,12 @@ inline constexpr float kMinimumNormalLength = 1e-8f;
 inline constexpr float kMinimumSlideDistance = 1e-6f;
 inline constexpr float kParallelTolerance = 1e-6f;
 
-inline YanEngine::Vector3 Padding(const StageCollider& c,float radius) {
+inline yanEngine::Vector3 Padding(const StageCollider& c,float radius) {
     return {radius*std::hypot(c.inverse.m[0][0],c.inverse.m[1][0],c.inverse.m[2][0]),
         radius*std::hypot(c.inverse.m[0][1],c.inverse.m[1][1],c.inverse.m[2][1]),
         radius*std::hypot(c.inverse.m[0][2],c.inverse.m[1][2],c.inverse.m[2][2])};
 }
-inline YanEngine::Vector3 ResolveOverlap(const StageWorld& world,const YanEngine::Vector3& start,float radius) {
+inline yanEngine::Vector3 ResolveOverlap(const StageWorld& world,const yanEngine::Vector3& start,float radius) {
     auto position = start;
     for (int iteration=0;iteration<kOverlapIterations;++iteration) {
         bool moved=false;
@@ -26,9 +26,9 @@ inline YanEngine::Vector3 ResolveOverlap(const StageWorld& world,const YanEngine
             const auto low=c.local.min-pad, high=c.local.max+pad;
             if (p.x<=low.x || p.x>=high.x || p.y<=low.y || p.y>=high.y || p.z<=low.z || p.z>=high.z) continue;
             const float a[]={p.x,p.y,p.z}, l[]={low.x,low.y,low.z}, h[]={high.x,high.y,high.z};
-            float nearest=std::numeric_limits<float>::infinity(); YanEngine::Vector3 push{};
+            float nearest=std::numeric_limits<float>::infinity(); yanEngine::Vector3 push{};
             for (int axis=0;axis<3;++axis) for (int side:{-1,1}) {
-                const YanEngine::Vector3 n{c.inverse.m[0][axis]*side,c.inverse.m[1][axis]*side,c.inverse.m[2][axis]*side};
+                const yanEngine::Vector3 n{c.inverse.m[0][axis]*side,c.inverse.m[1][axis]*side,c.inverse.m[2][axis]*side};
                 const float length=StageLength(n);
                 if (length<kMinimumNormalLength) continue;
                 const float gap=(side<0 ? a[axis]-l[axis] : h[axis]-a[axis])/length;
@@ -40,7 +40,7 @@ inline YanEngine::Vector3 ResolveOverlap(const StageWorld& world,const YanEngine
     }
     return position;
 }
-inline YanEngine::Vector3 Move(const StageWorld& world,const YanEngine::Vector3& start,const YanEngine::Vector3& wanted,float radius) {
+inline yanEngine::Vector3 Move(const StageWorld& world,const yanEngine::Vector3& start,const yanEngine::Vector3& wanted,float radius) {
     auto position=ResolveOverlap(world,start,radius);
     auto remaining=wanted-position;
     for (int iteration=0;iteration<kSlideIterations;++iteration) {
@@ -61,8 +61,8 @@ inline YanEngine::Vector3 Move(const StageWorld& world,const YanEngine::Vector3&
     }
     return position;
 }
-inline bool NearBounds(const YanEngine::Vector3& eye,const YanEngine::AABB& bounds,float clearance) {
-    const YanEngine::Vector3 closest{std::clamp(eye.x,bounds.min.x,bounds.max.x),
+inline bool NearBounds(const yanEngine::Vector3& eye,const yanEngine::AABB& bounds,float clearance) {
+    const yanEngine::Vector3 closest{std::clamp(eye.x,bounds.min.x,bounds.max.x),
         std::clamp(eye.y,bounds.min.y,bounds.max.y),std::clamp(eye.z,bounds.min.z,bounds.max.z)};
     return StageLength(eye-closest)<=clearance;
 }

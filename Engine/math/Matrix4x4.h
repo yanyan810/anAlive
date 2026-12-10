@@ -5,7 +5,7 @@
 #include <random>
 #include <assimp/matrix4x4.h> 
 
-namespace YanEngine {
+namespace yanEngine {
 
 class Matrix4x4 {
 public:
@@ -114,4 +114,4 @@ public:
 
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

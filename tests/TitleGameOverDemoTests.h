@@ -7,7 +7,7 @@
 #include "DirectXTex.h"
 #include <fstream>
 
-inline void RunTitleGameOverDemoTests(YanEngine::GameApp& app) {
+inline void RunTitleGameOverDemoTests(yanEngine::GameApp& app) {
     const auto check=[](bool ok,const char* message) { if (!ok) throw std::runtime_error(message); };
     using Mode=TitleScene::Mode; using State=GameOverSequence::State;
     const std::filesystem::path dir="generated/title-demo-tests";
@@ -54,7 +54,7 @@ inline void RunTitleGameOverDemoTests(YanEngine::GameApp& app) {
     check(title->SetMode(Mode::GameOver) && !scenes.IsTransitioning() && !title->start_.Starting(),"Mode selection started an animation");
     const auto demoView=capture("01-game-over-mode");
     check(difference(startView,demoView)>1000,"Mode selection did not replace 3D text");
-    YanEngine::AABB demoBounds{}; title->demoText_.GetModel()->GetLocalAABB(demoBounds);
+    yanEngine::AABB demoBounds{}; title->demoText_.GetModel()->GetLocalAABB(demoBounds);
     const auto bounds=title->startExplosion_.source.bounds;
     check(StageLength(demoBounds.min-bounds.min)<.01f && StageLength(demoBounds.max-bounds.max)<.01f,"GAME OVER did not fit GAME START bounds");
     // Moving/turning the view must render the word at its fixed world location.
@@ -62,8 +62,8 @@ inline void RunTitleGameOverDemoTests(YanEngine::GameApp& app) {
     const auto originalPose=title->player_.GetTransform();
     for (int pose=0;pose<3;++pose) {
         if (pose==2) check(title->SetMode(Mode::GameStart),"Could not hide demo text for camera test");
-        const auto position=originalPose.translate+YanEngine::Vector3{pose==1 ? 0.0f : .75f,0,0};
-        const auto rotation=originalPose.rotate+YanEngine::Vector3{0,pose==0 ? 0.0f : .16f,0};
+        const auto position=originalPose.translate+yanEngine::Vector3{pose==1 ? 0.0f : .75f,0,0};
+        const auto rotation=originalPose.rotate+yanEngine::Vector3{0,pose==0 ? 0.0f : .16f,0};
         title->player_.SetStage(&title->level_.EditCollision(),position,rotation);
         title->UpdateWorld(app,0,false);
         if (pose==2) check(title->SetMode(Mode::GameOver),"Could not restore demo mode after camera movement");
@@ -87,7 +87,7 @@ inline void RunTitleGameOverDemoTests(YanEngine::GameApp& app) {
         }
         throw std::runtime_error("Cannot aim at visible GAME OVER geometry");
     };
-    const auto fire=[&](const YanEngine::Vector3& direction) {
+    const auto fire=[&](const yanEngine::Vector3& direction) {
         Bullet bullet; bullet.position=title->player_.EyePosition(); bullet.direction=direction; bullet.damage=10;
         BulletSimulation simulation; simulation.Spawn(bullet); title->bullets_.Restore(simulation);
         title->UpdateWorld(app,.2f,false);
@@ -95,7 +95,7 @@ inline void RunTitleGameOverDemoTests(YanEngine::GameApp& app) {
     fire({0,1,0}); check(!scenes.IsTransitioning(),"A missed shot started the demo"); title->bullets_.Clear();
     const auto direction=demoAim();
     StageCollider wall; const auto wallCenter=title->player_.EyePosition()+direction*2;
-    wall.local={wallCenter-YanEngine::Vector3{.3f,.3f,.3f},wallCenter+YanEngine::Vector3{.3f,.3f,.3f}}; wall.UpdateMatrices();
+    wall.local={wallCenter-yanEngine::Vector3{.3f,.3f,.3f},wallCenter+yanEngine::Vector3{.3f,.3f,.3f}}; wall.UpdateMatrices();
     title->level_.EditCollision().colliders.push_back(wall);
     fire(direction); check(!scenes.IsTransitioning(),"A shot through a wall started the demo");
     title->level_.EditCollision().colliders.pop_back(); title->bullets_.Clear();
@@ -190,7 +190,7 @@ inline void RunTitleGameOverDemoTests(YanEngine::GameApp& app) {
     capture("10-title-restored");
     // Exercise the real GAME START shot and the authored Stage03 start.
     check(title->SetMode(Mode::GameStart),"Could not select normal mode after returning to Title");
-    const auto origin=title->player_.EyePosition(); YanEngine::Vector3 normalDirection{}; bool found=false;
+    const auto origin=title->player_.EyePosition(); yanEngine::Vector3 normalDirection{}; bool found=false;
     for (const auto& face:title->startExplosion_.source.geometry->faces) {
         const auto delta=(face[0]+face[1]+face[2])*(1.0f/3)-origin; const auto d=delta*(1/StageLength(delta));
         EnemyPartHit hit; StageHit block;

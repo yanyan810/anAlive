@@ -4,7 +4,7 @@
 #include <fstream>
 #include <cstring>
 
-namespace YanEngine {
+namespace yanEngine {
 
 // ===== RIFF structs (cpp 内に隠す) =====
 struct ChunkHeader {
@@ -364,4 +364,4 @@ void AudioSystem::Resume(SoundHandle handle)
     }
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

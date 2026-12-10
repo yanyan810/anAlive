@@ -9,7 +9,7 @@
 static bool Near(float a,float b) { return std::abs(a-b)<.001f; }
 struct Target {
     EnemyParts parts=MakeEnemyParts({{-.5f,0,-.5f},{.5f,2.5f,.5f}});
-    YanEngine::Matrix4x4 world=YanEngine::Matrix4x4::MakeIdentity4x4();
+    yanEngine::Matrix4x4 world=yanEngine::Matrix4x4::MakeIdentity4x4();
 };
 static StageCollider Wall(float z) {
     StageCollider c; c.local={{-5,-5,z},{5,5,z+.01f}}; return c;
@@ -21,7 +21,7 @@ static void TestTracers(const WeaponSystem& weapons) {
     assert(!weapons.Find("pistol")->tracer);
 
     StageWorld world;
-    const BulletTrace trace = [&](const YanEngine::Vector3& from, const YanEngine::Vector3& direction, float distance) {
+    const BulletTrace trace = [&](const yanEngine::Vector3& from, const yanEngine::Vector3& direction, float distance) {
         return TraceBulletPath(from, direction, distance, world, 0, {});
     };
     Bullet sample;
@@ -41,7 +41,7 @@ static void TestTracers(const WeaponSystem& weapons) {
     assert(BuildBulletTracerSegments(flight.Bullets().front(), 0, world, segments) == 1);
     const auto expectedAt = [&](float at) {
         return sample.tracer->muzzle +
-            (YanEngine::Vector3{0, 0, 100} - sample.tracer->muzzle) * (at / 100.0f);
+            (yanEngine::Vector3{0, 0, 100} - sample.tracer->muzzle) * (at / 100.0f);
     };
     assert(StageLength(segments[0].head - expectedAt(2.2f)) < .001f);
     StageCollider bridgeBlocker;
@@ -55,9 +55,9 @@ static void TestTracers(const WeaponSystem& weapons) {
     assert(BuildBulletTracerSegments(flight.Bullets().front(), 0, world, segments) == 1);
     assert(Near(StageLength(segments[0].head - segments[0].tail), sample.tracer->settings.trailLength));
     assert(StageLength(segments[0].head - expectedAt(10.2f)) < .001f);
-    const YanEngine::Vector3 sampleDirection =
-        (YanEngine::Vector3{0, 0, 100} - sample.tracer->muzzle) *
-        (1.0f / StageLength(YanEngine::Vector3{0, 0, 100} - sample.tracer->muzzle));
+    const yanEngine::Vector3 sampleDirection =
+        (yanEngine::Vector3{0, 0, 100} - sample.tracer->muzzle) *
+        (1.0f / StageLength(yanEngine::Vector3{0, 0, 100} - sample.tracer->muzzle));
     assert(StageLength(segments[0].tail -
         (segments[0].head - sampleDirection * sample.tracer->settings.trailLength)) < .001f);
     world.colliders = {bridgeBlocker};
@@ -66,7 +66,7 @@ static void TestTracers(const WeaponSystem& weapons) {
 
     world.colliders = {Wall(.78f)};
     // Manually spawned test tracers also need a known target for exact impact alignment.
-    sample.tracer->visualTarget = YanEngine::Vector3{0, 0, .78f};
+    sample.tracer->visualTarget = yanEngine::Vector3{0, 0, .78f};
     flight.Clear();
     assert(flight.Spawn(sample));
     Bullet stopped;
@@ -90,8 +90,8 @@ static void TestTracers(const WeaponSystem& weapons) {
     // advances the gameplay bullet well beyond the length of the streak.
     flight.Clear();
     std::mt19937 rifleRandom(17);
-    const auto rifleMuzzle = YanEngine::Vector3{.13f, -.08f, .64f};
-    assert(flight.SpawnShot(*weapons.Find("rifle"), YanEngine::Matrix4x4::MakeIdentity4x4(), 0, rifleRandom,
+    const auto rifleMuzzle = yanEngine::Vector3{.13f, -.08f, .64f};
+    assert(flight.SpawnShot(*weapons.Find("rifle"), yanEngine::Matrix4x4::MakeIdentity4x4(), 0, rifleRandom,
         trace, nullptr, rifleMuzzle) == 1);
     flight.Update(.065f, trace, {});
     const auto& rifleBullet = flight.Bullets().front();
@@ -112,7 +112,7 @@ static void TestTracers(const WeaponSystem& weapons) {
     flight.Clear();
 
     world.colliders = {Wall(6)};
-    assert(flight.SpawnShot(*weapons.Find("rifle"), YanEngine::Matrix4x4::MakeIdentity4x4(), 0, rifleRandom,
+    assert(flight.SpawnShot(*weapons.Find("rifle"), yanEngine::Matrix4x4::MakeIdentity4x4(), 0, rifleRandom,
         trace, nullptr, rifleMuzzle) == 1);
     flight.Update(.065f, trace, [](const Bullet&, const BulletHit& hit) { assert(hit.wall && Near(hit.position.z, 6)); },
         [&](const Bullet& bullet) { stopped = bullet; });
@@ -131,16 +131,16 @@ static void TestTracers(const WeaponSystem& weapons) {
     Bullet entering;
     entering.position = {0, 0, 8};
     entering.tracer = BulletTracer{WeaponTracerSettings{}, {}, {-.065f, .10f, .12f}};
-    entering.tracer->visualTarget = YanEngine::Vector3{0, 0, 8};
-    const YanEngine::Vector3 enteringRay = *entering.tracer->visualTarget - entering.tracer->muzzle;
-    const YanEngine::Vector3 enteringUnit = enteringRay * (1.0f / StageLength(enteringRay));
+    entering.tracer->visualTarget = yanEngine::Vector3{0, 0, 8};
+    const yanEngine::Vector3 enteringRay = *entering.tracer->visualTarget - entering.tracer->muzzle;
+    const yanEngine::Vector3 enteringUnit = enteringRay * (1.0f / StageLength(enteringRay));
     const auto atDistance = [&](float distance) {
         entering.tracer->age = distance / entering.tracer->settings.speed;
         assert(BuildBulletTracerSegments(entering, 0, world, segments) == 1);
         return segments[0].head;
     };
     for (float sampleDistance : {.20f, .80f, 1.32f, 1.62f, 2.50f, 4.0f}) {
-        const YanEngine::Vector3 offset = atDistance(sampleDistance) - entering.tracer->muzzle;
+        const yanEngine::Vector3 offset = atDistance(sampleDistance) - entering.tracer->muzzle;
         const float projected = StageDot(offset, enteringUnit);
         assert(StageLength(offset - enteringUnit * projected) < .0001f);
     }
@@ -154,10 +154,10 @@ static void TestTracers(const WeaponSystem& weapons) {
     disabled.tracer->enabled = false;
     std::mt19937 first(63), second(63);
     BulletSimulation baseline;
-    const auto muzzle = YanEngine::Vector3{.13f, -.08f, .64f};
-    assert(flight.SpawnShot(shotgun, YanEngine::Matrix4x4::MakeIdentity4x4(), 0, first, trace, nullptr, muzzle) ==
+    const auto muzzle = yanEngine::Vector3{.13f, -.08f, .64f};
+    assert(flight.SpawnShot(shotgun, yanEngine::Matrix4x4::MakeIdentity4x4(), 0, first, trace, nullptr, muzzle) ==
         static_cast<size_t>(shotgun.pelletCount));
-    assert(baseline.SpawnShot(disabled, YanEngine::Matrix4x4::MakeIdentity4x4(), 0, second, trace) ==
+    assert(baseline.SpawnShot(disabled, yanEngine::Matrix4x4::MakeIdentity4x4(), 0, second, trace) ==
         static_cast<size_t>(shotgun.pelletCount));
     for (size_t i = 0; i < flight.Bullets().size(); ++i) {
         const auto& active = flight.Bullets()[i];
@@ -173,10 +173,10 @@ static void TestTracers(const WeaponSystem& weapons) {
 int main() {
     StageWorld world;
     std::vector<Target> targets(1);
-    targets[0].world=YanEngine::Matrix4x4::Translation({0,0,10});
-    const BulletTrace trace=[&](const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float distance) {
+    targets[0].world=yanEngine::Matrix4x4::Translation({0,0,10});
+    const BulletTrace trace=[&](const yanEngine::Vector3& origin,const yanEngine::Vector3& direction,float distance) {
         return TraceBulletPath(origin,direction,distance,world,targets.size(),
-            [&](size_t i,const YanEngine::Vector3& start,const YanEngine::Vector3& unit,float range,EnemyPartHit& hit) {
+            [&](size_t i,const yanEngine::Vector3& start,const yanEngine::Vector3& unit,float range,EnemyPartHit& hit) {
                 return RaycastEnemyParts(targets[i].parts,targets[i].world,start,unit,range,hit);
             });
     };
@@ -203,7 +203,7 @@ int main() {
     world.colliders.clear();
     // Enemy before wall still takes damage. Nearest enemy wins regardless of vector order.
     world.colliders.push_back(Wall(15));
-    targets.push_back(Target{}); targets[1].world=YanEngine::Matrix4x4::Translation({0,0,5});
+    targets.push_back(Target{}); targets[1].world=yanEngine::Matrix4x4::Translation({0,0,5});
     assert(simulation.Spawn(bullet)); simulation.Update(.016f,trace,impact);
     assert(hitCount==3 && targets[1].parts[1].hp==75 && targets[0].parts[1].hp==50);
     world.colliders.clear(); targets.resize(1);
@@ -214,15 +214,15 @@ int main() {
     world.colliders.clear();
 
     // Additional scene shootables use the same nearest-hit ordering as enemies.
-    const BulletTrace startTarget=[](const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float range) -> std::optional<BulletHit> {
+    const BulletTrace startTarget=[](const yanEngine::Vector3& origin,const yanEngine::Vector3& direction,float range) -> std::optional<BulletHit> {
         float distance;
-        if (!YanEngine::RaycastAABB(origin,direction,{{-1,0,4},{1,3,4.1f}},range,distance)) return {};
+        if (!yanEngine::RaycastAABB(origin,direction,{{-1,0,4},{1,3,4.1f}},range,distance)) return {};
         BulletHit hit; hit.distance=distance; hit.position=origin+direction*distance;
         hit.wall=false; hit.targetIndex=7; return hit;
     };
-    const auto customTrace=[&](const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,float range) {
+    const auto customTrace=[&](const yanEngine::Vector3& origin,const yanEngine::Vector3& direction,float range) {
         return TraceBulletPath(origin,direction,range,world,targets.size(),
-            [&](size_t i,const YanEngine::Vector3& o,const YanEngine::Vector3& d,float r,EnemyPartHit& hit) {
+            [&](size_t i,const yanEngine::Vector3& o,const yanEngine::Vector3& d,float r,EnemyPartHit& hit) {
                 return RaycastEnemyParts(targets[i].parts,targets[i].world,o,d,r,hit);
             },startTarget);
     };
@@ -230,9 +230,9 @@ int main() {
     world.colliders.push_back(Wall(4));
     assert(customTrace({0,1.5f,0},{0,0,1},100)->wall); // wall wins exact tie
     world.colliders.clear();
-    targets[0].world=YanEngine::Matrix4x4::Translation({0,0,2});
+    targets[0].world=yanEngine::Matrix4x4::Translation({0,0,2});
     assert(customTrace({0,1.5f,0},{0,0,1},100)->targetIndex==std::numeric_limits<size_t>::max());
-    targets[0].world=YanEngine::Matrix4x4::Translation({0,0,10});
+    targets[0].world=yanEngine::Matrix4x4::Translation({0,0,10});
     int startImpacts=0;
     assert(simulation.Spawn(bullet));
     simulation.Update(.016f,customTrace,[&](const Bullet&,const BulletHit& hit) { assert(hit.targetIndex==7); ++startImpacts; });
@@ -242,7 +242,7 @@ int main() {
 
     // Sweep each of the six real part boxes with rotation + nonuniform scale.
     targets[0]=Target{};
-    targets[0].world=YanEngine::Matrix4x4::MakeAffineMatrix({2,1.3f,.8f},{0,.6f,0},{0,0,10});
+    targets[0].world=yanEngine::Matrix4x4::MakeAffineMatrix({2,1.3f,.8f},{0,.6f,0},{0,0,10});
     for (size_t i=0;i<targets[0].parts.size();++i) {
         const auto& part=targets[0].parts[i];
         const auto center=(part.bounds.min+part.bounds.max)*.5f;
@@ -257,7 +257,7 @@ int main() {
         assert(part.hp==part.maxHp-5 && simulation.Bullets().empty());
     }
     // Lifetime clips the final segment: it cannot reach a target beyond that segment.
-    targets[0]=Target{}; targets[0].world=YanEngine::Matrix4x4::Translation({0,0,10});
+    targets[0]=Target{}; targets[0].world=yanEngine::Matrix4x4::Translation({0,0,10});
     bullet.speed=10; bullet.remainingLife=.5f;
     assert(simulation.Spawn(bullet)); simulation.Update(2,trace,impact);
     assert(hitCount==3 && simulation.Bullets().empty());
@@ -279,7 +279,7 @@ int main() {
     WeaponSystem weapons;
     assert(weapons.Load("../../resources/Data/weapons.json","../../resources/levels/fps_spawns.json"));
     std::mt19937 random(42);
-    const auto camera=YanEngine::Matrix4x4::Translation({0,1.5f,0});
+    const auto camera=yanEngine::Matrix4x4::Translation({0,1.5f,0});
     auto pistol=*weapons.Find("pistol"); pistol.hipSpreadDegrees=pistol.adsSpreadDegrees=0;
     pistol.bulletSpeed=10;
     const int beforeShot=hitCount;
@@ -294,12 +294,12 @@ int main() {
     assert(StageLength(spawned.position+spawned.direction*StageLength(aim-spawned.position)-aim)<.001f);
     simulation.Update(.1f,trace,impact); assert(hitCount==beforeShot);
     // Moving target leaves the flight path: no stored camera hit is used at impact.
-    targets[0].world=YanEngine::Matrix4x4::Translation({10,0,10});
+    targets[0].world=yanEngine::Matrix4x4::Translation({10,0,10});
     simulation.Update(3,trace,impact); assert(hitCount==beforeShot && simulation.Bullets().empty());
-    targets[0].world=YanEngine::Matrix4x4::Translation({0,0,10});
+    targets[0].world=yanEngine::Matrix4x4::Translation({0,0,10});
 
-    const auto movedCamera=YanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},{.15f,.7f,0},{3,2,-5});
-    const BulletTrace unobstructed=[](const YanEngine::Vector3&,const YanEngine::Vector3&,float) -> std::optional<BulletHit> { return {}; };
+    const auto movedCamera=yanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},{.15f,.7f,0},{3,2,-5});
+    const BulletTrace unobstructed=[](const yanEngine::Vector3&,const yanEngine::Vector3&,float) -> std::optional<BulletHit> { return {}; };
     assert(simulation.SpawnShot(pistol,movedCamera,0,random,unobstructed,&shotPose)==1);
     assert(StageLength(shotPose.muzzle-StagePoint({.2f,-.15f,.5f},movedCamera))<.001f);
     assert(StageLength(shotPose.direction-simulation.Bullets()[0].direction)<.001f);

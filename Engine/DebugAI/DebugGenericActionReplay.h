@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace YanEngine {
+namespace yanEngine {
 
 struct DebugGenericReplayEvent {
     std::uint64_t recordedFrame = 0;
@@ -56,4 +56,4 @@ private:
     std::vector<DebugGenericReplayEvent> replayEvents_;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

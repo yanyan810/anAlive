@@ -12,7 +12,7 @@
 #include "imgui.h"
 #endif
 
-namespace YanEngine {
+namespace yanEngine {
 
 static const char* kEffectNames[] = {
     "FullScreen (No Effect)",
@@ -1350,4 +1350,4 @@ void RenderManager::DrawImGui()
 #endif
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

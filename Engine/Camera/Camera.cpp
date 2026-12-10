@@ -1,6 +1,6 @@
 ﻿#include "Camera.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 Camera::Camera()
 	:transform_({ 1.0f,1.0f,1.0f },
@@ -49,4 +49,4 @@ void Camera::UpdateWithLocalRoll(float radians) {
 
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

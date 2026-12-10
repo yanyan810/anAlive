@@ -16,7 +16,7 @@
 #include "ParticleCommon.h"
 #include "RenderManager.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 class Model;
 
@@ -326,4 +326,4 @@ private:
     bool OpenModelFileDialog_(std::string& outModelPath);
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

@@ -2,7 +2,7 @@
 #include "Input.h"
 #include "math/Matrix4x4.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 void DebugCamera::Initialize() {
 	viewMatrix_ = Matrix4x4::MakeIdentity4x4();
@@ -64,4 +64,4 @@ void DebugCamera::Update() {
     viewMatrix_ = Matrix4x4::Inverse(worldMatrix);
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

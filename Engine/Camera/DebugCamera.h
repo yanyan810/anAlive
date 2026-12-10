@@ -2,7 +2,7 @@
 #include "Vector3.h"
 #include "Matrix4x4.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 class Input;  // 前方宣言（Input.h をここでは include しない）
 
@@ -26,4 +26,4 @@ private:
 
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

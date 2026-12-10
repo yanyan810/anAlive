@@ -6,7 +6,7 @@
 #include <filesystem>
 #include <string>
 
-namespace YanEngine {
+namespace yanEngine {
 
 struct AdapterDiagnosticResult {
     bool succeeded = false;
@@ -25,4 +25,4 @@ public:
         const DebugProtocolMessage& statusResponse);
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

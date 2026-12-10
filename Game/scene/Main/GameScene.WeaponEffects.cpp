@@ -10,25 +10,25 @@
 namespace {
     constexpr float kRadiansPerDegree = std::numbers::pi_v<float> / 180.0f;
     // Crouch ADS affects spread, not the weapon view offset.
-    const YanEngine::Vector3 kShotgunShellScale{.0105f, .024f, .0105f};
-    const YanEngine::Vector3 kRifleCasingScale{.0075f, .0175f, .0075f};
+    const yanEngine::Vector3 kShotgunShellScale{.0105f, .024f, .0105f};
+    const yanEngine::Vector3 kRifleCasingScale{.0075f, .0175f, .0075f};
 
     float SmoothStep(float t) { return t * t * (3.0f - 2.0f * t); }
 
-    YanEngine::Vector3 WorldDirection(const YanEngine::Vector3& direction, const YanEngine::Matrix4x4& world) {
-        const YanEngine::Vector3 transformed{
+    yanEngine::Vector3 WorldDirection(const yanEngine::Vector3& direction, const yanEngine::Matrix4x4& world) {
+        const yanEngine::Vector3 transformed{
             direction.x * world.m[0][0] + direction.y * world.m[1][0] + direction.z * world.m[2][0],
             direction.x * world.m[0][1] + direction.y * world.m[1][1] + direction.z * world.m[2][1],
             direction.x * world.m[0][2] + direction.y * world.m[1][2] + direction.z * world.m[2][2]};
-        return YanEngine::Matrix4x4::Normalize(transformed);
+        return yanEngine::Matrix4x4::Normalize(transformed);
     }
 
-    YanEngine::Model* CasingModel() {
-        auto* models = YanEngine::ModelManager::GetInstance();
+    yanEngine::Model* CasingModel() {
+        auto* models = yanEngine::ModelManager::GetInstance();
         if (auto* model = models->FindModel("WeaponCasingCylinder")) return model;
-        YanEngine::Model::ModelData data;
-        YanEngine::Model::MeshData mesh;
-        mesh.vertices = YanEngine::geometryGenerator::GenerateCylinderTriList(10, 1.0f, 2.0f);
+        yanEngine::Model::ModelData data;
+        yanEngine::Model::MeshData mesh;
+        mesh.vertices = yanEngine::geometryGenerator::GenerateCylinderTriList(10, 1.0f, 2.0f);
         mesh.vertexCount = static_cast<uint32_t>(mesh.vertices.size());
         mesh.indexCount = mesh.vertexCount;
         data.indices.resize(mesh.indexCount);
@@ -59,24 +59,24 @@ GameScene::WeaponRecoilPose GameScene::SampleWeaponRecoil(const WeaponRecoilSett
         recoil.backwardDistance * strength};
 }
 
-YanEngine::Vector3 GameScene::WeaponCameraRotation(const WeaponRecoilSettings& recoil, double time) const {
+yanEngine::Vector3 GameScene::WeaponCameraRotation(const WeaponRecoilSettings& recoil, double time) const {
     return player_.GetTransform().rotate + SampleWeaponRecoil(recoil, time).rotation * recoil.cameraMultiplier;
 }
 
-YanEngine::Matrix4x4 GameScene::WeaponViewWorld(const WeaponShotEffects& effects, double time, const YanEngine::Matrix4x4& cameraWorld) const {
+yanEngine::Matrix4x4 GameScene::WeaponViewWorld(const WeaponShotEffects& effects, double time, const yanEngine::Matrix4x4& cameraWorld) const {
     return WeaponViewWorld(effects, SampleWeaponRecoil(effects.recoil, time), cameraWorld);
 }
 
-YanEngine::Matrix4x4 GameScene::WeaponViewWorld(const WeaponShotEffects& effects, const WeaponRecoilPose& recoil, const YanEngine::Matrix4x4& cameraWorld) {
+yanEngine::Matrix4x4 GameScene::WeaponViewWorld(const WeaponShotEffects& effects, const WeaponRecoilPose& recoil, const yanEngine::Matrix4x4& cameraWorld) {
     const float s = effects.modelScale;
-    const auto model = YanEngine::Matrix4x4::MakeAffineMatrix({s, s, s}, effects.modelRotationDegrees * kRadiansPerDegree, {});
+    const auto model = yanEngine::Matrix4x4::MakeAffineMatrix({s, s, s}, effects.modelRotationDegrees * kRadiansPerDegree, {});
     const auto restOffset = effects.viewOffset;
-    const auto local = YanEngine::Matrix4x4::Multiply(model, YanEngine::Matrix4x4::MakeAffineMatrix({1, 1, 1}, recoil.rotation,
-        restOffset - YanEngine::Vector3{0, 0, recoil.backward}));
-    return YanEngine::Matrix4x4::Multiply(local, cameraWorld);
+    const auto local = yanEngine::Matrix4x4::Multiply(model, yanEngine::Matrix4x4::MakeAffineMatrix({1, 1, 1}, recoil.rotation,
+        restOffset - yanEngine::Vector3{0, 0, recoil.backward}));
+    return yanEngine::Matrix4x4::Multiply(local, cameraWorld);
 }
 
-GameScene::MuzzleAnchor GameScene::ResolveWeaponMuzzle(const WeaponShotEffects& effects, const YanEngine::Matrix4x4& world) const {
+GameScene::MuzzleAnchor GameScene::ResolveWeaponMuzzle(const WeaponShotEffects& effects, const yanEngine::Matrix4x4& world) const {
     const auto direction = WorldDirection(effects.muzzle.direction, world);
     // Center the visible glow just ahead of the muzzle face so the barrel does not cover it.
     auto anchor = ClipMuzzleAnchor(StagePoint(effects.muzzle.position, world) + direction * .048f);
@@ -106,16 +106,16 @@ void GameScene::ClearWeaponEffects() {
     weaponCasings_.fill({});
 }
 
-void GameScene::UpdateWeaponEffects(float dt, const WeaponShotTimes& shots, const std::span<YanEngine::Vector3>& tracerMuzzles) {
+void GameScene::UpdateWeaponEffects(float dt, const WeaponShotTimes& shots, const std::span<yanEngine::Vector3>& tracerMuzzles) {
     const auto& weapon = player_.CurrentWeapon().Definition();
     if (!weapon.shotEffects) return;
     const auto& effects = *weapon.shotEffects;
     const auto& casing = effects.casing;
     const double frameStart = weaponEffectsTime_;
     const double frameEnd = frameStart + dt;
-    auto* particles = YanEngine::ParticleManager::GetInstance();
+    auto* particles = yanEngine::ParticleManager::GetInstance();
     const auto cameraAt = [&](double time) {
-        return YanEngine::Matrix4x4::MakeAffineMatrix({1, 1, 1}, WeaponCameraRotation(effects.recoil, time), camera_.GetTranslate());
+        return yanEngine::Matrix4x4::MakeAffineMatrix({1, 1, 1}, WeaponCameraRotation(effects.recoil, time), camera_.GetTranslate());
     };
 
     auto casingTime = frameStart;
@@ -139,13 +139,13 @@ void GameScene::UpdateWeaponEffects(float dt, const WeaponShotTimes& shots, cons
             const float elapsed = static_cast<float>(end - std::max(casingTime, entry.ejectAt));
             if (elapsed <= 0) continue;
             const float gravity = 9.81f * casing.gravityMultiplier;
-            auto next = entry.position + entry.velocity * elapsed - YanEngine::Vector3{0, .5f * gravity * elapsed * elapsed, 0};
+            auto next = entry.position + entry.velocity * elapsed - yanEngine::Vector3{0, .5f * gravity * elapsed * elapsed, 0};
             entry.velocity.y -= gravity * elapsed;
             entry.rotation = entry.rotation + entry.spinAxis * (casing.spinDegreesPerSecond * kRadiansPerDegree * elapsed);
             const float drop = entry.position.y - next.y;
             if (drop > 0) {
                 const float radius = casing.shotgunShell ? kShotgunShellScale.x : kRifleCasingScale.x;
-                const YanEngine::Vector3 from{next.x, entry.position.y + .001f, next.z};
+                const yanEngine::Vector3 from{next.x, entry.position.y + .001f, next.z};
                 StageHit hit;
                 if (level_.EditCollision().Raycast(from, {0, -1, 0}, drop + radius + .001f, hit) && hit.normal.y > .5f) {
                     next.y = from.y - hit.distance + radius;
@@ -202,12 +202,12 @@ void GameScene::UpdateWeaponEffects(float dt, const WeaponShotTimes& shots, cons
     }
 }
 
-void GameScene::DrawWeaponEffects(YanEngine::GameApp& app) {
+void GameScene::DrawWeaponEffects(yanEngine::GameApp& app) {
     const auto& effects = player_.CurrentWeapon().Definition().shotEffects;
     if (!effects) return;
     const auto world = DrawHeldWeapon(app,WeaponViewWorld(*effects, weaponEffectsTime_, camera_.GetWorldMatrix()));
     const auto anchor = ResolveWeaponMuzzle(*effects, world);
-    YanEngine::ParticleManager::GetInstance()->SetMuzzleFlashAttachment(anchor.position, anchor.direction,
+    yanEngine::ParticleManager::GetInstance()->SetMuzzleFlashAttachment(anchor.position, anchor.direction,
         StagePoint(anchor.position, camera_.GetViewMatrix()).z > .13f);
 
     for (size_t i = 0; i < weaponCasings_.size(); ++i) {
@@ -215,7 +215,7 @@ void GameScene::DrawWeaponEffects(YanEngine::GameApp& app) {
         if (entry.state != WeaponCasing::State::Flying && entry.state != WeaponCasing::State::Resting) continue;
         auto& object = casingVisuals_[i];
         if (!object) {
-            object = std::make_unique<YanEngine::Object3d>();
+            object = std::make_unique<yanEngine::Object3d>();
             object->Initialize(app.ObjCom(), app.Dx());
             object->SetCamera(&camera_);
             object->SetModel(CasingModel());
@@ -225,7 +225,7 @@ void GameScene::DrawWeaponEffects(YanEngine::GameApp& app) {
         }
         const bool shell = effects->casing.shotgunShell;
         object->SetScale(shell ? kShotgunShellScale : kRifleCasingScale);
-        object->SetMaterialColor(shell ? YanEngine::Vector4{.62f, .11f, .08f, 1} : YanEngine::Vector4{.75f, .53f, .22f, 1});
+        object->SetMaterialColor(shell ? yanEngine::Vector4{.62f, .11f, .08f, 1} : yanEngine::Vector4{.75f, .53f, .22f, 1});
         object->SetTranslate(entry.position);
         object->SetRotate(entry.rotation);
         object->Update(0);

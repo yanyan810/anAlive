@@ -12,7 +12,7 @@
 #include <string_view>
 #include <type_traits>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace {
 
@@ -845,4 +845,4 @@ std::filesystem::path CoverageTracker::OutputPath() const {
     return outputPath_;
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

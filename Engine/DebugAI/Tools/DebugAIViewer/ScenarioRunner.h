@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace YanEngine {
+namespace yanEngine {
 
 class ScenarioRunner {
 public:
@@ -127,4 +127,4 @@ private:
     std::chrono::steady_clock::time_point startedAt_{};
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

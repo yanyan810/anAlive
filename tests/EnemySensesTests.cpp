@@ -5,12 +5,12 @@
 #include <stdexcept>
 
 static void Check(bool ok,const char* message) { if (!ok) throw std::runtime_error(message); }
-static StageCollider Box(const YanEngine::Vector3& p,const YanEngine::Vector3& half,const YanEngine::Vector3& rotation={}) {
+static StageCollider Box(const yanEngine::Vector3& p,const yanEngine::Vector3& half,const yanEngine::Vector3& rotation={}) {
     StageCollider c; c.position=p; c.scale=half; c.rotation=rotation;
     c.local={{-1,-1,-1},{1,1,1}}; c.UpdateMatrices(); return c;
 }
 int main() try {
-    const YanEngine::Vector3 forward{0,1.57079632679f,0};
+    const yanEngine::Vector3 forward{0,1.57079632679f,0};
     {
         EnemyAI observer; observer.settings.senses.viewDistance=6;
         StageWorld world;
@@ -25,7 +25,7 @@ int main() try {
     }
     {
         StageWorld world;
-        EnemyAI chasing; YanEngine::Vector3 p{},r=forward; chasing.settings.senses.detectionTime=0;
+        EnemyAI chasing; yanEngine::Vector3 p{},r=forward; chasing.settings.senses.detectionTime=0;
         chasing.Update(p,r,{0,0,6},.05f,false,&world);
         Check(chasing.pursuitOrdered,"direct recognition did not latch pursuit without a scene order");
         world.colliders.push_back(Box({0,2,3},{1,2,.2f}));
@@ -38,14 +38,14 @@ int main() try {
     }
 
     {
-        EnemyAI ordered; YanEngine::Vector3 p{},r=forward; StageWorld wall;
+        EnemyAI ordered; yanEngine::Vector3 p{},r=forward; StageWorld wall;
         wall.colliders.push_back(Box({0,3,3},{10,3,.25f}));
         ordered.OrderPursuit({0,0,6});
         const float damage=ordered.Update(p,r,{1,0,7},.1f,false,&wall);
         Check(ordered.pursuitOrdered && ordered.hasLastSeen && ordered.lastSeen.x==1 && ordered.lastSeen.z==7,"ordered pursuit lost hidden target");
         Check(ordered.occluded && damage==0 && ordered.attacksThisUpdate==0 && ordered.memory.count==0,"pursuit order granted wall attacks or fake visual memory");
         EnemyAI ranged=ordered; ranged.settings.ranged=true; ranged.settings.attackRange=20; ranged.settings.maxRange=20;
-        YanEngine::Vector3 rp{},rr=forward; ranged.Update(rp,rr,{0,0,6},.1f,false,&wall);
+        yanEngine::Vector3 rp{},rr=forward; ranged.Update(rp,rr,{0,0,6},.1f,false,&wall);
         Check(ranged.attacksThisUpdate==0,"ordered ranged enemy fired through wall");
         ordered.settings.senses.viewDistance=0;
         p={}; ordered.navigation={}; ordered.Update(p,r,{0,0,6},.2f,false);
@@ -56,7 +56,7 @@ int main() try {
     }
 
     {
-        EnemyAI ai; YanEngine::Vector3 p{},r=forward;
+        EnemyAI ai; yanEngine::Vector3 p{},r=forward;
         ai.Update(p,r,{0,0,10},.1f,false); Check(ai.visible && ai.state==EnemyState::Idle,"discovered before detection time");
         ai.Update(p,r,{0,0,-10},.3f,false); Check(!ai.inFov && !ai.visible && ai.detection==0 && !ai.hasLastSeen,"outside FOV acquired target");
         ai.Update(p,r,{0,0,50},1,false); Check(ai.state==EnemyState::Idle,"distance limit ignored");
@@ -65,7 +65,7 @@ int main() try {
     }
     {
         StageWorld world; world.colliders.push_back(Box({0,3,3},{10,3,.25f}));
-        EnemyAI ai; YanEngine::Vector3 p{},r=forward; ai.settings.senses.detectionTime=0;
+        EnemyAI ai; yanEngine::Vector3 p{},r=forward; ai.settings.senses.detectionTime=0;
         ai.Update(p,r,{0,0,6},2,false,&world);
         Check(ai.occluded && !ai.visible && !ai.hasLastSeen && p.z==0,"discovered through solid wall");
         world.colliders[0].playerOnly=true;
@@ -84,13 +84,13 @@ int main() try {
         Check(!ai.visible,"rotated collider failed to occlude");
     }
     {
-        StageWorld world; EnemyAI ai; YanEngine::Vector3 p{},r=forward;
+        StageWorld world; EnemyAI ai; yanEngine::Vector3 p{},r=forward;
         ai.settings.senses.detectionTime=0; ai.settings.moveSpeed=0; ai.settings.senses.loseSightTime=.3f;
         ai.Update(p,r,{0,0,6},.1f,false,&world);
         Check(ai.pursuitOrdered && ai.lastSeen.z==6,"initial sight did not latch discovery");
         world.colliders.push_back(Box({0,3,3},{10,3,.25f}));
         for (int frame=0;frame<600;++frame) {
-            const YanEngine::Vector3 hidden{frame%2 ? -4.f : 4.f,0,11};
+            const yanEngine::Vector3 hidden{frame%2 ? -4.f : 4.f,0,11};
             Check(ai.Update(p,r,hidden,.1f,false,&world)==0 && ai.attacksThisUpdate==0,"retained discovery attacked through wall");
             Check(!ai.visible && ai.pursuitOrdered && ai.state==EnemyState::Chase && ai.lostTime==0 &&
                 StageLength(ai.lastSeen-hidden)==0 && StageLength(ai.moveTarget-hidden)==0,"discovery timed out or retained only old position");
@@ -111,7 +111,7 @@ int main() try {
         Check(!ai.pursuitOrdered && !ai.hasLastSeen && ai.state==EnemyState::Idle,"fresh AI retained discovery");
     }
     for (bool ranged:{false,true}) {
-        StageWorld world; EnemyAI ai; YanEngine::Vector3 p{},r=forward;
+        StageWorld world; EnemyAI ai; yanEngine::Vector3 p{},r=forward;
         ai.settings.ranged=ranged; ai.settings.minRange=0; ai.settings.maxRange=3;
         ai.settings.senses.detectionTime=0; ai.settings.attackRange=2;
         ai.Update(p,r,{0,0,1},.1f,false,&world); Check(ai.attacksThisUpdate>0,"clear attack no longer works");
@@ -122,14 +122,14 @@ int main() try {
     }
     {
         StageWorld world; world.colliders.push_back(Box({0,3,-1},{4,3,.1f}));
-        EnemyAI ranged; YanEngine::Vector3 p{},r=forward; ranged.settings.ranged=true;
+        EnemyAI ranged; yanEngine::Vector3 p{},r=forward; ranged.settings.ranged=true;
         ranged.settings.senses.detectionTime=0;
         ranged.Update(p,r,{0,0,2},1,false,&world);
         Check(StageLength(p)==0 && ranged.navigation.state==EnemyPathState::NoPath,"ranged retreat crossed rear wall");
     }
     {
         StageWorld world; world.colliders.push_back(Box({0,3,3},{2,3,.3f}));
-        EnemyNavigation nav; YanEngine::Vector3 p{},r=forward; const YanEngine::Vector3 goal{0,0,7};
+        EnemyNavigation nav; yanEngine::Vector3 p{},r=forward; const yanEngine::Vector3 goal{0,0,7};
         Check(nav.Plan(&world,p,goal,.4f,1.8f) && nav.path.size()>1,"bounded route did not detour");
         for (int i=0;i<300 && StageLength(p-goal)>.06f;++i) {
             const auto before=p; nav.Move(p,r,goal,3,.05f,&world,.4f,1.8f);
@@ -140,7 +140,7 @@ int main() try {
         p={};
         Check(!sliced.Move(p,r,goal,3,.05f,&world,.4f,1.8f,1) && sliced.planAttempts==1,
             "one-node budget completed a multi-node detour");
-        sliced.Move(p,r,goal+YanEngine::Vector3{1,0,0},3,.05f,&world,.4f,1.8f,1);
+        sliced.Move(p,r,goal+yanEngine::Vector3{1,0,0},3,.05f,&world,.4f,1.8f,1);
         Check(sliced.planAttempts==1,"moving target discarded unfinished detour");
         auto restored=sliced;
         auto restoredPosition=p;
@@ -180,7 +180,7 @@ int main() try {
             Check(hotel.Load("../../resources/levels/stage03/stage03.json"),"hotel stage failed");
             const auto& normal=*definitions.Find("normal");
             {
-                const std::vector<std::pair<YanEngine::Vector3,YanEngine::Vector3>> cases={
+                const std::vector<std::pair<yanEngine::Vector3,yanEngine::Vector3>> cases={
                     {{4.4f,12,10.8f},{4.4f,10.5f,6}},
                     {{4.4f,10.5f,6},{4.4f,12,10.8f}},
                     {{4.4f,12,10.8f},{9,6,10.8f}},
@@ -192,7 +192,7 @@ int main() try {
                 };
                 std::ofstream trace("enemy-stairs-trace.txt");
                 for (size_t scenario=0;scenario<cases.size();++scenario) {
-                    const auto [start,target]=cases[scenario]; EnemyNavigation route; YanEngine::Vector3 feet=start,rotation{};
+                    const auto [start,target]=cases[scenario]; EnemyNavigation route; yanEngine::Vector3 feet=start,rotation{};
                     const bool planned=route.Plan(&hotel.EditCollision(),feet,target,normal.collisionRadius,normal.collisionHeight);
                     trace<<scenario<<" planned="<<planned<<" state="<<static_cast<int>(route.state)<<" failure="<<static_cast<int>(route.failure)<<" points="<<route.path.size()<<std::endl;
                     Check(planned,"hotel stairs route failed to plan; see enemy-stairs-trace.txt");
@@ -208,14 +208,14 @@ int main() try {
             }
 
             for (int fps:{30,144}) {
-                YanEngine::Vector3 feet{4.4f,12,10.8f},rotation{}; EnemyNavigation route;
-                const YanEngine::Vector3 target{4.4f,10.62f,6};
+                yanEngine::Vector3 feet{4.4f,12,10.8f},rotation{}; EnemyNavigation route;
+                const yanEngine::Vector3 target{4.4f,10.62f,6};
                 for (int frame=0;frame<fps*8 && (std::hypot(feet.x-target.x,feet.z-target.z)>.06f || std::abs(feet.y-target.y)>.25f);++frame)
                     route.Move(feet,rotation,target,normal.moveSpeed,1.f/fps,&hotel.EditCollision(),normal.collisionRadius,normal.collisionHeight);
                 Check(std::hypot(feet.x-target.x,feet.z-target.z)<.06f && std::abs(feet.y-target.y)<.25f,"ramp pursuit depends on FPS or rejected lifted player feet");
             }
-            const YanEngine::Vector3 corridor{28,12,11};
-            YanEngine::Vector3 p{28,12,19},r{0,-1.57079632679f,0};
+            const yanEngine::Vector3 corridor{28,12,11};
+            yanEngine::Vector3 p{28,12,19},r{0,-1.57079632679f,0};
             EnemyNavigation route;
             Check(route.Plan(&hotel.EditCollision(),p,corridor,normal.collisionRadius,normal.collisionHeight),
                 "normal movement body cannot pass hotel room doorway");

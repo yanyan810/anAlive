@@ -62,7 +62,7 @@ WeaponSpawnFilter Filter(const json& value) {
     }
     return filter;
 }
-YanEngine::Vector3 Vector(const json& value) {
+yanEngine::Vector3 Vector(const json& value) {
     if (!value.is_array() || value.size()!=3) throw std::runtime_error("Expected 3-component vector");
     return {Number(value[0], -kWeaponVectorLimit, kWeaponVectorLimit),
         Number(value[1], -kWeaponVectorLimit, kWeaponVectorLimit), Number(value[2], -kWeaponVectorLimit, kWeaponVectorLimit)};
@@ -130,7 +130,7 @@ WeaponReloadMotion ReadReloadMotion(const json& data) {
 }
 
 void ReadGroundSettings(const json& item, WeaponDefinition& definition) {
-    const auto readVector = [](const json& source, const char* key, YanEngine::Vector3& value) {
+    const auto readVector = [](const json& source, const char* key, yanEngine::Vector3& value) {
         if (source.contains(key)) value = Vector(source.at(key));
     };
     const auto readNumber = [](const json& source, const char* key, float& value) {
@@ -171,10 +171,10 @@ WeaponShotEffects ReadShotEffects(const json& data) {
     const auto number = [](const json& value, const char* name, float fallback, float min, float max) {
         return Number(value.value(name, json(fallback)), min, max);
     };
-    const auto readVector = [](const json& value, const char* name, const YanEngine::Vector3& fallback) {
+    const auto readVector = [](const json& value, const char* name, const yanEngine::Vector3& fallback) {
         return value.contains(name) ? Vector(value.at(name)) : fallback;
     };
-    const auto direction = [&](const json& value, const YanEngine::Vector3& fallback) {
+    const auto direction = [&](const json& value, const yanEngine::Vector3& fallback) {
         const auto result = readVector(value, "direction", fallback);
         const float length = StageLength(result);
         if (length < .0001f) throw std::runtime_error("Shot effect direction must be nonzero");
@@ -223,12 +223,12 @@ WeaponShotEffects ReadShotEffects(const json& data) {
 
 WeaponTracerSettings ReadTracer(const json& data) {
     if (!data.is_object()) throw std::runtime_error("Expected a tracer settings object");
-    const auto readColor = [&](const char* name, const YanEngine::Vector3& fallback) {
+    const auto readColor = [&](const char* name, const yanEngine::Vector3& fallback) {
         if (!data.contains(name)) return fallback;
         const auto& color = data.at(name);
         if (!color.is_array() || color.size() != 3)
             throw std::runtime_error(std::string(name) + " must contain three linear RGB components");
-        return YanEngine::Vector3{Number(color[0], 0, 1), Number(color[1], 0, 1), Number(color[2], 0, 1)};
+        return yanEngine::Vector3{Number(color[0], 0, 1), Number(color[1], 0, 1), Number(color[2], 0, 1)};
     };
     WeaponTracerSettings tracer;
     tracer.enabled = data.value("enabled", tracer.enabled);
@@ -244,7 +244,7 @@ WeaponTracerSettings ReadTracer(const json& data) {
     tracer.glowColor = readColor("glowColor", tracer.glowColor);
     return tracer;
 }
-std::optional<WeaponGroundPose> WeaponFloor(const StageWorld& world, const YanEngine::Vector3& start, float range) {
+std::optional<WeaponGroundPose> WeaponFloor(const StageWorld& world, const yanEngine::Vector3& start, float range) {
     StageHit nearest{range, {}};
     for (const auto& collider : world.colliders) {
         if (collider.playerOnly) continue;
@@ -254,7 +254,7 @@ std::optional<WeaponGroundPose> WeaponFloor(const StageWorld& world, const YanEn
             nearest = hit;
     }
     if (nearest.normal.y == 0) return std::nullopt;
-    return WeaponGroundPose{start - YanEngine::Vector3{0, nearest.distance, 0}, {}, nearest.normal};
+    return WeaponGroundPose{start - yanEngine::Vector3{0, nearest.distance, 0}, {}, nearest.normal};
 }
 
 constexpr float kDropSkin = .002f;
@@ -262,9 +262,9 @@ constexpr float kDropFloorNormal = .55f;
 constexpr double kDropTick = 1.0 / 120.0;
 constexpr float kDegreesToRadians = .01745329252f;
 
-YanEngine::Vector3 DropPadding(const StageCollider& collider, const WeaponDropMotion& body, float skin = 0) {
+yanEngine::Vector3 DropPadding(const StageCollider& collider, const WeaponDropMotion& body, float skin = 0) {
     const auto& m = collider.inverse.m;
-    YanEngine::Vector3 padding{};
+    yanEngine::Vector3 padding{};
     float* components[]{&padding.x, &padding.y, &padding.z};
     for (int i = 0; i < 3; ++i)
         *components[i] = (body.radius - skin) * std::hypot(m[0][i], m[2][i]) +
@@ -272,7 +272,7 @@ YanEngine::Vector3 DropPadding(const StageCollider& collider, const WeaponDropMo
     return padding;
 }
 
-bool DropPositionClear(const StageWorld* world, const WeaponDropMotion& body, const YanEngine::Vector3& position) {
+bool DropPositionClear(const StageWorld* world, const WeaponDropMotion& body, const yanEngine::Vector3& position) {
     if (!world) return true;
     for (const auto& collider : world->colliders)
         if (!collider.playerOnly && StageWorld::IntersectsBox(collider, position, {1, 0, 0}, 0,
@@ -284,7 +284,7 @@ bool DropPositionClear(const StageWorld* world, const WeaponDropMotion& body, co
 // The stage slabs are swept with a cylindrical envelope around the tumbling weapon.
 // Ignore separating contacts so an object can move along a floor or out of a seam.
 bool SweepWeaponDrop(const StageWorld* world, const WeaponDropMotion& body,
-    const YanEngine::Vector3& start, const YanEngine::Vector3& direction, float range, StageHit& nearest) {
+    const yanEngine::Vector3& start, const yanEngine::Vector3& direction, float range, StageHit& nearest) {
     nearest = {range, {}};
     bool found = false;
     if (world) for (const auto& collider : world->colliders) {
@@ -311,7 +311,7 @@ std::string ValidateWeaponViewModel(const WeaponShotEffects& effects) {
     if (!std::isfinite(effects.modelScale) ||
         effects.modelScale < WeaponShotEffects::kMinModelScale || effects.modelScale > WeaponShotEffects::kMaxModelScale)
         return "shotEffects.modelScale must be in [0.001, 10]";
-    const auto valid = [](const YanEngine::Vector3& vector) {
+    const auto valid = [](const yanEngine::Vector3& vector) {
         for (float value : {vector.x, vector.y, vector.z})
             if (!std::isfinite(value) || std::abs(value) > kWeaponVectorLimit) return false;
         return true;
@@ -322,7 +322,7 @@ std::string ValidateWeaponViewModel(const WeaponShotEffects& effects) {
 }
 
 nlohmann::json EncodeWeaponReloadMotion(const WeaponReloadMotion& motion) {
-    const auto vector=[](const YanEngine::Vector3& v) { return json::array({v.x,v.y,v.z}); };
+    const auto vector=[](const yanEngine::Vector3& v) { return json::array({v.x,v.y,v.z}); };
     const auto transform=[&](const WeaponReloadTransform& t) {
         return json{{"position",vector(t.position)},{"rotationDegrees",vector(t.rotationDegrees)}};
     };
@@ -357,7 +357,7 @@ nlohmann::json EncodeWeaponReloadMotion(const WeaponReloadMotion& motion) {
 std::string ValidateWeaponReloadMotion(const WeaponDefinition& definition) {
     if (!definition.reloadMotion) return {};
     const auto& motion=*definition.reloadMotion;
-    const auto validVector=[](const YanEngine::Vector3& v,float limit) {
+    const auto validVector=[](const yanEngine::Vector3& v,float limit) {
         return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z) &&
             std::max({std::abs(v.x),std::abs(v.y),std::abs(v.z)})<=limit;
     };
@@ -424,7 +424,7 @@ std::string ValidateWeaponGroundSettings(const WeaponDefinition& definition) {
     const auto valid = [](float value, float min, float max) {
         return std::isfinite(value) && value >= min && value <= max;
     };
-    const auto vector = [&](const YanEngine::Vector3& value, float min, float max) {
+    const auto vector = [&](const yanEngine::Vector3& value, float min, float max) {
         return valid(value.x, min, max) && valid(value.y, min, max) && valid(value.z, min, max);
     };
     if (!vector(model.positionOffset, -2, 2)) return "groundModel.positionOffset must be in [-2, 2]";
@@ -443,51 +443,51 @@ std::string ValidateWeaponGroundSettings(const WeaponDefinition& definition) {
     return {};
 }
 
-WeaponGroundPose PlaceWeaponOnGround(const YanEngine::Vector3& position, const YanEngine::Vector3& rotation,
+WeaponGroundPose PlaceWeaponOnGround(const yanEngine::Vector3& position, const yanEngine::Vector3& rotation,
     const StageWorld& world, float fallbackFloor) {
-    auto ground = WeaponFloor(world, position + YanEngine::Vector3{0, .35f, 0}, 2.35f);
+    auto ground = WeaponFloor(world, position + yanEngine::Vector3{0, .35f, 0}, 2.35f);
     if (!ground) ground = WeaponGroundPose{{position.x, world.playerGravity ? position.y : fallbackFloor, position.z}};
     ground->rotation = rotation;
     return *ground;
 }
 
-YanEngine::Matrix4x4 WeaponGroundModelWorld(const YanEngine::AABB& bounds, const WeaponGroundModelSettings& settings,
+yanEngine::Matrix4x4 WeaponGroundModelWorld(const yanEngine::AABB& bounds, const WeaponGroundModelSettings& settings,
     const WeaponGroundPose& pose) {
-    const auto local = YanEngine::Matrix4x4::MakeAffineMatrix(settings.scale, settings.rotationDegrees * kDegreesToRadians, {});
-    const auto tilt = YanEngine::Matrix4x4::RotateXYZ(pose.rotation.x, 0, pose.rotation.z);
+    const auto local = yanEngine::Matrix4x4::MakeAffineMatrix(settings.scale, settings.rotationDegrees * kDegreesToRadians, {});
+    const auto tilt = yanEngine::Matrix4x4::RotateXYZ(pose.rotation.x, 0, pose.rotation.z);
     const auto model = local * tilt;
-    const auto box = YanEngine::TransformAABB(bounds, model);
-    const YanEngine::Vector3 contact{(box.min.x + box.max.x) * .5f, box.min.y, (box.min.z + box.max.z) * .5f};
-    const YanEngine::Vector3 heading{std::sin(pose.rotation.y), 0, std::cos(pose.rotation.y)};
-    const auto right = YanEngine::Matrix4x4::Normalize(YanEngine::Matrix4x4::Cross(pose.normal, heading));
-    const auto forward = YanEngine::Matrix4x4::Cross(right, pose.normal);
-    YanEngine::Matrix4x4 surface = YanEngine::Matrix4x4::MakeIdentity4x4();
+    const auto box = yanEngine::TransformAABB(bounds, model);
+    const yanEngine::Vector3 contact{(box.min.x + box.max.x) * .5f, box.min.y, (box.min.z + box.max.z) * .5f};
+    const yanEngine::Vector3 heading{std::sin(pose.rotation.y), 0, std::cos(pose.rotation.y)};
+    const auto right = yanEngine::Matrix4x4::Normalize(yanEngine::Matrix4x4::Cross(pose.normal, heading));
+    const auto forward = yanEngine::Matrix4x4::Cross(right, pose.normal);
+    yanEngine::Matrix4x4 surface = yanEngine::Matrix4x4::MakeIdentity4x4();
     surface.m[0][0] = right.x; surface.m[0][1] = right.y; surface.m[0][2] = right.z;
     surface.m[1][0] = pose.normal.x; surface.m[1][1] = pose.normal.y; surface.m[1][2] = pose.normal.z;
     surface.m[2][0] = forward.x; surface.m[2][1] = forward.y; surface.m[2][2] = forward.z;
-    return model * YanEngine::Matrix4x4::Translation(settings.positionOffset + YanEngine::Vector3{0, settings.contactOffset, 0} - contact) *
-        surface * YanEngine::Matrix4x4::Translation(pose.position);
+    return model * yanEngine::Matrix4x4::Translation(settings.positionOffset + yanEngine::Vector3{0, settings.contactOffset, 0} - contact) *
+        surface * yanEngine::Matrix4x4::Translation(pose.position);
 }
 
 std::optional<WeaponDropMotion> WeaponDropMotion::Start(const WeaponDefinition& definition,
-    const YanEngine::Vector3& player, float yaw, float releaseHeight, const StageWorld* world, std::optional<float> legacyFloor) {
+    const yanEngine::Vector3& player, float yaw, float releaseHeight, const StageWorld* world, std::optional<float> legacyFloor) {
     WeaponDropMotion body;
     const auto size = definition.groundModel.collisionSize.value_or(definition.pickupScale * 2);
     // A rotation can put the length of the model in either horizontal direction.
     body.radius = .5f * StageLength(size);
     body.halfHeight = size.y * .5f;
-    const auto ground = world ? WeaponFloor(*world, player + YanEngine::Vector3{0, .4f, 0}, 30) : std::nullopt;
+    const auto ground = world ? WeaponFloor(*world, player + yanEngine::Vector3{0, .4f, 0}, 30) : std::nullopt;
     if (!ground) {
         if (world && world->playerGravity) return std::nullopt;
         body.legacyFloor = legacyFloor.value_or(player.y);
     }
 
-    const YanEngine::Vector3 right{std::cos(yaw), 0, -std::sin(yaw)};
-    const YanEngine::Vector3 forward{std::sin(yaw), 0, std::cos(yaw)};
-    auto hand = player + YanEngine::Vector3{0, std::max(releaseHeight, body.halfHeight + .05f), 0};
+    const yanEngine::Vector3 right{std::cos(yaw), 0, -std::sin(yaw)};
+    const yanEngine::Vector3 forward{std::sin(yaw), 0, std::cos(yaw)};
+    auto hand = player + yanEngine::Vector3{0, std::max(releaseHeight, body.halfHeight + .05f), 0};
     // A hand offset can be blocked when the player exchanges weapons against a wall.
     if (!DropPositionClear(world, body, hand)) {
-        const YanEngine::Vector3 directions[]{right, right * -1, forward, forward * -1};
+        const yanEngine::Vector3 directions[]{right, right * -1, forward, forward * -1};
         bool clear = false;
         const float shift = std::min(body.radius, .8f);
         for (const auto& direction : directions) {
@@ -506,10 +506,10 @@ std::optional<WeaponDropMotion> WeaponDropMotion::Start(const WeaponDefinition& 
     StageHit hit;
     const bool blocked = SweepWeaponDrop(world, body, hand, direction, length, hit);
     body.position = hand + direction * (blocked ? std::max(0.0f, hit.distance - kDropSkin) : length);
-    body.recoveryGround = ground ? ground->position : YanEngine::Vector3{player.x, *body.legacyFloor, player.z};
+    body.recoveryGround = ground ? ground->position : yanEngine::Vector3{player.x, *body.legacyFloor, player.z};
     const auto& drop = definition.drop;
     body.rotation = {0, yaw, -1.15f};
-    body.velocity = right * drop.initialVelocity.x + YanEngine::Vector3{0, drop.initialVelocity.y, 0} + forward * drop.initialVelocity.z;
+    body.velocity = right * drop.initialVelocity.x + yanEngine::Vector3{0, drop.initialVelocity.y, 0} + forward * drop.initialVelocity.z;
     body.angularVelocity = drop.initialAngularVelocity * kDegreesToRadians;
     body.active = true;
     return body;
@@ -520,7 +520,7 @@ WeaponGroundPose WeaponDropMotion::GroundPose() const {
     // Project its center to the same contact plane before drawing the inclined model.
     const float slope = std::hypot(supportNormal.x, supportNormal.z);
     const float support = halfHeight + radius * slope / supportNormal.y;
-    return {position - YanEngine::Vector3{0, support + kDropSkin, 0}, rotation, supportNormal};
+    return {position - yanEngine::Vector3{0, support + kDropSkin, 0}, rotation, supportNormal};
 }
 
 void WeaponDropMotion::Update(float dt, const WeaponDropSettings& settings, const StageWorld* world) {
@@ -582,7 +582,7 @@ void WeaponDropMotion::Update(float dt, const WeaponDropSettings& settings, cons
         // A fall out of the collision world returns the same pickup to its release floor.
         // Normal platforms and stairs can still lead to any lower floor in the stage.
         if (position.y < recoveryGround.y - 30) {
-            position = recoveryGround + YanEngine::Vector3{0, halfHeight + kDropSkin, 0};
+            position = recoveryGround + yanEngine::Vector3{0, halfHeight + kDropSkin, 0};
             rotation.x = rotation.z = 0;
             velocity = angularVelocity = {};
             active = false;
@@ -607,13 +607,13 @@ float AdvanceWeaponCrosshairKick(float extraGap, const WeaponCrosshairKickSettin
     return extraGap;
 }
 
-bool WeaponSystem::TryPickup(const YanEngine::Vector3& player, WeaponRuntime& weapon, const StageWorld* world, float yaw,
+bool WeaponSystem::TryPickup(const yanEngine::Vector3& player, WeaponRuntime& weapon, const StageWorld* world, float yaw,
     float releaseHeight, std::optional<float> legacyFloor) {
     const auto index=Nearest(player);
     return index && TryPickupAt(*index, player, weapon, world, yaw, releaseHeight, legacyFloor);
 }
 
-bool WeaponSystem::TryPickupAt(size_t index, const YanEngine::Vector3& player, WeaponRuntime& weapon, const StageWorld* world,
+bool WeaponSystem::TryPickupAt(size_t index, const yanEngine::Vector3& player, WeaponRuntime& weapon, const StageWorld* world,
     float yaw, float releaseHeight, std::optional<float> legacyFloor) {
     if (index >= pickups_.size()) return false;
     auto& selected=pickups_[index];

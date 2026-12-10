@@ -14,7 +14,7 @@ constexpr int mouseFlags=ImGuiConfigFlags_NoMouse|ImGuiConfigFlags_NoMouseCursor
 #endif
 }
 
-void EnemyPlacementEditorScene::OnEnter(YanEngine::GameApp& app) {
+void EnemyPlacementEditorScene::OnEnter(yanEngine::GameApp& app) {
     app.Win()->SetCloseGuard([this] {
         if (!Dirty()) return true;
         if (test_) pendingAction_="stop";
@@ -34,7 +34,7 @@ void EnemyPlacementEditorScene::OnEnter(YanEngine::GameApp& app) {
     playerVisual_->Initialize(app.ObjCom(),app.Dx(),&camera_,definitions_.Find("normal"),player_.Settings().cameraHeight);
     LoadStage(app,stageId_);
 }
-void EnemyPlacementEditorScene::OnExit(YanEngine::GameApp& app) {
+void EnemyPlacementEditorScene::OnExit(yanEngine::GameApp& app) {
     StopCameraPreview();
     app.Win()->SetCloseGuard({});
     if (test_) StopTest(app);
@@ -47,7 +47,7 @@ void EnemyPlacementEditorScene::OnExit(YanEngine::GameApp& app) {
     app.ImGui()->SetWeaponWorkspace(false);
 #endif
 }
-void EnemyPlacementEditorScene::LoadStage(YanEngine::GameApp& app,const std::string& id) {
+void EnemyPlacementEditorScene::LoadStage(yanEngine::GameApp& app,const std::string& id) {
     StopCameraPreview();
     StageLoader level; EnemySpawnSystem spawns;
     const auto path="resources/levels/"+id+"/"+id+".json";
@@ -87,14 +87,14 @@ void EnemyPlacementEditorScene::LoadStage(YanEngine::GameApp& app,const std::str
     environment_.SetEnableLighting(2); environment_.SetDirection({.3f,-1,.5f});
     environment_.SetIntensity(1); environment_.SetPointLightIntensity(0); environment_.SetSpotLightIntensity(0);
     for (const auto& shutter:level_.EditShutters().shutters) {
-        auto object=std::make_unique<YanEngine::Object3d>(); object->Initialize(app.ObjCom(),app.Dx()); object->SetCamera(&camera_);
+        auto object=std::make_unique<yanEngine::Object3d>(); object->Initialize(app.ObjCom(),app.Dx()); object->SetCamera(&camera_);
         object->SetModel(shutter.definition.model); object->StopAnimation(); object->SetTranslate(shutter.Position());
         object->SetEnableLighting(2); object->SetPointLightIntensity(0); object->SetSpotLightIntensity(0);
         shutters_.push_back(std::move(object));
     }
     player_.SetStage(&level_.EditCollision(),level_.EditPlayerPosition(),level_.EditPlayerRotation()); player_.RefreshVisuals();
     floor_=metadata_.FloorAt(level_.EditPlayerPosition().y); mode_=CameraMode::Free;
-    camera_.SetOrthographic(false); camera_.SetTranslate(level_.EditPlayerPosition()+YanEngine::Vector3{0,3,-4}); camera_.SetRotate({.35f,0,0}); camera_.Update();
+    camera_.SetOrthographic(false); camera_.SetTranslate(level_.EditPlayerPosition()+yanEngine::Vector3{0,3,-4}); camera_.SetRotate({.35f,0,0}); camera_.Update();
     ready_=true; SyncPreviews(app); ApplyVisibility(); environment_.Update(0);
     for (auto& shutter:shutters_) shutter->Update(0);
     SyncPlayerVisual();
@@ -147,8 +147,8 @@ void EnemyPlacementEditorScene::FocusPlayerVisual() {
     // Only the editor viewing camera moves. Player/FPS spawn pose remains intact.
     mode_=CameraMode::Free; camera_.SetOrthographic(false);
     const float yaw=level_.EditPlayerRotation().y;
-    const YanEngine::Vector3 offset{2.1f*std::cos(yaw)+1.75f*std::sin(yaw),1.8f,-2.1f*std::sin(yaw)+1.75f*std::cos(yaw)};
-    const auto position=level_.EditPlayerPosition()+offset,target=level_.EditPlayerPosition()+YanEngine::Vector3{0,.9f,0};
+    const yanEngine::Vector3 offset{2.1f*std::cos(yaw)+1.75f*std::sin(yaw),1.8f,-2.1f*std::sin(yaw)+1.75f*std::cos(yaw)};
+    const auto position=level_.EditPlayerPosition()+offset,target=level_.EditPlayerPosition()+yanEngine::Vector3{0,.9f,0};
     const auto delta=target-position;
     camera_.SetTranslate(position); camera_.SetRotate({-std::atan2(delta.y,std::hypot(delta.x,delta.z)),std::atan2(delta.x,delta.z),0});
     camera_.Update(); floor_=metadata_.FloorAt(level_.EditPlayerPosition().y); ApplyVisibility();
@@ -161,7 +161,7 @@ void EnemyPlacementEditorScene::Generate(const EnemySpawnPoint& spawn,EnemyPlace
         for (int i=0;i<row.count;++i) enemies.push_back(row.enemyId);
     else for (int i=0;i<spawn.spawnCount;++i) enemies.push_back(spawn.enemyId.empty() ?
         (spawn.enemyPool.empty() ? "normal" : spawn.enemyPool.front().id) : spawn.enemyId);
-    std::vector<std::pair<YanEngine::Vector3,float>> occupied;
+    std::vector<std::pair<yanEngine::Vector3,float>> occupied;
     for (const auto& [id,g]:placements_.groups) if (id!=spawn.id) {
         const auto* other=spawns_.FindPoint(id); if (!other) continue;
         for (const auto& p:g.enemies) if (p.enabled) if (const auto* d=definitions_.Find(p.enemy))
@@ -176,7 +176,7 @@ void EnemyPlacementEditorScene::Generate(const EnemySpawnPoint& spawn,EnemyPlace
         if (!preserveIds) {
             const float angle=static_cast<float>(i)*2.39996323f;
             const float radius=std::min(group.radius,std::sqrt(static_cast<float>(i))*(definition->collisionRadius*2+.2f));
-            auto position=spawn.position+YanEngine::Vector3{std::cos(angle)*radius,0,std::sin(angle)*radius};
+            auto position=spawn.position+yanEngine::Vector3{std::cos(angle)*radius,0,std::sin(angle)*radius};
             EnemyPlacements::SnapFloor(position,level_.EditCollision(),.6f,1.5f);
             p.offset=EnemyPlacements::LocalPosition(position,spawn.position,spawn.rotation); p.yaw=group.initialYaw;
         }
@@ -185,7 +185,7 @@ void EnemyPlacementEditorScene::Generate(const EnemySpawnPoint& spawn,EnemyPlace
         for (int attempt=0;attempt<192;++attempt) {
             const float angle=static_cast<float>(attempt)*2.39996323f;
             const float radius=group.radius*std::sqrt(static_cast<float>(attempt)/191);
-            YanEngine::Vector3 position=spawn.position+YanEngine::Vector3{std::cos(angle)*radius,0,std::sin(angle)*radius};
+            yanEngine::Vector3 position=spawn.position+yanEngine::Vector3{std::cos(angle)*radius,0,std::sin(angle)*radius};
             if (!EnemyPlacements::SnapFloor(position,level_.EditCollision(),.6f,1.5f)) { reason="足元に床がありません"; continue; }
             reason=EnemyPlacements::InvalidReason(position,*definition,level_.EditCollision());
             if (!reason.empty()) continue;
@@ -227,7 +227,7 @@ void EnemyPlacementEditorScene::ApplyVisibility() {
     for (size_t i=0;i<shutters_.size();++i) shutters_[i]->SetIsVisible(VisibleFloor(metadata_.FloorAt(level_.EditShutters().shutters[i].Position().y)));
 }
 
-void EnemyPlacementEditorScene::SyncPreviews(YanEngine::GameApp& app) {
+void EnemyPlacementEditorScene::SyncPreviews(yanEngine::GameApp& app) {
     std::set<std::string> wanted;
     bool removal=false;
     for (const auto& [spawn,g]:placements_.groups) if (const auto* point=spawns_.FindPoint(spawn)) for (const auto& p:g.enemies) {
@@ -253,7 +253,7 @@ EnemyPlacement* EnemyPlacementEditorScene::SelectedEnemy() {
     for (auto& p:it->second.enemies) if (p.id==selectedId_) return &p;
     return nullptr;
 }
-YanEngine::Vector3 EnemyPlacementEditorScene::SelectedPosition() const {
+yanEngine::Vector3 EnemyPlacementEditorScene::SelectedPosition() const {
     if (!cameraSequenceMode_ && weaponPlacementMode_ && stageDraft_.is_object()) for (const auto& row:stageDraft_.at("weaponSpawnPoints")) if (row.at("id")==selectedWeapon_) {
         const auto& p=row.at("position"); return {p[0].get<float>(),p[1].get<float>(),p[2].get<float>()};
     }
@@ -272,18 +272,18 @@ void EnemyPlacementEditorScene::FocusSelection() {
     const auto target=SelectedPosition();
     if (mode_==CameraMode::Top) camera_.SetTranslate({target.x,target.y+topHeight_,target.z});
     else if (mode_==CameraMode::FPS) {
-        auto position=target+YanEngine::Vector3{0,0,-4};
+        auto position=target+yanEngine::Vector3{0,0,-4};
         if (EnemyPlacements::SnapFloor(position,level_.EditCollision()) && EnemyNavigation::Clear(&level_.EditCollision(),position,position,.4f,1.8f)) {
             player_.SetStage(&level_.EditCollision(),position,{}); player_.RefreshVisuals();
         } else status_="敵の手前に安全なFPS移動先がありません";
-    } else { camera_.SetTranslate(target+YanEngine::Vector3{0,4,-7}); camera_.SetRotate({.42f,0,0}); }
+    } else { camera_.SetTranslate(target+yanEngine::Vector3{0,4,-7}); camera_.SetRotate({.42f,0,0}); }
     camera_.Update();
 }
 void EnemyPlacementEditorScene::SwitchCamera(CameraMode mode) {
     if (mode==mode_) return;
     const auto p=camera_.GetTranslate();
     if (mode==CameraMode::FPS) {
-        YanEngine::Vector3 feet=p-YanEngine::Vector3{0,player_.Settings().cameraHeight,0};
+        yanEngine::Vector3 feet=p-yanEngine::Vector3{0,player_.Settings().cameraHeight,0};
         if (EnemyPlacements::SnapFloor(feet,level_.EditCollision(),1,8) && EnemyNavigation::Clear(&level_.EditCollision(),feet,feet,.4f,1.8f))
             player_.SetStage(&level_.EditCollision(),feet,{std::clamp(camera_.GetRotate().x,-1.4f,1.4f),camera_.GetRotate().y,0});
         else status_="FPSカメラは前回の安全なプレイヤー位置を使用します";
@@ -294,12 +294,12 @@ void EnemyPlacementEditorScene::SwitchCamera(CameraMode mode) {
         camera_.SetOrthographic(true,zoom_); showRoof_=showCeiling_=showUpper_=false;
     } else if (mode==CameraMode::Front || mode==CameraMode::Side) {
         const auto target=SelectedPosition();
-        camera_.SetTranslate(mode==CameraMode::Front ? target+YanEngine::Vector3{0,0,-topHeight_} : target+YanEngine::Vector3{-topHeight_,0,0});
-        camera_.SetRotate(mode==CameraMode::Front ? YanEngine::Vector3{} : YanEngine::Vector3{0,pi*.5f,0}); camera_.SetOrthographic(true,zoom_);
+        camera_.SetTranslate(mode==CameraMode::Front ? target+yanEngine::Vector3{0,0,-topHeight_} : target+yanEngine::Vector3{-topHeight_,0,0});
+        camera_.SetRotate(mode==CameraMode::Front ? yanEngine::Vector3{} : yanEngine::Vector3{0,pi*.5f,0}); camera_.SetOrthographic(true,zoom_);
     } else { camera_.SetOrthographic(false); camera_.SetRotate({std::min(camera_.GetRotate().x,1.4f),camera_.GetRotate().y,0}); }
     mode_=mode; camera_.Update(); ApplyVisibility();
 }
-void EnemyPlacementEditorScene::StartTest(YanEngine::GameApp& app) {
+void EnemyPlacementEditorScene::StartTest(yanEngine::GameApp& app) {
     StopCameraPreview();
     if (loadError_ || !ready_ || !RefreshStageSettings()) return;
     savedCameraPosition_=camera_.GetTranslate(); savedCameraRotation_=camera_.GetRotate(); beforeTestMode_=mode_;
@@ -309,7 +309,7 @@ void EnemyPlacementEditorScene::StartTest(YanEngine::GameApp& app) {
     if (!test_->IsReadyForTransition()) { status_=test_->InitializationError(); StopTest(app); return; }
     status_="テスト中。F8 または「編集へ戻る」で終了します。未保存の編集内容を使用しています。";
 }
-void EnemyPlacementEditorScene::StopTest(YanEngine::GameApp& app) {
+void EnemyPlacementEditorScene::StopTest(yanEngine::GameApp& app) {
     if (!test_) return;
     app.Dx()->WaitForGPU(); test_->OnExit(app); test_.reset();
     app.ObjCom()->SetDefaultCamera(&camera_); app.GetInput()->SetCameraToggleKeyEnabled(false);
@@ -326,7 +326,7 @@ void EnemyPlacementEditorScene::RequestAction(const std::string& action) {
     if (Dirty()) { confirmAction_=action; discardModal_=true; }
     else pendingAction_=action;
 }
-void EnemyPlacementEditorScene::Update(YanEngine::GameApp& app,float dt) {
+void EnemyPlacementEditorScene::Update(yanEngine::GameApp& app,float dt) {
     if (!pendingAction_.empty()) {
         const auto action=std::exchange(pendingAction_,{});
         if (action=="test") StartTest(app);
@@ -382,7 +382,7 @@ void EnemyPlacementEditorScene::Update(YanEngine::GameApp& app,float dt) {
         auto p=camera_.GetTranslate(),r=camera_.GetRotate(); const auto mouse=input.GetMouseDelta();
         if (mode_==CameraMode::Free) { r.x=std::clamp(r.x+static_cast<float>(mouse.y)*.003f,-1.55f,1.55f); r.y+=static_cast<float>(mouse.x)*.003f; }
         const float step=speed_*dt*(input.IsKeyPressed(DIK_LSHIFT) ? 3.f : 1.f);
-        const YanEngine::Vector3 right{std::cos(r.y),0,-std::sin(r.y)},forward=(mode_==CameraMode::Front || mode_==CameraMode::Side) ? YanEngine::Vector3{0,1,0} : YanEngine::Vector3{std::sin(r.y),0,std::cos(r.y)};
+        const yanEngine::Vector3 right{std::cos(r.y),0,-std::sin(r.y)},forward=(mode_==CameraMode::Front || mode_==CameraMode::Side) ? yanEngine::Vector3{0,1,0} : yanEngine::Vector3{std::sin(r.y),0,std::cos(r.y)};
         if (input.IsKeyPressed(DIK_W)) p+=forward*step;
         if (input.IsKeyPressed(DIK_S)) p-=forward*step;
         if (input.IsKeyPressed(DIK_D)) p+=right*step;
@@ -390,8 +390,8 @@ void EnemyPlacementEditorScene::Update(YanEngine::GameApp& app,float dt) {
         if (input.IsKeyPressed(DIK_E)) p.y+=step;
         if (input.IsKeyPressed(DIK_Q)) p.y-=step;
         if (mode_==CameraMode::Free && input.IsKeyPressed(DIK_LMENU)) {
-            const auto target=SelectedPosition()+YanEngine::Vector3{0,1,0}; const float distance=std::max(2.f,StageLength(p-target));
-            p=target-YanEngine::Vector3{std::sin(r.y)*std::cos(r.x),-std::sin(r.x),std::cos(r.y)*std::cos(r.x)}*distance;
+            const auto target=SelectedPosition()+yanEngine::Vector3{0,1,0}; const float distance=std::max(2.f,StageLength(p-target));
+            p=target-yanEngine::Vector3{std::sin(r.y)*std::cos(r.x),-std::sin(r.x),std::cos(r.y)*std::cos(r.x)}*distance;
         }
         camera_.SetTranslate(p); camera_.SetRotate(r);
     }
@@ -399,12 +399,12 @@ void EnemyPlacementEditorScene::Update(YanEngine::GameApp& app,float dt) {
     SyncPreviews(app);
     SyncPlayerVisual();
 }
-void EnemyPlacementEditorScene::DrawRender(YanEngine::GameApp& app) {
+void EnemyPlacementEditorScene::DrawRender(yanEngine::GameApp& app) {
     if (test_) { test_->DrawRender(app); return; }
     if (!ready_) return;
     environment_.Draw(); for (auto& shutter:shutters_) shutter->Draw();
     if (showPlayerVisual_ && playerVisual_ && (cameraPreviewActive_ || VisibleFloor(metadata_.FloorAt(level_.EditPlayerPosition().y)))) {
-        const auto distance=camera_.GetTranslate()-(level_.EditPlayerPosition()+YanEngine::Vector3{0,player_.Settings().cameraHeight,0});
+        const auto distance=camera_.GetTranslate()-(level_.EditPlayerPosition()+yanEngine::Vector3{0,player_.Settings().cameraHeight,0});
         if (StageLength(distance)>(cameraPreviewActive_ ? .85f : .4f)) playerVisual_->Draw();
     }
     if (showEnemies_) for (const auto& [spawn,g]:placements_.groups) if (const auto* point=spawns_.FindPoint(spawn))
@@ -412,7 +412,7 @@ void EnemyPlacementEditorScene::DrawRender(YanEngine::GameApp& app) {
             if (const auto it=previews_.find(p.id); it!=previews_.end()) it->second.enemy->Draw(false);
 }
 
-void EnemyPlacementEditorScene::DrawImGui(YanEngine::GameApp& app) {
+void EnemyPlacementEditorScene::DrawImGui(yanEngine::GameApp& app) {
 #ifdef USE_IMGUI
     const auto* viewport=ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(viewport->WorkPos); ImGui::SetNextWindowSize(viewport->WorkSize);
@@ -474,7 +474,7 @@ void EnemyPlacementEditorScene::DrawImGui(YanEngine::GameApp& app) {
 #endif
 }
 
-void EnemyPlacementEditorScene::DrawControls(YanEngine::GameApp& app) {
+void EnemyPlacementEditorScene::DrawControls(yanEngine::GameApp& app) {
 #ifdef USE_IMGUI
     ImGui::TextUnformatted("Stage Editor (F7)");
     ImGui::TextUnformatted(Dirty() ? "● 未保存の変更あり" : "読み込み・保存時の状態");
@@ -692,7 +692,7 @@ void EnemyPlacementEditorScene::DrawControls(YanEngine::GameApp& app) {
     if (ImGui::CollapsingHeader("配置の検証・警告",ImGuiTreeNodeFlags_DefaultOpen)) {
         if (ImGui::Button("古い自動配置メッセージを消去")) warnings_.clear();
         for (const auto& warning:warnings_) ImGui::TextWrapped("%s",warning.c_str());
-        std::vector<std::tuple<std::string,YanEngine::Vector3,const EnemyDefinition*>> active;
+        std::vector<std::tuple<std::string,yanEngine::Vector3,const EnemyDefinition*>> active;
         for (const auto& [spawn,g]:placements_.groups) if (const auto* point=spawns_.FindPoint(spawn)) for (const auto& p:g.enemies) if (p.enabled) {
             const auto* d=definitions_.Find(p.enemy); if (!d) continue;
             const auto position=EnemyPlacements::WorldPosition(p,point->position,point->rotation);
@@ -711,21 +711,21 @@ void EnemyPlacementEditorScene::DrawControls(YanEngine::GameApp& app) {
 #endif
 }
 
-void EnemyPlacementEditorScene::DrawViewportTools(YanEngine::GameApp& app) {
+void EnemyPlacementEditorScene::DrawViewportTools(yanEngine::GameApp& app) {
     if (cameraSequenceMode_) { DrawCameraSequenceViewport(app); return; }
 #ifdef USE_IMGUI
     RECT rect{};
     if (!ready_ || !app.ImGui()->GetSceneImageRect(rect)) return;
     const ImVec2 lo{static_cast<float>(rect.left),static_cast<float>(rect.top)},hi{static_cast<float>(rect.right),static_cast<float>(rect.bottom)};
     const auto vp=camera_.GetViewProjectionMatrix(); auto* draw=ImGui::GetForegroundDrawList();
-    const auto project=[&](const YanEngine::Vector3& p,ImVec2& out) {
+    const auto project=[&](const yanEngine::Vector3& p,ImVec2& out) {
         const float w=p.x*vp.m[0][3]+p.y*vp.m[1][3]+p.z*vp.m[2][3]+vp.m[3][3];
         const float z=p.x*vp.m[0][2]+p.y*vp.m[1][2]+p.z*vp.m[2][2]+vp.m[3][2];
         if (w<=.0001f || z<0 || z>w) return false;
         const auto clip=StagePoint(p,vp);
         out={lo.x+(clip.x/w+1)*.5f*(hi.x-lo.x),lo.y+(1-clip.y/w)*.5f*(hi.y-lo.y)}; return true;
     };
-    const auto line=[&](const YanEngine::Vector3& a,const YanEngine::Vector3& b,ImU32 color,float thickness=1.f) {
+    const auto line=[&](const yanEngine::Vector3& a,const yanEngine::Vector3& b,ImU32 color,float thickness=1.f) {
         ImVec2 x,y; if (project(a,x) && project(b,y)) draw->AddLine(x,y,color,thickness);
     };
     const auto& io=ImGui::GetIO(); const auto mouse=io.MousePos;
@@ -740,18 +740,18 @@ void EnemyPlacementEditorScene::DrawViewportTools(YanEngine::GameApp& app) {
     draw->PushClipRect(lo,hi,true);
     DrawStagePlacementMarkers(app);
     if (showPlayerDirections_ && VisibleFloor(metadata_.FloorAt(level_.EditPlayerPosition().y))) {
-        const auto arrow=[&](const YanEngine::Vector3& origin,const YanEngine::Vector3& direction,ImU32 color,const char* label) {
+        const auto arrow=[&](const yanEngine::Vector3& origin,const yanEngine::Vector3& direction,ImU32 color,const char* label) {
             const auto tip=origin+direction*1.8f;
-            const YanEngine::Vector3 side{-direction.z,0,direction.x};
+            const yanEngine::Vector3 side{-direction.z,0,direction.x};
             line(origin,tip,color,3);
             line(tip,tip-direction*.3f+side*.18f,color,3);
             line(tip,tip-direction*.3f-side*.18f,color,3);
-            ImVec2 text; if (project(tip+YanEngine::Vector3{0,.06f,0},text)) draw->AddText(text,color,label);
+            ImVec2 text; if (project(tip+yanEngine::Vector3{0,.06f,0},text)) draw->AddText(text,color,label);
         };
         const float yaw=level_.EditPlayerRotation().y;
         // Different heights keep the two arrows readable when they align.
-        arrow(level_.EditPlayerPosition()+YanEngine::Vector3{0,.06f,0},{std::sin(yaw),0,std::cos(yaw)},IM_COL32(50,255,130,255),"FPS forward");
-        arrow(level_.EditPlayerPosition()+YanEngine::Vector3{0,.18f,0},StartPlayerVisual::Forward(yaw,playerVisualSettings_),IM_COL32(255,170,40,255),"Model forward");
+        arrow(level_.EditPlayerPosition()+yanEngine::Vector3{0,.06f,0},{std::sin(yaw),0,std::cos(yaw)},IM_COL32(50,255,130,255),"FPS forward");
+        arrow(level_.EditPlayerPosition()+yanEngine::Vector3{0,.18f,0},StartPlayerVisual::Forward(yaw,playerVisualSettings_),IM_COL32(255,170,40,255),"Model forward");
     }
     if (showGrid_) {
         const float y=floor_>0 ? metadata_.floors[static_cast<size_t>(floor_-1)]+.025f : .025f;
@@ -764,11 +764,11 @@ void EnemyPlacementEditorScene::DrawViewportTools(YanEngine::GameApp& app) {
         }
     }
     if (weaponPlacementMode_) { draw->PopClipRect(); return; }
-    struct Marker { std::string spawn,id; YanEngine::Vector3 position; };
+    struct Marker { std::string spawn,id; yanEngine::Vector3 position; };
     std::vector<Marker> markers;
     for (const auto& point:spawns_.Points()) {
         if (showSpawns_ && VisibleFloor(metadata_.Spawn(point.id,point.position).floor)) {
-            const auto p=point.position+YanEngine::Vector3{0,.15f,0}; ImVec2 pixel;
+            const auto p=point.position+yanEngine::Vector3{0,.15f,0}; ImVec2 pixel;
             if (project(p,pixel)) {
                 draw->AddCircle(pixel,selectedSpawn_==point.id && selectedId_.empty() ? 12.f : 8.f,IM_COL32(30,240,210,255),16,2);
                 draw->AddText({pixel.x+10,pixel.y},IM_COL32(70,255,220,255),point.id.c_str());
@@ -784,18 +784,18 @@ void EnemyPlacementEditorScene::DrawViewportTools(YanEngine::GameApp& app) {
             const auto color=selected ? IM_COL32(255,210,20,255) : p.enabled ? IM_COL32(130,200,255,240) : IM_COL32(255,100,100,230);
             const float yaw=point.rotation.y+p.yaw;
             // Existing enemy forward is local -X: AI uses yaw=atan2(dx,dz)+pi/2.
-            line(position+YanEngine::Vector3{0,.12f,0},position+YanEngine::Vector3{-std::cos(yaw)*1.4f,.12f,std::sin(yaw)*1.4f},color,3);
+            line(position+yanEngine::Vector3{0,.12f,0},position+yanEngine::Vector3{-std::cos(yaw)*1.4f,.12f,std::sin(yaw)*1.4f},color,3);
             ImVec2 pixel;
-            if (project(position+YanEngine::Vector3{0,definition->collisionHeight*.5f,0},pixel)) {
+            if (project(position+yanEngine::Vector3{0,definition->collisionHeight*.5f,0},pixel)) {
                 draw->AddCircle(pixel,selected ? 10.f : 5.f,color,16,2);
                 if (selected) draw->AddText({pixel.x+12,pixel.y},color,p.id.c_str());
-                markers.push_back({point.id,p.id,position+YanEngine::Vector3{0,definition->collisionHeight*.5f,0}});
+                markers.push_back({point.id,p.id,position+yanEngine::Vector3{0,definition->collisionHeight*.5f,0}});
             }
             if (showColliders_ || selected) {
                 constexpr int segments=24; const float r=definition->collisionRadius;
                 for (int i=0;i<segments;++i) {
                     const float a=2*pi*static_cast<float>(i)/segments,b=2*pi*static_cast<float>(i+1)/segments;
-                    const YanEngine::Vector3 v{r*std::cos(a),0,r*std::sin(a)},w{r*std::cos(b),0,r*std::sin(b)},up{0,definition->collisionHeight,0};
+                    const yanEngine::Vector3 v{r*std::cos(a),0,r*std::sin(a)},w{r*std::cos(b),0,r*std::sin(b)},up{0,definition->collisionHeight,0};
                     line(position+v,position+w,color); line(position+v+up,position+w+up,color);
                     if (i%6==0) line(position+v,position+v+up,color);
                 }
@@ -803,9 +803,9 @@ void EnemyPlacementEditorScene::DrawViewportTools(YanEngine::GameApp& app) {
         }
     }
     if (showColliders_) for (const auto& collider:level_.EditCollision().colliders) {
-        const auto bounds=YanEngine::TransformAABB(collider.local,collider.world);
+        const auto bounds=yanEngine::TransformAABB(collider.local,collider.world);
         if (!VisibleFloor(metadata_.FloorAt(bounds.min.y))) continue;
-        YanEngine::Vector3 corners[8];
+        yanEngine::Vector3 corners[8];
         for (int i=0;i<8;++i) corners[i]=StagePoint({i&1 ? collider.local.max.x : collider.local.min.x,i&2 ? collider.local.max.y : collider.local.min.y,i&4 ? collider.local.max.z : collider.local.min.z},collider.world);
         for (int i=0;i<8;++i) for (const int bit:{1,2,4}) if (!(i&bit)) line(corners[i],corners[i|bit],IM_COL32(70,250,90,110));
     }
@@ -814,11 +814,11 @@ void EnemyPlacementEditorScene::DrawViewportTools(YanEngine::GameApp& app) {
     if (selected && spawn && placements_.groups.at(spawn->id).overrideEnabled) {
         const auto position=EnemyPlacements::WorldPosition(*selected,spawn->position,spawn->rotation);
         ImVec2 center;
-        if (project(position+YanEngine::Vector3{0,.2f,0},center)) {
-            const YanEngine::Vector3 axes[]={{1.5f,0,0},{0,1.5f,0},{0,0,1.5f}};
+        if (project(position+yanEngine::Vector3{0,.2f,0},center)) {
+            const yanEngine::Vector3 axes[]={{1.5f,0,0},{0,1.5f,0},{0,0,1.5f}};
             const ImU32 colors[]={IM_COL32(255,60,60,255),IM_COL32(70,255,90,255),IM_COL32(80,130,255,255)};
             if (gizmo_==0) for (int axis=0;axis<3;++axis) {
-                ImVec2 end; if (!project(position+YanEngine::Vector3{0,.2f,0}+axes[axis],end)) continue;
+                ImVec2 end; if (!project(position+yanEngine::Vector3{0,.2f,0}+axes[axis],end)) continue;
                 draw->AddLine(center,end,colors[axis],3); draw->AddCircleFilled(end,6,colors[axis]);
                 const float dx=mouse.x-end.x,dy=mouse.y-end.y;
                 if (hover && ImGui::IsMouseClicked(0) && dx*dx+dy*dy<100) { dragAxis_=axis; dragWorld_=position; usedGizmo=true; }
@@ -855,7 +855,7 @@ void EnemyPlacementEditorScene::DrawViewportTools(YanEngine::GameApp& app) {
         if (io.KeyShift) { selectingBox_=true; boxStart_={mouse.x,mouse.y}; }
         else {
             const float nx=(mouse.x-lo.x)/(hi.x-lo.x)*2-1,ny=1-(mouse.y-lo.y)/(hi.y-lo.y)*2;
-            const auto inv=YanEngine::Matrix4x4::Inverse(vp);
+            const auto inv=yanEngine::Matrix4x4::Inverse(vp);
             const auto unproject=[&](float z) {
                 const float w=nx*inv.m[0][3]+ny*inv.m[1][3]+z*inv.m[2][3]+inv.m[3][3];
                 return StagePoint({nx,ny,z},inv)*(1/w);

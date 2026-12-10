@@ -7,7 +7,7 @@
 #include <type_traits>
 #include <vector>
 
-namespace YanEngine {
+namespace yanEngine {
 
 class DebugInputReplay {
 public:
@@ -62,4 +62,4 @@ private:
     bool playing_ = false;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

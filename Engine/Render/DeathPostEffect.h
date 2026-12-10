@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace YanEngine {
+namespace yanEngine {
 
 // Shared CPU/HLSL layout (six 16-byte rows). Zero strengths use the copy PSO.
 struct DeathPostEffectParameters {
@@ -20,4 +20,4 @@ struct DeathPostEffectParameters {
 };
 static_assert(sizeof(DeathPostEffectParameters)==96);
 
-} // namespace YanEngine
+} // namespace yanEngine

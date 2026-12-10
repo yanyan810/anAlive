@@ -4,7 +4,7 @@
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
 
-namespace YanEngine {
+namespace yanEngine {
 
 Microsoft::WRL::ComPtr<ID3D12RootSignature> SkinnedModel::sRootSignature_;
 Microsoft::WRL::ComPtr<ID3D12PipelineState> SkinnedModel::sPipelineState_;
@@ -790,4 +790,4 @@ void SkinnedModel::Draw()
 		static_cast<UINT>(vertices_.size()), 1, 0, 0);
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

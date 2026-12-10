@@ -2,7 +2,7 @@
 #include "MathStruct.h"
 #include <cstdint>
 
-namespace YanEngine {
+namespace yanEngine {
 
 struct LightingParam {
     int32_t lightingMode = 2;
@@ -27,4 +27,4 @@ struct LightingParam {
     Vector3 spotColor = { 1,1,1 };
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

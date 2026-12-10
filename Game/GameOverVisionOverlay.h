@@ -8,10 +8,10 @@
 class GameOverVisionOverlay {
 public:
     static constexpr size_t Segments=32;
-    void Initialize(YanEngine::SpriteCommon* common,YanEngine::DirectXCommon* dx) {
-        const auto init=[&](YanEngine::Sprite& sprite) {
+    void Initialize(yanEngine::SpriteCommon* common,yanEngine::DirectXCommon* dx) {
+        const auto init=[&](yanEngine::Sprite& sprite) {
             sprite.Initialize(common,dx,"resources/white1x1.png");
-            const auto& white=YanEngine::TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
+            const auto& white=yanEngine::TextureManager::GetInstance()->GetMetaData("resources/white1x1.png");
             sprite.SetScale({1.0f/static_cast<float>(white.width),1.0f/static_cast<float>(white.height),1});
             sprite.SetColor({0,0,0,1});
         };
@@ -22,8 +22,8 @@ public:
         return std::clamp(.5f*p-std::clamp(curvature,0.0f,2.0f)*p*(1-p)*edge*edge,0.0f,.5f);
     }
     void Draw(const GameOverSequence::VisionState& vision,float curvature) {
-        const auto view=YanEngine::Matrix4x4::MakeIdentity4x4();
-        const auto projection=YanEngine::Matrix4x4::MakeOrthographicMatrix(0,0,1,1,0,100);
+        const auto view=yanEngine::Matrix4x4::MakeIdentity4x4();
+        const auto projection=yanEngine::Matrix4x4::MakeOrthographicMatrix(0,0,1,1,0,100);
         if (vision.shade>0) {
             shade_.SetColor({0,0,0,std::clamp(vision.shade,0.0f,1.0f)});
             shade_.Update(view,projection); shade_.Draw();
@@ -40,6 +40,6 @@ public:
         }
     }
 private:
-    YanEngine::Sprite shade_;
-    std::array<YanEngine::Sprite,Segments*2> lids_;
+    yanEngine::Sprite shade_;
+    std::array<yanEngine::Sprite,Segments*2> lids_;
 };

@@ -3,7 +3,7 @@
 #include <filesystem>
 #include <string>
 
-namespace YanEngine {
+namespace yanEngine {
 
 struct TestReportGenerationResult {
     bool succeeded = false;
@@ -22,4 +22,4 @@ public:
         const std::filesystem::path& projectRoot);
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

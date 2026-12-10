@@ -1,7 +1,7 @@
 #include "ModelManager.h"
 #include "../Utility/AssetCache.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace {
 std::string ModelPath(const std::string& name) {
@@ -113,4 +113,4 @@ std::unique_ptr<Model> ModelManager::CreateOwnedPrimitiveModel(const Model::Mode
 	return model;
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

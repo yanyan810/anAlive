@@ -12,12 +12,12 @@
 #include "DeathPostEffect.h"
 #include "ViewPostEffects.h"
 
-namespace YanEngine { class GameApp; }
-inline void RunGameOverPostEffectRuntimeTests(YanEngine::GameApp& app, const std::filesystem::path& directory,
-        const std::vector<YanEngine::DeathPostEffectParameters>& fpsProbes);
-inline void RunTitleSceneTests(YanEngine::GameApp& app);
+namespace yanEngine { class GameApp; }
+inline void RunGameOverPostEffectRuntimeTests(yanEngine::GameApp& app, const std::filesystem::path& directory,
+        const std::vector<yanEngine::DeathPostEffectParameters>& fpsProbes);
+inline void RunTitleSceneTests(yanEngine::GameApp& app);
 
-namespace YanEngine {
+namespace yanEngine {
 
 class DirectXCommon;
 class SrvManager;
@@ -264,4 +264,4 @@ private:
     OffscreenPass* sceneTextureOverlayTarget_ = nullptr;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

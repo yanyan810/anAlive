@@ -1,6 +1,6 @@
 #include "Object3dCommon.h"
 
-namespace YanEngine {
+namespace yanEngine {
 
 void Object3dCommon::Initialize(DirectXCommon* dxCommon) {
 	// 初期化処理
@@ -192,4 +192,4 @@ void Object3dCommon::SetGraphicsPipelineStateOutline() {
     cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

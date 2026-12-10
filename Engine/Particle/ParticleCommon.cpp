@@ -1,7 +1,7 @@
 ﻿#include "ParticleCommon.h"
 #include <cassert>
 
-namespace YanEngine {
+namespace yanEngine {
 
 void ParticleCommon::Initialize(DirectXCommon* dxCommon)
 {
@@ -385,4 +385,4 @@ void ParticleCommon::SetUpdateComputePipelineState(ID3D12GraphicsCommandList* cm
     cmd->SetPipelineState(updateComputePipelineState_.Get());
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

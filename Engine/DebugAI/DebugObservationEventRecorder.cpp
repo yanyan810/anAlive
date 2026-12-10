@@ -12,7 +12,7 @@
 #include <optional>
 #include <sstream>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace {
 
@@ -425,4 +425,4 @@ void DebugObservationEventRecorder::WriteSummary_() {
     output << summary.dump(2) << '\n';
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

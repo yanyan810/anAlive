@@ -16,7 +16,7 @@
 #include <sstream>
 #include <vector>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace {
 
@@ -701,4 +701,4 @@ bool OpenAIDebugActionProvider::ExtractOutputText_(const std::string& responseBo
     return false;
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

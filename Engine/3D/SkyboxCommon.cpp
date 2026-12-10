@@ -1,7 +1,7 @@
 ﻿#include "SkyboxCommon.h"
 #include <cassert>
 
-namespace YanEngine {
+namespace yanEngine {
 
 void SkyboxCommon::Initialize(DirectXCommon* dx)
 {
@@ -124,4 +124,4 @@ void SkyboxCommon::SetGraphicsPipelineState()
 	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

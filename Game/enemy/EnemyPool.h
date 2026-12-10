@@ -27,7 +27,7 @@ struct EnemyPoolSettings {
 // Each bucket keeps one immutable spawn definition; changing type selects a different bucket.
 class EnemyPool {
 public:
-    void Initialize(YanEngine::Object3dCommon* common,YanEngine::DirectXCommon* dx,YanEngine::Camera* camera,
+    void Initialize(yanEngine::Object3dCommon* common,yanEngine::DirectXCommon* dx,yanEngine::Camera* camera,
         const EnemyDefinitions& definitions,const EnemyPoolSettings& settings={}) {
         Clear(); common_=common; dx_=dx; camera_=camera;
         for (const auto& [id,definition]:definitions.All()) {
@@ -40,7 +40,7 @@ public:
         }
     }
     Enemy* Acquire(const std::string& definition,uint64_t id,const std::string& trigger,
-        const YanEngine::Vector3& position,const YanEngine::Vector3& rotation) {
+        const yanEngine::Vector3& position,const yanEngine::Vector3& rotation) {
         auto found=buckets_.find(definition);
         if (found==buckets_.end()) throw std::runtime_error("Unknown enemy pool definition: "+definition);
         auto& bucket=found->second;
@@ -76,7 +76,7 @@ public:
     struct ReplacementSpawn {
         uint64_t id;
         std::string trigger;
-        YanEngine::Vector3 position,rotation;
+        yanEngine::Vector3 position,rotation;
     };
     // Build and optionally spawn the replacement before invalidating any borrowed pointers.
     // Caller waits for GPU and updates its borrowed pointer after replacement.
@@ -126,8 +126,8 @@ private:
         return bucket.slots.back();
     }
     std::map<std::string,Bucket> buckets_;
-    YanEngine::Object3dCommon* common_=nullptr;
-    YanEngine::DirectXCommon* dx_=nullptr;
-    YanEngine::Camera* camera_=nullptr;
+    yanEngine::Object3dCommon* common_=nullptr;
+    yanEngine::DirectXCommon* dx_=nullptr;
+    yanEngine::Camera* camera_=nullptr;
     size_t runtimeAllocations_=0;
 };

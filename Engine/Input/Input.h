@@ -5,15 +5,15 @@
 #include <Windows.h>
 #include "WinApp.h"
 
-namespace YanEngine { class GameApp; }
-inline void RunGameOverSequenceRuntimeTests(YanEngine::GameApp& app);
-inline void RunTitleGameOverDemoTests(YanEngine::GameApp& app);
-inline void RunCameraSequenceRuntimeTests(YanEngine::GameApp& app);
-inline void RunUpperHotelRuntimeTests(YanEngine::GameApp& app);
-inline void RunMuzzleLightRuntimeTests(YanEngine::GameApp& app);
-inline void RunWeaponReloadRuntimeTests(YanEngine::GameApp& app);
+namespace yanEngine { class GameApp; }
+inline void RunGameOverSequenceRuntimeTests(yanEngine::GameApp& app);
+inline void RunTitleGameOverDemoTests(yanEngine::GameApp& app);
+inline void RunCameraSequenceRuntimeTests(yanEngine::GameApp& app);
+inline void RunUpperHotelRuntimeTests(yanEngine::GameApp& app);
+inline void RunMuzzleLightRuntimeTests(yanEngine::GameApp& app);
+inline void RunWeaponReloadRuntimeTests(yanEngine::GameApp& app);
 
-namespace YanEngine {
+namespace yanEngine {
 
 class Input {
 public:
@@ -107,4 +107,4 @@ private:
 
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

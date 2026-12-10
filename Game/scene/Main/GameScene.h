@@ -39,24 +39,24 @@
 #endif
 
 class TemporarySceneTransitionCheck;
-class GameScene : public YanEngine::IScene {
+class GameScene : public yanEngine::IScene {
 public:
     explicit GameScene(bool showroom=false,std::string stageId="stage01")
         : showroom_(showroom), stageId_(std::move(stageId)) {}
-    void OnEnter(YanEngine::GameApp& app) override;
-    void OnExit(YanEngine::GameApp& app) override;
+    void OnEnter(yanEngine::GameApp& app) override;
+    void OnExit(yanEngine::GameApp& app) override;
     bool IsReadyForTransition() const override { return stageLoaded_; }
     std::string InitializationError() const override {
         return stageLoaded_ ? std::string{} : "GameScene stage initialization failed";
     }
-    void Update(YanEngine::GameApp& app, float dt) override;
-    void DrawRender(YanEngine::GameApp& app) override;
+    void Update(yanEngine::GameApp& app, float dt) override;
+    void DrawRender(yanEngine::GameApp& app) override;
     bool HasObjectBloomTargets() const override;
-    void DrawPostEffectTargets(YanEngine::GameApp& app) override;
-    void DrawShadow(YanEngine::GameApp& app) override;
-    void Draw(YanEngine::GameApp&) override {}
-    void DrawImGui(YanEngine::GameApp& app) override;
-    void DrawOverlay2D(YanEngine::GameApp& app) override;
+    void DrawPostEffectTargets(yanEngine::GameApp& app) override;
+    void DrawShadow(yanEngine::GameApp& app) override;
+    void Draw(yanEngine::GameApp&) override {}
+    void DrawImGui(yanEngine::GameApp& app) override;
+    void DrawOverlay2D(yanEngine::GameApp& app) override;
     bool ShowTransitionDebugUI() const override { return !showroom_; }
     // Future event -> SpawnGroup wiring belongs here; it never gates shutter motion.
     void SetShutterEventHandler(std::function<void(const ShutterEvent&)> handler) { shutterEventHandler_=std::move(handler); }
@@ -67,19 +67,19 @@ public:
     void SetStartSequenceEnabled(bool enabled) { startSequenceEnabled_=enabled; }
     bool PlacementTestFinished() const { return player_.IsDead() || !stage_.IsPlaying(); }
 private:
-    friend void RunTitleGameOverDemoTests(YanEngine::GameApp& app);
+    friend void RunTitleGameOverDemoTests(yanEngine::GameApp& app);
     bool IsGameOverDemo() const { return !showroom_ && stageId_=="gameover_demo"; }
-    friend void RunGameOverSequenceRuntimeTests(YanEngine::GameApp& app);
-    void BeginGameOver(YanEngine::GameApp& app);
-    void UpdateGameOver(YanEngine::GameApp& app,float dt);
-    bool LeaveGameOver(YanEngine::GameApp& app,bool retry);
+    friend void RunGameOverSequenceRuntimeTests(yanEngine::GameApp& app);
+    void BeginGameOver(yanEngine::GameApp& app);
+    void UpdateGameOver(yanEngine::GameApp& app,float dt);
+    bool LeaveGameOver(yanEngine::GameApp& app,bool retry);
     GameOverSequence gameOver_;
     GameOverOverlay gameOverOverlay_;
     GameOverVisionOverlay gameOverVision_;
     float gameOverMenuTime_=0;
-    friend void RunCameraSequenceRuntimeTests(YanEngine::GameApp& app);
-    void BeginStartSequence(YanEngine::GameApp& app,bool force=false);
-    void FinishStartSequence(YanEngine::GameApp& app);
+    friend void RunCameraSequenceRuntimeTests(yanEngine::GameApp& app);
+    void BeginStartSequence(yanEngine::GameApp& app,bool force=false);
+    void FinishStartSequence(yanEngine::GameApp& app);
     void RefreshSequenceVisuals();
     void ApplySequenceCamera();
     CameraSequence startSequence_;
@@ -89,15 +89,15 @@ private:
     int sequenceDebugCommand_=0; // queued by ImGui, applied before the next simulation frame
     enum class EscapeMode { Idle, Preview, Clear, Results };
     bool EscapePlaying() const { return escapeMode_==EscapeMode::Preview || escapeMode_==EscapeMode::Clear; }
-    void InitializeHotelEscape(YanEngine::GameApp& app);
-    bool BeginHotelEscape(YanEngine::GameApp& app, bool preview);
+    void InitializeHotelEscape(yanEngine::GameApp& app);
+    bool BeginHotelEscape(yanEngine::GameApp& app, bool preview);
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
-    bool HandleHotelEscapeKey(YanEngine::GameApp& app);
+    bool HandleHotelEscapeKey(yanEngine::GameApp& app);
 #endif
-    void UpdateHotelEscape(YanEngine::GameApp& app, float dt);
+    void UpdateHotelEscape(yanEngine::GameApp& app, float dt);
     void PositionEscapeCar(double elapsed);
     void RefreshEscapeCarVisuals();
-    void DrawEscapeFade(const YanEngine::Matrix4x4& view, const YanEngine::Matrix4x4& projection);
+    void DrawEscapeFade(const yanEngine::Matrix4x4& view, const yanEngine::Matrix4x4& projection);
     EscapeMode escapeMode_=EscapeMode::Idle;
     CameraSequence escapeIntroCamera_;
     std::optional<CameraSequence> escapeLaunchCamera_;
@@ -122,78 +122,78 @@ private:
 #endif
 
     CameraPose escapeReturnCamera_;
-    std::unique_ptr<YanEngine::Object3d> escapeCar_;
-    struct EscapeWheel { std::unique_ptr<YanEngine::Object3d> visual; YanEngine::Vector3 center; float radius; };
+    std::unique_ptr<yanEngine::Object3d> escapeCar_;
+    struct EscapeWheel { std::unique_ptr<yanEngine::Object3d> visual; yanEngine::Vector3 center; float radius; };
     std::vector<EscapeWheel> escapeCarWheels_;
-    std::optional<YanEngine::AABB> escapeUnsplitCarBounds_;
-    std::vector<std::unique_ptr<YanEngine::Object3d>> escapeRoad_;
+    std::optional<yanEngine::AABB> escapeUnsplitCarBounds_;
+    std::vector<std::unique_ptr<yanEngine::Object3d>> escapeRoad_;
     std::vector<uint32_t> escapeHiddenMeshes_;
     struct EscapeEnemy { Enemy* enemy; size_t placement; double impactTime=-1; };
     std::vector<EscapeEnemy> escapeEnemies_;
-    YanEngine::Sprite escapeFade_;
+    yanEngine::Sprite escapeFade_;
     double escapeTime_=0;
     bool escapeWasCaptured_=false;
-    friend void RunEnemyPlacementEditorTests(YanEngine::GameApp&);
+    friend void RunEnemyPlacementEditorTests(yanEngine::GameApp&);
     std::optional<EnemyPlacements> placementTest_;
     std::optional<nlohmann::json> placementTestStage_;
     friend class TemporarySceneTransitionCheck;
-    friend void RunTemporarySceneTransitionCheckTests(YanEngine::GameApp&, TemporarySceneTransitionCheck&);
-    friend void RunScreenTransitionTests(YanEngine::GameApp& app);
-    friend void RunHotelStageRuntimeTests(YanEngine::GameApp& app);
-    friend void RunUpperHotelRuntimeTests(YanEngine::GameApp& app);
-    friend void RunHotelCombatPlacementTests(YanEngine::GameApp& app);
-    friend void RunWeaponReloadRuntimeTests(YanEngine::GameApp& app);
-    friend void RunHotelEnemyStairTests(YanEngine::GameApp& app);
-    friend void RunEnemyAIStageSmokeTests(YanEngine::GameApp& app,const std::string& stage);
+    friend void RunTemporarySceneTransitionCheckTests(yanEngine::GameApp&, TemporarySceneTransitionCheck&);
+    friend void RunScreenTransitionTests(yanEngine::GameApp& app);
+    friend void RunHotelStageRuntimeTests(yanEngine::GameApp& app);
+    friend void RunUpperHotelRuntimeTests(yanEngine::GameApp& app);
+    friend void RunHotelCombatPlacementTests(yanEngine::GameApp& app);
+    friend void RunWeaponReloadRuntimeTests(yanEngine::GameApp& app);
+    friend void RunHotelEnemyStairTests(yanEngine::GameApp& app);
+    friend void RunEnemyAIStageSmokeTests(yanEngine::GameApp& app,const std::string& stage);
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
-    friend void RunEnemyPoolTests(YanEngine::GameApp& app);
+    friend void RunEnemyPoolTests(yanEngine::GameApp& app);
 #ifdef USE_IMGUI
-    friend void RunMuzzleLightRuntimeTests(YanEngine::GameApp& app);
-    friend void RunMuzzleDirectionStudy(YanEngine::GameApp& app);
-    friend void RunStageLightingRuntimeTests(YanEngine::GameApp& app);
+    friend void RunMuzzleLightRuntimeTests(yanEngine::GameApp& app);
+    friend void RunMuzzleDirectionStudy(yanEngine::GameApp& app);
+    friend void RunStageLightingRuntimeTests(yanEngine::GameApp& app);
 #endif
-    friend void RunThrowableRuntimeTests(YanEngine::GameApp& app);
-    friend void RunTitleSceneTests(YanEngine::GameApp& app);
+    friend void RunThrowableRuntimeTests(yanEngine::GameApp& app);
+    friend void RunTitleSceneTests(yanEngine::GameApp& app);
 #endif
-    void UpdateCombat(YanEngine::GameApp& app, float dt, bool wasCaptured);
+    void UpdateCombat(yanEngine::GameApp& app, float dt, bool wasCaptured);
     float CrosshairTargetGap() const;
     void UpdateCrosshairGap(float dt);
     float CrosshairShotGap() const;
     void UpdateCrosshairKick(float dt, const WeaponShotTimes& shots);
-    float ApplyPlayerCombatHit(float damage, const YanEngine::Vector3& direction);
+    float ApplyPlayerCombatHit(float damage, const yanEngine::Vector3& direction);
 
     struct MuzzleAnchor {
-        YanEngine::Vector3 position{};
+        yanEngine::Vector3 position{};
         bool obstructed = false;
-        YanEngine::Vector3 direction{0, 0, 1};
+        yanEngine::Vector3 direction{0, 0, 1};
     };
     void SyncWeaponEffects();
     void ClearWeaponEffects();
-    void UpdateWeaponEffects(float dt, const WeaponShotTimes& shots, const std::span<YanEngine::Vector3>& tracerMuzzles = {});
-    void DrawWeaponEffects(YanEngine::GameApp& app);
-    YanEngine::Matrix4x4 DrawHeldWeapon(YanEngine::GameApp& app, const YanEngine::Matrix4x4& world);
-    struct WeaponRecoilPose { YanEngine::Vector3 rotation{}; float backward = 0; };
-    static YanEngine::Matrix4x4 WeaponViewWorld(const WeaponShotEffects& effects, const WeaponRecoilPose& recoil, const YanEngine::Matrix4x4& cameraWorld);
-    YanEngine::Matrix4x4 WeaponViewWorld(const WeaponShotEffects& effects, double time, const YanEngine::Matrix4x4& cameraWorld) const;
+    void UpdateWeaponEffects(float dt, const WeaponShotTimes& shots, const std::span<yanEngine::Vector3>& tracerMuzzles = {});
+    void DrawWeaponEffects(yanEngine::GameApp& app);
+    yanEngine::Matrix4x4 DrawHeldWeapon(yanEngine::GameApp& app, const yanEngine::Matrix4x4& world);
+    struct WeaponRecoilPose { yanEngine::Vector3 rotation{}; float backward = 0; };
+    static yanEngine::Matrix4x4 WeaponViewWorld(const WeaponShotEffects& effects, const WeaponRecoilPose& recoil, const yanEngine::Matrix4x4& cameraWorld);
+    yanEngine::Matrix4x4 WeaponViewWorld(const WeaponShotEffects& effects, double time, const yanEngine::Matrix4x4& cameraWorld) const;
     WeaponRecoilPose SampleWeaponRecoil(const WeaponRecoilSettings& recoil, double time) const;
-    YanEngine::Vector3 WeaponCameraRotation(const WeaponRecoilSettings& recoil, double time) const;
-    MuzzleAnchor ClipMuzzleAnchor(const YanEngine::Vector3& intended) const;
-    MuzzleAnchor ResolveWeaponMuzzle(const WeaponShotEffects& effects, const YanEngine::Matrix4x4& weaponWorld) const;
+    yanEngine::Vector3 WeaponCameraRotation(const WeaponRecoilSettings& recoil, double time) const;
+    MuzzleAnchor ClipMuzzleAnchor(const yanEngine::Vector3& intended) const;
+    MuzzleAnchor ResolveWeaponMuzzle(const WeaponShotEffects& effects, const yanEngine::Matrix4x4& weaponWorld) const;
 
     void LoadMuzzleLightSettings();
     void StartMuzzleLight(float weaponScale, std::optional<float> weaponDuration = std::nullopt);
     void ClearMuzzleLight();
     D3D12_GPU_VIRTUAL_ADDRESS PrepareMuzzleLight();
-    MuzzleAnchor ResolveMuzzleAnchor(const YanEngine::Vector3& hipOffset) const;
+    MuzzleAnchor ResolveMuzzleAnchor(const yanEngine::Vector3& hipOffset) const;
     void ApplyMuzzleSmokeToggles();
 
-    void EmitMuzzleSmoke(const YanEngine::Vector3& position, const YanEngine::Vector3& direction, float smokeScale, float verticalSmokeScale,
+    void EmitMuzzleSmoke(const yanEngine::Vector3& position, const yanEngine::Vector3& direction, float smokeScale, float verticalSmokeScale,
         bool skipMuzzleGlow = false);
     void AdvanceMuzzleSmoke(float dt);
     void ClearMuzzleSmoke();
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
     void DrawMuzzleEffectSettings(const WeaponDefinition& weapon);
-    void DrawMuzzleLightingDebug(YanEngine::GameApp& app) const;
+    void DrawMuzzleLightingDebug(yanEngine::GameApp& app) const;
     void DrawMuzzleLightingDebug(const RECT& rect) const;
 #endif
     void UpdatePlayerBullets(float dt);
@@ -204,13 +204,13 @@ private:
     std::string RefreshPickupPrompt(bool allowThrowables);
     bool HandleInteraction(bool pressed,bool allowThrowables);
     void OnBulletImpact(const BulletEnemyImpact& impact);
-    void OnStageClear(YanEngine::GameApp& app);
-    void UpdateClearMenu(YanEngine::GameApp& app);
-    bool ReturnToTitle(YanEngine::GameApp& app);
+    void OnStageClear(yanEngine::GameApp& app);
+    void UpdateClearMenu(yanEngine::GameApp& app);
+    bool ReturnToTitle(yanEngine::GameApp& app);
 
-    void SyncProjectileVisuals(YanEngine::GameApp& app);
-    void SyncWeaponVisuals(YanEngine::GameApp& app);
-    void SyncThrowableVisuals(YanEngine::GameApp& app);
+    void SyncProjectileVisuals(yanEngine::GameApp& app);
+    void SyncWeaponVisuals(yanEngine::GameApp& app);
+    void SyncThrowableVisuals(yanEngine::GameApp& app);
     const char* SceneName() const {
         if (showroom_) return "Showroom";
         if (stageId_=="stage03") return "Stage03";
@@ -219,17 +219,17 @@ private:
     std::string LevelPath() const { return showroom_ ? "resources/levels/showroom/showroom.json" :
         stageLoaded_ ? StagePath() : "resources/levels/fps_spawns.json"; }
     std::string StagePath() const { return "resources/levels/"+stageId_+"/"+stageId_+".json"; }
-    void ResetShowroomEnemies(YanEngine::GameApp& app);
-    bool LoadShowroomTestConfig(YanEngine::GameApp& app,const std::filesystem::path& config);
-    bool ApplyShowroomTestAsset(YanEngine::GameApp& app,const std::filesystem::path& path);
-    void ReplaceShowroomTest(YanEngine::GameApp& app,const std::shared_ptr<const EnemyAsset>& asset,const std::string& behavior);
+    void ResetShowroomEnemies(yanEngine::GameApp& app);
+    bool LoadShowroomTestConfig(yanEngine::GameApp& app,const std::filesystem::path& config);
+    bool ApplyShowroomTestAsset(yanEngine::GameApp& app,const std::filesystem::path& path);
+    void ReplaceShowroomTest(yanEngine::GameApp& app,const std::shared_ptr<const EnemyAsset>& asset,const std::string& behavior);
     std::filesystem::path showroomTestAsset_;
     std::string showroomTestBehavior_,showroomTestAssetError_;
     std::shared_ptr<const EnemyAsset> showroomSavedAsset_;
     bool showroomDraftApplied_=false;
     void RecycleEnemies();
     void DrawEnemyPoolStats();
-    void DrawShowroomTools(YanEngine::GameApp& app);
+    void DrawShowroomTools(yanEngine::GameApp& app);
     bool showroom_=false, freezeEnemies_=true;
     std::string stageId_;
     bool showEnemyLabels_=true, showWeaponLabels_=true, showEnemyMarkers_=true;
@@ -261,16 +261,16 @@ private:
         bool freezeEnemies=true;
     };
     DebugFrame CaptureDebug() const;
-    void RestoreDebug(YanEngine::GameApp& app,const DebugFrame& state);
-    void DrawDebugTools(YanEngine::GameApp& app);
+    void RestoreDebug(yanEngine::GameApp& app,const DebugFrame& state);
+    void DrawDebugTools(yanEngine::GameApp& app);
     DebugTimeline<DebugFrame> debugHistory_;
     DebugJsonEditor debugJson_;
 #ifdef USE_IMGUI
     WeaponEditorUI weaponEditor_;
-    std::unique_ptr<YanEngine::Object3d> weaponPreview_;
-    std::unique_ptr<YanEngine::Object3d> weaponPreviewFloor_;
+    std::unique_ptr<yanEngine::Object3d> weaponPreview_;
+    std::unique_ptr<yanEngine::Object3d> weaponPreviewFloor_;
     std::string weaponPreviewId_;
-    std::optional<YanEngine::AABB> weaponPreviewBounds_;
+    std::optional<yanEngine::AABB> weaponPreviewBounds_;
     std::optional<WeaponDropMotion> weaponPreviewDrop_;
     WeaponDropSettings weaponPreviewDropSettings_;
     std::optional<WeaponRuntime> beforeWeaponTest_;
@@ -282,7 +282,7 @@ private:
     std::vector<std::filesystem::path> showroomTestAssets_;
     void DrawShowroomTestAssetControls();
     void OpenShowroomEnemyEditor();
-    void DrawWeaponWorkspace(YanEngine::GameApp& app);
+    void DrawWeaponWorkspace(yanEngine::GameApp& app);
     bool BindWeaponPreview(const std::string& id);
     void UpdateWeaponPreview(float dt);
     void DrawWeaponTestModel();
@@ -303,25 +303,25 @@ private:
     void BindRemovableMeshes();
     void SyncRemovableMeshVisuals();
     std::vector<std::vector<uint32_t>> removableMeshBindings_;
-    void InitializeDoors(YanEngine::GameApp& app);
+    void InitializeDoors(yanEngine::GameApp& app);
     void UpdateDoors(float dt);
     void SyncDoorVisuals();
-    std::vector<std::unique_ptr<YanEngine::Object3d>> doorVisuals_;
-    void InitializeShutters(YanEngine::GameApp& app);
+    std::vector<std::unique_ptr<yanEngine::Object3d>> doorVisuals_;
+    void InitializeShutters(yanEngine::GameApp& app);
     void SyncShutterVisuals();
     void ProcessShutterEvents();
     void UpdateShutterAudio(bool running);
     struct ShutterVisual {
-        std::unique_ptr<YanEngine::Object3d> model, lamp;
+        std::unique_ptr<yanEngine::Object3d> model, lamp;
         std::array<int,4> sounds{}; // switch, start, motor (loop), complete
         bool motorPlaying=false;
     };
     std::vector<ShutterVisual> shutterVisuals_;
-    std::unique_ptr<YanEngine::AudioSystem> shutterAudio_;
-    YanEngine::Sprite shutterPrompt_;
+    std::unique_ptr<yanEngine::AudioSystem> shutterAudio_;
+    yanEngine::Sprite shutterPrompt_;
     std::function<void(const ShutterEvent&)> shutterEventHandler_;
     bool stageLoaded_=false, showStageColliders_=false;
-    void UpdateADS(const YanEngine::Input& input, float dt);
+    void UpdateADS(const yanEngine::Input& input, float dt);
 
     StageProgress stage_;
     StageClearOverlay clearOverlay_;
@@ -335,20 +335,20 @@ private:
     ThrowableSystem throwables_;
     float pickupRange_ = PickupAim::kDefaultRange;
     std::optional<AimedPickup> shownPickup_;
-    YanEngine::ModelCommon throwableModelCommon_;
-    std::unique_ptr<YanEngine::Model> throwableModel_;
-    std::vector<std::unique_ptr<YanEngine::Object3d>> throwableVisuals_;
+    yanEngine::ModelCommon throwableModelCommon_;
+    std::unique_ptr<yanEngine::Model> throwableModel_;
+    std::vector<std::unique_ptr<yanEngine::Object3d>> throwableVisuals_;
     std::vector<ThrowableSystem::Visual> throwableDrawList_;
     GameHUD gameHUD_;
     struct WeaponPickupVisual {
-        std::unique_ptr<YanEngine::Object3d> object;
+        std::unique_ptr<yanEngine::Object3d> object;
         std::string weaponId;
-        std::optional<YanEngine::AABB> bounds;
+        std::optional<yanEngine::AABB> bounds;
         std::optional<WeaponGroundPose> spawnPose;
     };
     std::vector<WeaponPickupVisual> weaponVisuals_;
-    YanEngine::Matrix4x4 WeaponPickupWorld(size_t index, const WeaponDefinition& definition) const;
-    std::unique_ptr<YanEngine::Object3d> heldWeaponVisual_;
+    yanEngine::Matrix4x4 WeaponPickupWorld(size_t index, const WeaponDefinition& definition) const;
+    std::unique_ptr<yanEngine::Object3d> heldWeaponVisual_;
     std::string heldWeaponVisualId_;
     WeaponViewRig reloadRig_;
     uint64_t weaponEffectsEquipRevision_ = 0;
@@ -364,23 +364,23 @@ private:
         enum class State { Inactive, Pending, Flying, Resting };
         State state = State::Inactive;
         double ejectAt = 0;
-        YanEngine::Vector3 position{}, velocity{}, rotation{}, spinAxis{};
+        yanEngine::Vector3 position{}, velocity{}, rotation{}, spinAxis{};
         int bounceCount = 0;
     };
     std::array<WeaponCasing, WeaponCasingSettings::kCapacity> weaponCasings_{};
-    std::array<std::unique_ptr<YanEngine::Object3d>, WeaponCasingSettings::kCapacity> casingVisuals_{};
+    std::array<std::unique_ptr<yanEngine::Object3d>, WeaponCasingSettings::kCapacity> casingVisuals_{};
     std::mt19937 pelletRandom_{std::random_device{}()};
     inline static std::optional<WeaponRandomSettings> weaponSeedOverride_;
     bool initialCapturePending_ = true;
     int savedMouseFlags_ = 0;
-    YanEngine::Camera camera_;
+    yanEngine::Camera camera_;
     Player player_;
     EnemyPool enemyPool_;
     std::vector<Enemy*> enemies_; // Active, non-owning; stable until removed from this list.
     EnemyDefinitions enemyDefinitions_;
     EnemyProjectileSystem enemyProjectiles_;
     BulletManager bullets_;
-    std::vector<std::unique_ptr<YanEngine::Object3d>> projectileVisuals_;
+    std::vector<std::unique_ptr<yanEngine::Object3d>> projectileVisuals_;
     EnemySpawnSystem spawnSystem_;
     uint64_t nextEnemyId_ = 0;
     bool showSpawnDebug_ = true;
@@ -389,12 +389,12 @@ private:
     unsigned long long enemyAttackCount_ = 0;
     float playerDamagedFlash_ = 0;
     float lastEnemyDamage_ = 0;
-    YanEngine::Object3d ground_;
+    yanEngine::Object3d ground_;
     void LoadStageLighting();
     void PrepareStageLighting();
     StageLighting stageLighting_;
-    YanEngine::Object3dLight stageLight_;
-    std::unique_ptr<YanEngine::DirectionalShadowMap> stageShadowMap_;
+    yanEngine::Object3dLight stageLight_;
+    std::unique_ptr<yanEngine::DirectionalShadowMap> stageShadowMap_;
     bool stageShadowReady_ = false;
     std::filesystem::path stageLightingPath_;
     std::string stageLightingError_;
@@ -406,10 +406,10 @@ private:
     bool showLightingEditor_ = false;
     bool focusLightingEditor_ = false;
 #endif
-    YanEngine::Sprite crosshairLeft_;
-    YanEngine::Sprite crosshairRight_;
-    YanEngine::Sprite crosshairUp_;
-    YanEngine::Sprite crosshairDown_;
+    yanEngine::Sprite crosshairLeft_;
+    yanEngine::Sprite crosshairRight_;
+    yanEngine::Sprite crosshairUp_;
+    yanEngine::Sprite crosshairDown_;
     // Gaps are measured between opposite inner edges of the reticle.
     struct CrosshairSettings {
         float minGapPixels = 4.0f;
@@ -435,7 +435,7 @@ private:
     inline static const std::string kMuzzleFlashFile = "muzzle_flash.json";
     inline static const std::string kMuzzleVerticalSmokeFile = "muzzle_vertical_smoke.json";
 
-    inline static const YanEngine::Vector3 kSmokeHipOffset{0.135f, -0.072f, 0.64f};
+    inline static const yanEngine::Vector3 kSmokeHipOffset{0.135f, -0.072f, 0.64f};
     static constexpr int kMaxBounceRays = 64;
     struct MuzzleBounceSettings {
         bool enabled = true;
@@ -444,19 +444,19 @@ private:
         float range = 4.0f;
         int rayCount = 16;
         float rayDistance = 6.0f;
-        int maxLights = static_cast<int>(YanEngine::localLighting::kMaxBounceLights);
+        int maxLights = static_cast<int>(yanEngine::localLighting::kMaxBounceLights);
         float surfaceOffset = 0.03f;
         float decay = 2.0f;
     };
     struct MuzzleLightSettings {
-        YanEngine::localLighting::Mode mode = YanEngine::localLighting::Mode::Point;
+        yanEngine::localLighting::Mode mode = yanEngine::localLighting::Mode::Point;
         bool directEnabled = true;
         bool indirectEnabled = true;
         bool normalSmokeEnabled = true;
         bool verticalSmokeEnabled = true;
-        YanEngine::Vector3 color{1.0f, 0.96f, 0.83f};
-        YanEngine::Vector3 offset = kSmokeHipOffset;
-        YanEngine::Vector3 areaRotationDegrees{};
+        yanEngine::Vector3 color{1.0f, 0.96f, 0.83f};
+        yanEngine::Vector3 offset = kSmokeHipOffset;
+        yanEngine::Vector3 areaRotationDegrees{};
         float intensity = 1.35f;
         float duration = 0.04f;
         float range = 4.0f;
@@ -475,30 +475,30 @@ private:
         float verticalSmoke = 0.0f;
     };
     struct PendingMuzzleSmoke {
-        YanEngine::Vector3 position;
-        YanEngine::Vector3 direction;
+        yanEngine::Vector3 position;
+        yanEngine::Vector3 direction;
         float countScale;
         float remaining;
     };
     struct MuzzleBouncePoint {
-        YanEngine::Vector3 position{};
-        YanEngine::Vector3 normal{};
-        YanEngine::Vector3 reflectance{1.0f, 1.0f, 1.0f};
+        yanEngine::Vector3 position{};
+        yanEngine::Vector3 normal{};
+        yanEngine::Vector3 reflectance{1.0f, 1.0f, 1.0f};
         float weight = 0.0f;
         size_t colliderIndex = 0;
-        YanEngine::Matrix4x4 colliderWorld{};
+        yanEngine::Matrix4x4 colliderWorld{};
     };
     struct MuzzleBounceSample {
-        YanEngine::Vector3 origin{};
-        std::array<MuzzleBouncePoint, YanEngine::localLighting::kMaxBounceLights> points{};
+        yanEngine::Vector3 origin{};
+        std::array<MuzzleBouncePoint, yanEngine::localLighting::kMaxBounceLights> points{};
         size_t count = 0;
         float emissionScale = 1.0f;
         float calculationMs = 0.0f;
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
         struct Ray {
-            YanEngine::Vector3 end;
+            yanEngine::Vector3 end;
             bool hit;
-            YanEngine::Vector3 normal;
+            yanEngine::Vector3 normal;
             float weight;
             size_t colliderIndex;
         };
@@ -508,8 +508,8 @@ private:
     };
     MuzzleBounceSample FindMuzzleBouncePoints(bool weaponAnchored = false) const;
     uint32_t PrepareMuzzleBounceLights(const MuzzleBounceSample& sample, float envelope,
-        YanEngine::localLighting::Parameters& light) const;
-    YanEngine::localLighting::Parameters BuildMuzzleLightParameters(float envelope, const MuzzleBounceSample* sample,
+        yanEngine::localLighting::Parameters& light) const;
+    yanEngine::localLighting::Parameters BuildMuzzleLightParameters(float envelope, const MuzzleBounceSample* sample,
         bool weaponAnchored = false) const;
     struct MuzzleLightPulse {
         std::chrono::steady_clock::time_point started;
@@ -519,7 +519,7 @@ private:
         MuzzleBounceSample bounce{};
     };
     MuzzleLightSettings muzzleLightSettings_;
-    YanEngine::localLighting::Buffer muzzleLightBuffer_;
+    yanEngine::localLighting::Buffer muzzleLightBuffer_;
     std::map<std::string, MuzzleWeaponScales> muzzleWeaponScales_;
     std::optional<MuzzleLightPulse> muzzleLightPulse_;
     std::vector<PendingMuzzleSmoke> pendingVerticalSmoke_;

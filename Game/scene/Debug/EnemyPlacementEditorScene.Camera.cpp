@@ -46,7 +46,7 @@ void EnemyPlacementEditorScene::EnsureCameraSelection() {
     if (!SelectedCameraPoint()) selectedCameraPoint_=d->points.empty() ? std::string{} : d->points.front().id;
 }
 CameraPose EnemyPlacementEditorScene::CameraEyePose() const {
-    return {level_.EditPlayerPosition()+YanEngine::Vector3{0,player_.Settings().cameraHeight,0},level_.EditPlayerRotation(),60*CameraSequence::DegreesToRadians};
+    return {level_.EditPlayerPosition()+yanEngine::Vector3{0,player_.Settings().cameraHeight,0},level_.EditPlayerRotation(),60*CameraSequence::DegreesToRadians};
 }
 bool EnemyPlacementEditorScene::BuildCameraEvaluator(CameraSequence& evaluator,std::string& error) const {
     try {
@@ -83,7 +83,7 @@ bool EnemyPlacementEditorScene::BuildCameraGeometry(CameraSequence& geometry) co
     if (BuildCameraEvaluator(geometry,error)) return true;
     for (auto draft:cameraDrafts_) if (draft.id==selectedCameraSequence_) {
         if (draft.points.size()<2) return false;
-        const auto finite=[](const YanEngine::Vector3& v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); };
+        const auto finite=[](const yanEngine::Vector3& v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); };
         // Spatial guides remain editable even while timing or Hold constraints are
         // incomplete. Only this display snapshot is relaxed; never the saved draft.
         draft.enabled=true;
@@ -210,7 +210,7 @@ void EnemyPlacementEditorScene::FocusCameraPoint() {
     if (mode_==CameraMode::Top) camera_.SetTranslate({target.x,target.y+topHeight_,target.z});
     else if (mode_==CameraMode::Front) camera_.SetTranslate({target.x,target.y,target.z-topHeight_});
     else if (mode_==CameraMode::Side) camera_.SetTranslate({target.x-topHeight_,target.y,target.z});
-    else { mode_=CameraMode::Free; camera_.SetOrthographic(false); camera_.SetTranslate(target+YanEngine::Vector3{2,2,-4}); camera_.SetRotate({.42f,-.46f,0}); }
+    else { mode_=CameraMode::Free; camera_.SetOrthographic(false); camera_.SetTranslate(target+yanEngine::Vector3{2,2,-4}); camera_.SetRotate({.42f,-.46f,0}); }
     camera_.Update();
 }
 std::string EnemyPlacementEditorScene::NewCameraPointId() const {
@@ -228,7 +228,7 @@ void EnemyPlacementEditorScene::SetPathTool(PathTool tool) {
     if (tool==PathTool::Draw) SwitchCamera(CameraMode::Top);
 }
 void EnemyPlacementEditorScene::CancelDrawPath() { drawPathPoints_.clear(); cameraDragAxis_=-1; }
-void EnemyPlacementEditorScene::AddDrawPoint(const YanEngine::Vector3& position) {
+void EnemyPlacementEditorScene::AddDrawPoint(const yanEngine::Vector3& position) {
     if (cameraPreviewActive_ || pathTool_!=PathTool::Draw || mode_!=CameraMode::Top || !SelectedCameraSequence() || drawPathPoints_.size()>=1023) return;
     CameraSequencePoint p; p.id=NewCameraPointId(); p.position=position; p.position.y=drawHeight_;
     p.pathType="Linear"; p.interpolation="Linear"; p.rotationMode="FollowTangent"; p.order=static_cast<int>(drawPathPoints_.size());
@@ -264,7 +264,7 @@ bool EnemyPlacementEditorScene::InsertCameraPoint() {
         CommitCameraHistory(); cameraSequenceStatus_="Inserted point; original path shape retained."; return true;
     } catch (const std::exception& e) { cameraSequenceStatus_=e.what(); return false; }
 }
-void EnemyPlacementEditorScene::SetCameraHandle(bool outgoing,const YanEngine::Vector3& offset) {
+void EnemyPlacementEditorScene::SetCameraHandle(bool outgoing,const yanEngine::Vector3& offset) {
     auto* p=SelectedCameraPoint(); auto* d=SelectedCameraSequence(); if (!p || !d || cameraPreviewActive_) return;
     const auto index=static_cast<size_t>(p-d->points.data());
     if (p->handleType=="Auto") {
@@ -306,7 +306,7 @@ void EnemyPlacementEditorScene::SetCameraPathType(const std::string& type) {
     p.pathType=type; if (!type.empty()) { if (p.interpolation=="SmoothStep") p.easing="EaseInOut"; p.interpolation="Linear"; }
     CommitCameraHistory();
 }
-void EnemyPlacementEditorScene::MoveCameraPathSelection(const YanEngine::Vector3& delta) {
+void EnemyPlacementEditorScene::MoveCameraPathSelection(const yanEngine::Vector3& delta) {
     auto* p=SelectedCameraPoint(); if (!p || cameraPreviewActive_) return;
     if (selectedCameraHandle_>=0) {
         auto* d=SelectedCameraSequence(); CameraSequence evaluator;

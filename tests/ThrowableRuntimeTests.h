@@ -6,23 +6,23 @@
 #include <fstream>
 #include <stdexcept>
 
-inline void RunThrowableRuntimeTests(YanEngine::GameApp& app) {
+inline void RunThrowableRuntimeTests(yanEngine::GameApp& app) {
     const auto check=[](bool ok,const char* message) { if (!ok) throw std::runtime_error(message); };
     const auto close=[](float a,float b) { return std::abs(a-b)<.005f; };
-    const auto aim=[](const YanEngine::Vector3& eye,const YanEngine::Vector3& forward) {
-        auto camera=YanEngine::Matrix4x4::MakeIdentity4x4();
+    const auto aim=[](const yanEngine::Vector3& eye,const yanEngine::Vector3& forward) {
+        auto camera=yanEngine::Matrix4x4::MakeIdentity4x4();
         camera.m[3][0]=eye.x; camera.m[3][1]=eye.y; camera.m[3][2]=eye.z;
         camera.m[2][0]=forward.x; camera.m[2][1]=forward.y; camera.m[2][2]=forward.z;
         return camera;
     };
-    const auto addBox=[](StageWorld& world,const YanEngine::Vector3& center,const YanEngine::Vector3& halfSize) {
+    const auto addBox=[](StageWorld& world,const yanEngine::Vector3& center,const yanEngine::Vector3& halfSize) {
         StageCollider box;
         box.position=center; box.scale=halfSize;
         box.local={{-1,-1,-1},{1,1,1}};
         box.UpdateMatrices();
         world.colliders.push_back(box);
     };
-    const auto place=[](Enemy& enemy,const YanEngine::Vector3& pos) {
+    const auto place=[](Enemy& enemy,const yanEngine::Vector3& pos) {
         enemy.SetPosition(pos);
         enemy.UpdateVisuals(0);
     };
@@ -45,10 +45,10 @@ inline void RunThrowableRuntimeTests(YanEngine::GameApp& app) {
             StageHit floor;
             check(level.EditCollision().Raycast(pickup.position,{0,-1,0},.5f,floor) && floor.normal.y>.55f,
                 "campaign pickup floor support");
-            const auto feet=pickup.position-YanEngine::Vector3{0,floor.distance,0};
+            const auto feet=pickup.position-yanEngine::Vector3{0,floor.distance,0};
             check(!guns.Nearest(feet),"campaign pickup overlaps weapon interaction");
             items.Throw(aim(pickup.position,{0,0,1}));
-            PickupAim query(level.EditCollision(),feet+YanEngine::Vector3{0,1.6f,0},{0,-1,0});
+            PickupAim query(level.EditCollision(),feet+yanEngine::Vector3{0,1.6f,0},{0,-1,0});
             items.AddPickupTargets(query);
             check(query.Target()==AimedPickup{PickupKind::Throwable,index} && items.TryPickupAt(index),"campaign pickup inaccessible");
         }
@@ -63,7 +63,7 @@ inline void RunThrowableRuntimeTests(YanEngine::GameApp& app) {
     check(game && game->showroom_ && game->stageLoaded_ && game->enemies_.size()>=6,"showroom initialization");
     auto& items=game->throwables_;
     const auto pickup=[&](size_t i) {
-        game->player_.SetPositionForDebug(items.Pickups()[i].position-YanEngine::Vector3{0,.35f,0});
+        game->player_.SetPositionForDebug(items.Pickups()[i].position-yanEngine::Vector3{0,.35f,0});
         AimPickupTestCamera(game->player_,game->camera_,items.Pickups()[i].position);
         const auto* definition=items.AvailablePickup(i);
         check(definition && game->RefreshPickupPrompt(true)=="E PICK UP - "+definition->displayName,"Throwable pickup prompt");
@@ -88,7 +88,7 @@ inline void RunThrowableRuntimeTests(YanEngine::GameApp& app) {
     Enemy* crowd[]={&target,&mixed,&bystander};
     const auto targetStart=target.CaptureDebug();
     const auto mixedStart=mixed.CaptureDebug();
-    const auto resetTarget=[&](Enemy& e,const Enemy::DebugState& state,const YanEngine::Vector3& p) {
+    const auto resetTarget=[&](Enemy& e,const Enemy::DebugState& state,const yanEngine::Vector3& p) {
         app.Dx()->WaitForGPU();
         e.RestoreDebug(state);
         place(e,p);
@@ -102,12 +102,12 @@ inline void RunThrowableRuntimeTests(YanEngine::GameApp& app) {
             const auto& part=state.parts[i];
             if (part.role!=EnemyPartRole::Body || !part.geometry || !state.models[i]) continue;
             const auto& pose=state.visualTransforms[i];
-            const auto matrix=YanEngine::Matrix4x4::Multiply(state.models[i]->GetRootLocalMatrix(),
-                YanEngine::Matrix4x4::MakeAffineMatrix(pose.scale,pose.rotate,pose.translate));
+            const auto matrix=yanEngine::Matrix4x4::Multiply(state.models[i]->GetRootLocalMatrix(),
+                yanEngine::Matrix4x4::MakeAffineMatrix(pose.scale,pose.rotate,pose.translate));
             for (const auto& face:part.geometry->faces) {
                 const auto point=EnemyPartTransformPoint((face[0]+face[1]+face[2])*(1.0f/3),matrix);
-                const auto eye=point-YanEngine::Vector3{0,(item.lift-gravity*flightTime*.5f)*flightTime,distance};
-                const auto velocity=YanEngine::Vector3{0,item.lift-gravity*flightTime*.5f,item.speed};
+                const auto eye=point-yanEngine::Vector3{0,(item.lift-gravity*flightTime*.5f)*flightTime,distance};
+                const auto velocity=yanEngine::Vector3{0,item.lift-gravity*flightTime*.5f,item.speed};
                 if (enemy.Raycast(eye,velocity,distance+.01f,hit) && hit.partIndex==i) return aim(eye,{0,0,1});
             }
         }
@@ -192,7 +192,7 @@ inline void RunThrowableRuntimeTests(YanEngine::GameApp& app) {
     items.Throw(aim({0,.9f,0},{0,-1,0}));
     items.Update(.2f,route,crowd);
     check(items.GetState().effects.size()==1 && !items.EffectFor(bystander).attraction,"ground arming and lure radius");
-    const YanEngine::Vector3 player{0,0,15};
+    const yanEngine::Vector3 player{0,0,15};
     target.PursuePlayer(player);
     const auto chaseState=target.GetState();
     mixed.SetAIPaused(true);
@@ -317,7 +317,7 @@ inline void RunThrowableRuntimeTests(YanEngine::GameApp& app) {
     zeroDirect.Set(EnemyPartRole::Arm,0);
     mixed.ApplyThrowableBlast({{0,1,2},5,20,10},tuning.blastPartMultipliers,{direct,80,25},zeroDirect);
     check(mixed.CaptureDebug().parts[direct].hp==150,"zero direct multiplier reapplied blast to the hit part");
-    mixed.Update(.02f,player,&world,1.65f,128,1,YanEngine::Vector3{0,0,0});
+    mixed.Update(.02f,player,&world,1.65f,128,1,yanEngine::Vector3{0,0,0});
     check(mixed.IsAttracted(),"pool attraction fixture");
     app.Dx()->WaitForGPU();
     const auto id=mixed.Definition().id;

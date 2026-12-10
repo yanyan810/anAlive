@@ -4,7 +4,7 @@
 #include "WinApp.h"
 #include <format>
 
-namespace YanEngine {
+namespace yanEngine {
 
 namespace stringUtility {
 
@@ -17,4 +17,4 @@ namespace stringUtility {
 
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

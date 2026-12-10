@@ -3,14 +3,14 @@
 #include <iostream>
 
 static bool Near(float a, float b) { return std::abs(a-b) < 2e-4f; }
-static void SameMatrix(const YanEngine::Matrix4x4& a, const YanEngine::Matrix4x4& b) {
+static void SameMatrix(const yanEngine::Matrix4x4& a, const yanEngine::Matrix4x4& b) {
     for (int row=0;row<4;++row) for (int col=0;col<4;++col) assert(Near(a.m[row][col],b.m[row][col]));
 }
-static YanEngine::Matrix4x4 Render(const EnemyProceduralAnimation& animation,
+static yanEngine::Matrix4x4 Render(const EnemyProceduralAnimation& animation,
     const EnemyProceduralAnimation::Pose& pose, const EnemyPart* part,
-    const YanEngine::Vector3& scale, const YanEngine::Vector3& rotation, const YanEngine::Vector3& position) {
+    const yanEngine::Vector3& scale, const yanEngine::Vector3& rotation, const yanEngine::Vector3& position) {
     const auto transform=animation.TransformFor(pose,part,scale,rotation,position);
-    return YanEngine::Matrix4x4::MakeAffineMatrix(scale,transform.rotate,transform.translate);
+    return yanEngine::Matrix4x4::MakeAffineMatrix(scale,transform.rotate,transform.translate);
 }
 int main() {
     auto parts=MakeEnemyParts({{-.3f,0,-1},{.3f,2.5f,1}});
@@ -29,10 +29,10 @@ int main() {
         const auto leftOrRight=i==2 ? 1.0f : -1.0f;
         assert(std::abs(point.z-leftOrRight*.38f)<std::abs(center.z-leftOrRight*.38f));
         animation.settings.enabled=false;
-        SameMatrix(Render(animation,animation.Sample(parts,{1,1,1},true),&arm,{1,1,1},{},{}),YanEngine::Matrix4x4::MakeIdentity4x4());
+        SameMatrix(Render(animation,animation.Sample(parts,{1,1,1},true),&arm,{1,1,1},{},{}),yanEngine::Matrix4x4::MakeIdentity4x4());
         animation.settings.enabled=true;
     }
-    const YanEngine::Vector3 scale{.6f,2,1.4f}, position{3,0,9};
+    const yanEngine::Vector3 scale{.6f,2,1.4f}, position{3,0,9};
     animation.Advance(.125f,true,parts);
     const auto walkingArms=animation.Sample(parts,{1,1,1},true);
     const auto leftCenter=(parts[2].bounds.min+parts[2].bounds.max)*.5f;
@@ -42,16 +42,16 @@ int main() {
     assert(leftPoint.x<leftCenter.x && rightPoint.x>rightCenter.x); // Opposing forward/back swings.
     animation.Reset();
     // Arbitrary facing, pitch/roll, nonuniform scale, both Euler singularities.
-    for (const YanEngine::Vector3 rotation : {YanEngine::Vector3{0,0,0}, YanEngine::Vector3{.3f,-.8f,.2f},
-        YanEngine::Vector3{.4f,1.57079632679f,.2f}, YanEngine::Vector3{-.3f,-1.57079632679f,.8f}}) {
-        const auto base=YanEngine::Matrix4x4::MakeAffineMatrix(scale,rotation,position);
+    for (const yanEngine::Vector3 rotation : {yanEngine::Vector3{0,0,0}, yanEngine::Vector3{.3f,-.8f,.2f},
+        yanEngine::Vector3{.4f,1.57079632679f,.2f}, yanEngine::Vector3{-.3f,-1.57079632679f,.8f}}) {
+        const auto base=yanEngine::Matrix4x4::MakeAffineMatrix(scale,rotation,position);
         auto pose=animation.Sample(parts,scale,true);
         SameMatrix(Render(animation,pose,nullptr,scale,rotation,position),base);
         animation.Advance(.125f,true,parts);
         pose=animation.Sample(parts,scale,true);
         const auto animated=Render(animation,pose,nullptr,scale,rotation,position);
-        SameMatrix(animated,YanEngine::Matrix4x4::Multiply(YanEngine::Matrix4x4::Multiply(YanEngine::Matrix4x4::Scale(scale),pose.root),
-            YanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},rotation,position)));
+        SameMatrix(animated,yanEngine::Matrix4x4::Multiply(yanEngine::Matrix4x4::Multiply(yanEngine::Matrix4x4::Scale(scale),pose.root),
+            yanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},rotation,position)));
         // Shoulder/hip pivots remain attached to the same root as the torso.
         for (size_t i=2;i<parts.size();++i) {
             const auto& part=parts[i];
@@ -88,7 +88,7 @@ int main() {
     auto crawlParts=original;
     DamageEnemyPart(crawlParts,EnemyPartType::LeftLeg,1000);
     DamageEnemyPart(crawlParts,EnemyPartType::RightLeg,1000);
-    const YanEngine::Vector3 crawlScale{.6f,2,1.4f};
+    const yanEngine::Vector3 crawlScale{.6f,2,1.4f};
     // A full cycle with two, one, and zero surviving arms. The visual pose
     // remains above the base plane and every shoulder stays attached.
     for (int armCount=2;armCount>=0;--armCount) {
@@ -101,7 +101,7 @@ int main() {
                 if (part.Destroyed()) continue;
                 const auto matrix=Render(animation,pose,&part,crawlScale,{},{});
                 for (int corner=0;corner<8;++corner) {
-                    const YanEngine::Vector3 point{(corner&1)?part.bounds.max.x:part.bounds.min.x,
+                    const yanEngine::Vector3 point{(corner&1)?part.bounds.max.x:part.bounds.min.x,
                         (corner&2)?part.bounds.max.y:part.bounds.min.y,(corner&4)?part.bounds.max.z:part.bounds.min.z};
                     lowest=std::min(lowest,EnemyPartTransformPoint(point,matrix).y);
                 }
@@ -137,10 +137,10 @@ int main() {
     SameMatrix(Render(animation,crawl,&parts[2],scale,{},position),Render(animation,crawl,nullptr,scale,{},position));
     animation.settings.enabled=false;
     SameMatrix(Render(animation,animation.Sample(parts,scale,true),nullptr,scale,{},position),
-        YanEngine::Matrix4x4::MakeAffineMatrix(scale,{},position));
+        yanEngine::Matrix4x4::MakeAffineMatrix(scale,{},position));
     animation.settings.enabled=true;
     SameMatrix(Render(animation,animation.Sample(parts,scale,false),nullptr,scale,{},position),
-        YanEngine::Matrix4x4::MakeAffineMatrix(scale,{},position));
+        yanEngine::Matrix4x4::MakeAffineMatrix(scale,{},position));
     animation.Reset();
     assert(animation.Sample(original,scale,true).swing==0);
     animation.Advance(std::numeric_limits<float>::infinity(),true,original);

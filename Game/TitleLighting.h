@@ -15,20 +15,20 @@ struct TitleLighting {
         float offBrightness=0;
     };
     struct Spot {
-        YanEngine::Vector3 position{}, direction{0,-1,0}, color{1,1,1};
+        yanEngine::Vector3 position{}, direction{0,-1,0}, color{1,1,1};
         float intensity=1, distance=22, decay=1.5f;
         float outerAngle=40, innerAngle=25; // Cone half-angles, in degrees.
         float specularStrength=.12f; // Keep the dark walls from reflecting brighter than the targets.
         Flicker flicker;
     };
-    YanEngine::Vector3 direction{.25f,-1,.5f}, color{1,1,1};
+    yanEngine::Vector3 direction{.25f,-1,.5f}, color{1,1,1};
     float intensity=.22f;
     float ambientIntensity=.08f; // Minimum diffuse fill, independent of direct light and shadows.
     struct Shadow {
         bool enabled=true;
         float strength=.6f, bias=.0008f;
         bool roomCastsShadows=false;
-        YanEngine::Vector3 center{0,2,8};
+        yanEngine::Vector3 center{0,2,8};
         float viewSize=40, lightDistance=40, nearClip=.1f, farClip=100;
     } shadow;
     std::array<Spot,3> spots{{
@@ -38,17 +38,17 @@ struct TitleLighting {
     }};
     inline static constexpr std::array<const char*,3> names{"UNALIVE","Enemy","GAME START"};
 
-    static YanEngine::Vector3 Unit(const YanEngine::Vector3& v) {
+    static yanEngine::Vector3 Unit(const yanEngine::Vector3& v) {
         const float length=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);
-        return length>1e-5f ? v*(1/length) : YanEngine::Vector3{0,-1,0};
+        return length>1e-5f ? v*(1/length) : yanEngine::Vector3{0,-1,0};
     }
-    void Apply(YanEngine::Object3dLight& light) const {
+    void Apply(yanEngine::Object3dLight& light) const {
         light.SetDirectionalLightColor({color.x,color.y,color.z,1});
         light.SetDirectionalLightDirection(Unit(direction));
         light.SetDirectionalLightIntensity(intensity);
         light.SetAmbientFillIntensity(ambientIntensity);
         light.SetPointLightIntensity(0);
-        YanEngine::Object3dLight::SpotLights gpu{};
+        yanEngine::Object3dLight::SpotLights gpu{};
         for (size_t i=0;i<spots.size();++i) {
             const auto& s=spots[i];
             gpu[i]={ {s.color.x,s.color.y,s.color.z,1}, s.position, s.intensity,
@@ -59,7 +59,7 @@ struct TitleLighting {
         light.SetSpotLights(gpu);
     }
     nlohmann::json ToJson() const {
-        const auto vec=[](const YanEngine::Vector3& v) { return nlohmann::json::array({v.x,v.y,v.z}); };
+        const auto vec=[](const yanEngine::Vector3& v) { return nlohmann::json::array({v.x,v.y,v.z}); };
         nlohmann::json data{{"version",1},{"directional",{
             {"direction",vec(direction)},{"color",vec(color)},{"intensity",intensity},{"ambientIntensity",ambientIntensity}}}};
         data["shadow"]={{"enabled",shadow.enabled},{"strength",shadow.strength},{"depthBias",shadow.bias},
@@ -87,7 +87,7 @@ struct TitleLighting {
         };
         const auto vec=[&](const nlohmann::json& value,float lo,float hi) {
             if (!value.is_array() || value.size()!=3) throw std::runtime_error("Light requires a 3-vector");
-            return YanEngine::Vector3{number(value[0],lo,hi),number(value[1],lo,hi),number(value[2],lo,hi)};
+            return yanEngine::Vector3{number(value[0],lo,hi),number(value[1],lo,hi),number(value[2],lo,hi)};
         };
         const auto axis=[&](const nlohmann::json& value) {
             auto v=vec(value,-1e6f,1e6f);

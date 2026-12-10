@@ -16,7 +16,7 @@ struct Settings {
     float jumpHeight = .65f;
 };
 inline void Look(
-    YanEngine::Transform& transform,
+    yanEngine::Transform& transform,
     float dx,
     float dy,
     const Settings& settings,
@@ -40,7 +40,7 @@ inline void Look(
             -kPitchLimit,
             kPitchLimit);
 }
-inline void Move(YanEngine::Transform& transform, float right, float forward, float dt, const Settings& settings) {
+inline void Move(yanEngine::Transform& transform, float right, float forward, float dt, const Settings& settings) {
     const float length = std::sqrt(right * right + forward * forward);
     if (length == 0.0f || dt <= 0.0f) return;
     right /= length;

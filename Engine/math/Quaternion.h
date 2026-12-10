@@ -2,7 +2,7 @@
 #include <cmath>
 #include <algorithm>
 
-namespace YanEngine {
+namespace yanEngine {
 
 struct Quaternion {
     float x = 0.0f;
@@ -130,4 +130,4 @@ static Matrix4x4 MakeAffineMatrix(
     return M;
 }
 
-} // namespace YanEngine
+} // namespace yanEngine

@@ -4,7 +4,7 @@
 #include "Model.h"
 #include <stdexcept>
 
-namespace YanEngine {
+namespace yanEngine {
 
 // One depth-only directional pass. The owning scene determines its casters and coverage.
 class DirectionalShadowMap {
@@ -119,4 +119,4 @@ private:
     size_t drawCount_=0;
 };
 
-} // namespace YanEngine
+} // namespace yanEngine

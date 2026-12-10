@@ -19,16 +19,16 @@ void EnemyPlacementEditorScene::LoadCameraSequences(const std::string& path) {
     StopCameraPreview();
     CancelDrawPath(); selectedCameraSegment_=selectedCameraHandle_=-1; cameraEvaluatorKey_=cameraGeometryKey_=nullptr;
     StageLoader loaded;
-    if (!loaded.Load(path) || loaded.id!=stageId_) {
+    if (!loaded.Load(path) || loaded.EditId()!=stageId_) {
         cameraSequenceStatus_="Camera reload failed: "+loaded.Error(); return;
     }
-    cameraDrafts_=loaded.cameraSequences; blenderCameraDrafts_=loaded.blenderCameraSequences;
-    cameraOverrides_=loaded.cameraOverrides; cameraOverrideLoadError_=!loaded.cameraOverrideWarning.empty();
+    cameraDrafts_=loaded.EditCameraSequences(); blenderCameraDrafts_=loaded.EditBlenderCameraSequences();
+    cameraOverrides_=loaded.EditCameraOverrides(); cameraOverrideLoadError_=!loaded.EditCameraOverrideWarning().empty();
     cameraBaseline_=CameraSequence::ToJson(cameraDrafts_);
-    cameraSequenceStatus_=loaded.cameraWarning+" "+loaded.cameraOverrideWarning;
+    cameraSequenceStatus_=loaded.EditCameraWarning()+" "+loaded.EditCameraOverrideWarning();
     if (cameraSequenceStatus_==" ") cameraSequenceStatus_="Camera sequences loaded. Blender base + F7 overrides.";
     cameraHistory_={cameraDrafts_}; cameraHistoryIndex_=0;
-    cameraPreviewTime_=0; drawHeight_=level_.playerPosition.y+player_.Settings().cameraHeight; EnsureCameraSelection();
+    cameraPreviewTime_=0; drawHeight_=level_.EditPlayerPosition().y+player_.Settings().cameraHeight; EnsureCameraSelection();
 }
 
 CameraSequenceDefinition* EnemyPlacementEditorScene::SelectedCameraSequence() {
@@ -46,20 +46,20 @@ void EnemyPlacementEditorScene::EnsureCameraSelection() {
     if (!SelectedCameraPoint()) selectedCameraPoint_=d->points.empty() ? std::string{} : d->points.front().id;
 }
 CameraPose EnemyPlacementEditorScene::CameraEyePose() const {
-    return {level_.playerPosition+YanEngine::Vector3{0,player_.Settings().cameraHeight,0},level_.playerRotation,60*CameraSequence::DegreesToRadians};
+    return {level_.EditPlayerPosition()+YanEngine::Vector3{0,player_.Settings().cameraHeight,0},level_.EditPlayerRotation(),60*CameraSequence::DegreesToRadians};
 }
 bool EnemyPlacementEditorScene::BuildCameraEvaluator(CameraSequence& evaluator,std::string& error) const {
     try {
         for (const auto& d:cameraDrafts_) if (d.id==selectedCameraSequence_) {
             const auto eye=CameraEyePose();
             const nlohmann::json key={CameraSequence::ToJson({d}),eye.position.x,eye.position.y,eye.position.z,eye.rotation.x,eye.rotation.y,eye.rotation.z,eye.fov,
-                level_.playerPosition.x,level_.playerPosition.y,level_.playerPosition.z};
+                level_.EditPlayerPosition().x,level_.EditPlayerPosition().y,level_.EditPlayerPosition().z};
             if (key!=cameraEvaluatorKey_) {
                 cameraEvaluatorKey_=key; cameraEvaluatorValid_=false;
                 try {
                     auto checked=CameraSequence::Parse({{"cameraSequences",key[0]}});
                     checked.front().enabled=true;
-                    cameraEvaluatorValid_=cameraEvaluatorCache_.Start(checked.front(),eye,level_.playerPosition);
+                    cameraEvaluatorValid_=cameraEvaluatorCache_.Start(checked.front(),eye,level_.EditPlayerPosition());
                     cameraEvaluatorError_=cameraEvaluatorValid_ ? "" : "Cannot evaluate sequence";
                 } catch (const std::exception& e) { cameraEvaluatorError_=e.what(); }
             }
@@ -96,10 +96,10 @@ bool EnemyPlacementEditorScene::BuildCameraGeometry(CameraSequence& geometry) co
         }
         const auto eye=CameraEyePose();
         const nlohmann::json key={CameraSequence::ToJson({draft}),eye.position.x,eye.position.y,eye.position.z,eye.rotation.x,eye.rotation.y,eye.rotation.z,eye.fov,
-            level_.playerPosition.x,level_.playerPosition.y,level_.playerPosition.z};
+            level_.EditPlayerPosition().x,level_.EditPlayerPosition().y,level_.EditPlayerPosition().z};
         if (key!=cameraGeometryKey_) {
             cameraGeometryKey_=key;
-            cameraGeometryValid_=cameraGeometryCache_.Start(draft,eye,level_.playerPosition);
+            cameraGeometryValid_=cameraGeometryCache_.Start(draft,eye,level_.EditPlayerPosition());
         }
         if (cameraGeometryValid_) geometry=cameraGeometryCache_;
         return cameraGeometryValid_;

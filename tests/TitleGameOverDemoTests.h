@@ -64,7 +64,7 @@ inline void RunTitleGameOverDemoTests(YanEngine::GameApp& app) {
         if (pose==2) check(title->SetMode(Mode::GameStart),"Could not hide demo text for camera test");
         const auto position=originalPose.translate+YanEngine::Vector3{pose==1 ? 0.0f : .75f,0,0};
         const auto rotation=originalPose.rotate+YanEngine::Vector3{0,pose==0 ? 0.0f : .16f,0};
-        title->player_.SetStage(&title->level_.collision,position,rotation);
+        title->player_.SetStage(&title->level_.EditCollision(),position,rotation);
         title->UpdateWorld(app,0,false);
         if (pose==2) check(title->SetMode(Mode::GameOver),"Could not restore demo mode after camera movement");
         const auto frame=capture(("01-camera-motion-"+std::to_string(pose)).c_str());
@@ -72,7 +72,7 @@ inline void RunTitleGameOverDemoTests(YanEngine::GameApp& app) {
         const auto reference=capture(("01-camera-reference-"+std::to_string(pose)).c_str());
         check(difference(frame,reference)==0,"GAME OVER retained stale camera projection after movement/turn/mode switch");
     }
-    title->player_.SetStage(&title->level_.collision,originalPose.translate,originalPose.rotate);
+    title->player_.SetStage(&title->level_.EditCollision(),originalPose.translate,originalPose.rotate);
     title->UpdateWorld(app,0,false);
     const auto demoAim=[&] {
         const auto origin=title->player_.EyePosition();
@@ -83,7 +83,7 @@ inline void RunTitleGameOverDemoTests(YanEngine::GameApp& app) {
             const auto direction=delta*(1/length);
             const auto hit=title->TraceDemoText(origin,direction,100);
             StageHit wall;
-            if (hit && (!title->level_.collision.Raycast(origin,direction,hit->distance,wall) || wall.distance>hit->distance-.001f)) return direction;
+            if (hit && (!title->level_.EditCollision().Raycast(origin,direction,hit->distance,wall) || wall.distance>hit->distance-.001f)) return direction;
         }
         throw std::runtime_error("Cannot aim at visible GAME OVER geometry");
     };
@@ -96,9 +96,9 @@ inline void RunTitleGameOverDemoTests(YanEngine::GameApp& app) {
     const auto direction=demoAim();
     StageCollider wall; const auto wallCenter=title->player_.EyePosition()+direction*2;
     wall.local={wallCenter-YanEngine::Vector3{.3f,.3f,.3f},wallCenter+YanEngine::Vector3{.3f,.3f,.3f}}; wall.UpdateMatrices();
-    title->level_.collision.colliders.push_back(wall);
+    title->level_.EditCollision().colliders.push_back(wall);
     fire(direction); check(!scenes.IsTransitioning(),"A shot through a wall started the demo");
-    title->level_.collision.colliders.pop_back(); title->bullets_.Clear();
+    title->level_.EditCollision().colliders.pop_back(); title->bullets_.Clear();
     fire(direction);
     check(scenes.IsTransitioning() && title->transitionRequested_ && !title->SetMode(Mode::GameStart),
         "GAME OVER impact did not request/lock the stage transition");
@@ -124,7 +124,7 @@ inline void RunTitleGameOverDemoTests(YanEngine::GameApp& app) {
             const float range=StageLength(enemy->GetPosition()-game->player_.GetTransform().translate);
             check(d.id=="normal" && range>d.collisionRadius+.4f && range<d.attackRange,
                 "Demo enemy overlaps player or starts outside melee range");
-            check(EnemyNavigation::Clear(&game->level_.collision,enemy->GetPosition(),game->player_.GetTransform().translate,
+            check(EnemyNavigation::Clear(&game->level_.EditCollision(),enemy->GetPosition(),game->player_.GetTransform().translate,
                 d.collisionRadius,d.collisionHeight),"Demo enemy body route is blocked");
             for (size_t j=0;j<i;++j) check(StageLength(enemy->GetPosition()-game->enemies_[j]->GetPosition())>
                 d.collisionRadius+game->enemies_[j]->Definition().collisionRadius,"Demo enemies overlap");
@@ -194,7 +194,7 @@ inline void RunTitleGameOverDemoTests(YanEngine::GameApp& app) {
     for (const auto& face:title->startExplosion_.source.geometry->faces) {
         const auto delta=(face[0]+face[1]+face[2])*(1.0f/3)-origin; const auto d=delta*(1/StageLength(delta));
         EnemyPartHit hit; StageHit block;
-        if (title->startTarget_->Raycast(origin,d,100,hit) && !title->level_.collision.Raycast(origin,d,hit.distance,block)) {
+        if (title->startTarget_->Raycast(origin,d,100,hit) && !title->level_.EditCollision().Raycast(origin,d,hit.distance,block)) {
             normalDirection=d; found=true; break;
         }
     }
@@ -203,14 +203,14 @@ inline void RunTitleGameOverDemoTests(YanEngine::GameApp& app) {
     title->UpdateWorld(app,title->start_.delay+.01f,false);
     check(scenes.IsTransitioning(),"Normal GAME START did not request transition");
     finishTransition(); game=dynamic_cast<GameScene*>(scenes.Current());
-    check(game && game->stageLoaded_ && game->level_.id=="stage03" && scenes.CurrentName()=="Stage03" &&
+    check(game && game->stageLoaded_ && game->level_.EditId()=="stage03" && scenes.CurrentName()=="Stage03" &&
         !game->IsGameOverDemo() && game->player_.GetHP()==100 &&
         game->player_.CurrentWeapon().Definition().id.empty() && game->player_.IsMovementEnabled(),
         "GAME START did not enter normal Stage03 with ordinary HP, equipment and movement");
     check(!app.Render()->DeathPostEffect().Active(),"Demo post effects leaked to normal game");
-    check(StageLength(game->player_.GetTransform().translate-game->level_.playerPosition)<.001f,
+    check(StageLength(game->player_.GetTransform().translate-game->level_.EditPlayerPosition())<.001f,
         "GAME START did not spawn at the Stage03 player spawn");
-    const auto& shutters=game->level_.shutters.shutters;
+    const auto& shutters=game->level_.EditShutters().shutters;
     check(!shutters.empty() && std::all_of(shutters.begin(),shutters.end(),
         [](const auto& shutter) { return shutter.state==ShutterState::Closed; }),
         "Stage03 shutters should start closed");

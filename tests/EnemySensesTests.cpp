@@ -193,14 +193,14 @@ int main() try {
                 std::ofstream trace("enemy-stairs-trace.txt");
                 for (size_t scenario=0;scenario<cases.size();++scenario) {
                     const auto [start,target]=cases[scenario]; EnemyNavigation route; YanEngine::Vector3 feet=start,rotation{};
-                    const bool planned=route.Plan(&hotel.collision,feet,target,normal.collisionRadius,normal.collisionHeight);
+                    const bool planned=route.Plan(&hotel.EditCollision(),feet,target,normal.collisionRadius,normal.collisionHeight);
                     trace<<scenario<<" planned="<<planned<<" state="<<static_cast<int>(route.state)<<" failure="<<static_cast<int>(route.failure)<<" points="<<route.path.size()<<std::endl;
                     Check(planned,"hotel stairs route failed to plan; see enemy-stairs-trace.txt");
                     for (int frame=0;frame<5400 && StageLength(feet-target)>.06f;++frame) {
                         const auto before=feet;
-                        route.Move(feet,rotation,target,normal.moveSpeed,1.f/60,&hotel.collision,normal.collisionRadius,normal.collisionHeight);
-                        feet=EnemyNavigation::ConstrainMotion(hotel.collision,before,feet,normal.collisionRadius,normal.collisionHeight);
-                        Check(EnemyNavigation::Clear(&hotel.collision,feet,feet,normal.collisionRadius,normal.collisionHeight),"stair navigation intersected geometry");
+                        route.Move(feet,rotation,target,normal.moveSpeed,1.f/60,&hotel.EditCollision(),normal.collisionRadius,normal.collisionHeight);
+                        feet=EnemyNavigation::ConstrainMotion(hotel.EditCollision(),before,feet,normal.collisionRadius,normal.collisionHeight);
+                        Check(EnemyNavigation::Clear(&hotel.EditCollision(),feet,feet,normal.collisionRadius,normal.collisionHeight),"stair navigation intersected geometry");
                         if (frame%120==0) trace<<"  "<<frame<<" "<<feet.x<<","<<feet.y<<","<<feet.z<<" state="<<static_cast<int>(route.state)<<" failure="<<static_cast<int>(route.failure)<<std::endl;
                     }
                     Check(StageLength(feet-target)<.06f,"hotel stairs pursuit stalled; see enemy-stairs-trace.txt");
@@ -211,37 +211,37 @@ int main() try {
                 YanEngine::Vector3 feet{4.4f,12,10.8f},rotation{}; EnemyNavigation route;
                 const YanEngine::Vector3 target{4.4f,10.62f,6};
                 for (int frame=0;frame<fps*8 && (std::hypot(feet.x-target.x,feet.z-target.z)>.06f || std::abs(feet.y-target.y)>.25f);++frame)
-                    route.Move(feet,rotation,target,normal.moveSpeed,1.f/fps,&hotel.collision,normal.collisionRadius,normal.collisionHeight);
+                    route.Move(feet,rotation,target,normal.moveSpeed,1.f/fps,&hotel.EditCollision(),normal.collisionRadius,normal.collisionHeight);
                 Check(std::hypot(feet.x-target.x,feet.z-target.z)<.06f && std::abs(feet.y-target.y)<.25f,"ramp pursuit depends on FPS or rejected lifted player feet");
             }
             const YanEngine::Vector3 corridor{28,12,11};
             YanEngine::Vector3 p{28,12,19},r{0,-1.57079632679f,0};
             EnemyNavigation route;
-            Check(route.Plan(&hotel.collision,p,corridor,normal.collisionRadius,normal.collisionHeight),
+            Check(route.Plan(&hotel.EditCollision(),p,corridor,normal.collisionRadius,normal.collisionHeight),
                 "normal movement body cannot pass hotel room doorway");
             EnemyAI ai; ai.settings.senses=normal.senses; ai.settings.moveSpeed=normal.moveSpeed;
             for (int frame=0;frame<300;++frame)
-                ai.Update(p,r,corridor,1.0f/60,false,&hotel.collision,normal.collisionRadius,normal.collisionHeight,1.6f);
+                ai.Update(p,r,corridor,1.0f/60,false,&hotel.EditCollision(),normal.collisionRadius,normal.collisionHeight,1.6f);
             Check(ai.hasLastSeen && ai.visible && p.z<12.8f,
                 "normal enemy did not spot and follow player into corridor");
             // Replanning from arbitrary positions must still find the narrow opening.
             for (float x:{27.4185f,29.336f}) {
                 ai={}; ai.settings.senses=normal.senses;
                 p={x,12,18.5f}; r={0,-1.57079632679f,0};
-                ai.Update(p,r,{28,12,12},.4f,false,&hotel.collision,normal.collisionRadius,normal.collisionHeight,1.6f);
+                ai.Update(p,r,{28,12,12},.4f,false,&hotel.EditCollision(),normal.collisionRadius,normal.collisionHeight,1.6f);
                 for (int frame=0;frame<600;++frame) {
                     const auto before=p;
-                    ai.Update(p,r,{29,12,11.5f},1.0f/60,false,&hotel.collision,normal.collisionRadius,normal.collisionHeight,1.6f);
-                    p=hotel.collision.Move(before,p,normal.collisionRadius,normal.collisionHeight);
+                    ai.Update(p,r,{29,12,11.5f},1.0f/60,false,&hotel.EditCollision(),normal.collisionRadius,normal.collisionHeight,1.6f);
+                    p=hotel.EditCollision().Move(before,p,normal.collisionRadius,normal.collisionHeight);
                 }
                 Check(p.z<12.8f && ai.visible,"doorway edge caused chase to stall during replanning");
             }
             // A physical wall slide must leave a valid starting point for navigation.
-            p=hotel.collision.Move({28,12,13.5f},{27.5f,12,13},normal.collisionRadius,normal.collisionHeight);
-            Check(route.Plan(&hotel.collision,p,{29,12,11.5f},normal.collisionRadius,normal.collisionHeight),
+            p=hotel.EditCollision().Move({28,12,13.5f},{27.5f,12,13},normal.collisionRadius,normal.collisionHeight);
+            Check(route.Plan(&hotel.EditCollision(),p,{29,12,11.5f},normal.collisionRadius,normal.collisionHeight),
                 "wall contact stranded enemy with occupied navigation start");
-            p=hotel.collision.Move({28.45f,12,12.48f},{28.55f,12,12.5f},normal.collisionRadius,normal.collisionHeight);
-            Check(route.Plan(&hotel.collision,p,{29,12,11.5f},normal.collisionRadius,normal.collisionHeight),
+            p=hotel.EditCollision().Move({28.45f,12,12.48f},{28.55f,12,12.5f},normal.collisionRadius,normal.collisionHeight);
+            Check(route.Plan(&hotel.EditCollision(),p,{29,12,11.5f},normal.collisionRadius,normal.collisionHeight),
                 "shallow wall slide stranded enemy with occupied navigation start");
         }
         nlohmann::json data; std::ifstream("../../resources/Data/enemies.json")>>data;

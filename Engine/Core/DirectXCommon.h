@@ -20,8 +20,7 @@ inline void RunClothRuntimeTests(YanEngine::GameApp& app);
 
 namespace YanEngine {
 
-class DirectXCommon
-{
+class DirectXCommon{
 
 public:
 	void	Initialize(WinApp* winApp);
@@ -63,9 +62,9 @@ public:
 
 	//getter
 	ID3D12Device* GetDevice() const { return device_.Get(); }
-	ID3D12CommandQueue* GetCommandQueue() const { return commandQueue.Get(); }
-	ID3D12GraphicsCommandList* GetCommandList() const { return commandList.Get(); }
-	ID3D12GraphicsCommandList* GetComputeCommandList() const { return computeCommandList.Get(); }
+	ID3D12CommandQueue* GetCommandQueue() const { return commandQueue_.Get(); }
+	ID3D12GraphicsCommandList* GetCommandList() const { return commandList_.Get(); }
+	ID3D12GraphicsCommandList* GetComputeCommandList() const { return computeCommandList_.Get(); }
 	ID3D12Resource* GetDepthStencilResource() const { return depthStencilResource_.Get(); }
 
 
@@ -122,8 +121,8 @@ public:
 	D3D12_RASTERIZER_DESC GetRasterizerDesc() const;
 	D3D12_DEPTH_STENCIL_DESC GetDepthStencilDesc() const;
 
-	DXGI_FORMAT GetRTVFormat() const { return rtvDesc.Format; }
-	DXGI_FORMAT GetDSVFormat() const { return dsvDesc.Format; }
+	DXGI_FORMAT GetRTVFormat() const { return rtvDesc_.Format; }
+	DXGI_FORMAT GetDSVFormat() const { return dsvDesc_.Format; }
 
 	Microsoft::WRL::ComPtr <ID3D12DescriptorHeap>CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE heapType,
 		UINT numDescripters, bool shaderVisible);
@@ -220,59 +219,59 @@ private:
 	Microsoft::WRL::ComPtr<ID3D12Device> device_;
 
 	//コマンド関連の変数
-	Microsoft::WRL::ComPtr < ID3D12CommandQueue> commandQueue = nullptr;
-	Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> commandList = nullptr;
-	Microsoft::WRL::ComPtr < ID3D12CommandAllocator> commandAllocator = nullptr;
+	Microsoft::WRL::ComPtr < ID3D12CommandQueue> commandQueue_ = nullptr;
+	Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> commandList_ = nullptr;
+	Microsoft::WRL::ComPtr < ID3D12CommandAllocator> commandAllocator_ = nullptr;
 	Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> textureUploadList_;
 	Microsoft::WRL::ComPtr<ID3D12CommandAllocator> textureUploadAllocator_;
 	std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> textureUploadStaging_;
 	size_t textureUploadBytes_=0,textureUploadSubmissions_=0;
-	int textureUploadBatchDepth_=0;
+	int32_t textureUploadBatchDepth_ =0;
 
-	Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> computeCommandList = nullptr;
-	Microsoft::WRL::ComPtr < ID3D12CommandAllocator> computeCommandAllocator = nullptr;
+	Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> computeCommandList_ = nullptr;
+	Microsoft::WRL::ComPtr < ID3D12CommandAllocator> computeCommandAllocator_ = nullptr;
 
 	//スワップチェーン
-	Microsoft::WRL::ComPtr <IDXGISwapChain4> swapChain = nullptr;
-	DXGI_SWAP_CHAIN_DESC1 swapChainDesc;
+	Microsoft::WRL::ComPtr <IDXGISwapChain4> swapChain_ = nullptr;
+	DXGI_SWAP_CHAIN_DESC1 swapChainDesc_;
 	//スワップチェーンリソース
-	std::array<Microsoft::WRL::ComPtr < ID3D12Resource>, 2 > swapChainResources;
+	std::array<Microsoft::WRL::ComPtr < ID3D12Resource>, 2 > swapChainResources_;
 
 	//各種デスクリプタヒープの生成
-	uint32_t descriptorSizeRTV;
-	uint32_t descriptorSizeDSV;
+	uint32_t descriptorSizeRTV_;
+	uint32_t descriptorSizeDSV_;
 
 	//アインドバッファの生成
 	Microsoft::WRL::ComPtr<ID3D12Resource> depthStencilResource_;
 	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> dsvDescriptorHeap_;
 
 	//RTV用のヒープでディスクリプタの数は2。RTVはshader内で触るものではないので、ShaderVisibleはfalse
-	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> rtvDescriptorHeap;
+	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> rtvDescriptorHeap_;
 	//SRV用のヒープでディスクリプタの数は128。SRVはShader内で触るものなので、ShaderVisibleはtrue
 
 	//DSVの設定
-	D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
-	D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle;
+	D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc_{};
+	D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle_;
 
 	//設定するRTV
-	D3D12_RENDER_TARGET_VIEW_DESC rtvDesc{};
-	std::array<D3D12_CPU_DESCRIPTOR_HANDLE, 2> rtvHandles;
+	D3D12_RENDER_TARGET_VIEW_DESC rtvDesc_{};
+	std::array<D3D12_CPU_DESCRIPTOR_HANDLE, 2> rtvHandles_;
 
 	//フェンスの設定
-	Microsoft::WRL::ComPtr < ID3D12Fence> fence = nullptr;
-	UINT64 fenceValue = 0;
-	HANDLE fenceEvent = CreateEvent(nullptr, FALSE, FALSE, nullptr);
+	Microsoft::WRL::ComPtr < ID3D12Fence> fence_ = nullptr;
+	UINT64 fenceValue_ = 0;
+	HANDLE fenceEvent_ = CreateEvent(nullptr, FALSE, FALSE, nullptr);
 
 	//ビューポート
-	D3D12_VIEWPORT viewport{};
+	D3D12_VIEWPORT viewport_{};
 
 	//シザー
-	D3D12_RECT scissorRect{};
+	D3D12_RECT scissorRect_{};
 
 	//DXCの初期化
-	IDxcUtils* dxcUtils = nullptr;
-	IDxcCompiler3* dxcCompiler = nullptr;
-	IDxcIncludeHandler* includeHandler = nullptr;
+	IDxcUtils* dxcUtils_ = nullptr;
+	IDxcCompiler3* dxcCompiler_ = nullptr;
+	IDxcIncludeHandler* includeHandler_ = nullptr;
 
 	//記録時間
 	std::chrono::steady_clock::time_point reference_;

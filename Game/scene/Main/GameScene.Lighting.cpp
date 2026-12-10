@@ -239,7 +239,7 @@ void GameScene::DrawLightingEditor() {
     ImGui::SetNextWindowSize({365.0f, 550.0f}, ImGuiCond_FirstUseEver);
     if (std::exchange(focusLightingEditor_, false)) ImGui::SetNextWindowFocus();
     if (ImGui::Begin("Lighting Editor", &showLightingEditor_)) {
-        ImGui::TextUnformatted(level_.id.empty() ? SceneName() : level_.id.c_str());
+        ImGui::TextUnformatted(level_.EditId().empty() ? SceneName() : level_.EditId().c_str());
         constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
         auto& settings = stageLighting_;
         auto& light = settings.environment;

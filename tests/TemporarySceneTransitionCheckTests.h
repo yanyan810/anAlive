@@ -36,7 +36,7 @@ inline void RunTemporarySceneTransitionCheckTests(YanEngine::GameApp& app, Tempo
     Check(!checker.Execute(app,Action::Title), "Temporary check interrupted a transition");
     finish();
     auto* game = dynamic_cast<GameScene*>(scenes.Current());
-    Check(game && game->stage_.IsPlaying() && game->level_.id=="stage03" && scenes.CurrentName()=="Stage03" &&
+    Check(game && game->stage_.IsPlaying() && game->level_.EditId()=="stage03" && scenes.CurrentName()=="Stage03" &&
         !game->player_.CurrentWeapon().InfiniteAmmo(), "Hotel entry / finite gameplay ammo");
     capture(L"generated/scene-transition-check/game.png");
     Check(checker.Execute(app,Action::Clear) && !checker.Execute(app,Action::Clear), "Clear / duplicate guard");
@@ -63,7 +63,7 @@ inline void RunTemporarySceneTransitionCheckTests(YanEngine::GameApp& app, Tempo
     capture(L"generated/scene-transition-check/game-over.png");
     Check(checker.Execute(app,Action::Start), "GameOver retry rejected"); finish();
     game=dynamic_cast<GameScene*>(scenes.Current());
-    Check(game && scenes.CurrentName()=="GameOverRetry" && game->level_.id=="stage03" && !game->gameOver_.Active(), "GameOver retry did not reload the current stage");
+    Check(game && scenes.CurrentName()=="GameOverRetry" && game->level_.EditId()=="stage03" && !game->gameOver_.Active(), "GameOver retry did not reload the current stage");
     Check(checker.Execute(app,Action::Title), "Gameplay title return rejected"); finish();
     Check(scenes.CurrentName()=="Title", "Gameplay title return failed");
     std::ofstream("generated/scene-transition-check/result.txt") <<

@@ -274,7 +274,7 @@ inline void RunEnemyPoolTests(YanEngine::GameApp& app) {
             {"spawnPointIds",{"point"}},{"spawnCount",2},{"maxAlive",1},{"spawnInterval",0}}})}};
     std::ofstream("generated/enemy-pool-tests/spawns.json")<<spawnFixture;
     check(game.spawnSystem_.Load("generated/enemy-pool-tests/spawns.json",game.enemyDefinitions_),"spawn fixture");
-    game.player_.SetStage(&game.level_.collision,{},{});
+    game.player_.SetStage(&game.level_.EditCollision(),{},{});
     const auto spawnGpu=YanEngine::Object3d::DebugInitializationCount();
     game.UpdateCombat(app,0,false);
     check(game.enemies_.size()==1,"scene trigger did not spawn");
@@ -301,7 +301,7 @@ inline void RunEnemyPoolTests(YanEngine::GameApp& app) {
     const char* groupPath="generated/enemy-pool-tests/groups.json";
     std::ofstream(groupPath)<<groupFixture;
     check(game.spawnSystem_.Load(groupPath,game.enemyDefinitions_),"group scene fixture");
-    game.level_.collision.colliders.clear(); game.player_.SetStage(&game.level_.collision,{1000,0,0},{});
+    game.level_.EditCollision().colliders.clear(); game.player_.SetStage(&game.level_.EditCollision(),{1000,0,0},{});
     const auto beforeGroupGpu=YanEngine::Object3d::DebugInitializationCount();
     game.UpdateCombat(app,2.5f,false);
     const auto beforeGroup=game.CaptureDebug();
@@ -359,7 +359,7 @@ inline void RunEnemyPoolTests(YanEngine::GameApp& app) {
     game.OnExit(app);
     game.OnEnter(app); // The same scene lifecycle used by Restart Stage.
     check(game.spawnSystem_.Load(groupPath,game.enemyDefinitions_),"restart group reload");
-    game.level_.collision.colliders.clear(); game.player_.SetStage(&game.level_.collision,{1000,0,0},{});
+    game.level_.EditCollision().colliders.clear(); game.player_.SetStage(&game.level_.EditCollision(),{1000,0,0},{});
     check(game.spawnSystem_.ElapsedTime()==0 && game.spawnSystem_.Groups()[0].spawned==0 && game.enemies_.empty(),"restart group state");
     game.UpdateCombat(app,2.5f,false); check(game.enemies_.empty(),"restart group spawned early");
     game.UpdateCombat(app,.5f,false); check(game.enemies_.size()==6 && game.enemyPool_.Active()==6,"restart group did not refire");
@@ -382,13 +382,13 @@ inline void RunEnemyPoolTests(YanEngine::GameApp& app) {
             {"position",{0,0,0}},{"size",{2,2,2}}}})}};
     std::ofstream(independentPath)<<independentFixture;
     check(game.spawnSystem_.Load(independentPath,game.enemyDefinitions_),"independent scene fixture");
-    game.level_.collision.colliders.clear(); game.player_.SetStage(&game.level_.collision,{1000,0,0},{});
+    game.level_.EditCollision().colliders.clear(); game.player_.SetStage(&game.level_.EditCollision(),{1000,0,0},{});
     game.UpdateEnemySpawns(0,false); // same preparation used by OnEnter during FadeIn
     check(game.enemies_.size()==1 && !game.spawnSystem_.Triggers()[0].activated,"initial Stage Start preparation");
     auto* automatic=game.enemies_[0]; const auto automaticId=automatic->GetSpawnId();
     const auto preparedFrame=game.CaptureDebug();
     check(game.ActivateEnemySpawn("manual") && !game.ActivateEnemySpawn("manual") && !game.ActivateEnemySpawn("missing"),"manual common API");
-    game.player_.SetStage(&game.level_.collision,{},{});
+    game.player_.SetStage(&game.level_.EditCollision(),{},{});
     game.UpdateEnemySpawns(0);
     check(game.enemies_.size()==3 && game.spawnSystem_.Points()[1].spawned==2,"trigger linked simultaneous scene wave");
     game.UpdateEnemySpawns(1);

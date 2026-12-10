@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "scene/Main/ClothShowroomScene.h"
 #include "DirectXTex.h"
 #include "ImGuiManager.h"
@@ -361,7 +361,7 @@ inline void RunClothRuntimeTests(YanEngine::GameApp& app) {
         auto* resource=app.Render()->GetOffscreen()->GetResource();
         auto state=D3D12_RESOURCE_STATE_RENDER_TARGET;
         if(ui) {
-            resource=app.Dx()->swapChainResources[1-app.Dx()->swapChain->GetCurrentBackBufferIndex()].Get();
+            resource=app.Dx()->swapChainResources_[1-app.Dx()->swapChain_->GetCurrentBackBufferIndex()].Get();
             state=D3D12_RESOURCE_STATE_PRESENT;
         }
         check(SUCCEEDED(DirectX::CaptureTexture(app.Dx()->GetCommandQueue(),resource,false,image,state,state)),"Cloth GPU capture failed");

@@ -19,44 +19,44 @@ int main() try {
     const std::string path="../../resources/levels/stage01/stage01.json";
     StageLoader loader;
     assert(loader.Load(path) && loader.ValidateAssets("../../resources"));
-    assert(loader.id=="stage01" && loader.model=="levels/stage01/stage01.gltf");
+    assert(loader.EditId()=="stage01" && loader.EditModel()=="levels/stage01/stage01.gltf");
     {
         const std::string upperPath="../../resources/levels/stage04/stage04.json";
         StageLoader upper;
         StageProgress progress;
         assert(upper.Load(upperPath) && upper.ValidateAssets("../../resources") && progress.LoadGoals(upperPath));
         UpperHotelChecks::WalkRoute(upper,progress,[&](const YanEngine::Vector3& feet,const std::string& name) {
-            const auto selected=upper.doors.Nearest(upper.collision,feet);
-            UpperHotelChecks::Require(selected && upper.doors.doors[*selected].closed.id==name,"select "+name);
-            assert(upper.doors.TryInteract(upper.collision,feet));
-            upper.doors.Update(1,upper.collision,[&](const auto& box) {return StageDoor::Occupied(box,feet,.4f,1.8f);});
-            assert(upper.doors.doors[*selected].angle==upper.doors.doors[*selected].openAngle);
+            const auto selected=upper.EditDoors().Nearest(upper.EditCollision(),feet);
+            UpperHotelChecks::Require(selected && upper.EditDoors().doors[*selected].closed.id==name,"select "+name);
+            assert(upper.EditDoors().TryInteract(upper.EditCollision(),feet));
+            upper.EditDoors().Update(1,upper.EditCollision(),[&](const auto& box) {return StageDoor::Occupied(box,feet,.4f,1.8f);});
+            assert(upper.EditDoors().doors[*selected].angle==upper.EditDoors().doors[*selected].openAngle);
         },[&](const std::string_view& part,const YanEngine::Vector3& feet) {
             if (part=="goal") assert(progress.Update(0,feet) && progress.State()==StageState::Cleared);
             if (!part.starts_with("window")) return;
             StageHit hit;
-            assert(upper.collision.Raycast(feet+YanEngine::Vector3{0,1.5f,0},{0,0,1},2,hit));
-            const auto& window=upper.collision.colliders.at(hit.colliderIndex);
+            assert(upper.EditCollision().Raycast(feet+YanEngine::Vector3{0,1.5f,0},{0,0,1},2,hit));
+            const auto& window=upper.EditCollision().colliders.at(hit.colliderIndex);
             assert(window.id=="F4_Room"+std::string(part.substr(6))+"_WindowGlass");
-            upper.collision.colliders[hit.colliderIndex].enabled=false;
-        },[&](const YanEngine::Vector3& feet) { assert(upper.shutters.TryInteract(feet)); },[] {});
+            upper.EditCollision().colliders[hit.colliderIndex].enabled=false;
+        },[&](const YanEngine::Vector3& feet) { assert(upper.EditShutters().TryInteract(feet)); },[] {});
         const YanEngine::Vector3 feet{6.35f,UpperHotelChecks::Upper,36.5f}, corridor{9.5f,UpperHotelChecks::Upper,36.5f};
-        assert(upper.doors.TryInteract(upper.collision,feet));
-        upper.doors.Update(1,upper.collision,[](const auto&) {return false;});
-        assert(!EnemyNavigation::Clear(&upper.collision,feet,corridor,.4f,1.8f));
-        assert(upper.doors.TryInteract(upper.collision,feet));
-        upper.doors.Update(1,upper.collision,[](const auto&) {return false;});
-        assert(EnemyNavigation::Clear(&upper.collision,feet,corridor,.4f,1.8f));
-        assert(upper.doors.TryInteract(upper.collision,feet));
+        assert(upper.EditDoors().TryInteract(upper.EditCollision(),feet));
+        upper.EditDoors().Update(1,upper.EditCollision(),[](const auto&) {return false;});
+        assert(!EnemyNavigation::Clear(&upper.EditCollision(),feet,corridor,.4f,1.8f));
+        assert(upper.EditDoors().TryInteract(upper.EditCollision(),feet));
+        upper.EditDoors().Update(1,upper.EditCollision(),[](const auto&) {return false;});
+        assert(EnemyNavigation::Clear(&upper.EditCollision(),feet,corridor,.4f,1.8f));
+        assert(upper.EditDoors().TryInteract(upper.EditCollision(),feet));
         const YanEngine::Vector3 occupant{8.24f,UpperHotelChecks::Upper,36.56f};
-        upper.doors.Update(1,upper.collision,[&](const auto& box) {return StageDoor::Occupied(box,occupant,.4f,1.8f);});
-        assert(EnemyNavigation::Clear(&upper.collision,occupant,occupant,.399f,1.8f));
-        upper.doors.Reset(upper.collision);
-        assert(!EnemyNavigation::Clear(&upper.collision,feet,corridor,.4f,1.8f));
-        assert(EnemyNavigation::Clear(&upper.collision,{32,UpperHotelChecks::Lower,6},{32,UpperHotelChecks::Lower,9},.4f,1.8f));
+        upper.EditDoors().Update(1,upper.EditCollision(),[&](const auto& box) {return StageDoor::Occupied(box,occupant,.4f,1.8f);});
+        assert(EnemyNavigation::Clear(&upper.EditCollision(),occupant,occupant,.399f,1.8f));
+        upper.EditDoors().Reset(upper.EditCollision());
+        assert(!EnemyNavigation::Clear(&upper.EditCollision(),feet,corridor,.4f,1.8f));
+        assert(EnemyNavigation::Clear(&upper.EditCollision(),{32,UpperHotelChecks::Lower,6},{32,UpperHotelChecks::Lower,9},.4f,1.8f));
         json invalid; std::ifstream(upperPath)>>invalid;
         invalid["doors"][0]["openAngle"]=0;
-        assert(!upper.Load(upperPath,&invalid) && upper.doors.doors.size()==30);
+        assert(!upper.Load(upperPath,&invalid) && upper.EditDoors().doors.size()==30);
     }
     {
         const std::string hotelPath="../../resources/levels/stage03/stage03.json";
@@ -85,7 +85,7 @@ int main() try {
         }
         const auto rejectShutter=[&](const json& data) {
             Save(data); assert(!shutterLoader.Load("stage-loader-test.json"));
-            assert(shutterLoader.shutters.shutters.size()==1 && shutterLoader.shutters.shutters[0].definition.openDuration==hotel["shutters"][0]["openDuration"].get<double>());
+            assert(shutterLoader.EditShutters().shutters.size()==1 && shutterLoader.EditShutters().shutters[0].definition.openDuration==hotel["shutters"][0]["openDuration"].get<double>());
         };
         auto invalid=hotel; invalid["shutters"][0]["openDuration"]=0; rejectShutter(invalid);
         invalid=hotel; invalid["shutters"][0]["enemyWaves"]["interval"]=0; rejectShutter(invalid);
@@ -102,12 +102,12 @@ int main() try {
         invalid=hotel; invalid["shutters"][0]["model"]="levels/stage03/missing.gltf";
         Save(invalid); assert(shutterLoader.Load("stage-loader-test.json") && !shutterLoader.ValidateAssets("../../resources"));
     }
-    assert(loader.playerPosition.x==3 && loader.playerPosition.y==0 && loader.playerPosition.z==-6);
-    assert(Near(loader.playerRotation.y,0) && loader.collision.colliders.size()==8);
+    assert(loader.EditPlayerPosition().x==3 && loader.EditPlayerPosition().y==0 && loader.EditPlayerPosition().z==-6);
+    assert(Near(loader.EditPlayerRotation().y,0) && loader.EditCollision().colliders.size()==8);
     json valid; std::ifstream(path)>>valid;
     const auto reject=[&](const json& data) {
         Save(data); assert(!loader.Load("stage-loader-test.json"));
-        assert(loader.id=="stage01" && loader.collision.colliders.size()==8 && loader.playerPosition.z==-6);
+        assert(loader.EditId()=="stage01" && loader.EditCollision().colliders.size()==8 && loader.EditPlayerPosition().z==-6);
     };
     auto bad=valid; bad["colliders"].push_back(bad["colliders"][0]); reject(bad);
     bad=valid; bad["colliders"][0]["scale"]={0,1,1}; reject(bad);
@@ -128,7 +128,7 @@ int main() try {
     EnemySpawnSystem groupedSpawns;
     EnemyDefinitions groupedDefinitions; assert(groupedDefinitions.Load("../../resources/Data/enemies.json"));
     assert(groupedSpawns.Load("stage-loader-test.json",groupedDefinitions) && groupedSpawns.Groups()[0].id=="SpawnGroup_1");
-    assert(!loader.Load("absent-stage.json") && loader.id=="stage01");
+    assert(!loader.Load("absent-stage.json") && loader.EditId()=="stage01");
     assert(loader.Load(path));
     EnemyDefinitions definitions; assert(definitions.Load("../../resources/Data/enemies.json"));
     EnemySpawnSystem spawns; assert(spawns.Load(path,definitions));
@@ -142,7 +142,7 @@ int main() try {
     assert(next==5 && types.size()==5);
     assert(goals.Update(0,{3,0,52}));
     assert(loader.Load(path)); // restart position comes from the same file
-    assert(loader.playerPosition.z==-6);
+    assert(loader.EditPlayerPosition().z==-6);
 
     StageWorld world; world.colliders.push_back(Box({5,3,0}));
     StageHit hit;
@@ -200,7 +200,7 @@ int main() try {
         for (const auto& node : gltf["nodes"]) if (node.value("name",std::string{}).starts_with(name)) return node;
         return {};
     };
-    for (const auto& c : loader.collision.colliders) {
+    for (const auto& c : loader.EditCollision().colliders) {
         const auto node=nodeFor(c.id=="COL_Building" ? "Building_Custom" : c.id);
         assert(!node.empty());
         const auto mesh=gltf["meshes"][node["mesh"].get<size_t>()];

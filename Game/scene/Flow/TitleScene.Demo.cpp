@@ -49,7 +49,7 @@ void TitleScene::PrepareDemoText(YanEngine::GameApp& app) {
         cursor+=widths[i]+(i==3 ? height*.6f : height*.12f);
     }
     data.meshes[0].indexCount=static_cast<uint32_t>(data.indices.size());
-    auto* model=YanEngine::ModelManager::GetInstance()->CreatePrimitiveModel("TitleDemo/GAME_OVER/"+level_.model,data);
+    auto* model=YanEngine::ModelManager::GetInstance()->CreatePrimitiveModel("TitleDemo/GAME_OVER/"+level_.EditModel(),data);
     demoText_.Initialize(app.ObjCom(),app.Dx()); demoText_.SetCamera(&camera_); demoText_.SetModel(model);
     demoText_.StopAnimation(); demoText_.SetEnableLighting(2); demoText_.SetSceneLight(&sceneLight_); demoText_.Update(0);
     auto part=startExplosion_.source; part.name="GAME OVER"; part.geometry=std::move(geometry);

@@ -112,10 +112,10 @@ inline void RunGameOverSequenceRuntimeTests(YanEngine::GameApp& app) {
     auto* game=dynamic_cast<GameScene*>(scenes.Current());
     check(game && game->stageLoaded_ && !game->sequenceOwnsCamera_,"GameOver stage loading failed");
     game->initialCapturePending_=false;
-    const auto start=game->level_.playerPosition;
+    const auto start=game->level_.EditPlayerPosition();
     // Deliberately die away from the spawn point. Retry must use saved stage data.
-    const auto deathPoint=game->level_.collision.Move(start,start+YanEngine::Vector3{.25f,0,.25f},.4f,1.8f,true);
-    game->player_.SetStage(&game->level_.collision,deathPoint,game->level_.playerRotation);
+    const auto deathPoint=game->level_.EditCollision().Move(start,start+YanEngine::Vector3{.25f,0,.25f},.4f,1.8f,true);
+    game->player_.SetStage(&game->level_.EditCollision(),deathPoint,game->level_.EditPlayerRotation());
     game->player_.RefreshVisuals();
     const auto previewReference=capture("preview-00-original");
     app.Render()->ToggleViewPostDebug(); // Also render the actual tuning window in both builds.
@@ -202,7 +202,7 @@ inline void RunGameOverSequenceRuntimeTests(YanEngine::GameApp& app) {
         check(game->shotCount_==0 && game->player_.CurrentWeapon().Magazine()==ammo && !input.IsCameraControlEnabled(),"Held controls escaped death guard");
         check(game->player_.GetHP()==0 && !game->player_.IsMovementEnabled(),"Death brace accepted damage/movement controls");
         if (checkpoint.phase==State::Death) {
-            check(rotationDistance(body->Rotation(),{0,game->level_.playerVisual.WorldYaw(seq.heading_),0})<.001f,"Body collapsed during upright brace");
+            check(rotationDistance(body->Rotation(),{0,game->level_.EditPlayerVisual().WorldYaw(seq.heading_),0})<.001f,"Body collapsed during upright brace");
             check(std::abs(game->camera_.GetTranslate().y-seq.Death().camera.position.y)<.1f,"Death brace lowered eye into collapse too early");
         }
         if (checkpoint.phase==State::FloorHold) {
@@ -255,7 +255,7 @@ inline void RunGameOverSequenceRuntimeTests(YanEngine::GameApp& app) {
     for (int i=0;i<1200;++i) {
         const auto before=game->gameOver_.Position(); game->Update(app,1.0f/60);
         const auto after=game->gameOver_.Position();
-        check(EnemyNavigation::Clear(&game->level_.collision,before,after,game->gameOver_.settings.collisionRadius,game->player_.Settings().cameraHeight+.18f),"Possessed actor crossed a wall/unsupported floor");
+        check(EnemyNavigation::Clear(&game->level_.EditCollision(),before,after,game->gameOver_.settings.collisionRadius,game->player_.Settings().cameraHeight+.18f),"Possessed actor crossed a wall/unsupported floor");
     }
     check(StageLength(beforeWander-game->gameOver_.Position())>.1f,"Wander actor is stuck at stage start");
     check(StageLength(game->camera_.GetTranslate()-(game->gameOver_.Position()+YanEngine::Vector3{0,game->player_.Settings().cameraHeight,0}))<.001f,"Camera not at possessed eye");
@@ -311,13 +311,13 @@ inline void RunGameOverSequenceRuntimeTests(YanEngine::GameApp& app) {
     };
     game->BeginGameOver(app);
     game->gameOver_.settings.post.enabled=false;
-    game->gameOver_.Update(timeAt(game->gameOver_,State::Awake,0)+.4499f,game->level_.collision,game->camera_);
+    game->gameOver_.Update(timeAt(game->gameOver_,State::Awake,0)+.4499f,game->level_.EditCollision(),game->camera_);
     probeView();
     const auto visibleProbe=capture("disappear-visible-three-with-debris");
     game->enemies_.clear();
     const auto emptyProbe=capture("disappear-empty-reference");
     game->enemies_=probeEnemies;
-    game->gameOver_.Update(.0002f,game->level_.collision,game->camera_); probeView();
+    game->gameOver_.Update(.0002f,game->level_.EditCollision(),game->camera_); probeView();
     check(!game->gameOver_.EnemiesVisible() && game->gameOver_.Phase()==State::Awake,"Enemy draw gate missed its single frame boundary with post disabled");
     const auto hiddenProbe=capture("disappear-hidden-three-with-debris");
     const auto difference=[](const DirectX::ScratchImage& a,const DirectX::ScratchImage& b) {
@@ -343,7 +343,7 @@ inline void RunGameOverSequenceRuntimeTests(YanEngine::GameApp& app) {
     game->enemies_=ordinaryEnemies;
     for (auto* enemy:probeEnemies) game->enemyPool_.ReleaseForReset(enemy);
     game->BeginGameOver(app);
-    game->gameOver_.Update(timeAt(game->gameOver_,State::Awake,0)+.46f,game->level_.collision,game->camera_);
+    game->gameOver_.Update(timeAt(game->gameOver_,State::Awake,0)+.46f,game->level_.EditCollision(),game->camera_);
     check(!game->gameOver_.EnemiesVisible(),"Hidden-exit fixture did not reach disappearance");
     const auto* hiddenOutgoing=game;
     scenes.Change(app,"GameOverTest");

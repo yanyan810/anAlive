@@ -1,4 +1,4 @@
-﻿#include "GameScene.h"
+#include "GameScene.h"
 #include "GameOverMenuInput.h"
 #include "GameApp.h"
 #include "Object3dCommon.h"
@@ -98,13 +98,13 @@ void GameScene::RefreshSequenceVisuals() {
     for (auto& visual:weaponVisuals_) visual.object->Update(0);
     for (auto* enemy:enemies_) enemy->UpdateVisuals(0);
     for (auto& visual:projectileVisuals_) visual->Update(0);
-    if (startPlayerVisual_) startPlayerVisual_->Update(player_.GetTransform(),level_.playerVisual);
+    if (startPlayerVisual_) startPlayerVisual_->Update(player_.GetTransform(),level_.EditPlayerVisual());
 }
 
 void GameScene::BeginStartSequence(YanEngine::GameApp& app,bool force) {
     if (IsGameOverDemo() || !startSequenceEnabled_ || showroom_ || placementTest_ || !stage_.IsPlaying()) return;
-    const auto it=std::find_if(level_.cameraSequences.begin(),level_.cameraSequences.end(),[force](const auto& d){return d.id=="start" && (force || d.enabled);});
-    if (it==level_.cameraSequences.end()) return;
+    const auto it=std::find_if(level_.EditCameraSequences().begin(),level_.EditCameraSequences().end(),[force](const auto& d){return d.id=="start" && (force || d.enabled);});
+    if (it==level_.EditCameraSequences().end()) return;
     sequenceEye_={player_.EyePosition(),player_.GetTransform().rotate,kNormalFovDegrees*kDegreesToRadians};
     auto definition=*it; definition.enabled=true;
     if (!startSequence_.Start(definition,sequenceEye_,player_.GetTransform().translate)) return;
@@ -141,13 +141,13 @@ void GameScene::FinishStartSequence(YanEngine::GameApp& app) {
 
 void GameScene::InitializeShutters(YanEngine::GameApp& app) {
     shutterVisuals_.clear(); shutterAudio_.reset();
-    level_.shutters.Reset(level_.collision);
-    if (level_.shutters.shutters.empty()) return;
+    level_.EditShutters().Reset(level_.EditCollision());
+    if (level_.EditShutters().shutters.empty()) return;
     shutterPrompt_.Initialize(app.SpriteCom(),app.Dx(),"resources/ui/shutter_prompt.png");
     shutterPrompt_.SetTextureCutSize({640,64});
     shutterPrompt_.SetScale({1,1.0f/3,1});
     shutterPrompt_.SetPosition({YanEngine::WinApp::kClientWidth*.5f-320,YanEngine::WinApp::kClientHeight*.5f+48});
-    for (const auto& shutter : level_.shutters.shutters) {
+    for (const auto& shutter : level_.EditShutters().shutters) {
         const auto& def=shutter.definition;
         ShutterVisual visual;
         visual.model=std::make_unique<YanEngine::Object3d>(); visual.lamp=std::make_unique<YanEngine::Object3d>();
@@ -177,7 +177,7 @@ void GameScene::InitializeShutters(YanEngine::GameApp& app) {
 
 void GameScene::InitializeDoors(YanEngine::GameApp& app) {
     doorVisuals_.clear();
-    for (const auto& door : level_.doors.doors) {
+    for (const auto& door : level_.EditDoors().doors) {
         auto visual=std::make_unique<YanEngine::Object3d>();
         visual->Initialize(app.ObjCom(),app.Dx());
         visual->SetCamera(&camera_);
@@ -192,7 +192,7 @@ void GameScene::InitializeDoors(YanEngine::GameApp& app) {
 }
 
 void GameScene::UpdateDoors(float dt) {
-    level_.doors.Update(dt,level_.collision,[&](const StageCollider& box) {
+    level_.EditDoors().Update(dt,level_.EditCollision(),[&](const StageCollider& box) {
         if (StageDoor::Occupied(box,player_.GetTransform().translate,.4f,1.8f)) return true;
         return std::any_of(enemies_.begin(),enemies_.end(),[&](const Enemy* enemy) {
             const auto& definition=enemy->Definition();
@@ -204,7 +204,7 @@ void GameScene::UpdateDoors(float dt) {
 
 void GameScene::SyncDoorVisuals() {
     for (size_t i=0;i<doorVisuals_.size();++i) {
-        const auto& box=level_.collision.colliders[level_.doors.doors[i].colliderIndex];
+        const auto& box=level_.EditCollision().colliders[level_.EditDoors().doors[i].colliderIndex];
         auto& visual=*doorVisuals_[i];
         visual.SetRotate(box.rotation);
         visual.SetTranslate(StageDoor::Center(box));
@@ -213,21 +213,21 @@ void GameScene::SyncDoorVisuals() {
 }
 
 void GameScene::BindRemovableMeshes() {
-    removableMeshBindings_.assign(level_.removableMeshes.size(),{});
+    removableMeshBindings_.assign(level_.EditRemovableMeshes().size(),{});
     if (removableMeshBindings_.empty()) return;
     const auto* model=ground_.GetModel();
     for (uint32_t mesh=0;mesh<model->GetMeshCount();++mesh) {
         const auto name=model->GetNodeName(model->GetMeshOwnerNodeIndex(mesh));
-        for (size_t i=0;i<level_.removableMeshes.size();++i)
-            if (name==level_.removableMeshes[i].meshNode) removableMeshBindings_[i].push_back(mesh);
+        for (size_t i=0;i<level_.EditRemovableMeshes().size();++i)
+            if (name==level_.EditRemovableMeshes()[i].meshNode) removableMeshBindings_[i].push_back(mesh);
     }
     SyncRemovableMeshVisuals();
 }
 
 void GameScene::SyncRemovableMeshVisuals() {
     std::vector<uint32_t> hidden;
-    for (size_t i=0;i<level_.removableMeshes.size();++i) {
-        if (level_.collision.colliders[level_.removableMeshes[i].colliderIndex].enabled) continue;
+    for (size_t i=0;i<level_.EditRemovableMeshes().size();++i) {
+        if (level_.EditCollision().colliders[level_.EditRemovableMeshes()[i].colliderIndex].enabled) continue;
         hidden.insert(hidden.end(),removableMeshBindings_[i].begin(),removableMeshBindings_[i].end());
     }
     if (EscapePlaying()) hidden.insert(hidden.end(),escapeHiddenMeshes_.begin(),escapeHiddenMeshes_.end());
@@ -236,7 +236,7 @@ void GameScene::SyncRemovableMeshVisuals() {
 
 void GameScene::SyncShutterVisuals() {
     for (size_t i=0;i<shutterVisuals_.size();++i) {
-        const auto& shutter=level_.shutters.shutters[i]; auto& visual=shutterVisuals_[i];
+        const auto& shutter=level_.EditShutters().shutters[i]; auto& visual=shutterVisuals_[i];
         visual.model->SetTranslate(shutter.Position()); visual.model->Update(0);
         const bool blink=std::fmod(shutter.elapsedTime,1.0)<.5;
         const YanEngine::Vector4 color=shutter.state==ShutterState::Closed ? YanEngine::Vector4{.1f,.6f,.15f,1} :
@@ -248,9 +248,9 @@ void GameScene::SyncShutterVisuals() {
 
 void GameScene::ProcessShutterEvents() {
     bool meshesChanged=false;
-    for (const auto& event : level_.shutters.TakeEvents()) {
+    for (const auto& event : level_.EditShutters().TakeEvents()) {
         for (size_t i=0;i<shutterVisuals_.size();++i) {
-            if (level_.shutters.shutters[i].definition.id!=event.shutterId || !shutterAudio_) continue;
+            if (level_.EditShutters().shutters[i].definition.id!=event.shutterId || !shutterAudio_) continue;
             const auto& sounds=shutterVisuals_[i].sounds;
             if (event.type==ShutterEventType::Started) { shutterAudio_->Play(sounds[0]); shutterAudio_->Play(sounds[1]); }
             if (event.type==ShutterEventType::Completed) shutterAudio_->Play(sounds[3]);
@@ -268,11 +268,11 @@ void GameScene::ProcessShutterEvents() {
 }
 
 void GameScene::UpdateStageTransfer() {
-    if (transferUsed_ || !level_.transfer || !level_.transfer->Contains(player_.GetTransform().translate)) return;
-    const auto& transfer=*level_.transfer;
+    if (transferUsed_ || !level_.EditTransfer() || !level_.EditTransfer()->Contains(player_.GetTransform().translate)) return;
+    const auto& transfer=*level_.EditTransfer();
     const float departureY=player_.GetTransform().translate.y;
     transferUsed_=true;
-    player_.SetStage(&level_.collision,transfer.arrivalPosition,transfer.arrivalRotation);
+    player_.SetStage(&level_.EditCollision(),transfer.arrivalPosition,transfer.arrivalRotation);
     player_.CancelWeaponBurst();
     player_.RefreshVisuals();
     suppressFireUntilRelease_=true;
@@ -292,7 +292,7 @@ void GameScene::UpdateShutterAudio(bool running) {
     if (!shutterAudio_) return;
     for (size_t i=0;i<shutterVisuals_.size();++i) {
         auto& visual=shutterVisuals_[i];
-        const bool motor=running && level_.shutters.shutters[i].state==ShutterState::Opening;
+        const bool motor=running && level_.EditShutters().shutters[i].state==ShutterState::Opening;
         if (motor && !visual.motorPlaying) shutterAudio_->Play(visual.sounds[2],.45f);
         if (!motor && visual.motorPlaying) shutterAudio_->Stop(visual.sounds[2]);
         visual.motorPlaying=motor;
@@ -406,7 +406,7 @@ void GameScene::OnEnter(YanEngine::GameApp& app) {
         if (!showroom_ && enemiesLoaded && !spawnSystem_.Load(fallback,enemyDefinitions_)) OutputDebugStringA(spawnSystem_.Error().c_str());
         if (!showroom_ && !stage_.LoadGoals(fallback)) OutputDebugStringA(stage_.Error().c_str());
     }
-    player_.SetStage(&level_.collision,level_.playerPosition,level_.playerRotation);
+    player_.SetStage(&level_.EditCollision(),level_.EditPlayerPosition(),level_.EditPlayerRotation());
     throwables_={};
     if (stageLoaded_ && !IsGameOverDemo() && !throwables_.Load("resources/Data/throwables.json",levelPath,stageDraft))
         OutputDebugStringA(("Throwable configuration error: "+throwables_.Error()+"\n").c_str());
@@ -446,7 +446,7 @@ void GameScene::OnEnter(YanEngine::GameApp& app) {
     ground_.Initialize(app.ObjCom(), app.Dx());
     ground_.SetCamera(&camera_);
     if (stageLoaded_) {
-        ground_.SetModel(level_.model); ground_.StopAnimation();
+        ground_.SetModel(level_.EditModel()); ground_.StopAnimation();
         ground_.SetScale({1,1,1}); ground_.SetTranslate({}); ground_.SetRotate({});
         ground_.SetMaterialColor({1,1,1,1});
     } else {
@@ -514,9 +514,9 @@ void GameScene::OnEnter(YanEngine::GameApp& app) {
     player_.RefreshVisuals();
     crosshairGap_ = CrosshairTargetGap();
     crosshairShotGap_ = 0.0f;
-    if (!level_.cameraWarning.empty()) OutputDebugStringA(("Camera sequence disabled: "+level_.cameraWarning+"\n").c_str());
-    if (!level_.cameraOverrideWarning.empty()) OutputDebugStringA(("Camera override ignored: "+level_.cameraOverrideWarning+"\n").c_str());
-    if (!level_.playerVisualWarning.empty()) OutputDebugStringA(("Player Visual defaults used: "+level_.playerVisualWarning+"\n").c_str());
+    if (!level_.EditCameraWarning().empty()) OutputDebugStringA(("Camera sequence disabled: "+level_.EditCameraWarning()+"\n").c_str());
+    if (!level_.EditCameraOverrideWarning().empty()) OutputDebugStringA(("Camera override ignored: "+level_.EditCameraOverrideWarning()+"\n").c_str());
+    if (!level_.EditPlayerVisualWarning().empty()) OutputDebugStringA(("Player Visual defaults used: "+level_.EditPlayerVisualWarning()+"\n").c_str());
     // Test launchers retain legacy timing; the dedicated camera test opts in.
     const auto command=std::wstring(GetCommandLineW());
     const bool legacyTest=command.find(L"-test")!=std::wstring::npos || command.find(L"-smoke")!=std::wstring::npos;
@@ -696,7 +696,7 @@ void GameScene::Update(YanEngine::GameApp& app, float dt) {
                     const auto& bounds=draft->defaults.front().bounds;
                     const auto aim=EnemyPartTransformPoint((bounds.min+bounds.max)*.5f,world);
                     const auto look=aim-start-YanEngine::Vector3{0,player_.Settings().cameraHeight,0};
-                    player_.SetStage(&level_.collision,start,{-std::atan2(look.y,std::hypot(look.x,look.z)),
+                    player_.SetStage(&level_.EditCollision(),start,{-std::atan2(look.y,std::hypot(look.x,look.z)),
                         std::atan2(look.x,look.z),0});
                     break;
                 }
@@ -829,7 +829,7 @@ void GameScene::Update(YanEngine::GameApp& app, float dt) {
 
     // Once started, motion also finishes if the player reaches the Goal early.
     // Debug pause / scene transitions still suspend the entire simulation.
-    level_.shutters.Update(dt,level_.collision);
+    level_.EditShutters().Update(dt,level_.EditCollision());
     if (stage_.IsPlaying()) {
         UpdateDoors(dt);
 
@@ -907,7 +907,7 @@ void GameScene::BeginGameOver(YanEngine::GameApp& app) {
 #ifdef USE_IMGUI
     ImGui::GetIO().ConfigFlags=(ImGui::GetIO().ConfigFlags & ~kCapturedMouseFlags) | savedMouseFlags_;
 #endif
-    gameOver_.Begin(app.ObjCom(),app.Dx(),&camera_,enemyDefinitions_.Find("normal"),level_.playerVisual,death);
+    gameOver_.Begin(app.ObjCom(),app.Dx(),&camera_,enemyDefinitions_.Find("normal"),level_.EditPlayerVisual(),death);
     // No more damage, shots, spawn triggers, pickups, stage clock or goal evaluation.
     enemyProjectiles_.Clear(); projectileVisuals_.clear(); bullets_.Clear();
     UpdateShutterAudio(false);
@@ -932,11 +932,11 @@ void GameScene::UpdateGameOver(YanEngine::GameApp& app,float dt) {
     const float worldDt=gameOver_.WorldDelta(dt);
     if (worldDt>0) for (auto* enemy:enemies_) {
         const auto before=enemy->GetPosition();
-        enemy->Update(worldDt,player_.GetTransform().translate,&level_.collision,player_.Settings().cameraHeight);
+        enemy->Update(worldDt,player_.GetTransform().translate,&level_.EditCollision(),player_.Settings().cameraHeight);
         const auto& d=enemy->Definition();
-        enemy->SetPosition(EnemyNavigation::ConstrainMotion(level_.collision,before,enemy->GetPosition(),d.collisionRadius,d.collisionHeight));
+        enemy->SetPosition(EnemyNavigation::ConstrainMotion(level_.EditCollision(),before,enemy->GetPosition(),d.collisionRadius,d.collisionHeight));
     }
-    gameOver_.Update(dt,level_.collision,camera_);
+    gameOver_.Update(dt,level_.EditCollision(),camera_);
     ground_.Update(0); SyncShutterVisuals(); SyncDoorVisuals();
     RefreshEscapeCarVisuals();
     for (auto* enemy:enemies_) enemy->UpdateVisuals(0);
@@ -1077,7 +1077,7 @@ bool GameScene::AllowThrowableInteraction() const {
 std::optional<AimedPickup> GameScene::FindAimedPickup(bool allowThrowables) const {
     if (IsGameOverDemo()) return std::nullopt;
     const auto& cameraWorld=camera_.GetWorldMatrix().m;
-    PickupAim aim(level_.collision,camera_.GetTranslate(),
+    PickupAim aim(level_.EditCollision(),camera_.GetTranslate(),
         {cameraWorld[2][0],cameraWorld[2][1],cameraWorld[2][2]},pickupRange_);
     for (size_t i=0;i<std::min(weapons_.Pickups().size(),weaponVisuals_.size());++i) {
         const auto& pickup=weapons_.Pickups()[i];
@@ -1109,7 +1109,7 @@ std::string GameScene::RefreshPickupPrompt(bool allowThrowables) {
 bool GameScene::HandleInteraction(bool pressed,bool allowThrowables) {
     if (!pressed) return false;
     const auto& feet=player_.GetTransform().translate;
-    if (level_.shutters.TryInteract(feet) || level_.doors.TryInteract(level_.collision,feet)) return false;
+    if (level_.EditShutters().TryInteract(feet) || level_.EditDoors().TryInteract(level_.EditCollision(),feet)) return false;
     const auto target=FindAimedPickup(allowThrowables);
     // The view may have changed since the previous draw. Never substitute another item for its prompt.
     if (!target || (shownPickup_ && shownPickup_!=target)) return false;
@@ -1157,7 +1157,7 @@ void GameScene::SyncWeaponVisuals(YanEngine::GameApp& app) {
             visual.object->SetMaterialColor({color.x, color.y, color.z, 1});
         }
         if (!pickup.dropMotion && visual.bounds && !visual.spawnPose)
-            visual.spawnPose=PlaceWeaponOnGround(pickup.position,pickup.rotation,level_.collision,level_.playerPosition.y);
+            visual.spawnPose=PlaceWeaponOnGround(pickup.position,pickup.rotation,level_.EditCollision(),level_.EditPlayerPosition().y);
         visual.object->SetWorldMatrixOverride(WeaponPickupWorld(i,*definition));
         visual.object->Update(0);
     }
@@ -1194,7 +1194,7 @@ void GameScene::ShareEnemyAlerts() {
         for (auto* ally:enemies_) {
             if (ally==observer || ally->IsDead() || ally->IsAttracted() || ally->AI().paused || ally->AI().pursuitOrdered) continue;
             if (observer->AI().CanShareAlert(observer->GetPosition(),observer->Definition().collisionHeight,
-                ally->GetPosition(),ally->Definition().collisionHeight,&level_.collision)) ally->PursuePlayer(target);
+                ally->GetPosition(),ally->Definition().collisionHeight,&level_.EditCollision())) ally->PursuePlayer(target);
         }
     }
 }
@@ -1210,7 +1210,7 @@ float GameScene::ApplyPlayerCombatHit(float damage, const YanEngine::Vector3& di
 
 void GameScene::UpdateCombat(YanEngine::GameApp& app, float dt, bool wasCaptured) {
     YanEngine::Input& input = *app.GetInput();
-    weapons_.UpdateDrops(dt, &level_.collision);
+    weapons_.UpdateDrops(dt, &level_.EditCollision());
     const auto& weapon = player_.CurrentWeapon();
     const bool controls = !IsGameOverDemo() && wasCaptured && input.IsCameraControlEnabled() && input.HasFocus();
     const bool allowThrowables=AllowThrowableInteraction();
@@ -1239,7 +1239,7 @@ void GameScene::UpdateCombat(YanEngine::GameApp& app, float dt, bool wasCaptured
         hasShotEffects && tracer && tracer->enabled ? shotTimes.count : 0);
     if (hasShotEffects) UpdateWeaponEffects(dt, shotTimes, tracerMuzzles);
     UpdateEnemySpawns(dt);
-    throwables_.Update(dt,level_.collision,enemies_);
+    throwables_.Update(dt,level_.EditCollision(),enemies_);
     if (controls && allowThrowables && input.IsKeyTrigger(DIK_G)) throwables_.Throw(aimWorld);
     player_.AdvanceHitReaction(dt);
     // Apply the reaction before world objects cache their view matrices, but after
@@ -1250,7 +1250,7 @@ void GameScene::UpdateCombat(YanEngine::GameApp& app, float dt, bool wasCaptured
     YanEngine::Vector3 projectileDirection{};
     constexpr bool firstHitOnly=true;
     const float projectileDamage=stageLoaded_ ? UpdateStageProjectiles(
-        enemyProjectiles_,dt,player_.GetTransform().translate,level_.collision,&projectileDirection,firstHitOnly) :
+        enemyProjectiles_,dt,player_.GetTransform().translate,level_.EditCollision(),&projectileDirection,firstHitOnly) :
         enemyProjectiles_.Update(dt,player_.GetTransform().translate,firstHitOnly);
     ApplyPlayerCombatHit(projectileDamage,projectileDirection);
     // Symmetric XZ separation from a snapshot; dead bodies do not push living enemies.
@@ -1272,14 +1272,14 @@ void GameScene::UpdateCombat(YanEngine::GameApp& app, float dt, bool wasCaptured
         if (showroom_ && freezeEnemies_) { enemies_[i]->UpdateVisuals(dt); continue; }
         const auto previous=enemies_[i]->GetPosition();
         const auto& definition=enemies_[i]->Definition();
-        const auto separated=EnemyNavigation::ConstrainMotion(level_.collision,previous,previous+correction[i],definition.collisionRadius,definition.collisionHeight);
+        const auto separated=EnemyNavigation::ConstrainMotion(level_.EditCollision(),previous,previous+correction[i],definition.collisionRadius,definition.collisionHeight);
         enemies_[i]->SetPosition(separated);
         const auto effect=throwables_.EffectFor(*enemies_[i]);
-        enemyDamage[i]=enemies_[i]->Update(dt,player_.GetTransform().translate,&level_.collision,
+        enemyDamage[i]=enemies_[i]->Update(dt,player_.GetTransform().translate,&level_.EditCollision(),
             player_.Settings().cameraHeight,navigationBudget,effect.speedMultiplier,effect.attraction);
         const auto desired=enemies_[i]->GetPosition();
         if (!enemies_[i]->IsDead() && (desired.x!=separated.x || desired.y!=separated.y || desired.z!=separated.z)) {
-            const auto constrained=EnemyNavigation::ConstrainMotion(level_.collision,separated,desired,definition.collisionRadius,definition.collisionHeight);
+            const auto constrained=EnemyNavigation::ConstrainMotion(level_.EditCollision(),separated,desired,definition.collisionRadius,definition.collisionHeight);
             if (constrained.x!=desired.x || constrained.y!=desired.y || constrained.z!=desired.z) {
                 enemies_[i]->SetPosition(constrained);
                 enemies_[i]->UpdateVisuals(0);
@@ -1301,7 +1301,7 @@ void GameScene::UpdateCombat(YanEngine::GameApp& app, float dt, bool wasCaptured
             BulletShotPose shotPose;
             const auto visualMuzzle = tracerMuzzles.empty() ? std::nullopt :
                 std::optional<YanEngine::Vector3>{tracerMuzzles[shot]};
-            bullets_.Spawn(weapon.Definition(),aimWorld,adsBlend_,pelletRandom_,level_.collision,enemies_,{},
+            bullets_.Spawn(weapon.Definition(),aimWorld,adsBlend_,pelletRandom_,level_.EditCollision(),enemies_,{},
                 &shotPose, visualMuzzle);
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
             if (shot == 0 && showMuzzleDirections_) muzzleShotPoseDebug_ = shotPose;
@@ -1330,12 +1330,12 @@ void GameScene::UpdateCombat(YanEngine::GameApp& app, float dt, bool wasCaptured
 }
 
 void GameScene::UpdatePlayerBullets(float dt) {
-    bullets_.Update(dt,level_.collision,enemies_,[this](const BulletEnemyImpact& impact) { OnBulletImpact(impact); },
+    bullets_.Update(dt,level_.EditCollision(),enemies_,[this](const BulletEnemyImpact& impact) { OnBulletImpact(impact); },
         {},{},[this](const Bullet& bullet,const BulletHit& hit) {
             if (bullet.damage<=0) return;
-            for (const auto& mesh : level_.removableMeshes) {
+            for (const auto& mesh : level_.EditRemovableMeshes()) {
                 if (!mesh.breakOnBullet || mesh.colliderIndex!=hit.colliderIndex) continue;
-                level_.collision.colliders[mesh.colliderIndex].enabled=false;
+                level_.EditCollision().colliders[mesh.colliderIndex].enabled=false;
                 SyncRemovableMeshVisuals();
                 break;
             }
@@ -1364,7 +1364,7 @@ bool GameScene::HasObjectBloomTargets() const {
 }
 
 void GameScene::DrawPostEffectTargets(YanEngine::GameApp& app) {
-    if (!app.Scenes().IsTransitioning()) bullets_.DrawTracers(level_.collision);
+    if (!app.Scenes().IsTransitioning()) bullets_.DrawTracers(level_.EditCollision());
 }
 
 void GameScene::DrawRender(YanEngine::GameApp& app) {
@@ -1587,7 +1587,7 @@ void GameScene::DrawImGui(YanEngine::GameApp& app) {
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
     if (!showroom_ && ImGui::CollapsingHeader("Start Camera Sequence")) {
         ImGui::Checkbox("Enable start sequence",&startSequenceEnabled_);
-        if (!level_.cameraWarning.empty()) ImGui::TextWrapped("%s",level_.cameraWarning.c_str());
+        if (!level_.EditCameraWarning().empty()) ImGui::TextWrapped("%s",level_.EditCameraWarning().c_str());
         ImGui::BeginDisabled(!startSequenceEnabled_);
         if (ImGui::Button(sequenceOwnsCamera_ ? "Restart Sequence" : "Play Sequence")) sequenceDebugCommand_=1;
         ImGui::EndDisabled();
@@ -1604,7 +1604,7 @@ void GameScene::DrawImGui(YanEngine::GameApp& app) {
 #endif
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
 
-    if (!showroom_ && level_.hotelEscape)
+    if (!showroom_ && level_.EditHotelEscape())
     {
         ImGui::Checkbox(
             "High Fixed Escape Camera (K preview)",
@@ -1785,7 +1785,7 @@ void GameScene::DrawImGui(YanEngine::GameApp& app) {
     if (ImGui::TreeNode("Test positions (debug teleport)")) {
         const auto moveTo = [&](const std::string& id, const YanEngine::Vector3& position) {
             if (ImGui::Button(("Move to " + id).c_str()))
-                player_.SetPositionForDebug({position.x,level_.collision.playerGravity ? position.y : player_.GetTransform().translate.y,position.z});
+                player_.SetPositionForDebug({position.x,level_.EditCollision().playerGravity ? position.y : player_.GetTransform().translate.y,position.z});
         };
         for (const auto& trigger : spawnSystem_.Triggers()) moveTo(trigger.id, trigger.position);
         for (const auto& goal : stage_.Goals()) moveTo(goal.id, goal.position);
@@ -1854,7 +1854,7 @@ void GameScene::DrawImGui(YanEngine::GameApp& app) {
         ImGui::TreePop();
     }
     ImGui::Checkbox("Show Stage Colliders", &showStageColliders_);
-    for (const auto& shutter : level_.shutters.shutters) {
+    for (const auto& shutter : level_.EditShutters().shutters) {
         ImGui::PushID(shutter.definition.id.c_str());
         ImGui::Text("Shutter: %s | %s | %.1f%% | %.2f / %.2f s",shutter.definition.id.c_str(),
             shutter.state==ShutterState::Closed ? "Closed" : shutter.state==ShutterState::Opening ? "Opening" : "Open",
@@ -1862,7 +1862,7 @@ void GameScene::DrawImGui(YanEngine::GameApp& app) {
         if (!captured && ImGui::Button("Teleport to shutter switch")) {
             const auto position=shutter.definition.buttonPosition+YanEngine::Vector3{1.75f,-1.25f,.5f};
             const auto target=(shutter.definition.closedPosition+shutter.definition.buttonPosition)*.5f;
-            player_.SetStage(&level_.collision,position,{0,std::atan2(target.x-position.x,target.z-position.z),0});
+            player_.SetStage(&level_.EditCollision(),position,{0,std::atan2(target.x-position.x,target.z-position.z),0});
             player_.RefreshDebug(); SyncShutterVisuals(); SyncDoorVisuals(); suppressFireUntilRelease_=true;
         }
         ImGui::PopID();
@@ -1875,7 +1875,7 @@ void GameScene::DrawImGui(YanEngine::GameApp& app) {
         DrawEnemySpawnDebug(spawnSystem_, camera_.GetViewProjectionMatrix(),
             {static_cast<float>(sceneRect.left),static_cast<float>(sceneRect.top)},
             {static_cast<float>(sceneRect.right),static_cast<float>(sceneRect.bottom)},
-            !showroom_ && showSpawnDebug_, !showroom_ && showGoalDebug_ ? &stage_.Goals() : nullptr, showStageColliders_ ? &level_.collision.colliders : nullptr);
+            !showroom_ && showSpawnDebug_, !showroom_ && showGoalDebug_ ? &stage_.Goals() : nullptr, showStageColliders_ ? &level_.EditCollision().colliders : nullptr);
 #endif
 #else
     (void)app;
@@ -1960,12 +1960,12 @@ void GameScene::DrawOverlay2D(YanEngine::GameApp&) {
         sprite->Draw();
     }
     // Refresh here so debug rewind, HP reset and weapon changes appear even while paused.
-    const auto closed=level_.shutters.Nearest(player_.GetTransform().translate);
-    const auto door=closed ? std::nullopt : level_.doors.Nearest(level_.collision,player_.GetTransform().translate);
+    const auto closed=level_.EditShutters().Nearest(player_.GetTransform().translate);
+    const auto door=closed ? std::nullopt : level_.EditDoors().Nearest(level_.EditCollision(),player_.GetTransform().translate);
     std::string interactionPrompt;
     std::string throwableLabel;
     const bool allowThrowables=AllowThrowableInteraction();
-    if (door) interactionPrompt=level_.doors.doors[*door].targetOpen ? "E CLOSE" : "E OPEN";
+    if (door) interactionPrompt=level_.EditDoors().doors[*door].targetOpen ? "E CLOSE" : "E OPEN";
     else if (!closed) interactionPrompt=RefreshPickupPrompt(allowThrowables);
     if (throwables_.Enabled() && allowThrowables) {
         const auto* item=throwables_.Equipped();
@@ -1975,9 +1975,9 @@ void GameScene::DrawOverlay2D(YanEngine::GameApp&) {
     gameHUD_.Update(player_,static_cast<float>(YanEngine::WinApp::kClientWidth),
         static_cast<float>(YanEngine::WinApp::kClientHeight),interactionPrompt,throwableLabel);
     gameHUD_.Draw(view, projection);
-    const auto nearby=closed ? closed : level_.shutters.Nearest(player_.GetTransform().translate,false);
+    const auto nearby=closed ? closed : level_.EditShutters().Nearest(player_.GetTransform().translate,false);
     if (nearby) {
-        const auto state=level_.shutters.shutters[*nearby].state;
+        const auto state=level_.EditShutters().shutters[*nearby].state;
         const float row=state==ShutterState::Closed ? 0.0f : state==ShutterState::Opening ? 1.0f : 2.0f;
         shutterPrompt_.SetTextureTopLeft({0,row*64});
         shutterPrompt_.Update(view,projection); shutterPrompt_.Draw();
@@ -2011,11 +2011,11 @@ GameScene::DebugFrame GameScene::CaptureDebug() const {
     state.finishedTracers=bullets_.CaptureFinishedTracers();
     state.projectiles=enemyProjectiles_; state.spawns=spawnSystem_; state.weapons=weapons_; state.stage=stage_;
     state.throwables=throwables_.GetState();
-    state.shutters=level_.shutters;
-    state.doors=level_.doors;
+    state.shutters=level_.EditShutters();
+    state.doors=level_.EditDoors();
     state.transferUsed=transferUsed_;
-    for (const auto& mesh : level_.removableMeshes)
-        state.meshesIntact.push_back(level_.collision.colliders[mesh.colliderIndex].enabled);
+    for (const auto& mesh : level_.EditRemovableMeshes())
+        state.meshesIntact.push_back(level_.EditCollision().colliders[mesh.colliderIndex].enabled);
     state.pelletRandom=pelletRandom_; state.nextEnemy=nextEnemyId_; state.frame=debugFrame_;
     state.shots=shotCount_; state.hits=hitCount_; state.attacks=enemyAttackCount_;
     state.selectedEnemy=selectedEnemy_; state.lastHitEnemy=lastHitEnemy_; state.lastHitPart=lastHitPart_; state.lastHitPartName=lastHitPartName_;
@@ -2043,11 +2043,11 @@ void GameScene::RestoreDebug(YanEngine::GameApp& app,const DebugFrame& state) {
         escapeMode_=EscapeMode::Idle;
         PositionEscapeCar(0);
     }
-    level_.shutters=state.shutters; level_.shutters.Sync(level_.collision);
-    level_.doors=state.doors; level_.doors.Sync(level_.collision);
+    level_.EditShutters()=state.shutters; level_.EditShutters().Sync(level_.EditCollision());
+    level_.EditDoors()=state.doors; level_.EditDoors().Sync(level_.EditCollision());
     transferUsed_=state.transferUsed;
-    for (size_t i=0;i<level_.removableMeshes.size();++i)
-        level_.collision.colliders[level_.removableMeshes[i].colliderIndex].enabled=state.meshesIntact[i];
+    for (size_t i=0;i<level_.EditRemovableMeshes().size();++i)
+        level_.EditCollision().colliders[level_.EditRemovableMeshes()[i].colliderIndex].enabled=state.meshesIntact[i];
     SyncRemovableMeshVisuals();
     SyncDoorVisuals();
     SyncShutterVisuals(); UpdateShutterAudio(false);
@@ -2277,11 +2277,11 @@ void GameScene::DrawShowroomTools(YanEngine::GameApp& app) {
     if (ImGui::Button("Return to Game##showroom")) RequestChangeScene_("Game");
     const auto teleport=[&](const char* label,const YanEngine::Vector3& position,const YanEngine::Vector3& rotation) {
         if (ImGui::Button(label)) {
-            player_.SetStage(&level_.collision,position,rotation); player_.RefreshDebug();
+            player_.SetStage(&level_.EditCollision(),position,rotation); player_.RefreshDebug();
             suppressFireUntilRelease_=true;
         }
     };
-    teleport("Teleport to Start",level_.playerPosition,level_.playerRotation);
+    teleport("Teleport to Start",level_.EditPlayerPosition(),level_.EditPlayerRotation());
     if (!weapons_.Points().empty()) {
         const auto p=weapons_.Points().front().position;
         teleport("Teleport to Weapon Area",{p.x,0,p.z-2},{});
@@ -2545,7 +2545,7 @@ void GameScene::DrawWeaponWorkspace(YanEngine::GameApp& app) {
             ImGui::SameLine();
             if (ImGui::Button("Test Throwables")) {
                 const auto p=throwables_.Pickups().front().position;
-                player_.SetStage(&level_.collision,{p.x,level_.playerPosition.y,p.z-1.5f},{});
+                player_.SetStage(&level_.EditCollision(),{p.x,level_.EditPlayerPosition().y,p.z-1.5f},{});
                 player_.RefreshDebug();
                 throwables_.Reset();
                 weaponEditor_.mode=WeaponEditorMode::TestThrowables;

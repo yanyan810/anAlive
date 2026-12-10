@@ -45,7 +45,7 @@ inline void RunCameraSequenceRuntimeTests(YanEngine::GameApp& app) {
     auto* game=dynamic_cast<GameScene*>(scenes.Current());
     check(game && game->stageLoaded_ && game->sequenceOwnsCamera_,"Incoming scene did not prepare start camera");
     check(game->startPlayerVisual_ && std::abs(game->startPlayerVisual_->Rotation().y-
-        game->level_.playerVisual.WorldYaw(game->player_.GetTransform().rotate.y))<.0001f,"intro model ignored saved Player Visual yaw");
+        game->level_.EditPlayerVisual().WorldYaw(game->player_.GetTransform().rotate.y))<.0001f,"intro model ignored saved Player Visual yaw");
     const auto first=game->camera_.GetTranslate();
     const double duration=game->startSequence_.Duration();
     trace<<"Before incoming draw"<<std::endl; render(); trace<<"Before FadeIn"<<std::endl; scenes.Update(app,100); // begin FadeIn, discard loading delta

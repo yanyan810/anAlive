@@ -1,4 +1,4 @@
-﻿#include "GameScene.h"
+#include "GameScene.h"
 #include "GameApp.h"
 #include "ParticleManager.h"
 #include <algorithm>
@@ -195,7 +195,7 @@ GameScene::MuzzleAnchor GameScene::ClipMuzzleAnchor(const YanEngine::Vector3& in
     const auto displacement = intended - eye;
     const float distance = StageLength(displacement);
     StageHit hit{};
-    if (distance > 1e-5f && level_.collision.Raycast(eye, displacement, distance, hit, 0.025f)) {
+    if (distance > 1e-5f && level_.EditCollision().Raycast(eye, displacement, distance, hit, 0.025f)) {
         const float safeDistance = std::max(0.0f, hit.distance - 0.05f);
         return {eye + displacement * (safeDistance / distance), true};
     }
@@ -344,7 +344,7 @@ GameScene::MuzzleBounceSample GameScene::FindMuzzleBouncePoints(bool weaponAncho
 #endif
     std::array<MuzzleBouncePoint, kMaxBounceRays> candidates{};
     size_t candidateCount = 0;
-    const auto& stage = level_.collision;
+    const auto& stage = level_.EditCollision();
     for (int i = 0; i < settings.rayCount; ++i) {
         const auto direction = BounceRayDirection(i, settings.rayCount);
         StageHit hit;
@@ -395,7 +395,7 @@ uint32_t GameScene::PrepareMuzzleBounceLights(const MuzzleBounceSample& sample, 
     for (size_t i = 0; i < count; ++i) totalWeight += sample.points[i].weight;
     const float budget = strength / std::max(1.0f, totalWeight);
     uint32_t active = 0;
-    const auto& colliders = level_.collision.colliders;
+    const auto& colliders = level_.EditCollision().colliders;
     for (size_t i = 0; i < count; ++i) {
         const auto& point = sample.points[i];
         if (point.colliderIndex >= colliders.size()) continue;
@@ -414,8 +414,8 @@ uint32_t GameScene::PrepareMuzzleBounceLights(const MuzzleBounceSample& sample, 
             return blocker.blocksSight && !blocker.playerOnly &&
                 StageWorld::IntersectsBox(blocker, sample.origin, unit, distance - 0.002f, {});
         };
-        const auto& doors = level_.doors.doors;
-        const auto& shutters = level_.shutters.shutters;
+        const auto& doors = level_.EditDoors().doors;
+        const auto& shutters = level_.EditShutters().shutters;
         if (std::any_of(doors.begin(), doors.end(), [&](const auto& door) { return blocksIncident(door.colliderIndex); }) ||
             std::any_of(shutters.begin(), shutters.end(), [&](const auto& shutter) {
                 return blocksIncident(shutter.definition.colliderIndex);
@@ -549,7 +549,7 @@ YanEngine::localLighting::Parameters GameScene::BuildMuzzleLightParameters(float
                 const auto sample = right * x + up * y;
                 const float distance = StageLength(sample);
                 StageHit hit{};
-                if (level_.collision.Raycast(anchor.position, sample, distance, hit, 0.01f, true))
+                if (level_.EditCollision().Raycast(anchor.position, sample, distance, hit, 0.01f, true))
                     fit = std::min(fit, std::max(0.0f, hit.distance - 0.02f) / distance);
             }
         }
@@ -567,7 +567,7 @@ YanEngine::localLighting::Parameters GameScene::BuildMuzzleLightParameters(float
             sources[i + 1] = {bounce.position, bounce.range + 0.04f, bounce.normal, bounce.surfaceOffset};
         }
     }
-    AddStageOccluders(level_.collision, std::span(sources).first(1 + light.bounceCount), light);
+    AddStageOccluders(level_.EditCollision(), std::span(sources).first(1 + light.bounceCount), light);
     return light;
 }
 
@@ -631,8 +631,8 @@ void GameScene::DrawMuzzleEffectSettings(const WeaponDefinition& weapon) {
                 ImGui::Text("Last shot before spread: %.3f, %.3f, %.3f", direction.x, direction.y, direction.z);
             }
             StageHit wall;
-            if (level_.collision.Raycast(camera_.GetTranslate(), cameraAxis, 25.0f, wall, 0.0f, true)) {
-                const auto& collider = level_.collision.colliders[wall.colliderIndex];
+            if (level_.EditCollision().Raycast(camera_.GetTranslate(), cameraAxis, 25.0f, wall, 0.0f, true)) {
+                const auto& collider = level_.EditCollision().colliders[wall.colliderIndex];
                 ImGui::TextWrapped("Aim wall: %s (%.2f m from camera)", collider.id.c_str(), wall.distance);
                 ImGui::Text("Wall normal: %.2f, %.2f, %.2f", wall.normal.x, wall.normal.y, wall.normal.z);
             }
@@ -809,7 +809,7 @@ void GameScene::DrawMuzzleLightingDebug(const RECT& rect) const {
         }
         const auto eye = camera_.GetTranslate();
         StageHit wall;
-        const bool hit = level_.collision.Raycast(eye, cameraAxis, 25.0f, wall, 0.0f, true);
+        const bool hit = level_.EditCollision().Raycast(eye, cameraAxis, 25.0f, wall, 0.0f, true);
         const auto aim = eye + cameraAxis * (hit ? wall.distance : 3.0f);
         const auto clip = toClip(aim);
         if (visible(clip)) draw->AddCircle(toPixel(clip), 5.0f, aimColor, 12, 1.5f);
@@ -845,7 +845,7 @@ void GameScene::DrawMuzzleLightingDebug(const RECT& rect) const {
             drawLine(tracer.aimOrigin, tracer.aimPoint, aimColor);
             drawLine(tracer.origin, shot->position, bulletColor);
             std::array<BulletTracerSegment, 1> segments;
-            if (BuildBulletTracerSegments(*shot, timeAfterStop, level_.collision, segments)) {
+            if (BuildBulletTracerSegments(*shot, timeAfterStop, level_.EditCollision(), segments)) {
                 drawLine(segments[0].tail, segments[0].head, tracerColor);
                 mark(segments[0].tail, 4, tracerColor, {-64, 8}, "Tracer start");
                 mark(segments[0].head, 4, tracerColor, {-70, 6}, "Tracer head");

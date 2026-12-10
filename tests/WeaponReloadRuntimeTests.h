@@ -274,7 +274,7 @@ inline void RunWeaponReloadRuntimeTests(YanEngine::GameApp& app) {
     check(StageLength(game->reloadRig_.poses_[0].wrist-readyWrist)>.004f,"EMA hand did not follow recoil");
 
     const auto beforeJump=game->player_.GetTransform();
-    game->player_.SetStage(&game->level_.collision,beforeJump.translate+YanEngine::Vector3{0,.7f,0},beforeJump.rotate);
+    game->player_.SetStage(&game->level_.EditCollision(),beforeJump.translate+YanEngine::Vector3{0,.7f,0},beforeJump.rotate);
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
     auto airborne=game->player_.CaptureDebug();
     airborne.motion.verticalSpeed=3.0f;

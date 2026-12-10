@@ -43,12 +43,12 @@ inline void RunThrowableRuntimeTests(YanEngine::GameApp& app) {
         for (size_t index=0;index<items.Pickups().size();++index) {
             const auto& pickup=items.Pickups()[index];
             StageHit floor;
-            check(level.collision.Raycast(pickup.position,{0,-1,0},.5f,floor) && floor.normal.y>.55f,
+            check(level.EditCollision().Raycast(pickup.position,{0,-1,0},.5f,floor) && floor.normal.y>.55f,
                 "campaign pickup floor support");
             const auto feet=pickup.position-YanEngine::Vector3{0,floor.distance,0};
             check(!guns.Nearest(feet),"campaign pickup overlaps weapon interaction");
             items.Throw(aim(pickup.position,{0,0,1}));
-            PickupAim query(level.collision,feet+YanEngine::Vector3{0,1.6f,0},{0,-1,0});
+            PickupAim query(level.EditCollision(),feet+YanEngine::Vector3{0,1.6f,0},{0,-1,0});
             items.AddPickupTargets(query);
             check(query.Target()==AimedPickup{PickupKind::Throwable,index} && items.TryPickupAt(index),"campaign pickup inaccessible");
         }

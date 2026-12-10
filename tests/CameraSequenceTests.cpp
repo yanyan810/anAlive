@@ -13,21 +13,21 @@ int main() {
         RotationNear(r,CameraSequence::Euler(CameraSequence::Rotation(r)));
     for (const auto* stage:{"stage01","stage02","stage03"}) {
         const auto path=std::string("../../resources/levels/")+stage+"/"+stage+".json";
-        StageLoader loader; assert(loader.Load(path)); assert(loader.cameraWarning.empty());
-        const auto start=std::find_if(loader.blenderCameraSequences.begin(),loader.blenderCameraSequences.end(),
+        StageLoader loader; assert(loader.Load(path)); assert(loader.EditCameraWarning().empty());
+        const auto start=std::find_if(loader.EditBlenderCameraSequences().begin(),loader.EditBlenderCameraSequences().end(),
             [](const auto& sequence) { return sequence.id=="start"; });
-        assert(start!=loader.blenderCameraSequences.end());
+        assert(start!=loader.EditBlenderCameraSequences().end());
         auto def=*start; def.enabled=true; // Evaluate the Blender path even if playback is disabled or overridden.
-        CameraPose eye{loader.playerPosition+YanEngine::Vector3{0,1.6f,0},loader.playerRotation,1.04719755f};
+        CameraPose eye{loader.EditPlayerPosition()+YanEngine::Vector3{0,1.6f,0},loader.EditPlayerRotation(),1.04719755f};
         {
             CameraSequence s; auto disabled=def; disabled.enabled=false;
-            assert(!s.Start(disabled,eye,loader.playerPosition));
+            assert(!s.Start(disabled,eye,loader.EditPlayerPosition()));
             const CameraPose moved{{40,9,-22},{.3f,2.8f,.1f},.9f};
             assert(s.Start(def,moved,{40,7.4f,-22})); s.Skip();
             Near(s.Pose().position,moved.position); RotationNear(s.Pose().rotation,moved.rotation); assert(s.Pose().fov==moved.fov);
         }
         for (int fps:{30,60,144}) {
-            CameraSequence s; assert(s.Start(def,eye,loader.playerPosition)); assert(std::abs(s.Duration()-4)<.0001);
+            CameraSequence s; assert(s.Start(def,eye,loader.EditPlayerPosition())); assert(std::abs(s.Duration()-4)<.0001);
             const auto first=s.Pose();
             s.Update(-1); s.Update(std::numeric_limits<double>::quiet_NaN()); assert(s.Elapsed()==0);
             s.Update(.25); Near(first.position,s.Pose().position);
@@ -41,17 +41,17 @@ int main() {
                 previous=p;
             }
             assert(!s.Active()); Near(s.Pose().position,eye.position); RotationNear(s.Pose().rotation,eye.rotation); assert(s.Pose().fov==eye.fov);
-            assert(s.Start(def,eye,loader.playerPosition)); s.Update(1.37); s.Skip(); Near(s.Pose().position,eye.position);
+            assert(s.Start(def,eye,loader.EditPlayerPosition())); s.Update(1.37); s.Skip(); Near(s.Pose().position,eye.position);
             s.Skip(); assert(!s.Active() && s.Elapsed()==s.Duration());
-            assert(s.Start(def,eye,loader.playerPosition)); s.Update(100); assert(!s.Active()); Near(s.Pose().position,eye.position);
+            assert(s.Start(def,eye,loader.EditPlayerPosition())); s.Update(100); assert(!s.Active()); Near(s.Pose().position,eye.position);
             s.Stop(); assert(!s.Active());
         }
-        CameraSequence sampler; assert(sampler.Start(def,eye,loader.playerPosition));
+        CameraSequence sampler; assert(sampler.Start(def,eye,loader.EditPlayerPosition()));
         // Sweep the authored curve against stage collision with near-plane margin.
         for (int i=0;i<1000;++i) {
             auto a=sampler.Evaluate(4.0*i/1000).position,b=sampler.Evaluate(4.0*(i+1)/1000).position;
             StageHit hit;
-            if (loader.collision.Raycast(a,b-a,StageLength(b-a),hit,.12f)) {
+            if (loader.EditCollision().Raycast(a,b-a,StageLength(b-a),hit,.12f)) {
                 std::cerr<<stage<<" camera collision at "<<4.0*i/1000<<"s: "<<a.x<<","<<a.y<<","<<a.z<<std::endl;
                 assert(false);
             }
@@ -86,7 +86,7 @@ int main() {
     const auto reject=[&](const json& bad) {
         bool failed=false; try { (void)CameraSequence::Parse(bad); } catch (const std::exception&) { failed=true; } assert(failed);
         std::ofstream("camera-invalid.json")<<bad;
-        StageLoader loader; assert(loader.Load("camera-invalid.json") && !loader.cameraWarning.empty() && loader.cameraSequences.empty());
+        StageLoader loader; assert(loader.Load("camera-invalid.json") && !loader.EditCameraWarning().empty() && loader.EditCameraSequences().empty());
     };
     auto bad=valid; bad["cameraSequences"]=json::object(); reject(bad);
     bad=valid; bad["cameraSequences"][0]["points"][1]["order"]=0; reject(bad);
@@ -102,12 +102,12 @@ int main() {
         constexpr auto path="../../resources/levels/stage03/stage03.json";
         json stage; std::ifstream(path)>>stage;
         StageLoader loader;
-        assert(loader.Load(path) && loader.hotelEscape && loader.hotelEscapeWarning.empty());
+        assert(loader.Load(path) && loader.EditHotelEscape() && loader.EditHotelEscapeWarning().empty());
         stage["hotelEscape"]["path"]=json::array();
-        assert(loader.Load(path,&stage) && !loader.hotelEscape && !loader.hotelEscapeWarning.empty());
-        assert(!loader.cameraSequences.empty() && loader.cameraWarning.empty());
+        assert(loader.Load(path,&stage) && !loader.EditHotelEscape() && !loader.EditHotelEscapeWarning().empty());
+        assert(!loader.EditCameraSequences().empty() && loader.EditCameraWarning().empty());
         stage.erase("hotelEscape");
-        assert(loader.Load(path,&stage) && !loader.hotelEscape && loader.hotelEscapeWarning.empty());
+        assert(loader.Load(path,&stage) && !loader.EditHotelEscape() && loader.EditHotelEscapeWarning().empty());
     }
     std::cout<<"PASS: camera curves/rotation/FOV/handoff, 30/60/144FPS, large/invalid dt, skip/restart, collision sweep, Blender parity when available, malformed camera fallback and legacy JSON\n";
 }

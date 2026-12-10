@@ -128,7 +128,7 @@ inline void RunStageLightingRuntimeTests(YanEngine::GameApp& app) {
         check(game && game->stageLoaded_ && game->stageLightingError_.empty(), "Stage lighting failed to load");
         check(game->stageLighting_.preset == view.preset, "A previous preset leaked or the stage preset failed to load");
         const auto refresh = [&] {
-            game->player_.SetStage(&game->level_.collision, view.feet, view.rotation);
+            game->player_.SetStage(&game->level_.EditCollision(), view.feet, view.rotation);
             game->player_.RefreshVisuals();
             game->ground_.Update(0);
             game->SyncShutterVisuals();

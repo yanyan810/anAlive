@@ -21,11 +21,11 @@ inline void RunHotelEnemyStairTests(YanEngine::GameApp& app) {
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
         game->debugHistory_.Clear(); game->debugPaused_=false;
 #endif
-        game->player_.SetStage(&game->level_.collision,target,{}); game->player_.ResetHPForDebug(); game->player_.RefreshVisuals();
+        game->player_.SetStage(&game->level_.EditCollision(),target,{}); game->player_.ResetHPForDebug(); game->player_.RefreshVisuals();
         game->initialCapturePending_=false; app.GetInput()->SetCameraControlEnabled(false);
         for (const auto& start:starts) {
             const auto* d=game->enemyDefinitions_.Find(definition);
-            check(d && EnemyNavigation::Clear(&game->level_.collision,start,start,d->collisionRadius,d->collisionHeight),"Stair fixture starts inside geometry");
+            check(d && EnemyNavigation::Clear(&game->level_.EditCollision(),start,start,d->collisionRadius,d->collisionHeight),"Stair fixture starts inside geometry");
             auto* enemy=game->enemyPool_.Acquire(definition,game->nextEnemyId_++,"stair-regression",start,{});
             enemy->PursuePlayer(target); game->enemies_.push_back(enemy);
         }
@@ -33,7 +33,7 @@ inline void RunHotelEnemyStairTests(YanEngine::GameApp& app) {
     const auto capture=[&](const std::wstring& filename) {
         const auto position=game->player_.GetTransform().translate;
         const auto delta=game->enemies_.front()->GetPosition()+YanEngine::Vector3{0,1.2f,0}-game->player_.EyePosition();
-        game->player_.SetStage(&game->level_.collision,position,{-std::atan2(delta.y,std::hypot(delta.x,delta.z)),std::atan2(delta.x,delta.z),0});
+        game->player_.SetStage(&game->level_.EditCollision(),position,{-std::atan2(delta.y,std::hypot(delta.x,delta.z)),std::atan2(delta.x,delta.z),0});
         game->player_.RefreshVisuals(); game->ground_.Update(0); game->SyncShutterVisuals();
         for (auto* enemy:game->enemies_) enemy->UpdateVisuals(0);
         app.ImGui()->Begin(); app.Draw();
@@ -61,8 +61,8 @@ inline void RunHotelEnemyStairTests(YanEngine::GameApp& app) {
             arrived=true;
             for (size_t i=0;i<game->enemies_.size();++i) {
                 const auto* enemy=game->enemies_[i]; const auto p=enemy->GetPosition(); const auto& d=enemy->Definition();
-                check(EnemyNavigation::Supported(&game->level_.collision,p),std::string(scenario.id)+": missing floor");
-                check(EnemyNavigation::Clear(&game->level_.collision,p,p,d.collisionRadius,d.collisionHeight),std::string(scenario.id)+": entered wall or ceiling");
+                check(EnemyNavigation::Supported(&game->level_.EditCollision(),p),std::string(scenario.id)+": missing floor");
+                check(EnemyNavigation::Clear(&game->level_.EditCollision(),p,p,d.collisionRadius,d.collisionHeight),std::string(scenario.id)+": entered wall or ceiling");
                 check(std::abs(p.y-previous[i].y)<=.36f,std::string(scenario.id)+": height teleport");
                 const auto target=game->player_.GetTransform().translate;
                 arrived=arrived && std::abs(p.y-target.y)<.4f && EnemyAI::DistanceXZ(p,target)<2;
@@ -74,12 +74,12 @@ inline void RunHotelEnemyStairTests(YanEngine::GameApp& app) {
         check(arrived,std::string(scenario.id)+": pursuit stalled on stairs; see trace.csv");
         if (!captured) capture(L"generated/enemy-stairs-tests/"+std::wstring(scenario.id,scenario.id+std::strlen(scenario.id))+L".png");
         if (std::string(scenario.id)=="west-partial") {
-            game->player_.SetStage(&game->level_.collision,{9,6,10.8f},{});
+            game->player_.SetStage(&game->level_.EditCollision(),{9,6,10.8f},{});
             arrived=false;
             for (int frame=0;frame<2400;++frame) {
                 game->player_.ResetHPForDebug(); game->Update(app,1.f/60);
                 const auto* enemy=game->enemies_.front(); const auto p=enemy->GetPosition(); const auto& d=enemy->Definition();
-                check(EnemyNavigation::Clear(&game->level_.collision,p,p,d.collisionRadius,d.collisionHeight),"Moving stair target caused wall penetration");
+                check(EnemyNavigation::Clear(&game->level_.EditCollision(),p,p,d.collisionRadius,d.collisionHeight),"Moving stair target caused wall penetration");
                 if (frame%60==0) trace<<"west-moving-target,"<<frame<<",0,"<<p.x<<','<<p.y<<','<<p.z<<','<<static_cast<int>(enemy->AI().state)<<','<<static_cast<int>(enemy->AI().navigation.failure)<<std::endl;
                 if (std::abs(p.y-6)<.3f && EnemyAI::DistanceXZ(p,game->player_.GetTransform().translate)<2) { arrived=true; break; }
             }

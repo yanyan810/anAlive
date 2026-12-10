@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "WeaponSystem.h"
 #include "StageWorld.h"
 #include <nlohmann/json.hpp>
@@ -21,11 +22,11 @@ float Number(const json& value, float minimum, float maximum) {
     if (!std::isfinite(result) || result < minimum || result > maximum) throw std::runtime_error("Weapon parameter out of range");
     return result;
 }
-int Integer(const json& value, int minimum, int maximum) {
+int32_t Integer(const json& value, int32_t minimum, int32_t maximum) {
     if (!value.is_number_integer()) throw std::runtime_error("Ammo/pellet count must be an integer");
     const double result = value.get<double>();
     if (result < minimum || result > maximum) throw std::runtime_error("Ammo/pellet count out of range");
-    return static_cast<int>(result);
+    return static_cast<int32_t>(result);
 }
 WeaponSlot Slot(const json& value) {
     if (value == "Main") return WeaponSlot::kMain;
@@ -266,7 +267,7 @@ yanEngine::Vector3 DropPadding(const StageCollider& collider, const WeaponDropMo
     const auto& m = collider.inverse.m;
     yanEngine::Vector3 padding{};
     float* components[]{&padding.x, &padding.y, &padding.z};
-    for (int i = 0; i < 3; ++i)
+    for (int32_t i = 0; i < 3; ++i)
         *components[i] = (body.radius - skin) * std::hypot(m[0][i], m[2][i]) +
             (body.halfHeight - skin) * std::abs(m[1][i]);
     return padding;
@@ -536,7 +537,7 @@ void WeaponDropMotion::Update(float dt, const WeaponDropSettings& settings, cons
         supportNormal = {0, 1, 0};
         bool supported = false;
         float timeLeft = tick;
-        for (int contact = 0; contact < 4 && timeLeft > 1e-6f; ++contact) {
+        for (int32_t contact = 0; contact < 4 && timeLeft > 1e-6f; ++contact) {
             const float speed = StageLength(velocity);
             if (speed < 1e-5f) break;
             const auto direction = velocity * (1 / speed);

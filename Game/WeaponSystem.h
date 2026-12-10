@@ -83,7 +83,7 @@ struct WeaponMuzzleSettings {
 };
 
 struct WeaponCasingSettings {
-    static constexpr int kCapacity = 64;
+    static constexpr int32_t kCapacity = 64;
     bool enabled = false;
     bool shotgunShell = false;
     yanEngine::Vector3 position{};
@@ -93,7 +93,7 @@ struct WeaponCasingSettings {
     float delay = .025f;
     float gravityMultiplier = 1;
     float lifetime = 2;
-    int maxActive = 24;
+    int32_t maxActive = 24;
 };
 
 struct WeaponShotEffects {
@@ -342,8 +342,8 @@ public:
             CancelReload();
         }
     }
-    int Magazine() const { return magazine_; }
-    int Reserve() const { return reserve_; }
+    int32_t Magazine() const { return magazine_; }
+    int32_t Reserve() const { return reserve_; }
     void ResetAmmo() {
         magazine_ = definition_.magazineSize;
         reserve_ = std::min(definition_.reserveAmmo, definition_.maxReserveAmmo);
@@ -351,7 +351,7 @@ public:
     bool InfiniteReserveAmmo() const { return definition_.infiniteReserveAmmo; }
     bool Reloading() const { return reloadState_ != WeaponReloadState::kNone; }
     WeaponReloadState ReloadState() const { return reloadState_; }
-    int BurstRemaining() const { return burstShotsRemaining_; }
+    int32_t BurstRemaining() const { return burstShotsRemaining_; }
     double BurstTimer() const { return burstTimer_; }
     double ReloadRemaining() const { return reloadRemaining_; }
     float ReloadMotionProgress() const {
@@ -372,11 +372,11 @@ public:
     }
     double Cooldown() const { return cooldown_; }
     // Returns completed burst shots. Caller must produce one set of pellets per shot.
-    int Update(float dt, WeaponShotTimes* times = nullptr) {
+    int32_t Update(float dt, WeaponShotTimes* times = nullptr) {
         const double elapsed = std::isfinite(dt) ? std::max(0.0,static_cast<double>(dt)) : 0;
         cooldown_ = std::max(0.0,cooldown_-elapsed);
         UpdateReload(elapsed);
-        int shots = 0;
+        int32_t shots = 0;
         if (burstShotsRemaining_ > 0) {
             burstTimer_ -= elapsed;
             while (burstShotsRemaining_ > 0 && burstTimer_ <= 1e-7) {
@@ -396,16 +396,16 @@ public:
         }
         return shots;
     }
-    int Step(float dt, bool trigger, bool held, bool reloadRequested, WeaponShotTimes* times = nullptr) {
+    int32_t Step(float dt, bool trigger, bool held, bool reloadRequested, WeaponShotTimes* times = nullptr) {
         if (times) times->count = 0;
-        int shots = Update(dt, times);
+        int32_t shots = Update(dt, times);
         if (reloadRequested) StartReload();
         if (WeaponWantsFire(definition_.fireMode,trigger,held) && TryFire()) {
             ++shots;
             const float frameEnd = std::isfinite(dt) ? std::max(0.0f, dt) : 0.0f;
             if (times) times->Add(frameEnd);
-            const int extra = Update(0); // permits burstInterval=0 without delaying the extra shots
-            if (times) for (int i = 0; i < extra; ++i) times->Add(frameEnd);
+            const int32_t extra = Update(0); // permits burstInterval=0 without delaying the extra shots
+            if (times) for (int32_t i = 0; i < extra; ++i) times->Add(frameEnd);
             shots += extra;
         }
         return shots;
@@ -463,8 +463,8 @@ public:
         definition_.reloadMotion=definition_.shotEffects ? saved.reloadMotion : std::nullopt;
     }
 private:
-    int ReloadRounds() const {
-        const int missing=definition_.magazineSize-magazine_;
+    int32_t ReloadRounds() const {
+        const int32_t missing=definition_.magazineSize-magazine_;
         return InfiniteReserveAmmo() ? missing : std::min(missing,reserve_);
     }
     bool HasAmmo() const { return infiniteAmmo_ || magazine_ >= definition_.ammoPerShot; }
@@ -474,7 +474,7 @@ private:
         // Every iteration inserts one round or exits a phase; zero timings are bounded by ammo.
         while (Reloading() && reloadRemaining_ <= 1e-7) {
             if (definition_.reloadMode == WeaponReloadMode::kMagazine) {
-                const int amount = InfiniteReserveAmmo() ? definition_.magazineSize-magazine_ : std::min(definition_.magazineSize-magazine_,reserve_);
+                const int32_t amount = InfiniteReserveAmmo() ? definition_.magazineSize-magazine_ : std::min(definition_.magazineSize-magazine_,reserve_);
                 magazine_ += amount;
                 if (!InfiniteReserveAmmo()) reserve_ -= amount;
                 reloadState_ = WeaponReloadState::kNone;
@@ -494,21 +494,21 @@ private:
         if (!Reloading()) CancelReload();
     }
     WeaponDefinition definition_;
-    int magazine_ = 0;
-    int reserve_ = 0;
+    int32_t magazine_ = 0;
+    int32_t reserve_ = 0;
     bool infiniteAmmo_ = false;
     double cooldown_ = 0;
     double reloadRemaining_ = 0;
     double reloadDuration_ = 0;
     WeaponReloadState reloadState_ = WeaponReloadState::kNone;
-    int burstShotsRemaining_ = 0;
+    int32_t burstShotsRemaining_ = 0;
     double burstTimer_ = 0;
 };
 
 struct WeaponPoolEntry { std::string id; double weight = 1; };
 struct WeaponSpawnFilter {
     std::optional<WeaponSlot> slot; // 未指定なら両枠を許可する。
-    int minRarity = 1, maxRarity = 5;
+    int32_t minRarity = 1, maxRarity = 5;
     std::vector<std::string> types; // 空なら全Type。複数指定時はそのいずれか。
     bool Matches(const WeaponDefinition& weapon) const {
         return (!slot || weapon.slot == *slot) &&

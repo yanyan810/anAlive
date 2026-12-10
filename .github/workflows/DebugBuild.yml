@@ -2,12 +2,12 @@ name: DebugBuild
 
 on:
   push:
-    branches:
-      - master
+    branches: [master]
+  pull_request:
+    branches: [master]
 
-env:
-  SOLUTION_FILE_PATH: CG2_Setup.sln
-  CONFIGURATION: Debug
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -15,18 +15,14 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup NuGet
-        uses: NuGet/setup-nuget@v2
-
-      - name: Restore NuGet packages
-        run: nuget restore "${{ env.SOLUTION_FILE_PATH }}"
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@v2
+        uses: microsoft/setup-msbuild@v3
         with:
           msbuild-architecture: x64
 
-      - name: Build solution
-        run: msbuild "${{ env.SOLUTION_FILE_PATH }}" /p:Platform=x64 /p:Configuration=${{ env.CONFIGURATION }} /m
+      - name: Rebuild solution (Debug x64)
+        run: msbuild CG2_Setup.sln /t:Rebuild /p:Platform=x64 /p:Configuration=Debug /m /warnAsError /verbosity:normal

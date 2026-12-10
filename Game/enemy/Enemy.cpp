@@ -347,7 +347,7 @@ void Enemy::PrepareExplosionVisual() {
         YanEngine::Model::ModelData geometry;
         geometry.materials.push_back({"resources/white1x1.png"});
         YanEngine::Model::MeshData mesh;
-        mesh.vertices = YanEngine::GeometryGenerator::GenerateSphereTriList(32, 16, 1.0f);
+        mesh.vertices = YanEngine::geometryGenerator::GenerateSphereTriList(32, 16, 1.0f);
         mesh.indexCount = static_cast<uint32_t>(mesh.vertices.size());
         geometry.indices.resize(mesh.vertices.size());
         for (uint32_t i=0; i<geometry.indices.size(); ++i) geometry.indices[i]=i;
@@ -782,7 +782,7 @@ void Enemy::Draw(bool showMarker,float cameraClearance) {
     const auto visible=[&](YanEngine::Object3d& object) {
         YanEngine::AABB bounds{};
         return cameraClearance<=0 || !camera_ || !object.GetModel() || !object.GetModel()->GetLocalAABB(bounds) ||
-            !FirstPersonCamera::NearBounds(camera_->GetTranslate(),YanEngine::TransformAABB(bounds,object.GetWorldMatrix()),cameraClearance);
+            !firstPersonCamera::NearBounds(camera_->GetTranslate(),YanEngine::TransformAABB(bounds,object.GetWorldMatrix()),cameraClearance);
     };
     if (showMarker && typeMarker_ && !IsDead() && visible(*typeMarker_)) typeMarker_->Draw();
     DrawFaces(cameraClearance);
@@ -953,15 +953,15 @@ void Enemy::DrawPartDebug(const YanEngine::Matrix4x4& vp,const YanEngine::Vector
     const bool movement = !rangeOnly && (showMovementCollider_ || forceMovement) && !IsDead();
     const bool explosion = showExplosionRange_ && definition_.type == EnemyType::Bomber && !IsDead();
     const auto project = [&](const YanEngine::Vector4& point) {
-        return EnemyDebugProjection::ToScreen(point, {screenMin.x, screenMin.y}, {screenMax.x, screenMax.y});
+        return enemyDebugProjection::ToScreen(point, {screenMin.x, screenMin.y}, {screenMax.x, screenMax.y});
     };
     if (movement || explosion) {
         // This upright cylinder represents movement/separation, not the shootable parts.
         const auto line = [&](const YanEngine::Vector3& from, const YanEngine::Vector3& to, ImU32 color) {
-            auto a = EnemyDebugProjection::ToClip(from, vp);
-            auto b = EnemyDebugProjection::ToClip(to, vp);
-            if (EnemyDebugProjection::ClipLine(a, b)) {
-                draw->AddLine(project(a), project(b), color, EnemyDebugProjection::kWireLineWidthPixels);
+            auto a = enemyDebugProjection::ToClip(from, vp);
+            auto b = enemyDebugProjection::ToClip(to, vp);
+            if (enemyDebugProjection::ClipLine(a, b)) {
+                draw->AddLine(project(a), project(b), color, enemyDebugProjection::kWireLineWidthPixels);
             }
         };
         if (movement) {
@@ -1004,7 +1004,7 @@ void Enemy::DrawPartDebug(const YanEngine::Matrix4x4& vp,const YanEngine::Vector
         for (int i=0;i<8;++i) {
             const YanEngine::Vector3 p{(i&1)?part.bounds.max.x:part.bounds.min.x,
                 (i&2)?part.bounds.max.y:part.bounds.min.y,(i&4)?part.bounds.max.z:part.bounds.min.z};
-            corners[i] = EnemyDebugProjection::ToClip(p, matrix);
+            corners[i] = enemyDebugProjection::ToClip(p, matrix);
         }
         ImU32 color = IM_COL32(255,255,255,255);
         switch (part.DamageState()) {
@@ -1017,11 +1017,11 @@ void Enemy::DrawPartDebug(const YanEngine::Matrix4x4& vp,const YanEngine::Vector
         for(int i=0;i<8;++i) for(int bit:{1,2,4}) {
             if (i&bit) continue;
             auto a = corners[i], b = corners[i|bit];
-            if (EnemyDebugProjection::ClipLine(a, b)) {
+            if (enemyDebugProjection::ClipLine(a, b)) {
                 draw->AddLine(project(a), project(b), color, part.flashRemaining>0?3.0f:1.0f);
             }
         }
-        if((showPartColliders_ || forceParts) && corners[7].z>=0 && corners[7].w>EnemyDebugProjection::kMinPerspectiveW)
+        if((showPartColliders_ || forceParts) && corners[7].z>=0 && corners[7].w>enemyDebugProjection::kMinPerspectiveW)
             draw->AddText(project(corners[7]),color,part.name.c_str());
     }
     draw->PopClipRect();
@@ -1098,7 +1098,7 @@ void Enemy::DrawFaces(float cameraClearance) {
     uint32_t index=0;
     for (const auto& shard : faceShards_) {
         const auto matrix=YanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},shard.motion.rotation,shard.motion.position);
-        if (cameraClearance>0 && camera_ && FirstPersonCamera::NearBounds(camera_->GetTranslate(),
+        if (cameraClearance>0 && camera_ && firstPersonCamera::NearBounds(camera_->GetTranslate(),
             YanEngine::TransformAABB(shard.motion.bounds,matrix),cameraClearance)) continue;
         std::array<YanEngine::Vector3, 3> points;
         for (size_t i = 0; i < points.size(); ++i) points[i] = EnemyPartTransformPoint(shard.vertices[i], matrix);

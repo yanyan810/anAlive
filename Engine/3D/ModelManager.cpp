@@ -5,9 +5,9 @@ namespace YanEngine {
 
 namespace {
 std::string ModelPath(const std::string& name) {
-    auto path=AssetLoading::Path(name);
+    auto path=assetLoading::Path(name);
     if(!path.is_absolute() && (path.begin()==path.end() || *path.begin()!=L"resources")) path=std::filesystem::path(L"resources")/path;
-    return AssetLoading::Canonical(StringUtility::ConvertString(path.wstring()));
+    return assetLoading::Canonical(stringUtility::ConvertString(path.wstring()));
 }
 }
 
@@ -31,14 +31,14 @@ void ModelManager::Initialize(DirectXCommon* dxCommon) {
 void ModelManager::LoadModel(const std::string& filePath) {
     const auto key=ResolveKey_(filePath);
     if(models_.contains(key)) return;
-    const auto path=AssetLoading::Path(key);
+    const auto path=assetLoading::Path(key);
     std::optional<Model::ModelData> prepared;
     if(auto it=pending_.find(key);it!=pending_.end()) {
-        AssetLoading::Timer wait("model.preload-join",filePath);
+        assetLoading::Timer wait("model.preload-join",filePath);
         auto future=std::move(it->second); pending_.erase(it); prepared=future.get();
     }
     auto model=std::make_unique<Model>();
-    model->Initialize(&modelCommon_,StringUtility::ConvertString(path.parent_path().wstring()),StringUtility::ConvertString(path.filename().wstring()),std::move(prepared));
+    model->Initialize(&modelCommon_,stringUtility::ConvertString(path.parent_path().wstring()),stringUtility::ConvertString(path.filename().wstring()),std::move(prepared));
     models_.emplace(key,std::move(model));
 }
 
@@ -46,14 +46,14 @@ bool ModelManager::PreloadModel(const std::string& filePath) {
     const auto key=ResolveKey_(filePath);
     if(models_.contains(key) || pending_.contains(key)) return true;
     if(pending_.size()>=2) return false; // Bound CPU workers and pending model memory.
-    const auto path=AssetLoading::Path(key);
-    const auto directory=StringUtility::ConvertString(path.parent_path().wstring()),filename=StringUtility::ConvertString(path.filename().wstring());
+    const auto path=assetLoading::Path(key);
+    const auto directory=stringUtility::ConvertString(path.parent_path().wstring()),filename=stringUtility::ConvertString(path.filename().wstring());
     auto resident=TextureManager::GetInstance()->GetResidentKeys(); // Snapshot on the render thread; worker never reads the GPU cache.
     try {
         pending_.emplace(key,std::async(std::launch::async,[directory,filename,resident=std::move(resident)]() mutable {
             const auto com=CoInitializeEx(nullptr,COINIT_MULTITHREADED);
             struct ComScope { HRESULT status; ~ComScope() { if(SUCCEEDED(status)) CoUninitialize(); } } scope{com};
-            AssetLoading::Timer timer("model.cpu-preload",directory+"/"+filename);
+            assetLoading::Timer timer("model.cpu-preload",directory+"/"+filename);
             auto data=Model::ReadSourceData(directory,filename);
             for(const auto& t:data.embeddedTextures) if(resident.insert(t.key).second) {
                 auto prepared=TextureManager::PrepareMemory(t.key,t.bytes.data(),t.bytes.size());
@@ -63,7 +63,7 @@ bool ModelManager::PreloadModel(const std::string& filePath) {
                 if(m.textureFilePath.empty() || resident.contains(m.textureFilePath)) continue;
                 // Embedded keys are handled above; external paths are deduplicated by their canonical name.
                 if(m.textureFilePath.find("/__emb*")!=std::string::npos) continue;
-                const auto canonical=AssetLoading::Canonical(m.textureFilePath);
+                const auto canonical=assetLoading::Canonical(m.textureFilePath);
                 if(!resident.insert(canonical).second) continue;
                 auto prepared=TextureManager::PrepareFile(m.textureFilePath);
                 if(prepared.image) data.preparedTextures.push_back(std::move(prepared));

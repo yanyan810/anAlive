@@ -1488,7 +1488,7 @@ void GameScene::SyncThrowableVisuals(YanEngine::GameApp& app) {
         YanEngine::Model::ModelData geometry;
         geometry.materials.push_back({"resources/white1x1.png"});
         YanEngine::Model::MeshData mesh;
-        mesh.vertices=YanEngine::GeometryGenerator::GenerateSphereTriList(24,12,1.0f);
+        mesh.vertices=YanEngine::geometryGenerator::GenerateSphereTriList(24,12,1.0f);
         mesh.indexCount=static_cast<uint32_t>(mesh.vertices.size());
         geometry.indices.resize(mesh.indexCount);
         for (uint32_t i=0;i<mesh.indexCount;++i) geometry.indices[i]=i;
@@ -2096,7 +2096,7 @@ bool DrawJsonNumbers(nlohmann::json& value,const std::string& label) {
 }
 void GameScene::DrawDebugTools(YanEngine::GameApp& app) {
     ImGui::Begin("FPS Debug Tools");
-    YanEngine::Storage::DrawManagerButton();
+    YanEngine::storage::DrawManagerButton();
     if (ImGui::Button(debugPaused_ ? "Resume (F1)" : "Pause (F1)")) {
         debugPaused_=!debugPaused_; initialCapturePending_=!debugPaused_; suppressFireUntilRelease_=true;
         if (debugPaused_) {

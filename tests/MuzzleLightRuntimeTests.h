@@ -13,7 +13,7 @@
 #include <numbers>
 
 inline void RunMuzzleLightRuntimeTests(YanEngine::GameApp& app) {
-    using Mode = YanEngine::LocalLighting::Mode;
+    using Mode = YanEngine::localLighting::Mode;
     const auto check = [](bool ok, const char* message) {
         if (!ok) throw std::runtime_error(message);
     };
@@ -211,7 +211,7 @@ inline void RunMuzzleLightRuntimeTests(YanEngine::GameApp& app) {
                 for (auto& time : search) {
                     const auto sample = game->FindMuzzleBouncePoints();
                     time = sample.calculationMs * 1000.0f;
-                    check(sample.count > 0 && sample.count <= YanEngine::LocalLighting::kMaxBounceLights,
+                    check(sample.count > 0 && sample.count <= YanEngine::localLighting::kMaxBounceLights,
                         "Invalid bounce light count");
                 }
             }
@@ -698,7 +698,7 @@ inline void RunMuzzleLightRuntimeTests(YanEngine::GameApp& app) {
             peak = std::max(peak, game->activeMuzzleBounceLights_);
         }
         const auto rounds = game->shotCount_ - before - 1;
-        check(rounds >= 3 && peak > 0 && peak <= YanEngine::LocalLighting::kMaxBounceLights,
+        check(rounds >= 3 && peak > 0 && peak <= YanEngine::localLighting::kMaxBounceLights,
             "Automatic fire did not generate capped bounce lighting");
         shots << "Single shot: 1\nAutomatic fire: " << rounds << " shots\nPeak active bounces: " << peak << '\n';
         input.leftMouseDown_ = input.prevLeftMouseDown_ = false;

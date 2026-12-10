@@ -1,0 +1,42 @@
+name: ReleaseBuild
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v3
+        with:
+          msbuild-architecture: x64
+
+      - name: Rebuild solution (Release x64)
+        run: msbuild CG2_Setup.sln /t:Rebuild /p:Platform=x64 /p:Configuration=Release /m /warnAsError /verbosity:normal
+
+      - name: Locate build artifacts
+        run: |
+          $output = Join-Path (Split-Path $env:GITHUB_WORKSPACE -Parent) 'generated/outputs/Release'
+          Add-Content -Path $env:GITHUB_ENV -Value "BUILD_OUTPUT_DIRECTORY=$($output.Replace('\', '/'))" -Encoding utf8
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: ReleaseBuild
+          if-no-files-found: error
+          path: |
+            ${{ env.BUILD_OUTPUT_DIRECTORY }}/*.exe
+            ${{ env.BUILD_OUTPUT_DIRECTORY }}/*.dll

@@ -38,7 +38,7 @@ private:
     Microsoft::WRL::ComPtr<ID3D12PipelineState> envMapPso_[static_cast<int>(BlendMode::Count)];
     Microsoft::WRL::ComPtr<ID3D12PipelineState> computePipelineState_;
     DirectXCommon* dx_ = nullptr;
-    LocalLighting::Buffer disabledLocalLight_;
+    localLighting::Buffer disabledLocalLight_;
 
     Camera* defaultCamera_ = nullptr;
 

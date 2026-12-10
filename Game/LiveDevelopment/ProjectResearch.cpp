@@ -5,7 +5,7 @@
 #include <set>
 #include <stdexcept>
 
-namespace ProjectResearch {
+namespace projectResearch {
 namespace {
 using Json = nlohmann::json;
 constexpr size_t kRequestBytes = 12000;

@@ -200,22 +200,22 @@ namespace {
 
         std::vector<Model::VertexData> vertices;
         switch (typeIndex) {
-        case 0: vertices = GeometryGenerator::GenerateRingTriListXY(64, 1.0f, 0.5f); break;
-        case 1: vertices = GeometryGenerator::GenerateSphereTriList(32, 16, 1.0f); break;
-        case 2: vertices = GeometryGenerator::GenerateBoxTriList(2.0f, 2.0f, 2.0f); break;
-        case 3: vertices = GeometryGenerator::GeneratePlaneTriListXY(2.0f, 2.0f); break;
-        case 4: vertices = GeometryGenerator::GenerateTorusTriList(32, 16, 1.0f, 0.3f); break;
-        case 5: vertices = GeometryGenerator::GenerateCylinderTriList(32, 1.0f, 2.0f); break;
-        case 6: vertices = GeometryGenerator::GenerateConeTriList(32, 1.0f, 2.0f); break;
-        case 7: vertices = GeometryGenerator::GenerateTriangleTriListXY(2.0f, 2.0f); break;
-        case 8: vertices = GeometryGenerator::GenerateCapsuleTriList(32, 8, 0.65f, 1.4f); break;
-        case 9: vertices = GeometryGenerator::GenerateStarTriListXY(1.1f, 0.48f, 5); break;
-        case 10: vertices = GeometryGenerator::GenerateDiamondTriListXY(1.6f, 2.2f); break;
+        case 0: vertices = geometryGenerator::GenerateRingTriListXY(64, 1.0f, 0.5f); break;
+        case 1: vertices = geometryGenerator::GenerateSphereTriList(32, 16, 1.0f); break;
+        case 2: vertices = geometryGenerator::GenerateBoxTriList(2.0f, 2.0f, 2.0f); break;
+        case 3: vertices = geometryGenerator::GeneratePlaneTriListXY(2.0f, 2.0f); break;
+        case 4: vertices = geometryGenerator::GenerateTorusTriList(32, 16, 1.0f, 0.3f); break;
+        case 5: vertices = geometryGenerator::GenerateCylinderTriList(32, 1.0f, 2.0f); break;
+        case 6: vertices = geometryGenerator::GenerateConeTriList(32, 1.0f, 2.0f); break;
+        case 7: vertices = geometryGenerator::GenerateTriangleTriListXY(2.0f, 2.0f); break;
+        case 8: vertices = geometryGenerator::GenerateCapsuleTriList(32, 8, 0.65f, 1.4f); break;
+        case 9: vertices = geometryGenerator::GenerateStarTriListXY(1.1f, 0.48f, 5); break;
+        case 10: vertices = geometryGenerator::GenerateDiamondTriListXY(1.6f, 2.2f); break;
         case kFlamePrimitive: vertices = MakeFlameVertices(); break;
         case kFlameVolumePrimitive: vertices = MakeFlameVolumeVertices(); break;
         case kFlameGlowPrimitive:
             // Bounds for the local flame profile in Particle.PS.hlsl.
-            vertices = GeometryGenerator::GenerateBoxTriList(2.2f, 1.6f, 2.2f);
+            vertices = geometryGenerator::GenerateBoxTriList(2.2f, 1.6f, 2.2f);
             for (auto& vertex : vertices) {
                 vertex.position.y += 0.7f;
             }
@@ -226,7 +226,7 @@ namespace {
         case kSparkStreakPrimitive:
         case kSoftDiscPrimitive:
         case kProceduralSmokePrimitive:
-            vertices = GeometryGenerator::GeneratePlaneTriListXY(2.0f, 2.0f);
+            vertices = geometryGenerator::GeneratePlaneTriListXY(2.0f, 2.0f);
             break;
         default: return nullptr;
         }

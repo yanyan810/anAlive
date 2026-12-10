@@ -9,7 +9,7 @@ void RingMesh::Initialize(DirectXCommon* dx) {
 }
 
 void RingMesh::Create(uint32_t divide, float outerR, float innerR) {
-    auto verts = GeometryGenerator::GenerateRingTriListXY(divide, outerR, innerR);
+    auto verts = geometryGenerator::GenerateRingTriListXY(divide, outerR, innerR);
     vertexCount_ = (uint32_t)verts.size();
 
     vb_ = dx_->CreateBufferResource(sizeof(Model::VertexData) * vertexCount_);

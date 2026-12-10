@@ -396,7 +396,7 @@ void GameOverSequence::UpdateCamera(const StageWorld& world) {
     }
     view.x=std::clamp(view.x,-1.553343f,1.553343f);
     cameraRotation_=RollView(view,roll,cameraRotation_);
-    cameraPosition_=FirstPersonCamera::Move(world,cameraPosition_,wanted,radius);
+    cameraPosition_=firstPersonCamera::Move(world,cameraPosition_,wanted,radius);
 }
 
 void GameOverSequence::Present(const StageWorld&,YanEngine::Camera& camera) {

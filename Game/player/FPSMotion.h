@@ -4,7 +4,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace FPSMotion {
+namespace fpsMotion {
 struct Settings {
     float cameraHeight = 1.6f;
     float mouseSensitivity = 0.0025f; // radians per mouse pixel (not per second)

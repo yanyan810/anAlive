@@ -92,13 +92,13 @@ bool DebugGenericActionReplay::Record(
     if (!recording_ || !recordingStream_) return false;
 
     DebugProtocolMessage message;
-    message.messageType = DebugProtocolMessageType::ExecuteAction;
+    message.messageType = debugProtocolMessageType::ExecuteAction;
     message.sequence = frame;
     message.action = action;
     message.properties["replay.frame"] = static_cast<std::int64_t>(frame);
     message.properties["replay.originFrame"] = static_cast<std::int64_t>(recordingStartFrame_);
     message.properties["replay.source"] = source;
-    recordingStream_ << DebugProtocolJson::Serialize(message) << '\n';
+    recordingStream_ << debugProtocolJson::Serialize(message) << '\n';
     if (!recordingStream_) {
         lastError_ = "Failed to write actor replay: " + replayPath_;
         return false;
@@ -142,7 +142,7 @@ bool DebugGenericActionReplay::Load_(const std::string& path) {
         if (line.empty()) continue;
         DebugProtocolMessage message;
         std::string parseError;
-        if (!DebugProtocolJson::TryParse(line, message, &parseError) || !message.action) {
+        if (!debugProtocolJson::TryParse(line, message, &parseError) || !message.action) {
             lastError_ = "Invalid actor replay line " + std::to_string(lineNumber) + ": " + parseError;
             return false;
         }

@@ -22,7 +22,7 @@ public:
         nlohmann::json proposal;
         std::string error;
         bool connected = false;
-        std::optional<ProjectResearch::Turn> research;
+        std::optional<projectResearch::Turn> research;
     };
     struct Repair {
         std::string source, errorType, error, requirement;
@@ -31,9 +31,9 @@ public:
     ~LiveAiClient();
     void Start(const Settings& settings, const nlohmann::json& context, const std::string& prompt,
         const std::optional<Repair>& repair = std::nullopt);
-    void StartResearch(Settings settings, std::filesystem::path root, const ProjectResearch::Limits& limits,
-        std::string question, std::vector<ProjectResearch::Turn> history);
-    ProjectResearch::Progress ResearchProgress() const;
+    void StartResearch(Settings settings, std::filesystem::path root, const projectResearch::Limits& limits,
+        std::string question, std::vector<projectResearch::Turn> history);
+    projectResearch::Progress ResearchProgress() const;
     void Cancel() noexcept;
     bool Busy() const { return job_ != nullptr; }
     std::optional<Result> Poll();

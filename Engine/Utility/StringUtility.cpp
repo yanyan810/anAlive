@@ -2,7 +2,7 @@
 
 namespace YanEngine {
 
-namespace StringUtility {
+namespace stringUtility {
 
 	// std::wstring -> std::string の変換
 	std::string ConvertString(const std::wstring& str) {

@@ -444,12 +444,12 @@ private:
         float range = 4.0f;
         int rayCount = 16;
         float rayDistance = 6.0f;
-        int maxLights = static_cast<int>(YanEngine::LocalLighting::kMaxBounceLights);
+        int maxLights = static_cast<int>(YanEngine::localLighting::kMaxBounceLights);
         float surfaceOffset = 0.03f;
         float decay = 2.0f;
     };
     struct MuzzleLightSettings {
-        YanEngine::LocalLighting::Mode mode = YanEngine::LocalLighting::Mode::Point;
+        YanEngine::localLighting::Mode mode = YanEngine::localLighting::Mode::Point;
         bool directEnabled = true;
         bool indirectEnabled = true;
         bool normalSmokeEnabled = true;
@@ -490,7 +490,7 @@ private:
     };
     struct MuzzleBounceSample {
         YanEngine::Vector3 origin{};
-        std::array<MuzzleBouncePoint, YanEngine::LocalLighting::kMaxBounceLights> points{};
+        std::array<MuzzleBouncePoint, YanEngine::localLighting::kMaxBounceLights> points{};
         size_t count = 0;
         float emissionScale = 1.0f;
         float calculationMs = 0.0f;
@@ -508,8 +508,8 @@ private:
     };
     MuzzleBounceSample FindMuzzleBouncePoints(bool weaponAnchored = false) const;
     uint32_t PrepareMuzzleBounceLights(const MuzzleBounceSample& sample, float envelope,
-        YanEngine::LocalLighting::Parameters& light) const;
-    YanEngine::LocalLighting::Parameters BuildMuzzleLightParameters(float envelope, const MuzzleBounceSample* sample,
+        YanEngine::localLighting::Parameters& light) const;
+    YanEngine::localLighting::Parameters BuildMuzzleLightParameters(float envelope, const MuzzleBounceSample* sample,
         bool weaponAnchored = false) const;
     struct MuzzleLightPulse {
         std::chrono::steady_clock::time_point started;
@@ -519,7 +519,7 @@ private:
         MuzzleBounceSample bounce{};
     };
     MuzzleLightSettings muzzleLightSettings_;
-    YanEngine::LocalLighting::Buffer muzzleLightBuffer_;
+    YanEngine::localLighting::Buffer muzzleLightBuffer_;
     std::map<std::string, MuzzleWeaponScales> muzzleWeaponScales_;
     std::optional<MuzzleLightPulse> muzzleLightPulse_;
     std::vector<PendingMuzzleSmoke> pendingVerticalSmoke_;

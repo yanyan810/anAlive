@@ -28,7 +28,7 @@ namespace {
         if (auto* model = models->FindModel("WeaponCasingCylinder")) return model;
         YanEngine::Model::ModelData data;
         YanEngine::Model::MeshData mesh;
-        mesh.vertices = YanEngine::GeometryGenerator::GenerateCylinderTriList(10, 1.0f, 2.0f);
+        mesh.vertices = YanEngine::geometryGenerator::GenerateCylinderTriList(10, 1.0f, 2.0f);
         mesh.vertexCount = static_cast<uint32_t>(mesh.vertices.size());
         mesh.indexCount = mesh.vertexCount;
         data.indices.resize(mesh.indexCount);

@@ -158,9 +158,9 @@ std::string DebugReplayRecorder::SaveRecentReplayForIssue(const DebugIssue& issu
 
     out << "{"
         << "\"type\":\"issue\","
-        << "\"message\":\"" << DebugJson::EscapeLegacyString(issue.message) << "\","
+        << "\"message\":\"" << debugJson::EscapeLegacyString(issue.message) << "\","
         << "\"frame\":" << issue.frameNumber << ","
-        << "\"scene\":\"" << DebugJson::EscapeLegacyString(issue.sceneName) << "\","
+        << "\"scene\":\"" << debugJson::EscapeLegacyString(issue.sceneName) << "\","
         << "\"lastAction\":";
     WriteActionJson_(out, issue.lastAction);
     out << "}\n";
@@ -351,7 +351,7 @@ void DebugReplayRecorder::WriteRecord_(std::ostream& out, const DebugActionRecor
         << "\"frame\":" << record.frameNumber << ","
         << "\"endFrame\":" << (record.frameNumber + record.durationFrames - 1) << ","
         << "\"durationFrames\":" << record.durationFrames << ","
-        << "\"scene\":\"" << DebugJson::EscapeLegacyString(record.sceneName) << "\","
+        << "\"scene\":\"" << debugJson::EscapeLegacyString(record.sceneName) << "\","
         << "\"action\":";
     WriteActionJson_(out, record.action);
     out << ",\"before\":";
@@ -363,11 +363,11 @@ void DebugReplayRecorder::WriteRecord_(std::ostream& out, const DebugActionRecor
 
 void DebugReplayRecorder::WriteActionJson_(std::ostream& out, const DebugAction& action) const {
     out << "{"
-        << "\"name\":\"" << DebugJson::EscapeLegacyString(action.name) << "\","
-        << "\"targetId\":\"" << DebugJson::EscapeLegacyString(action.targetId) << "\","
+        << "\"name\":\"" << debugJson::EscapeLegacyString(action.name) << "\","
+        << "\"targetId\":\"" << debugJson::EscapeLegacyString(action.targetId) << "\","
         << "\"intParam\":" << action.intParam << ","
         << "\"floatParam\":" << action.floatParam << ","
-        << "\"stringParam\":\"" << DebugJson::EscapeLegacyString(action.stringParam) << "\","
+        << "\"stringParam\":\"" << debugJson::EscapeLegacyString(action.stringParam) << "\","
         << "\"holdFrames\":" << action.holdFrames
         << "}";
 }
@@ -375,7 +375,7 @@ void DebugReplayRecorder::WriteActionJson_(std::ostream& out, const DebugAction&
 void DebugReplayRecorder::WriteStateSummaryJson_(std::ostream& out, const DebugGameState& state) const {
     out << "{"
         << "\"frame\":" << state.frameNumber << ","
-        << "\"scene\":\"" << DebugJson::EscapeLegacyString(state.sceneName) << "\","
+        << "\"scene\":\"" << debugJson::EscapeLegacyString(state.sceneName) << "\","
         << "\"playerHp\":" << state.playerHp << ","
         << "\"enemyHp\":" << state.enemyHp << ","
         << "\"enemyCount\":" << state.enemyCount << ","
@@ -385,7 +385,7 @@ void DebugReplayRecorder::WriteStateSummaryJson_(std::ostream& out, const DebugG
         << "\"z\":" << state.playerPosition.z
         << "},"
         << "\"fps\":" << state.fps << ","
-        << "\"phase\":\"" << DebugJson::EscapeLegacyString(state.gamePhase) << "\","
+        << "\"phase\":\"" << debugJson::EscapeLegacyString(state.gamePhase) << "\","
         << "\"randomSeed\":" << state.randomSeed << ","
         << "\"entities\":[";
     for (size_t i = 0; i < state.entities.size(); ++i) {
@@ -394,9 +394,9 @@ void DebugReplayRecorder::WriteStateSummaryJson_(std::ostream& out, const DebugG
             out << ",";
         }
         out << "{"
-            << "\"id\":\"" << DebugJson::EscapeLegacyString(entity.id) << "\","
-            << "\"category\":\"" << DebugJson::EscapeLegacyString(entity.category) << "\","
-            << "\"type\":\"" << DebugJson::EscapeLegacyString(entity.type) << "\","
+            << "\"id\":\"" << debugJson::EscapeLegacyString(entity.id) << "\","
+            << "\"category\":\"" << debugJson::EscapeLegacyString(entity.category) << "\","
+            << "\"type\":\"" << debugJson::EscapeLegacyString(entity.type) << "\","
             << "\"hp\":" << entity.hp << ","
             << "\"damage\":" << entity.damage << ","
             << "\"alive\":" << (entity.alive ? "true" : "false") << ","

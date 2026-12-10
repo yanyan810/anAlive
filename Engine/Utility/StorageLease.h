@@ -5,7 +5,7 @@
 
 namespace YanEngine {
 
-namespace Storage {
+namespace storage {
 class VerificationLease {
 public:
     explicit VerificationLease(const std::filesystem::path& root, bool cleanup = false) {

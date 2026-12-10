@@ -4,7 +4,7 @@
 
 namespace YanEngine {
 
-namespace Logger {
+namespace logger {
 
 	void Log(const std::string& message);
 

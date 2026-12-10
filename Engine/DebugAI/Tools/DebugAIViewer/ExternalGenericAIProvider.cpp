@@ -103,9 +103,9 @@ std::string ObservationText(const DebugObservation& observation) {
     DebugProtocolMessage message;
     message.gameId = "external-tool";
     message.gameVersion = "0.1.0";
-    message.messageType = DebugProtocolMessageType::GameState;
+    message.messageType = debugProtocolMessageType::GameState;
     message.observation = observation;
-    return DebugProtocolJson::Serialize(message);
+    return debugProtocolJson::Serialize(message);
 }
 
 std::vector<std::string> ActionIds(const DebugObservation& observation) {
@@ -601,18 +601,18 @@ bool ExternalGenericAIProvider::ParseChoice_(const std::string& response,
         [&](const DebugGenericAction& action) { return action.actionId == actionId; });
     if (found == observation.availableActions.end()) return false;
     outAction = *found;
-    outAction.parameters[DebugActionParameter::Direction] = DebugVec3{
+    outAction.parameters[debugActionParameter::Direction] = DebugVec3{
         std::clamp(root.value("directionX", 0.0), -1.0, 1.0),
         std::clamp(root.value("directionY", 0.0), -1.0, 1.0),
         std::clamp(root.value("directionZ", 0.0), -1.0, 1.0) };
-    std::string coordinateSpace = root.value("coordinateSpace", DebugCoordinateSpace::World);
-    if (coordinateSpace != DebugCoordinateSpace::World &&
-        coordinateSpace != DebugCoordinateSpace::ActorLocal &&
-        coordinateSpace != DebugCoordinateSpace::TargetRelative &&
-        coordinateSpace != DebugCoordinateSpace::Screen) coordinateSpace = DebugCoordinateSpace::World;
-    outAction.parameters[DebugActionParameter::CoordinateSpace] = coordinateSpace;
-    outAction.parameters[DebugActionParameter::TargetId] = root.value("targetId", "");
-    outAction.parameters[DebugActionParameter::DurationFrames] = static_cast<std::int64_t>(
+    std::string coordinateSpace = root.value("coordinateSpace", debugCoordinateSpace::World);
+    if (coordinateSpace != debugCoordinateSpace::World &&
+        coordinateSpace != debugCoordinateSpace::ActorLocal &&
+        coordinateSpace != debugCoordinateSpace::TargetRelative &&
+        coordinateSpace != debugCoordinateSpace::Screen) coordinateSpace = debugCoordinateSpace::World;
+    outAction.parameters[debugActionParameter::CoordinateSpace] = coordinateSpace;
+    outAction.parameters[debugActionParameter::TargetId] = root.value("targetId", "");
+    outAction.parameters[debugActionParameter::DurationFrames] = static_cast<std::int64_t>(
         std::clamp(root.value("durationFrames", 1), 1, 60));
     return true;
 }

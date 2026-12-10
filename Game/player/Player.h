@@ -31,8 +31,8 @@ public:
     }
     const YanEngine::Transform& GetTransform() const { return transform_; }
     YanEngine::Vector3 EyePosition() const { return transform_.translate+YanEngine::Vector3{0,CurrentEyeHeight(),0}; }
-    const FPSMotion::Settings& Settings() const { return settings_; }
-    bool ConfigureMovement(const FPSMotion::Settings& settings) {
+    const fpsMotion::Settings& Settings() const { return settings_; }
+    bool ConfigureMovement(const fpsMotion::Settings& settings) {
         if (!std::isfinite(settings.cameraHeight) || settings.cameraHeight <= 0 ||
             !std::isfinite(settings.mouseSensitivity) || settings.mouseSensitivity < 0 ||
             !std::isfinite(settings.moveSpeed) || settings.moveSpeed < 0 ||
@@ -81,7 +81,7 @@ public:
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
     struct DebugState {
         YanEngine::Transform transform;
-        FPSMotion::Settings settings;
+        fpsMotion::Settings settings;
         WeaponRuntime weapon;
         float hp=100, sensitivity=1;
         StageWorld::PlayerMotion motion;
@@ -130,7 +130,7 @@ private:
     YanEngine::Vector3 lastImpactDirection_{};
     PlayerHitReaction hitReaction_;
     YanEngine::Transform transform_{{1.0f, 1.0f, 1.0f}, {}, {3.0f, 0.0f, -6.0f}};
-    FPSMotion::Settings settings_;
+    fpsMotion::Settings settings_;
     const GameSettings* gameSettings_ = nullptr;
     YanEngine::Camera* camera_ = nullptr;
     YanEngine::Object3d object_;

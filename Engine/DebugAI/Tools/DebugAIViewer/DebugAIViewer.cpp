@@ -2212,7 +2212,7 @@ bool UpdateActionProfileFromRuntime(const DebugObservation& observation) {
 
 bool ActionCanHitTarget(const DebugGenericAction& action) {
     if (GuessActionCategory(action.actionId) != "attack") return true;
-    const auto found = action.parameters.find(DebugActionParameter::CanHitTarget);
+    const auto found = action.parameters.find(debugActionParameter::CanHitTarget);
     if (found == action.parameters.end()) return false;
     const auto* value = std::get_if<bool>(&found->second);
     return value && *value;
@@ -2294,11 +2294,11 @@ void EnrichObservationWithActionHitEstimates(DebugObservation& observation) {
         const bool requiresFacing = values ? values->value("requiresFacing", true) : true;
         const bool inRange = targetDistance >= 0.0 && targetDistance <= estimatedRange;
         const bool canHit = inRange && (!requiresFacing || !facingKnown || facingTarget);
-        action.parameters[DebugActionParameter::CanHitTarget] = canHit;
-        action.parameters[DebugActionParameter::EstimatedRange] = estimatedRange;
-        action.parameters[DebugActionParameter::TargetDistance] = targetDistance;
-        action.parameters[DebugActionParameter::RangeConfidence] = confidence;
-        action.parameters[DebugActionParameter::RequiresFacing] = requiresFacing;
+        action.parameters[debugActionParameter::CanHitTarget] = canHit;
+        action.parameters[debugActionParameter::EstimatedRange] = estimatedRange;
+        action.parameters[debugActionParameter::TargetDistance] = targetDistance;
+        action.parameters[debugActionParameter::RangeConfidence] = confidence;
+        action.parameters[debugActionParameter::RequiresFacing] = requiresFacing;
         action.parameters["facingTarget"] = facingTarget;
         action.parameters["facingKnown"] = facingKnown;
     }
@@ -2388,7 +2388,7 @@ std::filesystem::path SaveLatestProtocolResponse(const std::string& response) {
 
 std::string FormatProtocolResponse(const std::string& response) {
     DebugProtocolMessage message;
-    if (!DebugProtocolJson::TryParse(response, message)) return response;
+    if (!debugProtocolJson::TryParse(response, message)) return response;
     const auto rawPath = SaveLatestProtocolResponse(response);
     std::ostringstream output;
     output << "Game connection: connected\r\n"
@@ -2611,7 +2611,7 @@ bool SendProtocolMessage(const DebugProtocolMessage& requestMessage, std::string
 
     DWORD mode = PIPE_READMODE_MESSAGE;
     SetNamedPipeHandleState(pipe, &mode, nullptr, nullptr);
-    const std::string request = DebugProtocolJson::Serialize(requestMessage);
+    const std::string request = debugProtocolJson::Serialize(requestMessage);
     HANDLE writeEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     OVERLAPPED writeOverlapped{};
     writeOverlapped.hEvent = writeEvent;
@@ -2663,7 +2663,7 @@ bool SendProtocolMessage(const DebugProtocolMessage& requestMessage, std::string
     response.assign(buffer.data(), read);
     gGameConnectionEstablished = true;
     DebugProtocolMessage responseMessage;
-    if (DebugProtocolJson::TryParse(response, responseMessage)) {
+    if (debugProtocolJson::TryParse(response, responseMessage)) {
         gCoverageTracker.Configure(ConfiguredProjectRoot(), responseMessage.gameId);
         const auto countProperty = [&](const char* name) -> std::size_t {
             const auto found = responseMessage.properties.find(name);
@@ -2693,7 +2693,7 @@ bool SendProtocolMessage(const DebugProtocolMessage& requestMessage, std::string
             if (const auto* ok = std::get_if<bool>(&found->second)) actionAccepted = *ok;
         }
         if (actionAccepted &&
-            requestMessage.messageType == DebugProtocolMessageType::ExecuteAction &&
+            requestMessage.messageType == debugProtocolMessageType::ExecuteAction &&
             requestMessage.action) {
             const std::uint64_t frameNumber = responseMessage.observation
                 ? responseMessage.observation->frameNumber : 0;
@@ -2712,9 +2712,9 @@ DebugProtocolMessage MakeRequest(const char* command) {
     request.sessionId = "viewer";
     request.sequence = sequence.fetch_add(1) + 1;
     if (strcmp(command, "status") == 0) {
-        request.messageType = DebugProtocolMessageType::StatusRequest;
+        request.messageType = debugProtocolMessageType::StatusRequest;
     } else {
-        request.messageType = DebugProtocolMessageType::ControlCommand;
+        request.messageType = debugProtocolMessageType::ControlCommand;
         request.properties["command"] = std::string(command);
     }
     return request;
@@ -2727,7 +2727,7 @@ bool SendCommand(const char* command, std::string& response) {
 bool SendCheckedCommand(const char* command, std::string& response) {
     if (!SendCommand(command, response)) return false;
     DebugProtocolMessage result;
-    if (!DebugProtocolJson::TryParse(response, result)) return false;
+    if (!debugProtocolJson::TryParse(response, result)) return false;
     const auto found = result.properties.find("ok");
     return found != result.properties.end() &&
         std::get_if<bool>(&found->second) && *std::get_if<bool>(&found->second);
@@ -2814,9 +2814,9 @@ AutomaticReplayVerificationResult VerifyReplayAutomatically(
         return result;
     }
     DebugProtocolMessage status;
-    if (!DebugProtocolJson::TryParse(response, status) || !ProtocolResultOk(status)) {
+    if (!debugProtocolJson::TryParse(response, status) || !ProtocolResultOk(status)) {
         result.status = "start_failed";
-        result.detail = DebugProtocolJson::TryParse(response, status)
+        result.detail = debugProtocolJson::TryParse(response, status)
             ? PropertyText(status.properties, "message", "replay start was rejected")
             : "replay start returned an invalid response";
         return result;
@@ -2885,7 +2885,7 @@ AutomaticReplayVerificationResult VerifyReplayAutomatically(
         if (gAIStopRequested) continue;
         std::string statusResponse;
         if (!SendCommand("status", statusResponse) ||
-            !DebugProtocolJson::TryParse(statusResponse, status)) {
+            !debugProtocolJson::TryParse(statusResponse, status)) {
             if (++consecutiveStatusFailures >= 20) {
                 result.status = "connection_failed";
                 result.detail = "game status could not be read during replay verification";
@@ -2948,7 +2948,7 @@ std::string FormatReplayTimelineCore(
     while (std::getline(timelineInput, line)) {
         if (line.empty()) continue;
         DebugProtocolMessage event;
-        if (!DebugProtocolJson::TryParse(line, event)) {
+        if (!debugProtocolJson::TryParse(line, event)) {
             ++invalidLineCount;
             continue;
         }
@@ -3065,10 +3065,10 @@ bool BuildOfflinePolicyObservation(DebugObservation& observation) {
         if (!usable || actionId.empty()) continue;
         DebugGenericAction action;
         action.actionId = actionId;
-        action.parameters[DebugActionParameter::Direction] = DebugVec3{};
-        action.parameters[DebugActionParameter::CoordinateSpace] = std::string(DebugCoordinateSpace::World);
-        action.parameters[DebugActionParameter::DurationFrames] = static_cast<std::int64_t>(1);
-        action.parameters[DebugActionParameter::TargetId] = std::string{};
+        action.parameters[debugActionParameter::Direction] = DebugVec3{};
+        action.parameters[debugActionParameter::CoordinateSpace] = std::string(debugCoordinateSpace::World);
+        action.parameters[debugActionParameter::DurationFrames] = static_cast<std::int64_t>(1);
+        action.parameters[debugActionParameter::TargetId] = std::string{};
         observation.availableActions.push_back(std::move(action));
     }
     return !observation.availableActions.empty();
@@ -3079,7 +3079,7 @@ std::string GenerateLocalPolicyCore() {
     DebugObservation observation;
     bool usedRuntimeObservation = false;
     DebugProtocolMessage status;
-    if (SendCommand("status", response) && DebugProtocolJson::TryParse(response, status) && status.observation) {
+    if (SendCommand("status", response) && debugProtocolJson::TryParse(response, status) && status.observation) {
         observation = *status.observation;
         usedRuntimeObservation = true;
     } else if (!BuildOfflinePolicyObservation(observation)) {
@@ -3113,7 +3113,7 @@ void ExecuteAndDisplay(const char* command) {
     const bool connected = SendCommand(command, response);
     if (connected) {
         DebugProtocolMessage message;
-        if (DebugProtocolJson::TryParse(response, message) && message.observation) {
+        if (debugProtocolJson::TryParse(response, message) && message.observation) {
             gLastObservation = *message.observation;
             gHasObservation = true;
         }
@@ -3129,7 +3129,7 @@ std::string ExecuteCommandCore(const char* command) {
     const bool connected = SendCommand(command, response);
     if (connected) {
         DebugProtocolMessage message;
-        if (DebugProtocolJson::TryParse(response, message) && message.observation) {
+        if (debugProtocolJson::TryParse(response, message) && message.observation) {
             EnrichObservationWithActionHitEstimates(*message.observation);
             UpdateActionProfileFromRuntime(*message.observation);
             UpdateStateProfileFromRuntime(*message.observation);
@@ -3145,7 +3145,7 @@ void ExecuteFirstAvailableAction() {
         return;
     }
     DebugProtocolMessage status;
-    if (!DebugProtocolJson::TryParse(response, status) || !status.observation ||
+    if (!debugProtocolJson::TryParse(response, status) || !status.observation ||
         status.observation->availableActions.empty()) {
         SetWindowTextW(gStatusText, L"No available generic action was received.");
         return;
@@ -3154,12 +3154,12 @@ void ExecuteFirstAvailableAction() {
     request.gameId = "DebugAIViewer";
     request.gameVersion = "0.1.0";
     request.sessionId = "viewer";
-    request.messageType = DebugProtocolMessageType::ExecuteAction;
+    request.messageType = debugProtocolMessageType::ExecuteAction;
     request.sequence = status.sequence + 1;
     request.action = status.observation->availableActions.front();
     if (SendProtocolMessage(request, response)) {
         DebugProtocolMessage result;
-        if (DebugProtocolJson::TryParse(response, result) && result.observation) {
+        if (debugProtocolJson::TryParse(response, result) && result.observation) {
             gLastObservation = *result.observation;
             gHasObservation = true;
         }
@@ -3171,7 +3171,7 @@ std::string ExecuteFirstAvailableActionCore() {
     std::string response;
     if (!SendCommand("status", response)) return response;
     DebugProtocolMessage status;
-    if (!DebugProtocolJson::TryParse(response, status) || !status.observation ||
+    if (!debugProtocolJson::TryParse(response, status) || !status.observation ||
         status.observation->availableActions.empty()) {
         return "No available generic action was received.";
     }
@@ -3179,14 +3179,14 @@ std::string ExecuteFirstAvailableActionCore() {
     UpdateStateProfileFromRuntime(*status.observation);
     EnrichObservationWithActionHitEstimates(*status.observation);
     DebugProtocolMessage request = MakeRequest("execute_action");
-    request.messageType = DebugProtocolMessageType::ExecuteAction;
+    request.messageType = debugProtocolMessageType::ExecuteAction;
     request.action = status.observation->availableActions.front();
     SendProtocolMessage(request, response);
     return FormatProtocolResponse(response);
 }
 
 std::string GenericActionActorId(const DebugGenericAction& action) {
-    const auto found = action.parameters.find(DebugActionParameter::ActorId);
+    const auto found = action.parameters.find(debugActionParameter::ActorId);
     if (found != action.parameters.end()) {
         if (const auto* value = std::get_if<std::string>(&found->second); value && !value->empty()) {
             return *value;
@@ -3374,7 +3374,7 @@ std::string RunAdapterDiagnosticsCore(
     if (!SendCommand("status", response)) return response;
     DebugProtocolMessage status;
     std::string parseError;
-    if (!DebugProtocolJson::TryParse(response, status, &parseError)) {
+    if (!debugProtocolJson::TryParse(response, status, &parseError)) {
         return "Adapter diagnosis failed: game response could not be parsed.\r\n" +
             parseError;
     }
@@ -3400,7 +3400,7 @@ std::string StartRecordingWithCoverageCore() {
     std::string response;
     if (!SendCommand("start_recording", response)) return response;
     DebugProtocolMessage message;
-    if (!DebugProtocolJson::TryParse(response, message)) return response;
+    if (!debugProtocolJson::TryParse(response, message)) return response;
     const std::string formatted = FormatProtocolResponse(response);
     if (!ProtocolResultOk(message)) return formatted;
 
@@ -3416,7 +3416,7 @@ std::string StopRecordingWithCoverageCore() {
     std::string response;
     if (!SendCommand("stop_recording", response)) return response;
     DebugProtocolMessage message;
-    if (!DebugProtocolJson::TryParse(response, message)) return response;
+    if (!debugProtocolJson::TryParse(response, message)) return response;
     const std::string formatted = FormatProtocolResponse(response);
     const auto manifestPath = ResolveProjectOutputPath(
         PropertyText(message.properties, "replayManifestPath", ""));
@@ -3459,7 +3459,7 @@ bool StopScenarioRuntimeActivity(
         error = response;
         return false;
     }
-    if (!DebugProtocolJson::TryParse(response, status) ||
+    if (!debugProtocolJson::TryParse(response, status) ||
         !ProtocolResultOk(status)) {
         error = "Scenario preparation could not read the current game status.";
         return false;
@@ -3529,9 +3529,9 @@ bool EnsureScenarioSceneLoaded(
         return false;
     }
     DebugProtocolMessage loadResult;
-    if (!DebugProtocolJson::TryParse(response, loadResult) ||
+    if (!debugProtocolJson::TryParse(response, loadResult) ||
         !ProtocolResultOk(loadResult)) {
-        error = DebugProtocolJson::TryParse(response, loadResult)
+        error = debugProtocolJson::TryParse(response, loadResult)
             ? PropertyText(loadResult.properties, "message", "scene load request failed")
             : "scene load request returned an invalid response";
         return false;
@@ -3550,7 +3550,7 @@ bool EnsureScenarioSceneLoaded(
         std::string statusResponse;
         if (!SendCommand("status", statusResponse)) continue;
         DebugProtocolMessage current;
-        if (!DebugProtocolJson::TryParse(statusResponse, current) ||
+        if (!debugProtocolJson::TryParse(statusResponse, current) ||
             !ProtocolResultOk(current) || !current.observation ||
             current.observation->sceneId != targetSceneId) {
             continue;
@@ -3576,9 +3576,9 @@ bool RestoreScenarioBaseline(
         return false;
     }
     DebugProtocolMessage message;
-    if (!DebugProtocolJson::TryParse(response, message) ||
+    if (!debugProtocolJson::TryParse(response, message) ||
         !ProtocolResultOk(message)) {
-        error = DebugProtocolJson::TryParse(response, message)
+        error = debugProtocolJson::TryParse(response, message)
             ? PropertyText(message.properties, "message", "observation restore failed")
             : "observation restore returned an invalid response";
         return false;
@@ -3746,7 +3746,7 @@ std::string ExecuteAIStepCore(
         return response;
     }
     DebugProtocolMessage status;
-    if (!DebugProtocolJson::TryParse(response, status) || !status.observation) {
+    if (!debugProtocolJson::TryParse(response, status) || !status.observation) {
         return "AI Step: no generic observation was received.";
     }
     UpdateActionProfileFromRuntime(*status.observation);
@@ -3804,19 +3804,19 @@ std::string ExecuteAIStepCore(
         if (const auto* approach = FindAvailableActionByProfileTag(
             decisionObservation, "movement.approach")) {
             selected = *approach;
-            selected.parameters[DebugActionParameter::Direction] = DebugVec3{ 0.0, 0.0, 1.0 };
-            selected.parameters[DebugActionParameter::CoordinateSpace] =
-                std::string(DebugCoordinateSpace::TargetRelative);
+            selected.parameters[debugActionParameter::Direction] = DebugVec3{ 0.0, 0.0, 1.0 };
+            selected.parameters[debugActionParameter::CoordinateSpace] =
+                std::string(debugCoordinateSpace::TargetRelative);
             if (const auto target = status.observation->properties.find("enemy.nearestId");
                 target != status.observation->properties.end()) {
                 if (const auto* targetId = std::get_if<std::string>(&target->second))
-                    selected.parameters[DebugActionParameter::TargetId] = *targetId;
+                    selected.parameters[debugActionParameter::TargetId] = *targetId;
             }
-            selected.parameters[DebugActionParameter::DurationFrames] = static_cast<std::int64_t>(12);
+            selected.parameters[debugActionParameter::DurationFrames] = static_cast<std::int64_t>(12);
             reason = "API attack rejected because canHitTarget=false; approaching target instead";
         }
     }
-    selected.parameters[DebugActionParameter::Source] = std::string("API");
+    selected.parameters[debugActionParameter::Source] = std::string("API");
 
     if (pauseForInitialConnection) {
         PostAIStatus(window, "AI Step 3/5: selected " + selected.actionId + "; resuming game...", true);
@@ -3830,7 +3830,7 @@ std::string ExecuteAIStepCore(
     }
     PostAIStatus(window, "AI Step 4/5: sending " + selected.actionId + " to the game...", true);
     DebugProtocolMessage request = MakeRequest("execute_action");
-    request.messageType = DebugProtocolMessageType::ExecuteAction;
+    request.messageType = debugProtocolMessageType::ExecuteAction;
     request.action = selected;
     if (!SendProtocolMessage(request, response)) {
         return response;
@@ -3846,9 +3846,9 @@ std::string ExecuteAIStepCore(
     return std::string("AI Step 5/5: completed\r\nProvider: ") + gAIProvider.Name() +
         "\r\nActor: " + GenericActionActorId(selected) +
         "\r\nAction: " + selected.actionId +
-        "\r\nParameters: direction=" + parameter(DebugActionParameter::Direction) +
-        ", space=" + parameter(DebugActionParameter::CoordinateSpace) +
-        ", durationFrames=" + parameter(DebugActionParameter::DurationFrames) +
+        "\r\nParameters: direction=" + parameter(debugActionParameter::Direction) +
+        ", space=" + parameter(debugActionParameter::CoordinateSpace) +
+        ", durationFrames=" + parameter(debugActionParameter::DurationFrames) +
         "\r\nReason: " + reason +
         "\r\nSource scan context: " + (sourceContext.empty() ? "not available" : "attached") +
         "\r\nVision: " + (captured
@@ -3887,7 +3887,7 @@ struct LocalPolicyConfig {
         std::int64_t recoveryDurationFrames = 1;
         bool hasDirection = false;
         DebugVec3 direction{};
-        std::string coordinateSpace = DebugCoordinateSpace::World;
+        std::string coordinateSpace = debugCoordinateSpace::World;
     };
     std::vector<Rule> rules;
     std::map<std::string, std::set<std::string>> actionTags;
@@ -4022,7 +4022,7 @@ LocalPolicyConfig LoadLocalPolicyConfig() {
                 rule.hasDirection = true;
                 rule.direction = { direction->value("x", 0.0), direction->value("y", 0.0), direction->value("z", 0.0) };
             }
-            rule.coordinateSpace = sourceRule.value("coordinateSpace", DebugCoordinateSpace::World);
+            rule.coordinateSpace = sourceRule.value("coordinateSpace", debugCoordinateSpace::World);
             if (!rule.conditions.empty() && (!rule.actionIds.empty() || !rule.actionTags.empty()))
                 config.rules.push_back(std::move(rule));
         }
@@ -4153,7 +4153,7 @@ std::string ExecuteLocalContinuousStep(LocalPolicyState& policy, unsigned int in
     std::string response;
     if (!SendCommand("status", response)) return response;
     DebugProtocolMessage status;
-    if (!DebugProtocolJson::TryParse(response, status) || !status.observation ||
+    if (!debugProtocolJson::TryParse(response, status) || !status.observation ||
         status.observation->availableActions.empty()) {
         return "Local continuous step: no available action.";
     }
@@ -4378,43 +4378,43 @@ std::string ExecuteLocalContinuousStep(LocalPolicyState& policy, unsigned int in
     }
 
     DebugGenericAction selected = *choice;
-    selected.parameters[DebugActionParameter::ActorId] = std::string("player");
-    selected.parameters[DebugActionParameter::Source] = std::string("Local");
+    selected.parameters[debugActionParameter::ActorId] = std::string("player");
+    selected.parameters[debugActionParameter::Source] = std::string("Local");
     ++policy.useCount[selected.actionId];
     std::int64_t selectedDuration = 1;
     if (selectedRule) {
         selectedDuration = selectedRecovery
             ? selectedRule->recoveryDurationFrames
             : selectedRule->durationFrames;
-        selected.parameters[DebugActionParameter::DurationFrames] = selectedDuration;
-        selected.parameters[DebugActionParameter::TargetId] = nearestId;
+        selected.parameters[debugActionParameter::DurationFrames] = selectedDuration;
+        selected.parameters[debugActionParameter::TargetId] = nearestId;
         if (selectedRule->hasDirection) {
-            selected.parameters[DebugActionParameter::Direction] = selectedRule->direction;
-            selected.parameters[DebugActionParameter::CoordinateSpace] = selectedRule->coordinateSpace;
+            selected.parameters[debugActionParameter::Direction] = selectedRule->direction;
+            selected.parameters[debugActionParameter::CoordinateSpace] = selectedRule->coordinateSpace;
         }
     } else if (closeRangeHoldChoice) {
         const bool attackChoice = GuessActionCategory(selected.actionId) == "attack";
         selectedDuration = attackChoice
             ? config.attackDurationFrames : config.closeRangeWaitFrames;
-        selected.parameters[DebugActionParameter::DurationFrames] = selectedDuration;
-        selected.parameters[DebugActionParameter::TargetId] = nearestId;
+        selected.parameters[debugActionParameter::DurationFrames] = selectedDuration;
+        selected.parameters[debugActionParameter::TargetId] = nearestId;
     } else if (selected.actionId == config.approachAction ||
         (config.actionTags.contains(selected.actionId) &&
          config.actionTags.at(selected.actionId).contains("movement.approach"))) {
-        selected.parameters[DebugActionParameter::Direction] = DebugVec3{ 0.0, 0.0, 1.0 };
-        selected.parameters[DebugActionParameter::CoordinateSpace] =
-            std::string(DebugCoordinateSpace::TargetRelative);
-        selected.parameters[DebugActionParameter::TargetId] = nearestId;
-        selected.parameters[DebugActionParameter::DurationFrames] = config.approachDurationFrames;
+        selected.parameters[debugActionParameter::Direction] = DebugVec3{ 0.0, 0.0, 1.0 };
+        selected.parameters[debugActionParameter::CoordinateSpace] =
+            std::string(debugCoordinateSpace::TargetRelative);
+        selected.parameters[debugActionParameter::TargetId] = nearestId;
+        selected.parameters[debugActionParameter::DurationFrames] = config.approachDurationFrames;
         selectedDuration = config.approachDurationFrames;
     } else if (std::find(config.threatActions.begin(), config.threatActions.end(), selected.actionId) !=
         config.threatActions.end()) {
-        selected.parameters[DebugActionParameter::TargetId] = nearestId;
-        selected.parameters[DebugActionParameter::DurationFrames] = config.evadeDurationFrames;
+        selected.parameters[debugActionParameter::TargetId] = nearestId;
+        selected.parameters[debugActionParameter::DurationFrames] = config.evadeDurationFrames;
         selectedDuration = config.evadeDurationFrames;
     } else if (GuessActionCategory(selected.actionId) == "attack") {
-        selected.parameters[DebugActionParameter::TargetId] = nearestId;
-        selected.parameters[DebugActionParameter::DurationFrames] = config.attackDurationFrames;
+        selected.parameters[debugActionParameter::TargetId] = nearestId;
+        selected.parameters[debugActionParameter::DurationFrames] = config.attackDurationFrames;
         selectedDuration = config.attackDurationFrames;
     }
     if (repeatWhileMatched) {
@@ -4424,10 +4424,10 @@ std::string ExecuteLocalContinuousStep(LocalPolicyState& policy, unsigned int in
         const auto decisionFrames = static_cast<std::int64_t>(
             std::ceil(observedFps * static_cast<double>(intervalMilliseconds) / 1000.0)) + 4;
         selectedDuration = std::clamp<std::int64_t>((std::max)(selectedDuration, decisionFrames), 1, 600);
-        selected.parameters[DebugActionParameter::DurationFrames] = selectedDuration;
+        selected.parameters[debugActionParameter::DurationFrames] = selectedDuration;
     }
     DebugProtocolMessage request = MakeRequest("execute_action");
-    request.messageType = DebugProtocolMessageType::ExecuteAction;
+    request.messageType = debugProtocolMessageType::ExecuteAction;
     request.action = selected;
     if (!SendProtocolMessage(request, response)) return response;
     if (GuessActionCategory(selected.actionId) == "attack" && !policy.pendingAttack.active) {
@@ -4468,7 +4468,7 @@ std::string ExecuteBossLocalContinuousStep(BossLocalPolicyState& policy) {
     std::string response;
     if (!SendCommand("status", response)) return response;
     DebugProtocolMessage status;
-    if (!DebugProtocolJson::TryParse(response, status) || !status.observation) {
+    if (!debugProtocolJson::TryParse(response, status) || !status.observation) {
         return "Boss Local Policy: no game observation was received.";
     }
     DebugObservation observation = ObservationForActor(
@@ -4489,11 +4489,11 @@ std::string ExecuteBossLocalContinuousStep(BossLocalPolicyState& policy) {
         }
     }
     DebugGenericAction selected = *choice;
-    selected.parameters[DebugActionParameter::Source] = std::string("Local");
-    selected.parameters[DebugActionParameter::DurationFrames] = static_cast<std::int64_t>(1);
+    selected.parameters[debugActionParameter::Source] = std::string("Local");
+    selected.parameters[debugActionParameter::DurationFrames] = static_cast<std::int64_t>(1);
 
     DebugProtocolMessage request = MakeRequest("execute_action");
-    request.messageType = DebugProtocolMessageType::ExecuteAction;
+    request.messageType = debugProtocolMessageType::ExecuteAction;
     request.action = selected;
     if (!SendProtocolMessage(request, response)) return response;
 
@@ -4569,7 +4569,7 @@ bool LocalAIRuntimeReady(
         return false;
     }
     DebugProtocolMessage status;
-    if (!DebugProtocolJson::TryParse(response, status) || !status.observation) {
+    if (!debugProtocolJson::TryParse(response, status) || !status.observation) {
         waitingMessage = "ローカルAI待機中\r\n"
             "現在のSceneはDebugObservationを提供していません。\r\n"
             "対応するゲームSceneへ入ると自動的に操作を開始します。";
@@ -4735,7 +4735,7 @@ void StartScenarioWorker(HWND window, bool runAll) {
         runAll ? L"Capturing the batch baseline..." : L"Scenario started...");
     gAIWorker = std::thread([
         window, localInterval, projectRoot, scenarios = std::move(scenarios), runAll] {
-        const Storage::VerificationLease verification(projectRoot);
+        const storage::VerificationLease verification(projectRoot);
         const auto batchStartedAt = std::chrono::steady_clock::now();
         std::map<std::string, DebugObservation> sceneBaselines;
         std::vector<ScenarioBatchItemResult> batchItems;
@@ -4855,7 +4855,7 @@ void StartScenarioWorker(HWND window, bool runAll) {
                     std::string sceneResponse;
                     DebugProtocolMessage sceneStatus;
                     if (!SendCommand("status", sceneResponse) ||
-                        !DebugProtocolJson::TryParse(sceneResponse, sceneStatus) ||
+                        !debugProtocolJson::TryParse(sceneResponse, sceneStatus) ||
                         !sceneStatus.observation ||
                         sceneStatus.observation->sceneId != targetSceneId) {
                         gScenarioRunner.Fail(

@@ -5,7 +5,7 @@
 #include "DebugAI/DebugLogger.h"
 
 inline int RunStorageManagerTests() {
-    using namespace YanEngine::Storage;
+    using namespace YanEngine::storage;
     namespace fs = std::filesystem;
     const auto project = ProjectRoot();
     const auto root = fs::temp_directory_path() /

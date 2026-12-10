@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-namespace ProjectResearch {
+namespace projectResearch {
 struct Limits {
     int steps = 8;
     int results = 6;

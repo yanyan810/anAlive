@@ -37,7 +37,7 @@ bool ApiDebugBot::ChooseAction(const DebugGameState& state, DebugAction& outActi
     if (jsonProvider_) {
         std::string responseJson;
         if (jsonProvider_(state, responseJson) &&
-            DebugJson::TryParseActionResponseJson(responseJson, apiAction, &lastReason_) &&
+            debugJson::TryParseActionResponseJson(responseJson, apiAction, &lastReason_) &&
             IsAllowedAction_(state, apiAction)) {
             jsonMissCount_ = 0;
             outAction = apiAction;

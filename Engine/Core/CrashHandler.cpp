@@ -32,7 +32,7 @@ static LONG WINAPI ExportDump(EXCEPTION_POINTERS* exception) {
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
-void CrashHandler::Install() {
+void crashHandler::Install() {
     SetUnhandledExceptionFilter(ExportDump);
 }
 

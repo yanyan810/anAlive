@@ -5,7 +5,7 @@
 
 class GameSettings {
 public:
-    static constexpr float kDefaultMouseSensitivity = FPSMotion::Settings{}.mouseSensitivity;
+    static constexpr float kDefaultMouseSensitivity = fpsMotion::Settings{}.mouseSensitivity;
     static constexpr float kMinMouseSensitivity = 0.0005f;
     static constexpr float kMaxMouseSensitivity = 0.01f;
 

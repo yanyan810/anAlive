@@ -3,7 +3,7 @@
 
 // Conservative sphere vs. transformed stage boxes, including player-only gates.
 // The radius encloses the near plane even when the first-person camera rolls.
-namespace FirstPersonCamera {
+namespace firstPersonCamera {
 inline constexpr int kOverlapIterations = 12;
 inline constexpr int kSlideIterations = 8;
 inline constexpr float kSurfaceClearance = .002f;

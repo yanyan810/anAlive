@@ -60,7 +60,7 @@ std::string StringProperty(
 }
 
 std::string ActionActor(const DebugGenericAction& action) {
-    const auto found = action.parameters.find(DebugActionParameter::ActorId);
+    const auto found = action.parameters.find(debugActionParameter::ActorId);
     if (found != action.parameters.end()) {
         if (const auto* value = std::get_if<std::string>(&found->second);
             value && !value->empty()) return *value;

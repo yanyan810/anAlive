@@ -9,7 +9,7 @@
 namespace YanEngine {
 
 // Pixel shader b6. Static and compute-skinned Object3d use the same layout.
-namespace LocalLighting {
+namespace localLighting {
     inline constexpr UINT kObjectRootIndex = 11;
     inline constexpr UINT kSkinnedRootIndex = 12;
     inline constexpr UINT kShaderRegister = 6;

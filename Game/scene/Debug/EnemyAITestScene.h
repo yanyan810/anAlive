@@ -158,9 +158,9 @@ private:
     unsigned aiLastAttempt_ = 0;
     std::optional<bool> aiConnected_;
     bool aiResearchMode_ = false;
-    ProjectResearch::Limits researchLimits_;
-    ProjectResearch::Progress researchProgress_;
-    std::vector<ProjectResearch::Turn> researchHistory_;
+    projectResearch::Limits researchLimits_;
+    projectResearch::Progress researchProgress_;
+    std::vector<projectResearch::Turn> researchHistory_;
     std::string researchQuestion_, researchStatus_;
 #endif
     YanEngine::Camera camera_;

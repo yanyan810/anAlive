@@ -2,7 +2,7 @@
 
 namespace YanEngine {
 
-namespace Storage {
+namespace storage {
 void DrawManagerButton();
 }
 

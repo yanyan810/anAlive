@@ -2,7 +2,7 @@
 
 namespace YanEngine {
 
-namespace CrashHandler {
+namespace crashHandler {
     void Install();
 }
 

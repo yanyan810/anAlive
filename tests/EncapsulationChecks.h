@@ -9,7 +9,7 @@
 
 // Compile-time checks also apply to non-const owners: reading must not grant writes.
 static_assert(std::is_same_v<decltype(std::declval<Player&>().CurrentWeapon()), const WeaponRuntime&>);
-static_assert(std::is_same_v<decltype(std::declval<Player&>().Settings()), const FPSMotion::Settings&>);
+static_assert(std::is_same_v<decltype(std::declval<Player&>().Settings()), const fpsMotion::Settings&>);
 static_assert(std::is_same_v<decltype(std::declval<Enemy&>().Senses()), const EnemySenses&>);
 static_assert(std::is_same_v<decltype(std::declval<YanEngine::Model&>().GetMaterial()), const YanEngine::Model::Material*>);
 static_assert(!std::is_reference_v<decltype(std::declval<YanEngine::Model&>().GetMaterialColor())>);
@@ -39,7 +39,7 @@ inline void RunEncapsulationChecks() {
     auto movement=player.Settings(); movement.moveSpeed=8;
     check(player.ConfigureMovement(movement) && player.Settings().moveSpeed==8);
     movement.cameraHeight=nan;
-    check(!player.ConfigureMovement(movement) && player.Settings().cameraHeight==FPSMotion::Settings{}.cameraHeight);
+    check(!player.ConfigureMovement(movement) && player.Settings().cameraHeight==fpsMotion::Settings{}.cameraHeight);
     movement=player.Settings(); movement.moveSpeed=-1;
     check(!player.ConfigureMovement(movement) && player.Settings().moveSpeed==8);
 

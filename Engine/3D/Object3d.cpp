@@ -703,7 +703,7 @@ void Object3d::BindLighting_(ID3D12GraphicsCommandList* cmd) {
     auto shadow = light->GetDirectionalShadowSrv();
     if (!shadow.ptr) shadow = TextureManager::GetInstance()->GetSrvHandleGPU("resources/white1x1.png");
     cmd->SetGraphicsRootDescriptorTable(10, shadow);
-    cmd->SetGraphicsRootConstantBufferView(LocalLighting::kObjectRootIndex, object3dCommon->GetLocalLightAddress());
+    cmd->SetGraphicsRootConstantBufferView(localLighting::kObjectRootIndex, object3dCommon->GetLocalLightAddress());
 }
 
 void Object3d::DrawDirectionalShadow(DirectionalShadowMap& shadow, const std::vector<uint32_t>& excludedMeshes) {
@@ -801,7 +801,7 @@ void Object3d::SetTexture(const std::string& path)
 
 void Object3d::EnsureBoneDebugObjects_() {
     if(!model_ || !model_->HasSkinning() || !animator_ || !boneMarkers_.empty()) return;
-    AssetLoading::Timer timer("object.bone-debug-create");
+    assetLoading::Timer timer("object.bone-debug-create");
 	if (model_->HasSkinning() && animator_) {
 		const auto& skel = animator_->GetPoseSkeleton();
 		boneMarkers_.reserve(skel.joints.size());
@@ -838,7 +838,7 @@ void Object3d::EnsureBoneDebugObjects_() {
 }
 
 void Object3d::SetModel(const std::string& filePath) {
-    AssetLoading::Timer timer("object.set-model",filePath);
+    assetLoading::Timer timer("object.set-model",filePath);
 	poseModifier_ = {};
 	auto* mgr = ModelManager::GetInstance();
 
@@ -867,7 +867,7 @@ void Object3d::SetModel(const std::string& filePath) {
 		}
 	}
 
-    if(AssetLoading::Option("YAN_EAGER_BONE_DEBUG",false)) EnsureBoneDebugObjects_();
+    if(assetLoading::Option("YAN_EAGER_BONE_DEBUG",false)) EnsureBoneDebugObjects_();
 
 	swordNodeIndex_ = -1;
 	swordMeshIndex_ = 2;

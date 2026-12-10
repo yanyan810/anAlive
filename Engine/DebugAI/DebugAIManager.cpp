@@ -438,7 +438,7 @@ unsigned int ReadGenericDuration(const DebugGenericAction& action) {
         }
         return 0;
     };
-    const unsigned int semantic = read(DebugActionParameter::DurationFrames);
+    const unsigned int semantic = read(debugActionParameter::DurationFrames);
     return semantic != 0 ? semantic : std::max(1u, read("holdFrames"));
 }
 
@@ -578,7 +578,7 @@ bool WriteInitialObservation(
     message.gameId = config.gameId;
     message.gameVersion = config.gameVersion;
     message.sessionId = "replay";
-    message.messageType = DebugProtocolMessageType::StatusResponse;
+    message.messageType = debugProtocolMessageType::StatusResponse;
     message.observation = observation;
     message.properties["message"] = std::string("replay initial observation");
     std::ofstream output(path, std::ios::out | std::ios::trunc);
@@ -586,7 +586,7 @@ bool WriteInitialObservation(
         errorText = "Failed to write initial replay observation: " + path;
         return false;
     }
-    output << DebugProtocolJson::Serialize(message) << '\n';
+    output << debugProtocolJson::Serialize(message) << '\n';
     if (!output) {
         errorText = "Failed to finish initial replay observation: " + path;
         return false;
@@ -607,7 +607,7 @@ bool LoadInitialObservation(
     std::ostringstream json;
     json << input.rdbuf();
     DebugProtocolMessage message;
-    if (!DebugProtocolJson::TryParse(json.str(), message, &errorText) ||
+    if (!debugProtocolJson::TryParse(json.str(), message, &errorText) ||
         !message.observation.has_value()) {
         if (errorText.empty()) {
             errorText = "Replay initial observation contains no observation: " + path;
@@ -639,7 +639,7 @@ bool LoadReplayTimelineData(
         if (line.empty()) continue;
         DebugProtocolMessage event;
         std::string parseError;
-        if (!DebugProtocolJson::TryParse(line, event, &parseError)) {
+        if (!debugProtocolJson::TryParse(line, event, &parseError)) {
             errorText = "Invalid replay timeline line " +
                 std::to_string(lineNumber) + ": " + parseError;
             return false;
@@ -675,10 +675,10 @@ bool LoadReplayTimelineData(
         action.recordedFrame = eventFrame;
         action.source = "Timeline";
         action.action.actionId = "SetScenePhase";
-        action.action.parameters[DebugActionParameter::ActorId] = std::string("system");
-        action.action.parameters[DebugActionParameter::Source] = std::string("Timeline");
-        action.action.parameters[DebugActionParameter::Phase] = *phase;
-        action.action.parameters[DebugActionParameter::DurationFrames] =
+        action.action.parameters[debugActionParameter::ActorId] = std::string("system");
+        action.action.parameters[debugActionParameter::Source] = std::string("Timeline");
+        action.action.parameters[debugActionParameter::Phase] = *phase;
+        action.action.parameters[debugActionParameter::DurationFrames] =
             static_cast<std::int64_t>(1);
         actions.push_back(std::move(action));
     }
@@ -850,30 +850,30 @@ void DebugAIManager::ProcessControlCommands() {
         DebugProtocolMessage request;
         DebugProtocolMessage response;
         std::string parseError;
-        if (DebugProtocolJson::TryParse(jsonText, request, &parseError)) {
+        if (debugProtocolJson::TryParse(jsonText, request, &parseError)) {
             response = ExecuteControlCommand_(request);
         } else {
             response.gameId = config_.gameId;
             response.gameVersion = config_.gameVersion;
-            response.messageType = DebugProtocolMessageType::ControlResult;
+            response.messageType = debugProtocolMessageType::ControlResult;
             response.sequence = ++controlSequence_;
             response.properties["ok"] = false;
             response.properties["message"] = "Invalid protocol message: " + parseError;
         }
         try {
-            controlTransport_->Send(DebugProtocolJson::Serialize(response));
+            controlTransport_->Send(debugProtocolJson::Serialize(response));
         } catch (const std::exception& error) {
             DebugProtocolMessage fallback;
             fallback.gameId = "DebugAI";
             fallback.gameVersion = "unknown";
-            fallback.messageType = DebugProtocolMessageType::ControlResult;
+            fallback.messageType = debugProtocolMessageType::ControlResult;
             fallback.sequence = response.sequence;
             fallback.properties["ok"] = false;
             fallback.properties["message"] =
                 std::string("Protocol response serialization failed safely: ") +
                 error.what();
             try {
-                controlTransport_->Send(DebugProtocolJson::Serialize(fallback));
+                controlTransport_->Send(debugProtocolJson::Serialize(fallback));
             } catch (...) {
                 controlTransport_->Send(
                     "{\"protocolVersion\":1,\"gameId\":\"DebugAI\","
@@ -968,7 +968,7 @@ void DebugAIManager::ProcessGenericReplayFrame_(std::uint64_t frame) {
     DebugGenericReplayEvent replayEvent;
     while (genericActionReplay_.PopDue(frame, replayEvent)) {
         const std::string actorId = ReadGenericString(
-            replayEvent.action, DebugActionParameter::ActorId, "player");
+            replayEvent.action, debugActionParameter::ActorId, "player");
         // Prefer the exact player input stream if both tracks exist.
         if (!(inputReplay_.IsPlaying() && actorId == "player")) {
             ExecuteGenericAction_(replayEvent.action, "Replay", frame, false);
@@ -1029,15 +1029,15 @@ bool DebugAIManager::ExecuteGenericAction_(
     bool record) {
     if (!genericAdapter_ || action.actionId.empty()) return false;
 
-    if (action.parameters.find(DebugActionParameter::ActorId) == action.parameters.end()) {
-        action.parameters[DebugActionParameter::ActorId] = std::string("player");
+    if (action.parameters.find(debugActionParameter::ActorId) == action.parameters.end()) {
+        action.parameters[debugActionParameter::ActorId] = std::string("player");
     }
-    if (action.parameters.find(DebugActionParameter::Source) == action.parameters.end()) {
-        action.parameters[DebugActionParameter::Source] = source;
+    if (action.parameters.find(debugActionParameter::Source) == action.parameters.end()) {
+        action.parameters[debugActionParameter::Source] = source;
     }
     if (!genericAdapter_->ExecuteGenericDebugAction(action)) return false;
 
-    const std::string actorId = ReadGenericString(action, DebugActionParameter::ActorId, "player");
+    const std::string actorId = ReadGenericString(action, debugActionParameter::ActorId, "player");
     const unsigned int duration = ReadGenericDuration(action);
     if (duration > 1) {
         heldExternalActions_[actorId] = HeldExternalAction{ action, duration - 1 };
@@ -1067,10 +1067,10 @@ void DebugAIManager::RecordActorStateChanges_(const DebugObservation& observatio
 
         DebugGenericAction event;
         event.actionId = "SetActorState";
-        event.parameters[DebugActionParameter::ActorId] = entity.id;
-        event.parameters[DebugActionParameter::State] = *state;
-        event.parameters[DebugActionParameter::Source] = std::string("Native");
-        event.parameters[DebugActionParameter::DurationFrames] = static_cast<std::int64_t>(1);
+        event.parameters[debugActionParameter::ActorId] = entity.id;
+        event.parameters[debugActionParameter::State] = *state;
+        event.parameters[debugActionParameter::Source] = std::string("Native");
+        event.parameters[debugActionParameter::DurationFrames] = static_cast<std::int64_t>(1);
         genericActionReplay_.Record(observation.frameNumber, event, "Native");
     }
 }
@@ -1084,7 +1084,7 @@ void DebugAIManager::SetControlTransport(std::unique_ptr<IDebugAITransport> tran
 
 bool DebugAIManager::StartReplaySessionRecording(std::string* outMessage) {
     DebugProtocolMessage request;
-    request.messageType = DebugProtocolMessageType::ControlCommand;
+    request.messageType = debugProtocolMessageType::ControlCommand;
     request.properties["command"] = std::string("start_recording");
     const DebugProtocolMessage response = ExecuteControlCommand_(request);
     if (outMessage) {
@@ -1102,7 +1102,7 @@ bool DebugAIManager::StartReplaySessionRecording(std::string* outMessage) {
 
 bool DebugAIManager::StopReplaySessionRecording(std::string* outMessage) {
     DebugProtocolMessage request;
-    request.messageType = DebugProtocolMessageType::ControlCommand;
+    request.messageType = debugProtocolMessageType::ControlCommand;
     request.properties["command"] = std::string("stop_recording");
     const DebugProtocolMessage response = ExecuteControlCommand_(request);
     if (outMessage) {
@@ -1160,7 +1160,7 @@ bool DebugAIManager::StartPendingReplay(std::string* outMessage) {
         return false;
     }
     DebugProtocolMessage request;
-    request.messageType = DebugProtocolMessageType::ControlCommand;
+    request.messageType = debugProtocolMessageType::ControlCommand;
     request.properties["command"] = std::string("play_latest");
     request.properties["manifestPath"] = pendingReplayManifestPath_;
     const DebugProtocolMessage response = ExecuteControlCommand_(request);
@@ -1191,9 +1191,9 @@ DebugProtocolMessage DebugAIManager::ExecuteControlCommand_(const DebugProtocolM
     }
     bool ok = true;
     std::string message;
-    if (request.messageType == DebugProtocolMessageType::StatusRequest) {
+    if (request.messageType == debugProtocolMessageType::StatusRequest) {
         message = "status";
-    } else if (request.messageType == DebugProtocolMessageType::ExecuteAction) {
+    } else if (request.messageType == debugProtocolMessageType::ExecuteAction) {
         if (IsReplayPlaying()) {
             ok = false;
             message = "external AI actions are disabled during replay";
@@ -1204,7 +1204,7 @@ DebugProtocolMessage DebugAIManager::ExecuteControlCommand_(const DebugProtocolM
             }
             const std::string source = request.action
                 ? ReadGenericString(
-                    *request.action, DebugActionParameter::Source, "External")
+                    *request.action, debugActionParameter::Source, "External")
                 : "External";
             ok = request.action.has_value() &&
                 ExecuteGenericAction_(*request.action, source, frame, true);
@@ -1217,7 +1217,7 @@ DebugProtocolMessage DebugAIManager::ExecuteControlCommand_(const DebugProtocolM
                 message = "action rejected for the current scene or phase";
             }
         }
-    } else if (request.messageType != DebugProtocolMessageType::ControlCommand) {
+    } else if (request.messageType != debugProtocolMessageType::ControlCommand) {
         ok = false;
         message = "unsupported messageType";
     } else if (command == "start_recording") {
@@ -1688,9 +1688,9 @@ DebugProtocolMessage DebugAIManager::ExecuteControlCommand_(const DebugProtocolM
     response.gameId = config_.gameId;
     response.gameVersion = config_.gameVersion;
     response.sessionId = request.sessionId;
-    response.messageType = request.messageType == DebugProtocolMessageType::StatusRequest
-        ? DebugProtocolMessageType::StatusResponse
-        : DebugProtocolMessageType::ControlResult;
+    response.messageType = request.messageType == debugProtocolMessageType::StatusRequest
+        ? debugProtocolMessageType::StatusResponse
+        : debugProtocolMessageType::ControlResult;
     response.sequence = request.sequence != 0 ? request.sequence : ++controlSequence_;
     response.properties["ok"] = ok;
     response.properties["recording"] = inputReplay_.IsRecording() ||

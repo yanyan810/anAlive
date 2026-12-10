@@ -5,7 +5,7 @@
 
 namespace YanEngine {
 
-std::string DebugJson::EscapeLegacyString(const std::string_view& text) {
+std::string debugJson::EscapeLegacyString(const std::string_view& text) {
     std::ostringstream escaped;
     for (char c : text) {
         switch (c) {
@@ -173,7 +173,7 @@ bool ReadAction(const Json& value, DebugAction& outAction) {
 
 }
 
-namespace DebugJson {
+namespace debugJson {
 
 std::string ToJsonString(const DebugAction& action) {
     return ToJson(action).dump();

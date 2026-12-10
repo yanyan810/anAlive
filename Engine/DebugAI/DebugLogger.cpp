@@ -80,7 +80,7 @@ void DebugLogger::LogFrame(const DebugGameState& state, const DebugAction* actio
     frameLog_
         << "{"
         << "\"frame\":" << state.frameNumber << ","
-        << "\"scene\":\"" << DebugJson::EscapeLegacyString(state.sceneName) << "\","
+        << "\"scene\":\"" << debugJson::EscapeLegacyString(state.sceneName) << "\","
         << "\"playerHp\":" << state.playerHp << ","
         << "\"enemyHp\":" << state.enemyHp << ","
         << "\"enemyCount\":" << state.enemyCount << ","
@@ -92,7 +92,7 @@ void DebugLogger::LogFrame(const DebugGameState& state, const DebugAction* actio
         << "\"fps\":" << state.fps << ","
         << "\"entityCount\":" << state.entities.size() << ","
         << "\"randomSeed\":" << state.randomSeed << ","
-        << "\"action\":\"" << DebugJson::EscapeLegacyString(action ? ActionToString_(*action) : "") << "\""
+        << "\"action\":\"" << debugJson::EscapeLegacyString(action ? ActionToString_(*action) : "") << "\""
         << "}\n";
     ++frameLogWriteCount_;
     if (frameLogWriteCount_ >= 60) {
@@ -109,9 +109,9 @@ void DebugLogger::LogEvent(const DebugGameState& state, const std::string& event
     eventLog_
         << "{"
         << "\"frame\":" << state.frameNumber << ","
-        << "\"scene\":\"" << DebugJson::EscapeLegacyString(state.sceneName) << "\","
-        << "\"event\":\"" << DebugJson::EscapeLegacyString(eventName) << "\","
-        << "\"message\":\"" << DebugJson::EscapeLegacyString(message) << "\","
+        << "\"scene\":\"" << debugJson::EscapeLegacyString(state.sceneName) << "\","
+        << "\"event\":\"" << debugJson::EscapeLegacyString(eventName) << "\","
+        << "\"message\":\"" << debugJson::EscapeLegacyString(message) << "\","
         << "\"playerHp\":" << state.playerHp << ","
         << "\"enemyHp\":" << state.enemyHp << ","
         << "\"enemyCount\":" << state.enemyCount << ","
@@ -131,11 +131,11 @@ void DebugLogger::LogIssue(const DebugIssue& issue) {
     issueLog_
         << "{"
         << "\"severity\":\"" << DebugIssueSeverityLabel(issue.severity) << "\","
-        << "\"message\":\"" << DebugJson::EscapeLegacyString(issue.message) << "\","
+        << "\"message\":\"" << debugJson::EscapeLegacyString(issue.message) << "\","
         << "\"frame\":" << issue.frameNumber << ","
-        << "\"scene\":\"" << DebugJson::EscapeLegacyString(issue.sceneName) << "\","
-        << "\"lastAction\":\"" << DebugJson::EscapeLegacyString(ActionToString_(issue.lastAction)) << "\","
-        << "\"replayPath\":\"" << DebugJson::EscapeLegacyString(issue.replayPath) << "\""
+        << "\"scene\":\"" << debugJson::EscapeLegacyString(issue.sceneName) << "\","
+        << "\"lastAction\":\"" << debugJson::EscapeLegacyString(ActionToString_(issue.lastAction)) << "\","
+        << "\"replayPath\":\"" << debugJson::EscapeLegacyString(issue.replayPath) << "\""
         << "}\n";
     issueLog_.flush();
     WriteReport_();

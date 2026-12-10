@@ -512,7 +512,7 @@ std::string GeminiDebugActionProvider::BuildRequestBody_(const DebugGameState& s
         << "Referenced source snippets:\n"
         << (referencedSourceText.empty() ? "(none)\n" : referencedSourceText)
         << "Current state JSON:\n"
-        << DebugJson::ToAiStateJsonString(state, goal_);
+        << debugJson::ToAiStateJsonString(state, goal_);
 
     Json request = {
         { "system_instruction", {

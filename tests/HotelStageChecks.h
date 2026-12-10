@@ -42,8 +42,8 @@ inline void Walk(const StageWorld& world,YanEngine::Vector3& position,const YanE
             return;
         }
         YanEngine::Transform transform{{1,1,1},{0,std::atan2(difference.x,difference.z),0},position};
-        FPSMotion::Settings settings;
-        FPSMotion::Move(transform,0,1,std::min(dt,distance/settings.moveSpeed),settings);
+        fpsMotion::Settings settings;
+        fpsMotion::Move(transform,0,1,std::min(dt,distance/settings.moveSpeed),settings);
         position=world.MovePlayer(position,transform.translate,dt,motion);
     }
     throw std::runtime_error("Route blocked toward ("+std::to_string(target.x)+","+std::to_string(target.z)+

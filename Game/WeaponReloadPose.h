@@ -30,16 +30,16 @@ inline WeaponReloadPose SampleWeaponReload(const WeaponReloadMotion& motion,cons
     float progress=playback.progress;
     const WeaponReloadKey* loopStart=nullptr;
     const WeaponReloadKey* loopEnd=nullptr;
-    if (playback.state!=WeaponReloadState::None) {
+    if (playback.state!=WeaponReloadState::kNone) {
         for (const auto& key:motion.keys) {
-            if (key.boundary==WeaponReloadKeyBoundary::LoopStart) loopStart=&key;
-            if (key.boundary==WeaponReloadKeyBoundary::LoopEnd) loopEnd=&key;
+            if (key.boundary==WeaponReloadKeyBoundary::kLoopStart) loopStart=&key;
+            if (key.boundary==WeaponReloadKeyBoundary::kLoopEnd) loopEnd=&key;
         }
         if (loopStart && loopEnd) {
             switch (playback.state) {
-            case WeaponReloadState::Starting: progress=std::lerp(0.f,loopStart->time,playback.phaseProgress); break;
-            case WeaponReloadState::InsertingRound: progress=std::lerp(loopStart->time,loopEnd->time,playback.phaseProgress); break;
-            case WeaponReloadState::Finishing: progress=std::lerp(loopEnd->time,1.f,playback.phaseProgress); break;
+            case WeaponReloadState::kStarting: progress=std::lerp(0.f,loopStart->time,playback.phaseProgress); break;
+            case WeaponReloadState::kInsertingRound: progress=std::lerp(loopStart->time,loopEnd->time,playback.phaseProgress); break;
+            case WeaponReloadState::kFinishing: progress=std::lerp(loopEnd->time,1.f,playback.phaseProgress); break;
             default: break;
             }
         } else loopEnd=nullptr;
@@ -51,7 +51,7 @@ inline WeaponReloadPose SampleWeaponReload(const WeaponReloadMotion& motion,cons
     const auto& previous=*(next-1);
     if (next->time<=previous.time) return {};
     float weight=std::clamp((progress-previous.time)/(next->time-previous.time),0.0f,1.0f);
-    if (previous.interpolation==WeaponReloadInterpolation::Smooth) weight=weight*weight*(3-2*weight);
+    if (previous.interpolation==WeaponReloadInterpolation::kSmooth) weight=weight*weight*(3-2*weight);
     // The repeated section returns to its entry pose. Editing that pose also updates both joins.
     const auto& start=&previous==loopEnd ? *loopStart : previous;
     const auto& end=&*next==loopEnd ? *loopStart : *next;

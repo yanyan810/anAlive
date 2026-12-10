@@ -28,8 +28,8 @@ int Integer(const json& value, int minimum, int maximum) {
     return static_cast<int>(result);
 }
 WeaponSlot Slot(const json& value) {
-    if (value == "Main") return WeaponSlot::Main;
-    if (value == "Sub") return WeaponSlot::Sub;
+    if (value == "Main") return WeaponSlot::kMain;
+    if (value == "Sub") return WeaponSlot::kSub;
     throw std::runtime_error("slot must be Main or Sub");
 }
 double Weight(const json& value) {
@@ -120,11 +120,11 @@ WeaponReloadMotion ReadReloadMotion(const json& data) {
             throw std::runtime_error("Unknown reload loop boundary");
         motion.keys.push_back({Number(key.at("time"),0,1),ReadReloadTransform(key.value("weapon",json::object())),
             ReadReloadTransform(key.value("part",json::object())),Number(key.value("leftHandBlend",json(0)),0,1),
-            key.value("partVisible",true),interpolation=="Smooth" ? WeaponReloadInterpolation::Smooth : WeaponReloadInterpolation::Linear,
+            key.value("partVisible",true),interpolation=="Smooth" ? WeaponReloadInterpolation::kSmooth : WeaponReloadInterpolation::kLinear,
             key.value("label",std::string{}),Vector(key.value("leftHandOffset",json::array({0,0,0}))),
             Number(key.value("leftFingerCurlOffset",json(0)),-1,1),
-            boundary=="LoopStart" ? WeaponReloadKeyBoundary::LoopStart :
-                boundary=="LoopEnd" ? WeaponReloadKeyBoundary::LoopEnd : WeaponReloadKeyBoundary::None});
+            boundary=="LoopStart" ? WeaponReloadKeyBoundary::kLoopStart :
+                boundary=="LoopEnd" ? WeaponReloadKeyBoundary::kLoopEnd : WeaponReloadKeyBoundary::kNone});
     }
     return motion;
 }
@@ -340,11 +340,11 @@ nlohmann::json EncodeWeaponReloadMotion(const WeaponReloadMotion& motion) {
     for (const auto& key:motion.keys) {
         keys.push_back({{"time",key.time},{"weapon",transform(key.weapon)},{"part",transform(key.part)},
             {"leftHandBlend",key.leftHandBlend},{"partVisible",key.partVisible},
-            {"interpolation",key.interpolation==WeaponReloadInterpolation::Smooth ? "Smooth" : "Linear"},{"label",key.label}});
+            {"interpolation",key.interpolation==WeaponReloadInterpolation::kSmooth ? "Smooth" : "Linear"},{"label",key.label}});
         if (StageLength(key.leftHandOffset)!=0) keys.back()["leftHandOffset"]=vector(key.leftHandOffset);
         if (key.leftFingerCurlOffset!=0) keys.back()["leftFingerCurlOffset"]=key.leftFingerCurlOffset;
-        if (key.boundary!=WeaponReloadKeyBoundary::None)
-            keys.back()["boundary"]=key.boundary==WeaponReloadKeyBoundary::LoopStart ? "LoopStart" : "LoopEnd";
+        if (key.boundary!=WeaponReloadKeyBoundary::kNone)
+            keys.back()["boundary"]=key.boundary==WeaponReloadKeyBoundary::kLoopStart ? "LoopStart" : "LoopEnd";
     }
     auto result=fitting(motion);
     result["movingMeshPrefix"]=motion.movingMeshPrefix;
@@ -365,7 +365,7 @@ std::string ValidateWeaponReloadMotion(const WeaponDefinition& definition) {
         return validVector(t.position,limit) && validVector(t.rotationDegrees,360);
     };
     if (!definition.shotEffects) return "Reload motion requires a first-person view model";
-    if (definition.reloadMode==WeaponReloadMode::Magazine && definition.reloadTime<=0)
+    if (definition.reloadMode==WeaponReloadMode::kMagazine && definition.reloadTime<=0)
         return "Reload motion requires positive Reload Time";
     if (motion.movingMeshPrefix.size()>80 || !validVector(motion.partPivot,5)) return "Invalid moving part attachment";
     const auto validateFitting=[&](const WeaponArmFitting& fit) -> std::string {
@@ -399,9 +399,9 @@ std::string ValidateWeaponReloadMotion(const WeaponDefinition& definition) {
             !std::isfinite(key.leftHandBlend) || key.leftHandBlend<0 || key.leftHandBlend>1 || key.label.size()>48 ||
             !validVector(key.leftHandOffset,5) || !std::isfinite(key.leftFingerCurlOffset) || std::abs(key.leftFingerCurlOffset)>1)
             return "Invalid reload key or key order";
-        if (key.boundary!=WeaponReloadKeyBoundary::None) {
-            auto& boundaryTime=key.boundary==WeaponReloadKeyBoundary::LoopStart ? loopStart : loopEnd;
-            if (definition.reloadMode!=WeaponReloadMode::PerRound || boundaryTime>=0 || key.time<=0 || key.time>=1)
+        if (key.boundary!=WeaponReloadKeyBoundary::kNone) {
+            auto& boundaryTime=key.boundary==WeaponReloadKeyBoundary::kLoopStart ? loopStart : loopEnd;
+            if (definition.reloadMode!=WeaponReloadMode::kPerRound || boundaryTime>=0 || key.time<=0 || key.time>=1)
                 return "Per-round loop boundaries must be unique interior keys";
             boundaryTime=key.time;
         }
@@ -750,8 +750,8 @@ bool WeaponSystem::LoadDocuments(const json& source, const json& level,
             definition.burstCount = Integer(item.value("burstCount",json(3)),1,64);
             definition.burstInterval = Number(item.value("burstInterval",json(.07)),0,3600);
             const auto reloadMode = item.value("reloadMode",std::string("Magazine"));
-            if (reloadMode == "Magazine") definition.reloadMode = WeaponReloadMode::Magazine;
-            else if (reloadMode == "PerRound") definition.reloadMode = WeaponReloadMode::PerRound;
+            if (reloadMode == "Magazine") definition.reloadMode = WeaponReloadMode::kMagazine;
+            else if (reloadMode == "PerRound") definition.reloadMode = WeaponReloadMode::kPerRound;
             else throw std::runtime_error("Unknown reloadMode for weapon: " + definition.id);
             definition.reloadStartTime = Number(item.value("reloadStartTime",json(.25)),0,3600);
             definition.reloadPerRoundTime = Number(item.value("reloadPerRoundTime",json(.55)),0,3600);

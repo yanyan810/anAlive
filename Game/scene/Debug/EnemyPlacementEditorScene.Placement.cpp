@@ -221,7 +221,7 @@ void EnemyPlacementEditorScene::DrawStagePlacementControls(yanEngine::GameApp& a
             }
             if (pool.empty()) row->erase("weaponPool"); else (*row)["weaponPool"]=pool;
             WeaponSpawnFilter matcher;
-            if (filter.contains("slot")) matcher.slot=filter.at("slot")=="Main" ? WeaponSlot::Main : WeaponSlot::Sub;
+            if (filter.contains("slot")) matcher.slot=filter.at("slot")=="Main" ? WeaponSlot::kMain : WeaponSlot::kSub;
             matcher.minRarity=filter.value("minRarity",1); matcher.maxRarity=filter.value("maxRarity",5); matcher.types=selectedTypes;
             ImGui::SeparatorText("実際の抽選候補 (Matched Weapons)");
             int matches=0; double total=0;

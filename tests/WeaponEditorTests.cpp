@@ -44,7 +44,7 @@ int main() {
     int pump=-1;
     for (size_t i=0;i<editor.entries.size();++i) if(editor.entries[i].value.id=="pump_shotgun") pump=static_cast<int>(i);
     assert(pump>=0 && editor.Create("heavy_pump_shotgun","Heavy Pump",pump));
-    assert(editor.entries.back().value.reloadMode==WeaponReloadMode::PerRound);
+    assert(editor.entries.back().value.reloadMode==WeaponReloadMode::kPerRound);
     assert(editor.entries.back().value.damage==editor.entries[static_cast<size_t>(pump)].value.damage);
     const auto original=ReadBytes(path);
     editor.entries[newIndex].value.damage=-1;
@@ -164,7 +164,7 @@ int main() {
     reloadDraft.reloadMotion->keys[1].time=0;
     assert(!editor.Save(level,live) && ReadBytes(path)==originalReload);
     reloadDraft.reloadMotion->keys[1].time=.17f;
-    reloadDraft.reloadMotion->keys[1].interpolation=WeaponReloadInterpolation::Linear;
+    reloadDraft.reloadMotion->keys[1].interpolation=WeaponReloadInterpolation::kLinear;
     assert(editor.Save(level,live) && editor.Open(path,level) && !editor.Dirty());
     const auto* reloadedRifle=live.Find("rifle");
     assert(reloadedRifle->reloadTime==2.55f && reloadedRifle->reloadMotion->leftReload.rotationDegrees.z==-24);
@@ -172,7 +172,7 @@ int main() {
     assert(reloadedRifle->reloadMotion->armScale==.91f && reloadedRifle->reloadMotion->rightWristCorrectionDegrees.z==-17);
     assert(reloadedRifle->reloadMotion->leftWristCorrectionDegrees.x==9 && reloadedRifle->reloadMotion->leftTransitionClearance.y==-.035f);
     assert(reloadedRifle->reloadMotion->keys[1].time==.17f);
-    assert(editor.entries[rifleIndex].value.reloadMotion->keys[1].interpolation==WeaponReloadInterpolation::Linear);
+    assert(editor.entries[rifleIndex].value.reloadMotion->keys[1].interpolation==WeaponReloadInterpolation::kLinear);
     auto originalFitting=Json::parse(ReadBytes(path))["weapons"][rifleIndex]["reloadMotion"];
     originalFitting.erase("armProfiles");
     auto& whiteFit=editor.entries[rifleIndex].value.reloadMotion->armProfiles.at("white");
@@ -203,18 +203,18 @@ int main() {
         motion.keys[1].leftHandOffset.y=.025f;
         motion.keys[1].leftFingerCurlOffset=-.07f;
         const auto before=ReadBytes(path);
-        if (row->value.reloadMode==WeaponReloadMode::PerRound) {
-            motion.keys[1].boundary=WeaponReloadKeyBoundary::LoopEnd;
+        if (row->value.reloadMode==WeaponReloadMode::kPerRound) {
+            motion.keys[1].boundary=WeaponReloadKeyBoundary::kLoopEnd;
             assert(!editor.Save(level,live) && ReadBytes(path)==before);
-            motion.keys[1].boundary=WeaponReloadKeyBoundary::None;
+            motion.keys[1].boundary=WeaponReloadKeyBoundary::kNone;
         }
         assert(editor.Save(level,live) && editor.Open(path,level) && !editor.Dirty());
         const auto& savedMotion=*live.Find(id)->reloadMotion;
         assert(savedMotion.leftSupport.position.z==expectedSupport && savedMotion.keys[1].leftHandOffset.y==.025f &&
             savedMotion.keys[1].leftFingerCurlOffset==-.07f);
-        if (live.Find(id)->reloadMode==WeaponReloadMode::PerRound)
+        if (live.Find(id)->reloadMode==WeaponReloadMode::kPerRound)
             assert(std::count_if(savedMotion.keys.begin(),savedMotion.keys.end(),[](const auto& key) {
-                return key.boundary!=WeaponReloadKeyBoundary::None;
+                return key.boundary!=WeaponReloadKeyBoundary::kNone;
             })==2);
     }
 

@@ -449,7 +449,7 @@ private:
         float decay = 2.0f;
     };
     struct MuzzleLightSettings {
-        yanEngine::localLighting::Mode mode = yanEngine::localLighting::Mode::Point;
+        yanEngine::localLighting::Mode mode = yanEngine::localLighting::Mode::kPoint;
         bool directEnabled = true;
         bool indirectEnabled = true;
         bool normalSmokeEnabled = true;

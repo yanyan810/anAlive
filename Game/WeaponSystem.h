@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "Vector3.h"
 #include <nlohmann/json_fwd.hpp>
 #include <algorithm>
@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 class StageWorld;
-namespace yanEngine { class Matrix4x4; }
+namespace yanEngine { struct  Matrix4x4; }
 namespace yanEngine { struct AABB; }
 
 enum class WeaponFireMode {

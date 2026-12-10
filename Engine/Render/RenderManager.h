@@ -104,7 +104,7 @@ public:
     uint32_t GetOffscreenSrvIndex() const;
     uint32_t GetPreviewSrvIndex() const;
     ID3D12Resource* GetSceneTextureResource() const {
-        const auto* pass=FindPostBuffer_(previewSrvIndex_); return pass ? pass->GetResource() : nullptr;
+        const auto* pass=FindPostBuffer(previewSrvIndex_); return pass ? pass->GetResource() : nullptr;
     }
     OffscreenPass* GetOffscreen() const { return offscreen_.get(); }
 
@@ -121,12 +121,12 @@ private:
     void DrawFullscreenPass(PostEffectMode mode, uint32_t srcSrvIndex, ID3D12Resource* bloomCBOverride = nullptr, bool presentation = false);
     void DrawFullscreenPassToBackBuffer(PostEffectMode mode, uint32_t srcSrvIndex, ID3D12Resource* srcResource, bool presentation = false);
     void DrawFullscreenPassToBuffer(PostEffectMode mode, uint32_t srcSrvIndex, ID3D12Resource* srcResource, OffscreenPass& dst, ID3D12Resource* bloomCBOverride = nullptr, bool presentation = false);
-    OffscreenPass* FindPostBuffer_(uint32_t srvIndex) const;
+    OffscreenPass* FindPostBuffer(uint32_t srvIndex) const;
     void DrawAdditiveCompositePass(uint32_t baseSrvIndex, uint32_t addSrvIndex);
-    int FindLastEnabledPostEffect_() const;
-    uint32_t RenderPostEffectsToBuffer_(ID3D12Resource* srcResource, uint32_t srcSrvIndex);
-    void RenderPostEffectsToBackBuffer_(ID3D12Resource* srcResource, uint32_t srcSrvIndex);
-    uint32_t RenderLayerPostEffectsToBuffer_(
+    int FindLastEnabledPostEffect() const;
+    uint32_t RenderPostEffectsToBuffer(ID3D12Resource* srcResource, uint32_t srcSrvIndex);
+    void RenderPostEffectsToBackBuffer(ID3D12Resource* srcResource, uint32_t srcSrvIndex);
+    uint32_t RenderLayerPostEffectsToBuffer(
         ID3D12Resource* srcResource,
         uint32_t srcSrvIndex,
         bool bloom,
@@ -139,10 +139,10 @@ private:
         BloomParameter* outlineBloomCBData,
         bool luminanceOutline,
         OffscreenPass* tempCompositeBuffer = nullptr);
-    uint32_t CompositeParticlePostToBuffer_(uint32_t baseSrvIndex);
-    void CompositeParticlePostToBackBuffer_(uint32_t baseSrvIndex);
-    uint32_t CompositeObjectPostToBuffer_(uint32_t baseSrvIndex);
-    void CompositeObjectPostToBackBuffer_(uint32_t baseSrvIndex);
+    uint32_t CompositeParticlePostToBuffer(uint32_t baseSrvIndex);
+    void CompositeParticlePostToBackBuffer(uint32_t baseSrvIndex);
+    uint32_t CompositeObjectPostToBuffer(uint32_t baseSrvIndex);
+    void CompositeObjectPostToBackBuffer(uint32_t baseSrvIndex);
     DirectXCommon* dx_ = nullptr;
     SrvManager* srv_ = nullptr;
 

@@ -17,7 +17,7 @@ bool NamedPipeDebugAITransport::Start(const std::string& endpoint) {
     lastError_.clear();
     endpoint_ = endpoint;
     if (endpoint_.empty()) {
-        SetError_("Named Pipe endpoint is empty.");
+        SetError("Named Pipe endpoint is empty.");
         return false;
     }
     running_ = true;
@@ -63,7 +63,7 @@ void NamedPipeDebugAITransport::Worker_() {
             PIPE_TYPE_MESSAGE | PIPE_READMODE_MESSAGE | PIPE_WAIT,
             1, 1024 * 1024, 64 * 1024, 0, nullptr);
         if (pipe == INVALID_HANDLE_VALUE) {
-            SetError_("CreateNamedPipe failed: " + std::to_string(GetLastError()));
+            SetError("CreateNamedPipe failed: " + std::to_string(GetLastError()));
             running_ = false;
             break;
         }
@@ -74,7 +74,7 @@ void NamedPipeDebugAITransport::Worker_() {
             const DWORD error = GetLastError();
             CloseHandle(pipe);
             if (running_ && error != ERROR_OPERATION_ABORTED) {
-                SetError_("ConnectNamedPipe failed: " + std::to_string(error));
+                SetError("ConnectNamedPipe failed: " + std::to_string(error));
             }
             continue;
         }
@@ -86,7 +86,7 @@ void NamedPipeDebugAITransport::Worker_() {
             DisconnectNamedPipe(pipe);
             CloseHandle(pipe);
             if (running_ && error != ERROR_BROKEN_PIPE && error != ERROR_OPERATION_ABORTED) {
-                SetError_("ReadFile failed: " + std::to_string(error));
+                SetError("ReadFile failed: " + std::to_string(error));
             }
             continue;
         }
@@ -112,7 +112,7 @@ void NamedPipeDebugAITransport::Worker_() {
             DWORD bytesWritten = 0;
             if (!WriteFile(pipe, response.data(), static_cast<DWORD>(response.size()), &bytesWritten, nullptr) ||
                 bytesWritten != response.size()) {
-                SetError_("WriteFile failed: " + std::to_string(GetLastError()));
+                SetError("WriteFile failed: " + std::to_string(GetLastError()));
             }
         }
         DisconnectNamedPipe(pipe);
@@ -120,7 +120,7 @@ void NamedPipeDebugAITransport::Worker_() {
     }
 }
 
-void NamedPipeDebugAITransport::SetError_(std::string message) {
+void NamedPipeDebugAITransport::SetError(std::string message) {
     std::lock_guard lock(mutex_);
     if (lastError_ == message) return;
     lastError_ = std::move(message);

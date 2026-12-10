@@ -46,16 +46,16 @@ void SceneManager::Change(GameApp& app, const std::string& name) {
     // Immediate/debug changes also cancel any outstanding fade request.
     transition_ = Transition::Idle;
     destination_.clear(); blackFramePresented_ = false; debugCycle_ = false; skipSimulation_ = false; fade_.Reset();
-    RetirePrevious_();
+    RetirePrevious();
     ChangeScene_(app, name);
 }
 
-void SceneManager::RetirePrevious_() {
+void SceneManager::RetirePrevious() {
     if (previousScene_) retiredScenes_.push_back(std::move(previousScene_));
     previousName_.clear();
 }
 
-void SceneManager::RecoverScene_(GameApp& app, const std::string& error) {
+void SceneManager::RecoverScene(GameApp& app, const std::string& error) {
     lastError_ = error;
     if (current_) {
         try { current_->OnExit(app); }
@@ -101,14 +101,14 @@ bool SceneManager::ChangeScene_(GameApp& app, const std::string& name, bool awai
         if (awaitReady) {
             const auto error = current_->InitializationError();
             if (!error.empty()) throw std::runtime_error(error);
-        } else RetirePrevious_();
+        } else RetirePrevious();
         lastError_.clear();
     } catch (const DirectXCommon::FatalError&) {
         throw;
     } catch (const std::exception& error) {
-        RecoverScene_(app, error.what()); changingScene_ = false; return false;
+        RecoverScene(app, error.what()); changingScene_ = false; return false;
     } catch (...) {
-        RecoverScene_(app, "Scene initialization failed: " + name); changingScene_ = false; return false;
+        RecoverScene(app, "Scene initialization failed: " + name); changingScene_ = false; return false;
     }
     changingScene_ = false;
     return true;
@@ -124,7 +124,7 @@ bool SceneManager::IsWaitingForScene() const {
         transition_ == Transition::AwaitIncomingFrame;
 }
 
-void SceneManager::ReleaseTransitionInput_(GameApp& app) {
+void SceneManager::ReleaseTransitionInput(GameApp& app) {
     if (!IsTransitioning() && !fade_.IsActive()) return;
     app.GetInput()->SetCameraControlEnabled(false);
 #ifdef USE_IMGUI
@@ -161,18 +161,18 @@ void SceneManager::UpdateTransition(GameApp& app, float unscaledDt) {
                 const auto error = current_->InitializationError();
                 if (!error.empty()) throw std::runtime_error(error);
                 if (current_->IsReadyForTransition()) {
-                    RetirePrevious_();
+                    RetirePrevious();
                     transition_ = Transition::AwaitIncomingFrame;
                 }
             }
         } catch (const DirectXCommon::FatalError&) {
             throw;
         } catch (const std::exception& error) {
-            RecoverScene_(app, error.what());
+            RecoverScene(app, error.what());
             transition_ = current_ && !current_->IsReadyForTransition() ?
                 Transition::AwaitSceneReady : Transition::AwaitIncomingFrame;
         } catch (...) {
-            RecoverScene_(app, "Scene loading failed");
+            RecoverScene(app, "Scene loading failed");
             transition_ = current_ && !current_->IsReadyForTransition() ?
                 Transition::AwaitSceneReady : Transition::AwaitIncomingFrame;
         }
@@ -195,45 +195,45 @@ void SceneManager::UpdateTransition(GameApp& app, float unscaledDt) {
         fade_.Update(unscaledDt);
         if (fade_.IsFinished()) transition_ = Transition::AwaitBlackFrame;
     }
-    ReleaseTransitionInput_(app);
+    ReleaseTransitionInput(app);
 }
 
 void SceneManager::UpdateScene(GameApp& app, float dt) {
     if (!current_ || skipSimulation_ || (IsTransitioning() && transition_ != Transition::FadeOut &&
         transition_ != Transition::AwaitBlackFrame)) return;
     current_->Update(app, dt);
-    ReleaseTransitionInput_(app); // Scenes may capture the mouse while updating.
+    ReleaseTransitionInput(app); // Scenes may capture the mouse while updating.
 
     const std::string next = current_->NextScene();
     if (!next.empty() && !IsTransitioning()) {
-        current_->ClearNextScene_();
+        current_->ClearNextScene();
         Change(app, next);
     }
 }
 
-bool SceneManager::CanDrawScene_() const { return current_ && transition_ != Transition::AwaitSceneReady; }
+bool SceneManager::CanDrawScene() const { return current_ && transition_ != Transition::AwaitSceneReady; }
 
 void SceneManager::DrawRender(GameApp& app) {
-    if (!CanDrawScene_()) return;
+    if (!CanDrawScene()) return;
     current_->DrawRender(app);
 }
 
 void SceneManager::DrawShadow(GameApp& app) {
-    if (CanDrawScene_()) current_->DrawShadow(app);
+    if (CanDrawScene()) current_->DrawShadow(app);
 }
 
 void SceneManager::Draw3D(GameApp& app) {
-    if (!CanDrawScene_()) return;
+    if (!CanDrawScene()) return;
     current_->Draw3D(app);
 }
 
 void SceneManager::Draw2D(GameApp& app) {
-    if (!CanDrawScene_()) return;
+    if (!CanDrawScene()) return;
     current_->Draw2D(app);
 }
 
 void SceneManager::DrawOverlay2D(GameApp& app) {
-    if (CanDrawScene_()) current_->DrawOverlay2D(app);
+    if (CanDrawScene()) current_->DrawOverlay2D(app);
     fade_.Draw();
     if (fade_.State() == TransitionState::Hold &&
         (transition_ == Transition::AwaitBlackFrame || transition_ == Transition::AwaitIncomingFrame || debugCycle_))
@@ -241,49 +241,49 @@ void SceneManager::DrawOverlay2D(GameApp& app) {
 }
 
 void SceneManager::Draw(GameApp& app) {
-    if (!CanDrawScene_()) return;
+    if (!CanDrawScene()) return;
     current_->Draw(app);
 }
 
 void SceneManager::DrawImGui(GameApp& app) {
-    ReleaseTransitionInput_(app);
+    ReleaseTransitionInput(app);
 #ifdef USE_IMGUI
-    if (CanDrawScene_()) {
+    if (CanDrawScene()) {
         ImGui::BeginDisabled(IsTransitioning());
         current_->DrawImGui(app);
         ImGui::EndDisabled();
     }
 #endif
-    DrawTransitionImGui_(app);
+    DrawTransitionImGui(app);
 }
 
 void SceneManager::DrawPreview(GameApp& app) {
-    if (!CanDrawScene_()) return;
+    if (!CanDrawScene()) return;
     current_->DrawPreview(app);
 }
 
 void SceneManager::DrawPostEffectTargets(GameApp& app) {
-    if (!CanDrawScene_()) return;
+    if (!CanDrawScene()) return;
     current_->DrawPostEffectTargets(app);
 }
 
 bool SceneManager::HasObjectBloomTargets() const {
-    return CanDrawScene_() && current_->HasObjectBloomTargets();
+    return CanDrawScene() && current_->HasObjectBloomTargets();
 }
 
 bool SceneManager::HasObjectOutlineBloomTargets() const {
-    return CanDrawScene_() && current_->HasObjectOutlineBloomTargets();
+    return CanDrawScene() && current_->HasObjectOutlineBloomTargets();
 }
 
 bool SceneManager::HasObjectLuminanceOutlineTargets() const {
-    return CanDrawScene_() && current_->HasObjectLuminanceOutlineTargets();
+    return CanDrawScene() && current_->HasObjectLuminanceOutlineTargets();
 }
 
 bool SceneManager::UsesSceneViewport() const {
     return current_ && current_->UsesSceneViewport();
 }
 
-void SceneManager::DrawTransitionImGui_([[maybe_unused]] GameApp& app) {
+void SceneManager::DrawTransitionImGui([[maybe_unused]] GameApp& app) {
 #ifdef USE_IMGUI
     if (current_ && !current_->ShowTransitionDebugUI()) return;
     if (ImGui::Begin("Screen Transition")) {

@@ -103,14 +103,14 @@ public:
 	float          GetIntensity() const { return light_->GetDirectionalLightIntensity(); }
 
 	void SetEnableLighting(int32_t enable) {
-		EnsureInstanceMaterial_();
+		EnsureInstanceMaterial();
 		if (instanceMaterialData_) {
 			instanceMaterialData_->enableLighting = enable;
 			instanceMaterialInitializedFromModel_ = true;
 		}
 	}
 	void SetShininess(float s) {
-		EnsureInstanceMaterial_();
+		EnsureInstanceMaterial();
 		if (instanceMaterialData_) {
 			instanceMaterialData_->shininess = s;
 			instanceMaterialInitializedFromModel_ = true;
@@ -127,7 +127,7 @@ public:
 	Object3dCommon::BlendMode GetBlendMode() const { return blendMode_; }
 
 	void SetMaterialColor(const Vector4& c) {
-		EnsureInstanceMaterial_();
+		EnsureInstanceMaterial();
 		if (instanceMaterialData_) {
 			instanceMaterialData_->color = c;
 			instanceMaterialInitializedFromModel_ = true;
@@ -213,7 +213,7 @@ public:
 	const std::string& GetEnvironmentTexturePath() const { return environmentTexturePath_; }
 
 	void SetEnvironmentCoefficient(float v) {
-		EnsureInstanceMaterial_();
+		EnsureInstanceMaterial();
 		if (instanceMaterialData_) {
 			instanceMaterialData_->environmentCoefficient = v;
 			instanceMaterialInitializedFromModel_ = true;
@@ -228,9 +228,9 @@ private:
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
     inline static size_t sDebugInitializationCount_ =0; // Main render thread only.
 #endif
-	void EnsureInstanceMaterial_();
-	void BindLighting_(ID3D12GraphicsCommandList* cmd);
-    void PrepareInstanceMeshMaterials_();
+	void EnsureInstanceMaterial();
+	void BindLighting(ID3D12GraphicsCommandList* cmd);
+    void PrepareInstanceMeshMaterials();
 
 	bool useEnvironmentMap_ = false;
 	std::string environmentTexturePath_;
@@ -361,7 +361,7 @@ public:
 	}
 
 private:
-	void EnsureBoneDebugObjects_();
+	void EnsureBoneDebugObjects();
 	std::unique_ptr<Animator> animator_;
 	PoseModifier poseModifier_;
 	std::unique_ptr<Object3dLight> light_;

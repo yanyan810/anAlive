@@ -36,21 +36,21 @@ public:
     const std::string& LastIssueReplayPath() const { return lastIssueReplayPath_; }
 
 private:
-    bool StartSession_();
-    bool ShouldStartNewActionLog_(const DebugGameState& stateBefore, const DebugGameState& stateAfter) const;
-    void EnsureInitialState_(const DebugGameState& state);
-    void FlushPendingRecord_();
-    void WriteLatestPointer_() const;
-    bool ShouldWriteCheckpoint_(const DebugGameState& state) const;
-    void WriteCheckpoint_(const DebugGameState& state);
-    bool CanMerge_(const DebugActionRecord& nextRecord) const;
-    bool HasImportantStateChange_(const DebugGameState& before, const DebugGameState& after) const;
-    bool HasNewEnemySpawn_(const DebugGameState& before, const DebugGameState& after) const;
-    bool IsContinuousAction_(const DebugAction& action) const;
-    void WriteInitialState_(std::ostream& out, const DebugGameState& state) const;
-    void WriteRecord_(std::ostream& out, const DebugActionRecord& record) const;
-    void WriteActionJson_(std::ostream& out, const DebugAction& action) const;
-    void WriteStateSummaryJson_(std::ostream& out, const DebugGameState& state) const;
+    bool StartSession();
+    bool ShouldStartNewActionLog(const DebugGameState& stateBefore, const DebugGameState& stateAfter) const;
+    void EnsureInitialState(const DebugGameState& state);
+    void FlushPendingRecord();
+    void WriteLatestPointer() const;
+    bool ShouldWriteCheckpoint(const DebugGameState& state) const;
+    void WriteCheckpoint(const DebugGameState& state);
+    bool CanMerge(const DebugActionRecord& nextRecord) const;
+    bool HasImportantStateChange(const DebugGameState& before, const DebugGameState& after) const;
+    bool HasNewEnemySpawn(const DebugGameState& before, const DebugGameState& after) const;
+    bool IsContinuousAction(const DebugAction& action) const;
+    void WriteInitialState(std::ostream& out, const DebugGameState& state) const;
+    void WriteRecord(std::ostream& out, const DebugActionRecord& record) const;
+    void WriteActionJson(std::ostream& out, const DebugAction& action) const;
+    void WriteStateSummaryJson(std::ostream& out, const DebugGameState& state) const;
 
 private:
     std::ofstream actionLog_;

@@ -143,8 +143,8 @@ void ImGuiManager::Begin([[maybe_unused]] bool showEditorPanels)
     }
 #else
     if (!weaponWorkspace_) {
-        BeginDockSpace_();
-        if (showEditorPanels) DrawEditorPanels_();
+        BeginDockSpace();
+        if (showEditorPanels) DrawEditorPanels();
     }
 #endif
 
@@ -153,7 +153,7 @@ void ImGuiManager::Begin([[maybe_unused]] bool showEditorPanels)
 
 }
 
-void ImGuiManager::BeginDockSpace_()
+void ImGuiManager::BeginDockSpace()
 {
 #ifdef USE_IMGUI
     ImGuiViewport* viewport = ImGui::GetMainViewport();
@@ -179,13 +179,13 @@ void ImGuiManager::BeginDockSpace_()
     ImGuiID dockspaceId = ImGui::GetID("CG5MainDockSpace");
     ImGuiDockNodeFlags dockspaceFlags = ImGuiDockNodeFlags_PassthruCentralNode;
     ImGui::DockSpace(dockspaceId, ImVec2(0.0f, 0.0f), dockspaceFlags);
-    BuildDefaultDockLayout_(dockspaceId);
+    BuildDefaultDockLayout(dockspaceId);
     ImGui::End();
 #endif // USE_IMGUI
 }
 
 #ifdef USE_IMGUI
-void ImGuiManager::BuildDefaultDockLayout_(ImGuiID dockspaceId)
+void ImGuiManager::BuildDefaultDockLayout(ImGuiID dockspaceId)
 {
     static bool built = false;
     if (built) {
@@ -236,7 +236,7 @@ void ImGuiManager::BuildDefaultDockLayout_(ImGuiID dockspaceId)
 }
 #endif // USE_IMGUI
 
-void ImGuiManager::DrawEditorPanels_()
+void ImGuiManager::DrawEditorPanels()
 {
 #ifdef USE_IMGUI
     auto* particleManager = ParticleManager::GetInstance();

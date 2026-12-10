@@ -24,7 +24,7 @@ public:
     bool ProcessInput(T& input) {
         static_assert(std::is_trivially_copyable_v<T>,
             "DebugInputReplay requires a trivially copyable input command.");
-        return ProcessBytes_(&input, sizeof(T));
+        return ProcessBytes(&input, sizeof(T));
     }
 
     void EndFrame();
@@ -44,10 +44,10 @@ private:
         std::uint64_t frameCount = 0;
     };
 
-    bool ProcessBytes_(void* input, std::size_t size);
+    bool ProcessBytes(void* input, std::size_t size);
     bool Load_(const std::string& replayPath);
-    std::string CreateSessionPath_(const std::string& sessionId) const;
-    void SetError_(std::string message);
+    std::string CreateSessionPath(const std::string& sessionId) const;
+    void SetError(std::string message);
 
     std::string directoryPath_;
     std::string replayPath_;

@@ -358,13 +358,13 @@ private:
 
 	static int32_t CreateJoint(const Node& node, const std::optional<int32_t>& parent, std::vector<Joint>& joints);
 
-	void BuildNodeRuntime_(); // LoadAssimpFile後に呼ぶ
+	void BuildNodeRuntime(); // LoadAssimpFile後に呼ぶ
 	void TraverseNode_(const Node* n, int32_t parent);
 
-	void DebugValidateAnimationTracks_() const;
-	void CreatePerMaterialResources_(DirectXCommon* dx);
-	void BindMaterialForMesh_(ID3D12GraphicsCommandList* cmd, const MeshData& mesh);
-	D3D12_GPU_DESCRIPTOR_HANDLE MeshTexture_(const MeshData& mesh) const;
+	void DebugValidateAnimationTracks() const;
+	void CreatePerMaterialResources(DirectXCommon* dx);
+	void BindMaterialForMesh(ID3D12GraphicsCommandList* cmd, const MeshData& mesh);
+	D3D12_GPU_DESCRIPTOR_HANDLE MeshTexture(const MeshData& mesh) const;
 
 private:
 
@@ -386,7 +386,7 @@ private:
     const std::vector<D3D12_GPU_VIRTUAL_ADDRESS>* instanceMaterialCBVs_ = nullptr;
 	std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> perMaterialResources_;
 	std::vector<Material*> perMaterialData_;
-	D3D12_GPU_VIRTUAL_ADDRESS GetActiveMaterialCBV_() const {
+	D3D12_GPU_VIRTUAL_ADDRESS GetActiveMaterialCBV() const {
 		return materialCBVOverride_ != 0
 			? materialCBVOverride_
 			: (materialResource_ ? materialResource_->GetGPUVirtualAddress() : 0);

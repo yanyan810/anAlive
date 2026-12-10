@@ -54,9 +54,9 @@ void SkinnedModel::Initialize(DirectXCommon* dx, const std::string& filePath)
 {
 	dx_ = dx;
 
-	LoadFbx_(filePath);
-	CreateBuffers_();
-	CreatePipelineIfNeeded_();
+	LoadFbx(filePath);
+	CreateBuffers();
+	CreatePipelineIfNeeded();
 
 	// ==== デバッグ用ボーン回転配列 ====
 	debugBoneRot_.resize(bones_.size());
@@ -86,7 +86,7 @@ void SkinnedModel::SetDebugBoneTranslate(int index, const Vector3& trans) {
 }
 
 
-void SkinnedModel::LoadFbx_(const std::string& filePath)
+void SkinnedModel::LoadFbx(const std::string& filePath)
 {
 	Assimp::Importer importer;
 	unsigned int flags = 0;
@@ -402,7 +402,7 @@ void SkinnedModel::LoadFbx_(const std::string& filePath)
 	);
 
 	// ==== 8. GPUリソース作成 ====
-	CreateBuffers_();
+	CreateBuffers();
 }
 void SkinnedModel::UpdateAnimation(float deltaTime)
 {
@@ -541,7 +541,7 @@ Vector3 SkinnedModel::SampleScale(const BoneAnimeChannel& ch, float time)
 }
 
 
-void SkinnedModel::CreateBuffers_()
+void SkinnedModel::CreateBuffers()
 {
 	// VertexBuffer
 	size_t vtxSize = sizeof(SkinVertex) * vertices_.size();
@@ -577,7 +577,7 @@ void SkinnedModel::CreateBuffers_()
 	}
 }
 
-void SkinnedModel::CreatePipelineIfNeeded_()
+void SkinnedModel::CreatePipelineIfNeeded()
 {
 	if (sRootSignature_ && sPipelineState_) {
 		return;

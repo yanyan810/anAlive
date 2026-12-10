@@ -20,15 +20,15 @@ bool DebugReplayPlayer::Load(const std::string& replayPath) {
     std::string line;
     while (std::getline(in, line)) {
         DebugGameState initialState;
-        if (ParseInitialStateLine_(line, initialState)) {
+        if (ParseInitialStateLine(line, initialState)) {
             loadedInitialState = initialState;
             loadedHasInitialState = true;
             continue;
         }
 
         DebugReplayAction action;
-        if (ParseActionLine_(line, action)) {
-            AppendSpawnOverridesFromAction_(action, loadedSpawnOverrides);
+        if (ParseActionLine(line, action)) {
+            AppendSpawnOverridesFromAction(action, loadedSpawnOverrides);
             const unsigned int durationFrames = action.durationFrames > 0 ? action.durationFrames : 1;
             for (uint32_t i = 0; i < durationFrames; ++i) {
                 DebugReplayAction expandedAction = action;
@@ -40,7 +40,7 @@ bool DebugReplayPlayer::Load(const std::string& replayPath) {
         }
 
         DebugReplayCheckpoint checkpoint;
-        if (ParseCheckpointLine_(line, checkpoint)) {
+        if (ParseCheckpointLine(line, checkpoint)) {
             loadedCheckpoints.push_back(checkpoint);
         }
     }
@@ -138,30 +138,30 @@ bool DebugReplayPlayer::PopDueCheckpoint(unsigned long long currentFrame, DebugR
     return true;
 }
 
-bool DebugReplayPlayer::ParseActionLine_(const std::string& line, DebugReplayAction& outAction) const {
+bool DebugReplayPlayer::ParseActionLine(const std::string& line, DebugReplayAction& outAction) const {
     std::string type;
-    if (!ExtractString_(line, "\"type\"", type) || type != "action") {
+    if (!ExtractString(line, "\"type\"", type) || type != "action") {
         return false;
     }
 
-    if (!ExtractUnsignedLongLong_(line, "\"frame\"", outAction.recordedFrame)) {
+    if (!ExtractUnsignedLongLong(line, "\"frame\"", outAction.recordedFrame)) {
         return false;
     }
 
-    ExtractString_(line, "\"scene\"", outAction.sceneName);
-    ExtractString_(line, "\"name\"", outAction.action.name);
-    ExtractString_(line, "\"targetId\"", outAction.action.targetId);
-    ExtractInt_(line, "\"intParam\"", outAction.action.intParam);
-    ExtractFloat_(line, "\"floatParam\"", outAction.action.floatParam);
-    ExtractString_(line, "\"stringParam\"", outAction.action.stringParam);
+    ExtractString(line, "\"scene\"", outAction.sceneName);
+    ExtractString(line, "\"name\"", outAction.action.name);
+    ExtractString(line, "\"targetId\"", outAction.action.targetId);
+    ExtractInt(line, "\"intParam\"", outAction.action.intParam);
+    ExtractFloat(line, "\"floatParam\"", outAction.action.floatParam);
+    ExtractString(line, "\"stringParam\"", outAction.action.stringParam);
     int holdFrames = 1;
-    if (ExtractInt_(line, "\"holdFrames\"", holdFrames) && holdFrames > 0) {
+    if (ExtractInt(line, "\"holdFrames\"", holdFrames) && holdFrames > 0) {
         outAction.action.holdFrames = static_cast<unsigned int>(holdFrames);
     } else {
         outAction.action.holdFrames = 1;
     }
     int durationFrames = 1;
-    if (ExtractInt_(line, "\"durationFrames\"", durationFrames) && durationFrames > 0) {
+    if (ExtractInt(line, "\"durationFrames\"", durationFrames) && durationFrames > 0) {
         outAction.durationFrames = static_cast<unsigned int>(durationFrames);
     } else {
         outAction.durationFrames = 1;
@@ -171,35 +171,35 @@ bool DebugReplayPlayer::ParseActionLine_(const std::string& line, DebugReplayAct
     const size_t afterKey = line.find("\"after\"");
     if (beforeKey != std::string::npos) {
         const size_t beforeEnd = afterKey != std::string::npos ? afterKey : line.size();
-        ParseStateSummary_(line.substr(beforeKey, beforeEnd - beforeKey), outAction.stateBefore);
+        ParseStateSummary(line.substr(beforeKey, beforeEnd - beforeKey), outAction.stateBefore);
     }
     if (afterKey != std::string::npos) {
-        ParseStateSummary_(line.substr(afterKey), outAction.stateAfter);
+        ParseStateSummary(line.substr(afterKey), outAction.stateAfter);
     }
 
     return !outAction.action.name.empty();
 }
 
-bool DebugReplayPlayer::ParseStateSummary_(const std::string& text, DebugGameState& outState) const {
-    ExtractUnsignedLongLong_(text, "\"frame\"", outState.frameNumber);
-    ExtractString_(text, "\"scene\"", outState.sceneName);
-    ExtractInt_(text, "\"playerHp\"", outState.playerHp);
-    ExtractInt_(text, "\"enemyHp\"", outState.enemyHp);
-    ExtractInt_(text, "\"enemyCount\"", outState.enemyCount);
-    ExtractFloat_(text, "\"x\"", outState.playerPosition.x);
-    ExtractFloat_(text, "\"y\"", outState.playerPosition.y);
-    ExtractFloat_(text, "\"z\"", outState.playerPosition.z);
-    ExtractFloat_(text, "\"fps\"", outState.fps);
-    ExtractString_(text, "\"phase\"", outState.gamePhase);
+bool DebugReplayPlayer::ParseStateSummary(const std::string& text, DebugGameState& outState) const {
+    ExtractUnsignedLongLong(text, "\"frame\"", outState.frameNumber);
+    ExtractString(text, "\"scene\"", outState.sceneName);
+    ExtractInt(text, "\"playerHp\"", outState.playerHp);
+    ExtractInt(text, "\"enemyHp\"", outState.enemyHp);
+    ExtractInt(text, "\"enemyCount\"", outState.enemyCount);
+    ExtractFloat(text, "\"x\"", outState.playerPosition.x);
+    ExtractFloat(text, "\"y\"", outState.playerPosition.y);
+    ExtractFloat(text, "\"z\"", outState.playerPosition.z);
+    ExtractFloat(text, "\"fps\"", outState.fps);
+    ExtractString(text, "\"phase\"", outState.gamePhase);
     unsigned long long randomSeed = 0;
-    if (ExtractUnsignedLongLong_(text, "\"randomSeed\"", randomSeed)) {
+    if (ExtractUnsignedLongLong(text, "\"randomSeed\"", randomSeed)) {
         outState.randomSeed = static_cast<unsigned int>(randomSeed);
     }
-    ParseEntityStates_(text, outState.entities);
+    ParseEntityStates(text, outState.entities);
     return !outState.sceneName.empty();
 }
 
-void DebugReplayPlayer::AppendSpawnOverridesFromAction_(
+void DebugReplayPlayer::AppendSpawnOverridesFromAction(
     const DebugReplayAction& action,
     std::vector<DebugSpawnOverride>& outOverrides) const {
     if (action.durationFrames != 1) {
@@ -234,63 +234,63 @@ void DebugReplayPlayer::AppendSpawnOverridesFromAction_(
     }
 }
 
-bool DebugReplayPlayer::ParseCheckpointLine_(const std::string& line, DebugReplayCheckpoint& outCheckpoint) const {
+bool DebugReplayPlayer::ParseCheckpointLine(const std::string& line, DebugReplayCheckpoint& outCheckpoint) const {
     std::string type;
-    if (!ExtractString_(line, "\"type\"", type) || type != "checkpoint") {
+    if (!ExtractString(line, "\"type\"", type) || type != "checkpoint") {
         return false;
     }
 
-    if (!ExtractUnsignedLongLong_(line, "\"frame\"", outCheckpoint.recordedFrame)) {
+    if (!ExtractUnsignedLongLong(line, "\"frame\"", outCheckpoint.recordedFrame)) {
         return false;
     }
 
     DebugGameState state;
-    ExtractUnsignedLongLong_(line, "\"frame\"", state.frameNumber);
-    ExtractString_(line, "\"scene\"", state.sceneName);
-    ExtractInt_(line, "\"playerHp\"", state.playerHp);
-    ExtractInt_(line, "\"enemyHp\"", state.enemyHp);
-    ExtractInt_(line, "\"enemyCount\"", state.enemyCount);
-    ExtractFloat_(line, "\"x\"", state.playerPosition.x);
-    ExtractFloat_(line, "\"y\"", state.playerPosition.y);
-    ExtractFloat_(line, "\"z\"", state.playerPosition.z);
-    ExtractFloat_(line, "\"fps\"", state.fps);
-    ExtractString_(line, "\"phase\"", state.gamePhase);
+    ExtractUnsignedLongLong(line, "\"frame\"", state.frameNumber);
+    ExtractString(line, "\"scene\"", state.sceneName);
+    ExtractInt(line, "\"playerHp\"", state.playerHp);
+    ExtractInt(line, "\"enemyHp\"", state.enemyHp);
+    ExtractInt(line, "\"enemyCount\"", state.enemyCount);
+    ExtractFloat(line, "\"x\"", state.playerPosition.x);
+    ExtractFloat(line, "\"y\"", state.playerPosition.y);
+    ExtractFloat(line, "\"z\"", state.playerPosition.z);
+    ExtractFloat(line, "\"fps\"", state.fps);
+    ExtractString(line, "\"phase\"", state.gamePhase);
     unsigned long long randomSeed = 0;
-    if (ExtractUnsignedLongLong_(line, "\"randomSeed\"", randomSeed)) {
+    if (ExtractUnsignedLongLong(line, "\"randomSeed\"", randomSeed)) {
         state.randomSeed = static_cast<unsigned int>(randomSeed);
     }
-    ParseEntityStates_(line, state.entities);
+    ParseEntityStates(line, state.entities);
 
     outCheckpoint.state = state;
     return !outCheckpoint.state.sceneName.empty();
 }
 
-bool DebugReplayPlayer::ParseInitialStateLine_(const std::string& line, DebugGameState& outState) const {
+bool DebugReplayPlayer::ParseInitialStateLine(const std::string& line, DebugGameState& outState) const {
     std::string type;
-    if (!ExtractString_(line, "\"type\"", type) || type != "initial_state") {
+    if (!ExtractString(line, "\"type\"", type) || type != "initial_state") {
         return false;
     }
 
-    ExtractUnsignedLongLong_(line, "\"frame\"", outState.frameNumber);
-    ExtractString_(line, "\"scene\"", outState.sceneName);
-    ExtractInt_(line, "\"playerHp\"", outState.playerHp);
-    ExtractInt_(line, "\"enemyHp\"", outState.enemyHp);
-    ExtractInt_(line, "\"enemyCount\"", outState.enemyCount);
-    ExtractFloat_(line, "\"x\"", outState.playerPosition.x);
-    ExtractFloat_(line, "\"y\"", outState.playerPosition.y);
-    ExtractFloat_(line, "\"z\"", outState.playerPosition.z);
-    ExtractFloat_(line, "\"fps\"", outState.fps);
-    ExtractString_(line, "\"phase\"", outState.gamePhase);
+    ExtractUnsignedLongLong(line, "\"frame\"", outState.frameNumber);
+    ExtractString(line, "\"scene\"", outState.sceneName);
+    ExtractInt(line, "\"playerHp\"", outState.playerHp);
+    ExtractInt(line, "\"enemyHp\"", outState.enemyHp);
+    ExtractInt(line, "\"enemyCount\"", outState.enemyCount);
+    ExtractFloat(line, "\"x\"", outState.playerPosition.x);
+    ExtractFloat(line, "\"y\"", outState.playerPosition.y);
+    ExtractFloat(line, "\"z\"", outState.playerPosition.z);
+    ExtractFloat(line, "\"fps\"", outState.fps);
+    ExtractString(line, "\"phase\"", outState.gamePhase);
     unsigned long long randomSeed = 0;
-    if (ExtractUnsignedLongLong_(line, "\"randomSeed\"", randomSeed)) {
+    if (ExtractUnsignedLongLong(line, "\"randomSeed\"", randomSeed)) {
         outState.randomSeed = static_cast<unsigned int>(randomSeed);
     }
-    ParseEntityStates_(line, outState.entities);
+    ParseEntityStates(line, outState.entities);
 
     return !outState.sceneName.empty();
 }
 
-void DebugReplayPlayer::ParseEntityStates_(const std::string& line, std::vector<DebugEntityState>& outEntities) const {
+void DebugReplayPlayer::ParseEntityStates(const std::string& line, std::vector<DebugEntityState>& outEntities) const {
     outEntities.clear();
 
     size_t keyPos = line.find("\"entities\"");
@@ -336,52 +336,52 @@ void DebugReplayPlayer::ParseEntityStates_(const std::string& line, std::vector<
             if (objectDepth == 0 && objectStart != std::string::npos) {
                 const std::string objectText = line.substr(objectStart, i - objectStart + 1);
                 DebugEntityState entity;
-                ExtractString_(objectText, "\"id\"", entity.id);
-                ExtractString_(objectText, "\"category\"", entity.category);
-                ExtractString_(objectText, "\"type\"", entity.type);
-                ExtractInt_(objectText, "\"hp\"", entity.hp);
-                ExtractInt_(objectText, "\"damage\"", entity.damage);
-                ExtractFloat_(objectText, "\"x\"", entity.position.x);
-                ExtractFloat_(objectText, "\"y\"", entity.position.y);
-                ExtractFloat_(objectText, "\"z\"", entity.position.z);
+                ExtractString(objectText, "\"id\"", entity.id);
+                ExtractString(objectText, "\"category\"", entity.category);
+                ExtractString(objectText, "\"type\"", entity.type);
+                ExtractInt(objectText, "\"hp\"", entity.hp);
+                ExtractInt(objectText, "\"damage\"", entity.damage);
+                ExtractFloat(objectText, "\"x\"", entity.position.x);
+                ExtractFloat(objectText, "\"y\"", entity.position.y);
+                ExtractFloat(objectText, "\"z\"", entity.position.z);
                 const size_t velocityPos = objectText.find("\"velocity\"");
                 if (velocityPos != std::string::npos) {
                     const std::string velocityText = objectText.substr(velocityPos);
-                    ExtractFloat_(velocityText, "\"x\"", entity.velocity.x);
-                    ExtractFloat_(velocityText, "\"y\"", entity.velocity.y);
-                    ExtractFloat_(velocityText, "\"z\"", entity.velocity.z);
+                    ExtractFloat(velocityText, "\"x\"", entity.velocity.x);
+                    ExtractFloat(velocityText, "\"y\"", entity.velocity.y);
+                    ExtractFloat(velocityText, "\"z\"", entity.velocity.z);
                 }
-                ExtractBool_(objectText, "\"alive\"", entity.alive);
-                ExtractBool_(objectText, "\"pending\"", entity.pending);
-                ExtractFloat_(objectText, "\"delay\"", entity.delay);
-                ExtractFloat_(objectText, "\"life\"", entity.life);
-                ExtractInt_(objectText, "\"aiState1\"", entity.aiState1);
-                ExtractInt_(objectText, "\"aiState2\"", entity.aiState2);
-                ExtractFloat_(objectText, "\"aiFloat1\"", entity.aiFloat1);
-                ExtractFloat_(objectText, "\"aiFloat2\"", entity.aiFloat2);
-                ExtractFloat_(objectText, "\"aiFloat3\"", entity.aiFloat3);
+                ExtractBool(objectText, "\"alive\"", entity.alive);
+                ExtractBool(objectText, "\"pending\"", entity.pending);
+                ExtractFloat(objectText, "\"delay\"", entity.delay);
+                ExtractFloat(objectText, "\"life\"", entity.life);
+                ExtractInt(objectText, "\"aiState1\"", entity.aiState1);
+                ExtractInt(objectText, "\"aiState2\"", entity.aiState2);
+                ExtractFloat(objectText, "\"aiFloat1\"", entity.aiFloat1);
+                ExtractFloat(objectText, "\"aiFloat2\"", entity.aiFloat2);
+                ExtractFloat(objectText, "\"aiFloat3\"", entity.aiFloat3);
 
                 const size_t bossWanderVelPos = objectText.find("\"bossWanderVel\"");
                 if (bossWanderVelPos != std::string::npos) {
                     const std::string bossWanderVelText = objectText.substr(bossWanderVelPos);
-                    ExtractFloat_(bossWanderVelText, "\"x\"", entity.bossWanderVel.x);
-                    ExtractFloat_(bossWanderVelText, "\"y\"", entity.bossWanderVel.y);
-                    ExtractFloat_(bossWanderVelText, "\"z\"", entity.bossWanderVel.z);
+                    ExtractFloat(bossWanderVelText, "\"x\"", entity.bossWanderVel.x);
+                    ExtractFloat(bossWanderVelText, "\"y\"", entity.bossWanderVel.y);
+                    ExtractFloat(bossWanderVelText, "\"z\"", entity.bossWanderVel.z);
                 }
-                ExtractFloat_(objectText, "\"bossWanderChange\"", entity.bossWanderChange);
-                ExtractFloat_(objectText, "\"bossMoveMul\"", entity.bossMoveMul);
-                ExtractFloat_(objectText, "\"bossDropStartY\"", entity.bossDropStartY);
-                ExtractFloat_(objectText, "\"bossRushSpeed\"", entity.bossRushSpeed);
-                ExtractFloat_(objectText, "\"bossChaseSpeed\"", entity.bossChaseSpeed);
-                ExtractFloat_(objectText, "\"bossRushZMin\"", entity.bossRushZMin);
-                ExtractFloat_(objectText, "\"bossRushZMax\"", entity.bossRushZMax);
+                ExtractFloat(objectText, "\"bossWanderChange\"", entity.bossWanderChange);
+                ExtractFloat(objectText, "\"bossMoveMul\"", entity.bossMoveMul);
+                ExtractFloat(objectText, "\"bossDropStartY\"", entity.bossDropStartY);
+                ExtractFloat(objectText, "\"bossRushSpeed\"", entity.bossRushSpeed);
+                ExtractFloat(objectText, "\"bossChaseSpeed\"", entity.bossChaseSpeed);
+                ExtractFloat(objectText, "\"bossRushZMin\"", entity.bossRushZMin);
+                ExtractFloat(objectText, "\"bossRushZMax\"", entity.bossRushZMax);
 
                 bool legacyPendingSpawn = false;
                 float legacySpawnDelay = 0.0f;
-                if (ExtractBool_(objectText, "\"pendingSpawn\"", legacyPendingSpawn)) {
+                if (ExtractBool(objectText, "\"pendingSpawn\"", legacyPendingSpawn)) {
                     entity.pending = legacyPendingSpawn;
                 }
-                if (ExtractFloat_(objectText, "\"spawnDelay\"", legacySpawnDelay)) {
+                if (ExtractFloat(objectText, "\"spawnDelay\"", legacySpawnDelay)) {
                     entity.delay = legacySpawnDelay;
                 }
                 if (legacyEnemies && entity.category.empty()) {
@@ -397,7 +397,7 @@ void DebugReplayPlayer::ParseEntityStates_(const std::string& line, std::vector<
     }
 }
 
-bool DebugReplayPlayer::ExtractString_(const std::string& text, const std::string& key, std::string& outValue) const {
+bool DebugReplayPlayer::ExtractString(const std::string& text, const std::string& key, std::string& outValue) const {
     const size_t keyPos = text.find(key);
     if (keyPos == std::string::npos) {
         return false;
@@ -427,7 +427,7 @@ bool DebugReplayPlayer::ExtractString_(const std::string& text, const std::strin
             continue;
         }
         if (c == '"') {
-            outValue = UnescapeJson_(value);
+            outValue = UnescapeJson(value);
             return true;
         }
         value.push_back(c);
@@ -436,7 +436,7 @@ bool DebugReplayPlayer::ExtractString_(const std::string& text, const std::strin
     return false;
 }
 
-bool DebugReplayPlayer::ExtractUnsignedLongLong_(const std::string& text, const std::string& key, unsigned long long& outValue) const {
+bool DebugReplayPlayer::ExtractUnsignedLongLong(const std::string& text, const std::string& key, unsigned long long& outValue) const {
     const size_t keyPos = text.find(key);
     if (keyPos == std::string::npos) {
         return false;
@@ -463,7 +463,7 @@ bool DebugReplayPlayer::ExtractUnsignedLongLong_(const std::string& text, const 
     return true;
 }
 
-bool DebugReplayPlayer::ExtractInt_(const std::string& text, const std::string& key, int& outValue) const {
+bool DebugReplayPlayer::ExtractInt(const std::string& text, const std::string& key, int& outValue) const {
     const size_t keyPos = text.find(key);
     if (keyPos == std::string::npos) {
         return false;
@@ -493,7 +493,7 @@ bool DebugReplayPlayer::ExtractInt_(const std::string& text, const std::string& 
     return true;
 }
 
-bool DebugReplayPlayer::ExtractFloat_(const std::string& text, const std::string& key, float& outValue) const {
+bool DebugReplayPlayer::ExtractFloat(const std::string& text, const std::string& key, float& outValue) const {
     const size_t keyPos = text.find(key);
     if (keyPos == std::string::npos) {
         return false;
@@ -521,7 +521,7 @@ bool DebugReplayPlayer::ExtractFloat_(const std::string& text, const std::string
     return true;
 }
 
-bool DebugReplayPlayer::ExtractBool_(const std::string& text, const std::string& key, bool& outValue) const {
+bool DebugReplayPlayer::ExtractBool(const std::string& text, const std::string& key, bool& outValue) const {
     const size_t keyPos = text.find(key);
     if (keyPos == std::string::npos) {
         return false;
@@ -548,7 +548,7 @@ bool DebugReplayPlayer::ExtractBool_(const std::string& text, const std::string&
     return false;
 }
 
-std::string DebugReplayPlayer::UnescapeJson_(const std::string& text) const {
+std::string DebugReplayPlayer::UnescapeJson(const std::string& text) const {
     std::string result;
     result.reserve(text.size());
     bool escaped = false;

@@ -20,7 +20,7 @@ public:
     void DrawImGui(yanEngine::GameApp& app) override;
 
 private:
-    void SelectAnimation_(int index);
+    void SelectAnimation(int index);
 
     yanEngine::Input* input_ = nullptr;
     std::unique_ptr<yanEngine::Camera> camera_;

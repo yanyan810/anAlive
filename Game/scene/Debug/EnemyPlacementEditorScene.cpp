@@ -344,7 +344,7 @@ void EnemyPlacementEditorScene::Update(yanEngine::GameApp& app,float dt) {
     auto& input=*app.GetInput();
     if (test_) {
         if (input.HasFocus() && input.IsKeyTrigger(DIK_F8)) { StopTest(app); return; }
-        test_->Update(app,dt); test_->ClearNextScene_(); return;
+        test_->Update(app,dt); test_->ClearNextScene(); return;
     }
     if (!ready_) return;
     if (stagePreview_!=stageDraft_) RefreshStageSettings();

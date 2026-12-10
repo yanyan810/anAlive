@@ -70,7 +70,7 @@ void DebugScene::Update(yanEngine::GameApp& app, float dt)
 
     // Escでシーン終了（タイトルへ戻る）
     if (input_ && input_->IsKeyTrigger(DIK_ESCAPE)) {
-        RequestChangeScene_("Game");
+        RequestChangeScene("Game");
     }
 }
 
@@ -115,7 +115,7 @@ void DebugScene::DrawImGui(yanEngine::GameApp& /*app*/)
 
     ImGui::Separator();
     if (ImGui::Button("Back to Game")) {
-        RequestChangeScene_("Game");
+        RequestChangeScene("Game");
     }
 
     ImGui::End();

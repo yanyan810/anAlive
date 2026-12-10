@@ -88,10 +88,10 @@ private:
         std::array<std::unique_ptr<uint8_t[]>, kMixedAudioQueueLimit> buffers_{};
     };
 
-    HRESULT SubmitAudioSample_(IMFSample& sample, UINT32 queueLimit);
-    void DestroyAudioVoices_() noexcept;
-    void EnumerateAudioStreams_();
-    bool SetupAudioForStream_(DWORD streamId);
+    HRESULT SubmitAudioSample(IMFSample& sample, UINT32 queueLimit);
+    void DestroyAudioVoices() noexcept;
+    void EnumerateAudioStreams();
+    bool SetupAudioForStream(DWORD streamId);
 
 private:
 

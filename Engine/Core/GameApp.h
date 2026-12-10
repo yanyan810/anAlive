@@ -69,10 +69,10 @@ private:
     int Run_();
     bool Initialize_();
     void Finalize_(bool runSceneExit = true);
-    void RunFrame_(float dt, float unscaledDt);
-    void UpdateFrame_(float dt, float unscaledDt);
-    void ToggleSettings_();
-    void DrawSettings_();
+    void RunFrame(float dt, float unscaledDt);
+    void UpdateFrame(float dt, float unscaledDt);
+    void ToggleSettings();
+    void DrawSettings();
     friend void ::RunScreenTransitionTests(GameApp& app);
 
 private:

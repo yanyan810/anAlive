@@ -102,9 +102,9 @@ public:
     Vector3         SampleScale   (const BoneAnimeChannel& ch, float time);
 
 private:
-    void LoadFbx_(const std::string& filePath);
-    void CreateBuffers_();
-    void CreatePipelineIfNeeded_();
+    void LoadFbx(const std::string& filePath);
+    void CreateBuffers();
+    void CreatePipelineIfNeeded();
 
 private:
     DirectXCommon* dx_ = nullptr;

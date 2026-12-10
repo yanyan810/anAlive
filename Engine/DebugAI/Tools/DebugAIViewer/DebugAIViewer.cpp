@@ -678,7 +678,7 @@ void ExtractSourceIndex(
     static const std::regex propertyPattern(
         R"re((?:properties|parameters)\s*\[\s*"([^"]+)")re");
     static const std::regex scenePattern(
-        R"re((?:ChangeScene|RequestChangeScene_?|sceneId)\s*(?:\(|=|:)\s*"([A-Za-z0-9_.-]+)")re");
+        R"re((?:ChangeScene|RequestChangeScene?|sceneId)\s*(?:\(|=|:)\s*"([A-Za-z0-9_.-]+)")re");
     static const std::regex inputPattern(
         R"re(\b(DIK_[A-Z0-9_]+|KeyCode::[A-Za-z0-9_]+|Keys\.[A-Za-z0-9_]+)\b)re");
 

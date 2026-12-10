@@ -126,12 +126,12 @@ std::string DebugObservationEventRecorder::StopRecording(std::uint64_t endFrame)
     if (!recording_) return timelinePath_;
     lastFrame_ = (std::max)(lastFrame_, endFrame);
     if (hasPrevious_ && lastCheckpointFrame_ != previous_.frameNumber) {
-        EmitCheckpoint_(previous_);
+        EmitCheckpoint(previous_);
     }
     Emit_(lastFrame_, "SessionEnded", "system", {}, "event timeline recording stopped");
     recording_ = false;
     if (stream_.is_open()) stream_.close();
-    WriteSummary_();
+    WriteSummary();
     return timelinePath_;
 }
 
@@ -173,7 +173,7 @@ void DebugObservationEventRecorder::Emit_(
     if (!message.empty()) lastEventSummary_ += " - " + message;
 }
 
-void DebugObservationEventRecorder::EmitCheckpoint_(
+void DebugObservationEventRecorder::EmitCheckpoint(
     const DebugObservation& observation) {
     if (!recording_ || !stream_) return;
     DebugProtocolMessage event;
@@ -234,7 +234,7 @@ void DebugObservationEventRecorder::RecordAnomaly(
 }
 
 const DebugObservationEventRecorder::RecentAction*
-DebugObservationEventRecorder::FindLikelyCause_(
+DebugObservationEventRecorder::FindLikelyCause(
     const std::string& damagedActorId,
     std::uint64_t frame) const {
     const RecentAction* best = nullptr;
@@ -258,7 +258,7 @@ void DebugObservationEventRecorder::Observe(const DebugObservation& observation)
         properties["phase"] = StringValue(observation.properties, "game.phase");
         Emit_(observation.frameNumber, "ObservationStarted", "system", {},
             "initial observation captured", std::move(properties));
-        EmitCheckpoint_(observation);
+        EmitCheckpoint(observation);
         return;
     }
 
@@ -289,7 +289,7 @@ void DebugObservationEventRecorder::Observe(const DebugObservation& observation)
         properties["amount"] = std::abs(*after - *before);
         const bool damaged = *after < *before;
         if (damaged) {
-            if (const RecentAction* cause = FindLikelyCause_(actorId, observation.frameNumber)) {
+            if (const RecentAction* cause = FindLikelyCause(actorId, observation.frameNumber)) {
                 properties["cause.actionId"] = cause->action.actionId;
                 properties["cause.source"] = cause->source;
                 properties["cause.actorId"] = ActionString(
@@ -394,12 +394,12 @@ void DebugObservationEventRecorder::Observe(const DebugObservation& observation)
     if (observation.frameNumber < lastCheckpointFrame_ ||
         observation.frameNumber - lastCheckpointFrame_ >=
             kCheckpointIntervalFrames) {
-        EmitCheckpoint_(observation);
+        EmitCheckpoint(observation);
     }
     previous_ = observation;
 }
 
-void DebugObservationEventRecorder::WriteSummary_() {
+void DebugObservationEventRecorder::WriteSummary() {
     if (summaryPath_.empty()) return;
     nlohmann::json counts = nlohmann::json::object();
     for (const auto& [type, count] : eventCounts_) counts[type] = count;

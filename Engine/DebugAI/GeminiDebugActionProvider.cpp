@@ -281,7 +281,7 @@ bool GeminiDebugActionProvider::ConfigureFromEnvironment() {
     requestIntervalFrames_ = GetEnvironmentUInt64("DEBUGAI_GEMINI_INTERVAL_FRAMES", requestIntervalFrames_);
     requestIntervalFrames_ = std::max<unsigned long long>(requestIntervalFrames_, 180);
     timeoutMilliseconds_ = static_cast<unsigned int>(GetEnvironmentUInt64("DEBUGAI_GEMINI_TIMEOUT_MS", timeoutMilliseconds_));
-    ClearReferencedSourceCache_();
+    ClearReferencedSourceCache();
     lastStatus_ = "Gemini provider configured.";
     return true;
 }
@@ -300,7 +300,7 @@ bool GeminiDebugActionProvider::RequestActionJson(const DebugGameState& state, s
             const std::string responseJson = pendingResponseJson_.get();
             requestPending_ = false;
             if (!responseJson.empty()) {
-                SetLoadingStatus_("Gemini response received.");
+                SetLoadingStatus("Gemini response received.");
                 cachedResponseJson_ = responseJson;
                 hasCachedResponse_ = true;
                 outJsonResponse = cachedResponseJson_;
@@ -308,7 +308,7 @@ bool GeminiDebugActionProvider::RequestActionJson(const DebugGameState& state, s
                 return true;
             }
             lastStatus_ = "Gemini async request failed.";
-            SetLoadingStatus_("Gemini request failed.");
+            SetLoadingStatus("Gemini request failed.");
             blockedAfterFailedRequest_ = true;
             failedRequestFrame_ = lastRequestFrame_;
         } else {
@@ -329,7 +329,7 @@ bool GeminiDebugActionProvider::RequestActionJson(const DebugGameState& state, s
         requestIntervalFrames_ > 0 &&
         state.frameNumber < failedRequestFrame_ + requestIntervalFrames_) {
         lastStatus_ = "Gemini request failed. Waiting before retrying.";
-        SetLoadingStatus_("Gemini request failed. Retrying soon.");
+        SetLoadingStatus("Gemini request failed. Retrying soon.");
         return false;
     }
 
@@ -337,27 +337,27 @@ bool GeminiDebugActionProvider::RequestActionJson(const DebugGameState& state, s
     lastRequestFrame_ = state.frameNumber;
     requestPending_ = true;
     blockedAfterFailedRequest_ = false;
-    if (HasReferencedSourceCache_()) {
-        SetLoadingStatus_("Gemini is thinking about the next action.");
+    if (HasReferencedSourceCache()) {
+        SetLoadingStatus("Gemini is thinking about the next action.");
     } else {
-        ResetLoadingSources_(ExtractReferencedSourcePaths(goal_));
-        SetLoadingStatus_("Gemini is reading referenced source files.");
+        ResetLoadingSources(ExtractReferencedSourcePaths(goal_));
+        SetLoadingStatus("Gemini is reading referenced source files.");
     }
     pendingResponseJson_ = std::async(std::launch::async, [this, requestState]() {
-        const std::string requestBody = BuildRequestBody_(requestState);
-        SetLoadingStatus_("Gemini is thinking about the next action.");
+        const std::string requestBody = BuildRequestBody(requestState);
+        SetLoadingStatus("Gemini is thinking about the next action.");
         std::string responseBody;
         std::string status;
-        if (!PostJson_(requestBody, responseBody, &status)) {
+        if (!PostJson(requestBody, responseBody, &status)) {
             if (!status.empty()) {
-                SetLoadingStatus_(status);
+                SetLoadingStatus(status);
             }
             return std::string{};
         }
 
         std::string outputText;
-        if (!ExtractOutputText_(responseBody, outputText)) {
-            SetLoadingStatus_("Gemini response did not contain valid output text.");
+        if (!ExtractOutputText(responseBody, outputText)) {
+            SetLoadingStatus("Gemini response did not contain valid output text.");
             return std::string{};
         }
 
@@ -368,12 +368,12 @@ bool GeminiDebugActionProvider::RequestActionJson(const DebugGameState& state, s
     return false;
 }
 
-bool GeminiDebugActionProvider::HasReferencedSourceCache_() const {
+bool GeminiDebugActionProvider::HasReferencedSourceCache() const {
     std::lock_guard<std::mutex> lock(sourceCacheMutex_);
     return cachedSourceGoal_ == goal_;
 }
 
-std::string GeminiDebugActionProvider::GetReferencedSourceText_() const {
+std::string GeminiDebugActionProvider::GetReferencedSourceText() const {
     {
         std::lock_guard<std::mutex> cacheLock(sourceCacheMutex_);
         if (cachedSourceGoal_ == goal_) {
@@ -386,7 +386,7 @@ std::string GeminiDebugActionProvider::GetReferencedSourceText_() const {
     const std::string referencedSourceText = BuildReferencedSourceText(
         goal_,
         [this](const DebugAILoadingSourceFile& source) {
-            MarkLoadingSource_(source);
+            MarkLoadingSource(source);
         });
 
     std::vector<DebugAILoadingSourceFile> loadedSources;
@@ -405,7 +405,7 @@ std::string GeminiDebugActionProvider::GetReferencedSourceText_() const {
     return referencedSourceText;
 }
 
-void GeminiDebugActionProvider::ClearReferencedSourceCache_() const {
+void GeminiDebugActionProvider::ClearReferencedSourceCache() const {
     std::lock_guard<std::mutex> lock(sourceCacheMutex_);
     cachedSourceGoal_.clear();
     cachedReferencedSourceText_.clear();
@@ -426,7 +426,7 @@ std::vector<DebugAILoadingSourceFile> GeminiDebugActionProvider::LoadingSourceFi
     return loadingSourceFiles_;
 }
 
-void GeminiDebugActionProvider::ResetLoadingSources_(const std::vector<std::string>& paths) const {
+void GeminiDebugActionProvider::ResetLoadingSources(const std::vector<std::string>& paths) const {
     std::lock_guard<std::mutex> lock(loadingMutex_);
     loadingSourceFiles_.clear();
     loadingSourceFiles_.reserve(paths.size());
@@ -437,7 +437,7 @@ void GeminiDebugActionProvider::ResetLoadingSources_(const std::vector<std::stri
     }
 }
 
-void GeminiDebugActionProvider::MarkLoadingSource_(const DebugAILoadingSourceFile& source) const {
+void GeminiDebugActionProvider::MarkLoadingSource(const DebugAILoadingSourceFile& source) const {
     std::lock_guard<std::mutex> lock(loadingMutex_);
     for (DebugAILoadingSourceFile& existing : loadingSourceFiles_) {
         if (existing.path == source.path) {
@@ -448,13 +448,13 @@ void GeminiDebugActionProvider::MarkLoadingSource_(const DebugAILoadingSourceFil
     loadingSourceFiles_.push_back(source);
 }
 
-void GeminiDebugActionProvider::SetLoadingStatus_(std::string status) const {
+void GeminiDebugActionProvider::SetLoadingStatus(std::string status) const {
     std::lock_guard<std::mutex> lock(loadingMutex_);
     loadingStatus_ = std::move(status);
 }
 
-std::string GeminiDebugActionProvider::BuildRequestBody_(const DebugGameState& state) const {
-    const std::string referencedSourceText = GetReferencedSourceText_();
+std::string GeminiDebugActionProvider::BuildRequestBody(const DebugGameState& state) const {
+    const std::string referencedSourceText = GetReferencedSourceText();
 
     std::vector<std::string> actionNames;
     actionNames.reserve(state.availableActions.size());
@@ -541,7 +541,7 @@ std::string GeminiDebugActionProvider::BuildRequestBody_(const DebugGameState& s
     return request.dump();
 }
 
-bool GeminiDebugActionProvider::PostJson_(const std::string& requestBody, std::string& outResponseBody, std::string* outStatus) const {
+bool GeminiDebugActionProvider::PostJson(const std::string& requestBody, std::string& outResponseBody, std::string* outStatus) const {
     outResponseBody.clear();
 
     HINTERNET session = WinHttpOpen(
@@ -662,7 +662,7 @@ bool GeminiDebugActionProvider::PostJson_(const std::string& requestBody, std::s
     return true;
 }
 
-bool GeminiDebugActionProvider::ExtractOutputText_(const std::string& responseBody, std::string& outText) const {
+bool GeminiDebugActionProvider::ExtractOutputText(const std::string& responseBody, std::string& outText) const {
     outText.clear();
 
     try {

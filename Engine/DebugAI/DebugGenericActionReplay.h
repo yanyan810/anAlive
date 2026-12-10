@@ -41,7 +41,7 @@ public:
 
 private:
     bool Load_(const std::string& path);
-    std::string FindLatest_() const;
+    std::string FindLatest() const;
 
     std::string directory_;
     std::string replayPath_;

@@ -57,7 +57,7 @@ private:
 	std::map<std::string, std::unique_ptr<Model>> models_;
 	std::map<std::string, std::future<Model::ModelData>> pending_;
 	mutable std::unordered_map<std::string,std::string> aliases_;
-	std::string ResolveKey_(const std::string& path) const;
+	std::string ResolveKey(const std::string& path) const;
 
 	ModelCommon modelCommon_{};
 

@@ -27,7 +27,7 @@ bool ApiDebugBot::ChooseAction(const DebugGameState& state, DebugAction& outActi
     lastReason_.clear();
 
     DebugAction apiAction;
-    if (provider_ && provider_(state, apiAction) && IsAllowedAction_(state, apiAction)) {
+    if (provider_ && provider_(state, apiAction) && IsAllowedAction(state, apiAction)) {
         jsonMissCount_ = 0;
         outAction = apiAction;
         lastStatus_ = "ActionProvider";
@@ -38,7 +38,7 @@ bool ApiDebugBot::ChooseAction(const DebugGameState& state, DebugAction& outActi
         std::string responseJson;
         if (jsonProvider_(state, responseJson) &&
             debugJson::TryParseActionResponseJson(responseJson, apiAction, &lastReason_) &&
-            IsAllowedAction_(state, apiAction)) {
+            IsAllowedAction(state, apiAction)) {
             jsonMissCount_ = 0;
             outAction = apiAction;
             lastStatus_ = "JsonProvider";
@@ -69,7 +69,7 @@ bool ApiDebugBot::ChooseAction(const DebugGameState& state, DebugAction& outActi
     return false;
 }
 
-bool ApiDebugBot::IsAllowedAction_(const DebugGameState& state, const DebugAction& action) const {
+bool ApiDebugBot::IsAllowedAction(const DebugGameState& state, const DebugAction& action) const {
     if (action.name.empty()) {
         return false;
     }

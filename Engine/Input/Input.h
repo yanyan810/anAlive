@@ -98,7 +98,7 @@ private:
     bool hasCaptureRect_ = false;
     RECT captureRect_{};
     int cursorHideCalls_ = 0;
-    bool GetCaptureRect_(RECT& rect) const;
+    bool GetCaptureRect(RECT& rect) const;
     XINPUT_STATE gamepadState_{};
     XINPUT_STATE prevGamepadState_{};
     bool gamepadConnected_ = false;

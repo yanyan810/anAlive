@@ -29,35 +29,35 @@ public:
     std::filesystem::path OutputPath() const;
 
 private:
-    void InitializeLocked_();
-    bool MergeProfilesLocked_();
-    bool MarkVisitLocked_(
+    void InitializeLocked();
+    bool MergeProfilesLocked();
+    bool MarkVisitLocked(
         nlohmann::json& collection,
         const std::string& value,
         std::uint64_t frameNumber);
-    bool MarkSceneLocked_(const std::string& sceneId, std::uint64_t frameNumber);
-    bool MarkPhaseLocked_(const std::string& phase, std::uint64_t frameNumber);
-    bool MarkStateLocked_(
+    bool MarkSceneLocked(const std::string& sceneId, std::uint64_t frameNumber);
+    bool MarkPhaseLocked(const std::string& phase, std::uint64_t frameNumber);
+    bool MarkStateLocked(
         const std::string& dimension,
         const std::string& value,
         std::uint64_t frameNumber);
-    bool ObserveLocked_(const DebugObservation& observation);
-    void RecordActionLocked_(
+    bool ObserveLocked(const DebugObservation& observation);
+    void RecordActionLocked(
         const std::string& actionId,
         std::uint64_t frameNumber,
         const std::string& source,
         bool deduplicateNearby);
-    std::string MatchExpectedActionLocked_(
+    std::string MatchExpectedActionLocked(
         const std::string& state,
         const std::string& attackType,
         const std::string& actorId) const;
-    bool ImportTimelineLocked_(
+    bool ImportTimelineLocked(
         const std::filesystem::path& timelinePath,
         std::size_t& importedActions,
         std::size_t& importedObservations,
         std::size_t& importedAnomalies);
-    void UpdateSummaryLocked_();
-    void SaveLocked_();
+    void UpdateSummaryLocked();
+    void SaveLocked();
 
     mutable std::mutex mutex_;
     std::filesystem::path projectRoot_;

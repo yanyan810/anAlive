@@ -219,7 +219,7 @@ bool CoverageTracker::Configure(
     if (data_.is_discarded() || !data_.is_object() ||
         data_.value("schemaVersion", 0) != 1 ||
         data_.value("gameId", std::string{}) != gameId_) {
-        InitializeLocked_();
+        InitializeLocked();
     } else {
         currentScene_ = data_.value("currentScene", std::string{});
         currentPhase_ = data_.value("currentPhase", std::string{});
@@ -231,13 +231,13 @@ bool CoverageTracker::Configure(
         }
         lastObservedFrame_ = data_.value("lastObservedFrame", std::uint64_t{ 0 });
     }
-    MergeProfilesLocked_();
-    UpdateSummaryLocked_();
-    SaveLocked_();
+    MergeProfilesLocked();
+    UpdateSummaryLocked();
+    SaveLocked();
     return true;
 }
 
-void CoverageTracker::InitializeLocked_() {
+void CoverageTracker::InitializeLocked() {
     const std::string created = Timestamp(false);
     data_ = {
         { "schemaVersion", 1 },
@@ -264,7 +264,7 @@ void CoverageTracker::InitializeLocked_() {
     lastObservedFrame_ = 0;
 }
 
-bool CoverageTracker::MergeProfilesLocked_() {
+bool CoverageTracker::MergeProfilesLocked() {
     bool changed = false;
     std::set<std::string> expectedActions = JsonStringSet(data_["expectedActions"]);
     auto profileGameDirectory = projectRoot_.filename();
@@ -306,13 +306,13 @@ bool CoverageTracker::MergeProfilesLocked_() {
 void CoverageTracker::ReloadProfiles() {
     std::lock_guard lock(mutex_);
     if (projectRoot_.empty()) return;
-    if (MergeProfilesLocked_()) {
-        UpdateSummaryLocked_();
-        SaveLocked_();
+    if (MergeProfilesLocked()) {
+        UpdateSummaryLocked();
+        SaveLocked();
     }
 }
 
-bool CoverageTracker::MarkVisitLocked_(
+bool CoverageTracker::MarkVisitLocked(
     nlohmann::json& collection,
     const std::string& value,
     std::uint64_t frameNumber) {
@@ -331,25 +331,25 @@ bool CoverageTracker::MarkVisitLocked_(
     return true;
 }
 
-bool CoverageTracker::MarkSceneLocked_(
+bool CoverageTracker::MarkSceneLocked(
     const std::string& sceneId,
     std::uint64_t frameNumber) {
     if (sceneId.empty() || currentScene_ == sceneId) return false;
     currentScene_ = sceneId;
     data_["currentScene"] = sceneId;
-    return MarkVisitLocked_(data_["scenes"], sceneId, frameNumber);
+    return MarkVisitLocked(data_["scenes"], sceneId, frameNumber);
 }
 
-bool CoverageTracker::MarkPhaseLocked_(
+bool CoverageTracker::MarkPhaseLocked(
     const std::string& phase,
     std::uint64_t frameNumber) {
     if (phase.empty() || currentPhase_ == phase) return false;
     currentPhase_ = phase;
     data_["currentPhase"] = phase;
-    return MarkVisitLocked_(data_["phases"], phase, frameNumber);
+    return MarkVisitLocked(data_["phases"], phase, frameNumber);
 }
 
-bool CoverageTracker::MarkStateLocked_(
+bool CoverageTracker::MarkStateLocked(
     const std::string& dimension,
     const std::string& value,
     std::uint64_t frameNumber) {
@@ -366,11 +366,11 @@ bool CoverageTracker::MarkStateLocked_(
     dimensionEntry["current"] = value;
     dimensionEntry["transitions"] =
         dimensionEntry.value("transitions", std::uint64_t{ 0 }) + 1;
-    return MarkVisitLocked_(dimensionEntry["values"], value, frameNumber);
+    return MarkVisitLocked(dimensionEntry["values"], value, frameNumber);
 }
 
-bool CoverageTracker::ObserveLocked_(const DebugObservation& observation) {
-    bool changed = MarkSceneLocked_(observation.sceneId, observation.frameNumber);
+bool CoverageTracker::ObserveLocked(const DebugObservation& observation) {
+    bool changed = MarkSceneLocked(observation.sceneId, observation.frameNumber);
     lastObservedFrame_ = observation.frameNumber;
 
     std::set<std::string> expectedActions = JsonStringSet(data_["expectedActions"]);
@@ -382,9 +382,9 @@ bool CoverageTracker::ObserveLocked_(const DebugObservation& observation) {
     for (const auto& [property, value] : observation.properties) {
         const std::string text = StringValue(value);
         if (text.empty()) continue;
-        if (IsPhaseProperty(property)) changed = MarkPhaseLocked_(text, observation.frameNumber) || changed;
+        if (IsPhaseProperty(property)) changed = MarkPhaseLocked(text, observation.frameNumber) || changed;
         if (IsStateProperty(property)) {
-            changed = MarkStateLocked_(property, text, observation.frameNumber) || changed;
+            changed = MarkStateLocked(property, text, observation.frameNumber) || changed;
         }
     }
     for (const auto& entity : observation.entities) {
@@ -396,9 +396,9 @@ bool CoverageTracker::ObserveLocked_(const DebugObservation& observation) {
             const std::string text = StringValue(value);
             if (text.empty()) continue;
             const std::string dimension = scope + "." + property;
-            if (IsPhaseProperty(property)) changed = MarkPhaseLocked_(text, observation.frameNumber) || changed;
+            if (IsPhaseProperty(property)) changed = MarkPhaseLocked(text, observation.frameNumber) || changed;
             if (IsStateProperty(property)) {
-                changed = MarkStateLocked_(dimension, text, observation.frameNumber) || changed;
+                changed = MarkStateLocked(dimension, text, observation.frameNumber) || changed;
             }
         }
     }
@@ -408,13 +408,13 @@ bool CoverageTracker::ObserveLocked_(const DebugObservation& observation) {
 void CoverageTracker::Observe(const DebugObservation& observation) {
     std::lock_guard lock(mutex_);
     if (projectRoot_.empty()) return;
-    if (!ObserveLocked_(observation)) return;
+    if (!ObserveLocked(observation)) return;
     data_["lastObservedFrame"] = lastObservedFrame_;
-    UpdateSummaryLocked_();
-    SaveLocked_();
+    UpdateSummaryLocked();
+    SaveLocked();
 }
 
-void CoverageTracker::RecordActionLocked_(
+void CoverageTracker::RecordActionLocked(
     const std::string& actionId,
     std::uint64_t frameNumber,
     const std::string& source,
@@ -467,12 +467,12 @@ void CoverageTracker::RecordExecutedAction(
     if (projectRoot_.empty()) return;
     std::string source = ActionSource(action);
     if (source.empty()) source = "Viewer";
-    RecordActionLocked_(action.actionId, frameNumber, source, false);
-    UpdateSummaryLocked_();
-    SaveLocked_();
+    RecordActionLocked(action.actionId, frameNumber, source, false);
+    UpdateSummaryLocked();
+    SaveLocked();
 }
 
-std::string CoverageTracker::MatchExpectedActionLocked_(
+std::string CoverageTracker::MatchExpectedActionLocked(
     const std::string& state,
     const std::string& attackType,
     const std::string& actorId) const {
@@ -513,7 +513,7 @@ std::string CoverageTracker::MatchExpectedActionLocked_(
     return best;
 }
 
-bool CoverageTracker::ImportTimelineLocked_(
+bool CoverageTracker::ImportTimelineLocked(
     const std::filesystem::path& timelinePath,
     std::size_t& importedActions,
     std::size_t& importedObservations,
@@ -530,7 +530,7 @@ bool CoverageTracker::ImportTimelineLocked_(
         DebugProtocolMessage event;
         if (!debugProtocolJson::TryParse(line, event)) continue;
         if (event.observation) {
-            ObserveLocked_(*event.observation);
+            ObserveLocked(*event.observation);
             ++importedObservations;
         }
         if (event.messageType != debugProtocolMessageType::TimelineEvent) continue;
@@ -543,20 +543,20 @@ bool CoverageTracker::ImportTimelineLocked_(
         const std::string normalizedType = NormalizeIdentifier(eventType);
 
         if (eventType == "PhaseChanged") {
-            MarkPhaseLocked_(after, frameNumber);
+            MarkPhaseLocked(after, frameNumber);
         } else if (eventType == "SceneChanged") {
-            MarkSceneLocked_(after, frameNumber);
+            MarkSceneLocked(after, frameNumber);
         }
 
         if (eventType == "PlayerStateChanged" || eventType == "ActorStateChanged") {
             const std::string dimension = actorId.empty()
                 ? std::string("actor.state") : actorId + ".state";
-            MarkStateLocked_(dimension, after, frameNumber);
+            MarkStateLocked(dimension, after, frameNumber);
             const std::string matched =
-                MatchExpectedActionLocked_(after, attackType, actorId);
+                MatchExpectedActionLocked(after, attackType, actorId);
             const std::string actorKey = actorId.empty() ? "actor" : actorId;
             if (!matched.empty() && activeSemanticActions[actorKey] != matched) {
-                RecordActionLocked_(matched, frameNumber, "RecordedEvent", true);
+                RecordActionLocked(matched, frameNumber, "RecordedEvent", true);
                 activeSemanticActions[actorKey] = matched;
                 ++importedActions;
             } else if (matched.empty()) {
@@ -572,7 +572,7 @@ bool CoverageTracker::ImportTimelineLocked_(
         if (anomaly && !eventType.empty()) {
             const std::string anomalyKey = eventType == "AnomalyDetected"
                 ? PropertyString(event.properties, "rule.id") : eventType;
-            MarkVisitLocked_(data_["anomalies"],
+            MarkVisitLocked(data_["anomalies"],
                 anomalyKey.empty() ? eventType : anomalyKey, frameNumber);
             ++importedAnomalies;
         }
@@ -580,7 +580,7 @@ bool CoverageTracker::ImportTimelineLocked_(
     return true;
 }
 
-void CoverageTracker::UpdateSummaryLocked_() {
+void CoverageTracker::UpdateSummaryLocked() {
     const std::set<std::string> expectedActions = JsonStringSet(data_["expectedActions"]);
     std::set<std::string> coveredActions;
     if (data_["executedActions"].is_object()) {
@@ -641,7 +641,7 @@ void CoverageTracker::UpdateSummaryLocked_() {
     data_["updatedAt"] = Timestamp(false);
 }
 
-void CoverageTracker::SaveLocked_() {
+void CoverageTracker::SaveLocked() {
     if (outputPath_.empty() || !data_.is_object()) return;
     std::error_code error;
     std::filesystem::create_directories(outputPath_.parent_path(), error);
@@ -654,8 +654,8 @@ void CoverageTracker::Save() {
     std::lock_guard lock(mutex_);
     if (projectRoot_.empty()) return;
     data_["lastObservedFrame"] = lastObservedFrame_;
-    UpdateSummaryLocked_();
-    SaveLocked_();
+    UpdateSummaryLocked();
+    SaveLocked();
 }
 
 std::string CoverageTracker::BeginReplaySession(
@@ -665,8 +665,8 @@ std::string CoverageTracker::BeginReplaySession(
         return "Coverage session could not start: project or replay session is missing.";
     }
     if (data_.is_object() && outputPath_.empty() == false) {
-        UpdateSummaryLocked_();
-        SaveLocked_();
+        UpdateSummaryLocked();
+        SaveLocked();
         const std::string previous = data_.value("sessionId", std::string{});
         if (!previous.empty() && previous != replaySessionId) {
             std::error_code archiveError;
@@ -679,13 +679,13 @@ std::string CoverageTracker::BeginReplaySession(
         }
     }
 
-    InitializeLocked_();
+    InitializeLocked();
     data_["sessionId"] = replaySessionId;
     data_["recording"] = true;
     data_["replaySessionId"] = replaySessionId;
-    MergeProfilesLocked_();
-    UpdateSummaryLocked_();
-    SaveLocked_();
+    MergeProfilesLocked();
+    UpdateSummaryLocked();
+    SaveLocked();
     return "Coverage recording started with replay session " + replaySessionId +
         ".\r\nOutput: " + Utf8Path(outputPath_);
 }
@@ -706,10 +706,10 @@ std::string CoverageTracker::FinalizeReplaySession(
     const std::string replaySessionId = manifest.value("sessionId", std::string{});
     if (!replaySessionId.empty() &&
         data_.value("sessionId", std::string{}) != replaySessionId) {
-        InitializeLocked_();
+        InitializeLocked();
         data_["sessionId"] = replaySessionId;
         data_["replaySessionId"] = replaySessionId;
-        MergeProfilesLocked_();
+        MergeProfilesLocked();
     }
 
     std::filesystem::path timelinePath;
@@ -721,7 +721,7 @@ std::string CoverageTracker::FinalizeReplaySession(
     std::size_t importedActions = 0;
     std::size_t importedObservations = 0;
     std::size_t importedAnomalies = 0;
-    const bool timelineImported = !timelinePath.empty() && ImportTimelineLocked_(
+    const bool timelineImported = !timelinePath.empty() && ImportTimelineLocked(
         timelinePath,
         importedActions,
         importedObservations,
@@ -738,7 +738,7 @@ std::string CoverageTracker::FinalizeReplaySession(
         { "anomalies", importedAnomalies },
     };
     data_["lastObservedFrame"] = lastObservedFrame_;
-    UpdateSummaryLocked_();
+    UpdateSummaryLocked();
 
     const auto sessionCoveragePath = manifestPath.parent_path() / "coverage.json";
     std::error_code directoryError;
@@ -764,7 +764,7 @@ std::string CoverageTracker::FinalizeReplaySession(
     }
     manifestOutput << manifest.dump(2) << '\n';
     manifestOutput.close();
-    SaveLocked_();
+    SaveLocked();
 
     std::ostringstream result;
     result << FormatCoverageData(data_, sessionCoveragePath, "Replay Coverage finalized")
@@ -805,10 +805,10 @@ std::string CoverageTracker::FormatSummary() {
     if (projectRoot_.empty() || !data_.is_object()) {
         return "Coverage is not configured. Select a Game Project Folder first.";
     }
-    MergeProfilesLocked_();
+    MergeProfilesLocked();
     data_["lastObservedFrame"] = lastObservedFrame_;
-    UpdateSummaryLocked_();
-    SaveLocked_();
+    UpdateSummaryLocked();
+    SaveLocked();
 
     return FormatCoverageData(data_, outputPath_, "Runtime Coverage") +
         "\r\n\r\nDuring replay recording, human/API/local Actions and timeline states "
@@ -820,8 +820,8 @@ std::string CoverageTracker::Reset() {
     if (projectRoot_.empty() || outputPath_.empty()) {
         return "Coverage reset failed: select a Game Project Folder first.";
     }
-    UpdateSummaryLocked_();
-    SaveLocked_();
+    UpdateSummaryLocked();
+    SaveLocked();
     const std::string previousSession = data_.value("sessionId", Timestamp(true));
     const auto archivePath = outputPath_.parent_path() /
         ("coverage_" + SafePathPart(previousSession) + ".json");
@@ -831,10 +831,10 @@ std::string CoverageTracker::Reset() {
         std::filesystem::copy_options::overwrite_existing,
         archiveError);
 
-    InitializeLocked_();
-    MergeProfilesLocked_();
-    UpdateSummaryLocked_();
-    SaveLocked_();
+    InitializeLocked();
+    MergeProfilesLocked();
+    UpdateSummaryLocked();
+    SaveLocked();
     return "Coverage reset completed.\r\nPrevious session: " + Utf8Path(archivePath) +
         "\r\nNew session: " + data_.value("sessionId", std::string{}) +
         "\r\nOutput: " + Utf8Path(outputPath_);

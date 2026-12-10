@@ -229,7 +229,7 @@ void ScenarioRunner::Observe(const DebugObservation& observation) {
             goal.complete = StringProperty(observation.properties, goal.property.c_str()) == goal.value;
         }
     }
-    UpdateStatusLocked_();
+    UpdateStatusLocked();
 }
 
 void ScenarioRunner::RecordExecutedAction(
@@ -251,7 +251,7 @@ void ScenarioRunner::RecordExecutedAction(
                 action.actionId) != goal.actionIds.end();
         }
     }
-    UpdateStatusLocked_();
+    UpdateStatusLocked();
 }
 
 void ScenarioRunner::RecordAnomalyStatus(
@@ -266,7 +266,7 @@ void ScenarioRunner::RecordAnomalyStatus(
     anomalyErrorCount_ = errorCount;
     lastAnomaly_ = std::move(lastAnomaly);
     if (anomalyCount_ > previousAnomalyCount) {
-        RequestEvidenceLocked_(lastAnomaly_.empty()
+        RequestEvidenceLocked(lastAnomaly_.empty()
             ? "anomaly detected" : "anomaly detected: " + lastAnomaly_);
     }
     if (failOnAnomaly_ && anomalyErrorCount_ > 0) {
@@ -302,7 +302,7 @@ void ScenarioRunner::RecordReplayVerification(
     }
     if (!previousFailure.empty()) failureReason_ += " | " + previousFailure;
     status_ = Status::Failed;
-    RequestEvidenceLocked_(failureReason_);
+    RequestEvidenceLocked(failureReason_);
 }
 
 bool ScenarioRunner::ConsumeEvidenceRequest(std::string& reason) {
@@ -327,13 +327,13 @@ void ScenarioRunner::RecordEvidence(
         std::move(error) });
 }
 
-void ScenarioRunner::RequestEvidenceLocked_(std::string reason) {
+void ScenarioRunner::RequestEvidenceLocked(std::string reason) {
     if (evidence_.size() >= 3 || evidenceRequested_) return;
     evidenceRequested_ = true;
     evidenceRequestReason_ = std::move(reason);
 }
 
-void ScenarioRunner::UpdateStatusLocked_() {
+void ScenarioRunner::UpdateStatusLocked() {
     if (status_ != Status::Running) return;
     if (std::all_of(goals_.begin(), goals_.end(),
         [](const Goal& goal) { return goal.complete; })) {
@@ -346,7 +346,7 @@ void ScenarioRunner::UpdateStatusLocked_() {
         status_ = Status::Failed;
         failureReason_ = "Scenario timed out after " +
             std::to_string(static_cast<int>(timeoutSeconds_)) + " seconds";
-        RequestEvidenceLocked_(failureReason_);
+        RequestEvidenceLocked(failureReason_);
     }
 }
 
@@ -360,7 +360,7 @@ void ScenarioRunner::Fail(std::string reason) {
     if (status_ != Status::Running) return;
     failureReason_ = std::move(reason);
     status_ = Status::Failed;
-    RequestEvidenceLocked_(failureReason_);
+    RequestEvidenceLocked(failureReason_);
 }
 
 bool ScenarioRunner::IsRunning() const {
@@ -413,7 +413,7 @@ double ScenarioRunner::ReplayVerificationTimeoutSeconds() const {
     return replayVerificationTimeoutSeconds_;
 }
 
-std::string ScenarioRunner::StatusName_(Status status) {
+std::string ScenarioRunner::StatusName(Status status) {
     switch (status) {
     case Status::Ready: return "ready";
     case Status::Running: return "running";
@@ -427,7 +427,7 @@ std::string ScenarioRunner::StatusName_(Status status) {
 std::string ScenarioRunner::FormatProgress() const {
     std::lock_guard lock(mutex_);
     std::ostringstream output;
-    output << "Scenario: " << name_ << "\r\nStatus: " << StatusName_(status_)
+    output << "Scenario: " << name_ << "\r\nStatus: " << StatusName(status_)
         << "  Actor: " << actorMode_ << "\r\n";
     if (!description_.empty()) output << description_ << "\r\n";
     if (!failureReason_.empty()) output << "Failure: " << failureReason_ << "\r\n";
@@ -455,7 +455,7 @@ std::string ScenarioRunner::FormatProgress() const {
     return output.str();
 }
 
-void ScenarioRunner::SaveResultLocked_(const std::string& replaySummary) {
+void ScenarioRunner::SaveResultLocked(const std::string& replaySummary) {
     std::error_code error;
     std::filesystem::create_directories(resultDirectory_, error);
     resultPath_ = resultDirectory_ / (Timestamp() + "_" + SafeName(id_) + ".result.json");
@@ -485,7 +485,7 @@ void ScenarioRunner::SaveResultLocked_(const std::string& replaySummary) {
     }
     Json result = {
         { "schemaVersion", 1 }, { "scenarioId", id_ }, { "name", name_ },
-        { "status", StatusName_(status_) }, { "actor", actorMode_ },
+        { "status", StatusName(status_) }, { "actor", actorMode_ },
         { "sceneId", targetSceneId_ },
         { "elapsedSeconds", elapsed }, { "startFrame", startFrame_ },
         { "lastFrame", lastFrame_ }, { "executedActions", executedActions_ },
@@ -512,10 +512,10 @@ void ScenarioRunner::SaveResultLocked_(const std::string& replaySummary) {
 std::string ScenarioRunner::Finalize(const std::string& replaySummary) {
     std::lock_guard lock(mutex_);
     if (status_ == Status::Running) status_ = Status::Stopped;
-    SaveResultLocked_(replaySummary);
+    SaveResultLocked(replaySummary);
     std::ostringstream output;
     output << "Scenario finished: " << name_ << "\r\nResult: "
-        << StatusName_(status_) << "\r\nResult JSON: " << Utf8Path(resultPath_);
+        << StatusName(status_) << "\r\nResult JSON: " << Utf8Path(resultPath_);
     return output.str();
 }
 

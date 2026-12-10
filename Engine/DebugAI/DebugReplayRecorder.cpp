@@ -19,10 +19,10 @@ bool DebugReplayRecorder::Open(const std::string& directoryPath) {
     return true;
 }
 
-bool DebugReplayRecorder::StartSession_() {
+bool DebugReplayRecorder::StartSession() {
     if (directoryPath_.empty()) return false;
 
-    FlushPendingRecord_();
+    FlushPendingRecord();
     if (actionLog_.is_open()) {
         actionLog_.close();
     }
@@ -56,7 +56,7 @@ bool DebugReplayRecorder::StartSession_() {
 }
 
 void DebugReplayRecorder::Close() {
-    FlushPendingRecord_();
+    FlushPendingRecord();
     if (actionLog_.is_open()) {
         actionLog_.close();
     }
@@ -67,8 +67,8 @@ void DebugReplayRecorder::RecordAction(
     const DebugAction& action,
     const DebugGameState& stateAfter) {
 
-    if ((sessionDirectoryPath_.empty() || ShouldStartNewActionLog_(stateBefore, stateAfter)) &&
-        !StartSession_()) {
+    if ((sessionDirectoryPath_.empty() || ShouldStartNewActionLog(stateBefore, stateAfter)) &&
+        !StartSession()) {
         return;
     }
     if (!actionLog_.is_open()) {
@@ -76,7 +76,7 @@ void DebugReplayRecorder::RecordAction(
         if (!actionLog_.is_open()) return;
     }
 
-    EnsureInitialState_(stateBefore);
+    EnsureInitialState(stateBefore);
 
     DebugActionRecord record;
     record.frameNumber = stateAfter.frameNumber;
@@ -85,38 +85,38 @@ void DebugReplayRecorder::RecordAction(
     record.stateBefore = stateBefore;
     record.stateAfter = stateAfter;
 
-    const bool hasNewEnemySpawn = HasNewEnemySpawn_(stateBefore, stateAfter);
-    const bool hasImportantStateChange = HasImportantStateChange_(stateBefore, stateAfter);
+    const bool hasNewEnemySpawn = HasNewEnemySpawn(stateBefore, stateAfter);
+    const bool hasImportantStateChange = HasImportantStateChange(stateBefore, stateAfter);
     if ((hasNewEnemySpawn || hasImportantStateChange) && hasPendingRecord_) {
-        FlushPendingRecord_();
+        FlushPendingRecord();
     }
 
-    if (!hasImportantStateChange && CanMerge_(record)) {
+    if (!hasImportantStateChange && CanMerge(record)) {
         ++pendingRecord_.durationFrames;
         pendingRecord_.stateAfter = stateAfter;
-        if (ShouldWriteCheckpoint_(stateAfter)) {
-            FlushPendingRecord_();
-            WriteCheckpoint_(stateAfter);
+        if (ShouldWriteCheckpoint(stateAfter)) {
+            FlushPendingRecord();
+            WriteCheckpoint(stateAfter);
         }
         lastRecordedFrame_ = stateAfter.frameNumber;
         return;
     }
 
-    FlushPendingRecord_();
+    FlushPendingRecord();
     pendingRecord_ = record;
     hasPendingRecord_ = true;
     if (hasNewEnemySpawn || hasImportantStateChange) {
-        FlushPendingRecord_();
+        FlushPendingRecord();
     }
-    if (ShouldWriteCheckpoint_(stateAfter)) {
-        FlushPendingRecord_();
-        WriteCheckpoint_(stateAfter);
+    if (ShouldWriteCheckpoint(stateAfter)) {
+        FlushPendingRecord();
+        WriteCheckpoint(stateAfter);
     }
 
     lastRecordedFrame_ = stateAfter.frameNumber;
 }
 
-bool DebugReplayRecorder::ShouldStartNewActionLog_(
+bool DebugReplayRecorder::ShouldStartNewActionLog(
     const DebugGameState& stateBefore,
     const DebugGameState& stateAfter) const {
 
@@ -134,11 +134,11 @@ bool DebugReplayRecorder::ShouldStartNewActionLog_(
 }
 
 std::string DebugReplayRecorder::SaveRecentReplayForIssue(const DebugIssue& issue) {
-    if (sessionDirectoryPath_.empty() && !StartSession_()) {
+    if (sessionDirectoryPath_.empty() && !StartSession()) {
         return "";
     }
 
-    FlushPendingRecord_();
+    FlushPendingRecord();
     ++issueReplayIndex_;
 
     std::ostringstream fileName;
@@ -153,7 +153,7 @@ std::string DebugReplayRecorder::SaveRecentReplayForIssue(const DebugIssue& issu
     }
 
     if (hasInitialState_) {
-        WriteInitialState_(out, initialState_);
+        WriteInitialState(out, initialState_);
         out << "\n";
     }
 
@@ -163,11 +163,11 @@ std::string DebugReplayRecorder::SaveRecentReplayForIssue(const DebugIssue& issu
         << "\"frame\":" << issue.frameNumber << ","
         << "\"scene\":\"" << debugJson::EscapeLegacyString(issue.sceneName) << "\","
         << "\"lastAction\":";
-    WriteActionJson_(out, issue.lastAction);
+    WriteActionJson(out, issue.lastAction);
     out << "}\n";
 
     for (const DebugActionRecord& record : recentRecords_) {
-        WriteRecord_(out, record);
+        WriteRecord(out, record);
         out << "\n";
     }
 
@@ -175,7 +175,7 @@ std::string DebugReplayRecorder::SaveRecentReplayForIssue(const DebugIssue& issu
     return lastIssueReplayPath_;
 }
 
-void DebugReplayRecorder::EnsureInitialState_(const DebugGameState& state) {
+void DebugReplayRecorder::EnsureInitialState(const DebugGameState& state) {
     if (hasInitialState_) {
         return;
     }
@@ -185,23 +185,23 @@ void DebugReplayRecorder::EnsureInitialState_(const DebugGameState& state) {
     lastCheckpointFrame_ = state.frameNumber;
 
     if (actionLog_.is_open()) {
-        WriteInitialState_(actionLog_, initialState_);
+        WriteInitialState(actionLog_, initialState_);
         actionLog_ << "\n";
         actionLog_.flush();
     }
 
     std::ofstream initialStateFile(initialStatePath_, std::ios::out | std::ios::trunc);
     if (initialStateFile.is_open()) {
-        WriteInitialState_(initialStateFile, initialState_);
+        WriteInitialState(initialStateFile, initialState_);
         initialStateFile << "\n";
     }
 }
 
-bool DebugReplayRecorder::ShouldWriteCheckpoint_(const DebugGameState& state) const {
+bool DebugReplayRecorder::ShouldWriteCheckpoint(const DebugGameState& state) const {
     return state.frameNumber >= lastCheckpointFrame_ + checkpointIntervalFrames_;
 }
 
-void DebugReplayRecorder::WriteCheckpoint_(const DebugGameState& state) {
+void DebugReplayRecorder::WriteCheckpoint(const DebugGameState& state) {
     lastCheckpointFrame_ = state.frameNumber;
     if (!actionLog_.is_open()) {
         return;
@@ -211,13 +211,13 @@ void DebugReplayRecorder::WriteCheckpoint_(const DebugGameState& state) {
         << "\"type\":\"checkpoint\","
         << "\"frame\":" << state.frameNumber << ","
         << "\"state\":";
-    WriteStateSummaryJson_(actionLog_, state);
+    WriteStateSummaryJson(actionLog_, state);
     actionLog_ << "}\n";
     actionLog_.flush();
-    WriteLatestPointer_();
+    WriteLatestPointer();
 }
 
-void DebugReplayRecorder::FlushPendingRecord_() {
+void DebugReplayRecorder::FlushPendingRecord() {
     if (!hasPendingRecord_) {
         return;
     }
@@ -228,17 +228,17 @@ void DebugReplayRecorder::FlushPendingRecord_() {
     }
 
     if (actionLog_.is_open()) {
-        WriteRecord_(actionLog_, pendingRecord_);
+        WriteRecord(actionLog_, pendingRecord_);
         actionLog_ << "\n";
         actionLog_.flush();
-        WriteLatestPointer_();
+        WriteLatestPointer();
     }
 
     hasPendingRecord_ = false;
     pendingRecord_ = DebugActionRecord{};
 }
 
-void DebugReplayRecorder::WriteLatestPointer_() const {
+void DebugReplayRecorder::WriteLatestPointer() const {
     if (directoryPath_.empty() || actionLogPath_.empty()) {
         return;
     }
@@ -249,15 +249,15 @@ void DebugReplayRecorder::WriteLatestPointer_() const {
     }
 }
 
-bool DebugReplayRecorder::CanMerge_(const DebugActionRecord& nextRecord) const {
-    if (!hasPendingRecord_ || !IsContinuousAction_(pendingRecord_.action)) {
+bool DebugReplayRecorder::CanMerge(const DebugActionRecord& nextRecord) const {
+    if (!hasPendingRecord_ || !IsContinuousAction(pendingRecord_.action)) {
         return false;
     }
-    if (HasNewEnemySpawn_(pendingRecord_.stateBefore, pendingRecord_.stateAfter) ||
-        HasNewEnemySpawn_(nextRecord.stateBefore, nextRecord.stateAfter)) {
+    if (HasNewEnemySpawn(pendingRecord_.stateBefore, pendingRecord_.stateAfter) ||
+        HasNewEnemySpawn(nextRecord.stateBefore, nextRecord.stateAfter)) {
         return false;
     }
-    if (!IsContinuousAction_(nextRecord.action)) {
+    if (!IsContinuousAction(nextRecord.action)) {
         return false;
     }
     if (pendingRecord_.sceneName != nextRecord.sceneName) {
@@ -277,7 +277,7 @@ bool DebugReplayRecorder::CanMerge_(const DebugActionRecord& nextRecord) const {
     return nextRecord.frameNumber == expectedNextFrame;
 }
 
-bool DebugReplayRecorder::HasImportantStateChange_(const DebugGameState& before, const DebugGameState& after) const {
+bool DebugReplayRecorder::HasImportantStateChange(const DebugGameState& before, const DebugGameState& after) const {
     if (before.playerHp != after.playerHp ||
         before.enemyHp != after.enemyHp ||
         before.enemyCount != after.enemyCount ||
@@ -304,7 +304,7 @@ bool DebugReplayRecorder::HasImportantStateChange_(const DebugGameState& before,
     return false;
 }
 
-bool DebugReplayRecorder::HasNewEnemySpawn_(const DebugGameState& before, const DebugGameState& after) const {
+bool DebugReplayRecorder::HasNewEnemySpawn(const DebugGameState& before, const DebugGameState& after) const {
     for (const DebugEntityState& afterEntity : after.entities) {
         if (afterEntity.category != "Enemy" || afterEntity.type == "Boss") {
             continue;
@@ -324,29 +324,29 @@ bool DebugReplayRecorder::HasNewEnemySpawn_(const DebugGameState& before, const 
     return false;
 }
 
-bool DebugReplayRecorder::IsContinuousAction_(const DebugAction& action) const {
+bool DebugReplayRecorder::IsContinuousAction(const DebugAction& action) const {
     return action.name == "Move" ||
         action.name == "Down" ||
         action.name == "Guard" ||
         action.name == "Wait";
 }
 
-void DebugReplayRecorder::WriteInitialState_(std::ostream& out, const DebugGameState& state) const {
+void DebugReplayRecorder::WriteInitialState(std::ostream& out, const DebugGameState& state) const {
     out << "{"
         << "\"type\":\"initial_state\","
         << "\"state\":";
-    WriteStateSummaryJson_(out, state);
+    WriteStateSummaryJson(out, state);
     out << ",\"availableActions\":[";
     for (size_t i = 0; i < state.availableActions.size(); ++i) {
         if (i > 0) {
             out << ",";
         }
-        WriteActionJson_(out, state.availableActions[i]);
+        WriteActionJson(out, state.availableActions[i]);
     }
     out << "]}";
 }
 
-void DebugReplayRecorder::WriteRecord_(std::ostream& out, const DebugActionRecord& record) const {
+void DebugReplayRecorder::WriteRecord(std::ostream& out, const DebugActionRecord& record) const {
     out << "{"
         << "\"type\":\"action\","
         << "\"frame\":" << record.frameNumber << ","
@@ -354,15 +354,15 @@ void DebugReplayRecorder::WriteRecord_(std::ostream& out, const DebugActionRecor
         << "\"durationFrames\":" << record.durationFrames << ","
         << "\"scene\":\"" << debugJson::EscapeLegacyString(record.sceneName) << "\","
         << "\"action\":";
-    WriteActionJson_(out, record.action);
+    WriteActionJson(out, record.action);
     out << ",\"before\":";
-    WriteStateSummaryJson_(out, record.stateBefore);
+    WriteStateSummaryJson(out, record.stateBefore);
     out << ",\"after\":";
-    WriteStateSummaryJson_(out, record.stateAfter);
+    WriteStateSummaryJson(out, record.stateAfter);
     out << "}";
 }
 
-void DebugReplayRecorder::WriteActionJson_(std::ostream& out, const DebugAction& action) const {
+void DebugReplayRecorder::WriteActionJson(std::ostream& out, const DebugAction& action) const {
     out << "{"
         << "\"name\":\"" << debugJson::EscapeLegacyString(action.name) << "\","
         << "\"targetId\":\"" << debugJson::EscapeLegacyString(action.targetId) << "\","
@@ -373,7 +373,7 @@ void DebugReplayRecorder::WriteActionJson_(std::ostream& out, const DebugAction&
         << "}";
 }
 
-void DebugReplayRecorder::WriteStateSummaryJson_(std::ostream& out, const DebugGameState& state) const {
+void DebugReplayRecorder::WriteStateSummaryJson(std::ostream& out, const DebugGameState& state) const {
     out << "{"
         << "\"frame\":" << state.frameNumber << ","
         << "\"scene\":\"" << debugJson::EscapeLegacyString(state.sceneName) << "\","

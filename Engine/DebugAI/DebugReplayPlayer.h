@@ -46,18 +46,18 @@ public:
     const std::vector<DebugSpawnOverride>& SpawnOverrides() const { return spawnOverrides_; }
 
 private:
-    bool ParseActionLine_(const std::string& line, DebugReplayAction& outAction) const;
-    bool ParseInitialStateLine_(const std::string& line, DebugGameState& outState) const;
-    bool ParseCheckpointLine_(const std::string& line, DebugReplayCheckpoint& outCheckpoint) const;
-    bool ParseStateSummary_(const std::string& text, DebugGameState& outState) const;
-    void ParseEntityStates_(const std::string& line, std::vector<DebugEntityState>& outEntities) const;
-    void AppendSpawnOverridesFromAction_(const DebugReplayAction& action, std::vector<DebugSpawnOverride>& outOverrides) const;
-    bool ExtractString_(const std::string& text, const std::string& key, std::string& outValue) const;
-    bool ExtractUnsignedLongLong_(const std::string& text, const std::string& key, unsigned long long& outValue) const;
-    bool ExtractInt_(const std::string& text, const std::string& key, int& outValue) const;
-    bool ExtractFloat_(const std::string& text, const std::string& key, float& outValue) const;
-    bool ExtractBool_(const std::string& text, const std::string& key, bool& outValue) const;
-    std::string UnescapeJson_(const std::string& text) const;
+    bool ParseActionLine(const std::string& line, DebugReplayAction& outAction) const;
+    bool ParseInitialStateLine(const std::string& line, DebugGameState& outState) const;
+    bool ParseCheckpointLine(const std::string& line, DebugReplayCheckpoint& outCheckpoint) const;
+    bool ParseStateSummary(const std::string& text, DebugGameState& outState) const;
+    void ParseEntityStates(const std::string& line, std::vector<DebugEntityState>& outEntities) const;
+    void AppendSpawnOverridesFromAction(const DebugReplayAction& action, std::vector<DebugSpawnOverride>& outOverrides) const;
+    bool ExtractString(const std::string& text, const std::string& key, std::string& outValue) const;
+    bool ExtractUnsignedLongLong(const std::string& text, const std::string& key, unsigned long long& outValue) const;
+    bool ExtractInt(const std::string& text, const std::string& key, int& outValue) const;
+    bool ExtractFloat(const std::string& text, const std::string& key, float& outValue) const;
+    bool ExtractBool(const std::string& text, const std::string& key, bool& outValue) const;
+    std::string UnescapeJson(const std::string& text) const;
 
 private:
     std::vector<DebugReplayAction> actions_;

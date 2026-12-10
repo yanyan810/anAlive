@@ -75,9 +75,9 @@ private:
     // 空文字のときに使う白テクスチャのキー
     static constexpr const char* kWhiteKey = "__white__";
 
-    const TextureData& GetDataByPathOrWhite_(const std::string& filePath) const;
-    TextureData& GetDataByPathOrWhite_(const std::string& filePath);
-    void RegisterImage_(const std::string& key, const DirectX::ScratchImage& image);
+    const TextureData& GetDataByPathOrWhite(const std::string& filePath) const;
+    TextureData& GetDataByPathOrWhite(const std::string& filePath);
+    void RegisterImage(const std::string& key, const DirectX::ScratchImage& image);
 };
 
 } // namespace yanEngine

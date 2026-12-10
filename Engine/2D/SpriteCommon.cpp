@@ -13,7 +13,7 @@ void SpriteCommon::Initialize(DirectXCommon* dx) {
     CreateGraphicsPipelineState();
 
     // ★追加：円マスク（1回だけ作る）
-    CreateCircleMaskPipeline_();
+    CreateCircleMaskPipeline();
 }
 
 void SpriteCommon::CreateRootSignature() {
@@ -144,7 +144,7 @@ void SpriteCommon::SetGraphicsPipelineState() {
     cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 }
 
-void SpriteCommon::CreateCircleMaskPipeline_()
+void SpriteCommon::CreateCircleMaskPipeline()
 {
     auto* dev = dx_->GetDevice();
 

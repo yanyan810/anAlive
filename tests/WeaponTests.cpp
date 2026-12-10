@@ -1,4 +1,5 @@
 #include "WeaponSystem.h"
+#include <cstdint>
 #include "StageProgress.h"
 #include "EnemyParts.h"
 #include "StageWorld.h"
@@ -77,7 +78,7 @@ static void TestCrosshairKick(const json& definitions, const json& level) {
     assert(weapon.Step(0, true, true, false, &shots) == 1);
     float automatic = AdvanceWeaponCrosshairKick(0, autoShotgun.crosshairKick, 0, shots);
     assert(near(automatic, 18.0f));
-    for (int i = 0; i < 3; ++i) {
+    for (int32_t i = 0; i < 3; ++i) {
         assert(weapon.Step(autoShotgun.fireInterval, false, true, false, &shots) == 1);
         const float next = AdvanceWeaponCrosshairKick(automatic, autoShotgun.crosshairKick,
             autoShotgun.fireInterval, shots);
@@ -97,7 +98,7 @@ static void TestCrosshairKick(const json& definitions, const json& level) {
 
     assert(weapon.Equip(burst) && weapon.Step(0, true, true, false, &shots) == 1);
     float splitFrames = first;
-    for (int i = 0; i < 2; ++i) {
+    for (int32_t i = 0; i < 2; ++i) {
         assert(weapon.Step(.07f, false, false, false, &shots) == 1);
         const float next = AdvanceWeaponCrosshairKick(splitFrames, burst.crosshairKick, .07f, shots);
         assert(next > splitFrames);
@@ -124,9 +125,9 @@ static void TestReusableDrops(const json& definitions) {
     StageWorld world; world.playerGravity=true;
     StageCollider floor; floor.local={{-10,-.5f,-10},{10,0,10}}; floor.UpdateMatrices(); world.colliders.push_back(floor);
     WeaponRuntime held; assert(held.Equip(*system.Find("rifle")));
-    for (int i=0;i<5;++i) { assert(held.TryFire()); held.Update(1); }
+    for (int32_t i=0;i<5;++i) { assert(held.TryFire()); held.Update(1); }
     assert(held.StartReload()); held.Update(100);
-    for (int i=0;i<3;++i) { assert(held.TryFire()); held.Update(1); }
+    for (int32_t i=0;i<3;++i) { assert(held.TryFire()); held.Update(1); }
     assert(held.StartReload()); held.Update(.01f);
     const int magazine=held.Magazine(),reserve=held.Reserve();
     assert(system.TryPickup({},held,&world));
@@ -137,7 +138,7 @@ static void TestReusableDrops(const json& definitions) {
     assert(held.TryFire() && held.StartReload());
     held.Update(100);
     assert(held.Reserve()<held.Definition().reserveAmmo);
-    for (int i=0;i<12;++i) {
+    for (int32_t i=0;i<12;++i) {
         assert(held.TryFire() && held.StartReload());
         const auto reload=held.ReloadRemaining(),cooldown=held.Cooldown();
         assert(system.Nearest({})==0 && system.TryPickup({},held,&world));
@@ -150,7 +151,7 @@ static void TestReusableDrops(const json& definitions) {
     }
     const auto count=system.Pickups().size();
     assert(dropped.dropMotion && dropped.dropMotion->active && dropped.position.y>.8f);
-    for (int frame=0; frame<180; ++frame) system.UpdateDrops(1.0f/60, &world);
+    for (int32_t frame=0; frame<180; ++frame) system.UpdateDrops(1.0f/60, &world);
     const auto resting=system.Pickups()[1].position;
     const auto feet=yanEngine::Vector3{resting.x,0,resting.z};
     StageWorld voidWorld; voidWorld.playerGravity=true;
@@ -196,7 +197,7 @@ static void TestReusableDrops(const json& definitions) {
     // Nearby wall: a preferred drop must stay in front of it, on this floor.
     StageCollider wall; wall.local={{.6f,0,-3},{.8f,3,3}}; wall.UpdateMatrices(); world.colliders.push_back(wall);
     system.ResetPickups(); assert(held.Equip(*system.Find("rifle")) && system.TryPickup({},held,&world));
-    for (int frame=0; frame<180; ++frame) {
+    for (int32_t frame=0; frame<180; ++frame) {
         system.UpdateDrops(1.0f/60, &world);
         const auto& motion=*system.Pickups()[1].dropMotion;
         assert(motion.position.x + motion.radius <= .601f);
@@ -255,7 +256,7 @@ static void TestDropRelocation(const json& definitions) {
 
     // Exchanging with an existing drop must consume that pickup even if the
     // outgoing weapon can reuse a different drop's slot.
-    for (int frame=0; frame<180; ++frame) system.UpdateDrops(1.0f/60, &world);
+    for (int32_t frame=0; frame<180; ++frame) system.UpdateDrops(1.0f/60, &world);
     assert(!system.Pickups()[3].dropMotion->active);
     const auto smgPosition=system.Pickups()[3].position;
     const yanEngine::Vector3 smgFeet{smgPosition.x,0,smgPosition.z};
@@ -263,7 +264,7 @@ static void TestDropRelocation(const json& definitions) {
     assert(held.Definition().id=="smg" && held.Magazine()==magazine && held.Reserve()==reserve);
     assert(!system.Pickups()[3].visible && system.Pickups()[3].pickedUp);
     assert(system.Pickups()[2].spawnPointId==firstRevolver.spawnPointId && system.Pickups()[2].position.x>smgFeet.x);
-    for (int i=0;i<12;++i) {
+    for (int32_t i=0;i<12;++i) {
         assert(system.TryPickup({8,0,0},held,&world) && system.TryPickup({},held,&world));
         assert(system.Pickups().size()==4 && system.Pickups()[2].visible && system.Pickups()[3].visible);
     }
@@ -286,7 +287,7 @@ static void TestDropMotion(const WeaponSystem& system) {
         auto drop=WeaponDropMotion::Start(weapon, {}, 0, 1.1f, &flat);
         assert(drop && drop->position.y>1 && drop->velocity.x>0 && drop->velocity.z>0);
         bool falling=false, bounced=false, rolled=false;
-        for (int frame=0; frame<fps*3; ++frame) {
+        for (int32_t frame=0; frame<fps*3; ++frame) {
             drop->Update(1.0f/static_cast<float>(fps), weapon.drop, &flat);
             assert(drop->GroundPose().position.y>=-.003f);
             falling|=drop->velocity.y<-.5f;
@@ -303,7 +304,7 @@ static void TestDropMotion(const WeaponSystem& system) {
     };
     for (const auto* weapon : {&revolver,system.Find("smg")}) {
         const auto baseline=run(*weapon,60);
-        for (int fps : {30,144}) {
+        for (int32_t fps : {30,144}) {
             const auto actual=run(*weapon,fps);
             assert(StageLength(actual.position-baseline.position)<.005f);
             assert(StageLength(actual.rotation-baseline.rotation)<.005f);
@@ -320,14 +321,14 @@ static void TestDropMotion(const WeaponSystem& system) {
     testWeapon.drop.initialVelocity={0,0,2.4f};
     auto stairDrop=WeaponDropMotion::Start(testWeapon, {}, 0, .65f, &stairs);
     assert(stairDrop);
-    for (int frame=0; frame<360; ++frame) stairDrop->Update(1.0f/144, testWeapon.drop, &stairs);
+    for (int32_t frame=0; frame<360; ++frame) stairDrop->Update(1.0f/144, testWeapon.drop, &stairs);
     assert(!stairDrop->active && stairDrop->position.z>1.15f);
     assert(stairDrop->GroundPose().position.y<-.59f && stairDrop->GroundPose().position.y>=-1.005f);
 
     const auto& smg=*system.Find("smg");
     auto smgStairDrop=WeaponDropMotion::Start(smg, {}, 0, 1.1f, &stairs);
     assert(smgStairDrop);
-    for (int frame=0; frame<720; ++frame) smgStairDrop->Update(1.0f/144,smg.drop,&stairs);
+    for (int32_t frame=0; frame<720; ++frame) smgStairDrop->Update(1.0f/144,smg.drop,&stairs);
     assert(!smgStairDrop->active && smgStairDrop->GroundPose().position.y<-.295f);
 
     for (const char* id : {"smg","Revolver","rifle","burst_rifle","auto_shotgun"}) {
@@ -363,7 +364,7 @@ static void TestInfiniteReserve(const WeaponSystem& system) {
         auto definition=source; definition.reserveAmmo=definition.maxReserveAmmo=0;
         WeaponRuntime weapon; assert(weapon.Equip(definition));
         assert(weapon.InfiniteReserveAmmo() && !weapon.InfiniteAmmo());
-        for (int cycle=0;cycle<4;++cycle) {
+        for (int32_t cycle=0;cycle<4;++cycle) {
             int shots=0;
             while (weapon.Magazine()>=definition.ammoPerShot) {
                 assert(weapon.TryFire()); ++shots; shots+=weapon.Update(10);
@@ -389,7 +390,7 @@ static void TestInfiniteAmmo(const WeaponSystem& system) {
         weapon.Equip(definition);
         assert(!weapon.InfiniteAmmo());
         weapon.SetInfiniteAmmo(true);
-        for (int i=0; i<100; ++i) {
+        for (int32_t i=0; i<100; ++i) {
             assert(weapon.Step(1,true,true,true)==1);
             const int extra = weapon.Step(1,false,false,false);
             assert(extra==(definition.fireMode==WeaponFireMode::kBurst ? definition.burstCount-1 : 0));
@@ -470,7 +471,7 @@ static void TestExtendedModes(const WeaponSystem& system) {
     weapon.Update(.29f); assert(weapon.Reloading());
     weapon.Update(.01f); assert(!weapon.Reloading() && !weapon.StartReload());
     weapon.Equip(pump);
-    for (int i=0;i<6;++i) { assert(weapon.TryFire()); weapon.Update(1); }
+    for (int32_t i=0;i<6;++i) { assert(weapon.TryFire()); weapon.Update(1); }
     assert(weapon.Magazine()==2 && weapon.StartReload());
     weapon.Update(.8f); assert(weapon.Magazine()==4);
     assert(weapon.TryFire()); assert(weapon.Magazine()==3 && !weapon.Reloading());
@@ -491,8 +492,8 @@ static void TestExtendedModes(const WeaponSystem& system) {
     weapon.Equip(pump);
     std::mt19937 random(1);
     int rays=0;
-    for (int shots=weapon.Step(0,true,true,false); shots>0; --shots)
-        for (int pellet=0; pellet<weapon.Definition().pelletCount; ++pellet) {
+    for (int32_t shots=weapon.Step(0,true,true,false); shots>0; --shots)
+        for (int32_t pellet=0; pellet<weapon.Definition().pelletCount; ++pellet) {
             const auto direction=WeaponPelletDirection({0,0,1},{1,0,0},{0,1,0},pump.hipSpreadDegrees,random);
             assert(direction.z>0); ++rays;
         }
@@ -543,7 +544,7 @@ static void TestSpawnFilters(const json& definitions, const json& level) {
     data["weapons"][0]["slot"]="Main";
     map["weaponSpawnPoints"][0]["filter"]={{"slot","Main"},{"types",{"Pistol"}}};
     assert(load(data,map) && system.Pickups()[0].weaponId=="pistol");
-    for (int rarity=1; rarity<=5; ++rarity) {
+    for (int32_t rarity=1; rarity<=5; ++rarity) {
         data["weapons"][0]["rarity"]=rarity;
         map["weaponSpawnPoints"][0]["filter"]["minRarity"]=rarity;
         map["weaponSpawnPoints"][0]["filter"]["maxRarity"]=rarity;
@@ -563,7 +564,7 @@ static void TestSpawnFilters(const json& definitions, const json& level) {
         {{"id","pistol"},{"weight",1000000}},{{"id","smg"},{"weight",1}},{{"id","rifle"},{"weight",9}},{{"id","shotgun"},{"weight",0}}};
     const auto point=map["weaponSpawnPoints"][0];
     map["weaponSpawnPoints"]=json::array();
-    for (int i=0;i<1000;++i) {
+    for (int32_t i=0;i<1000;++i) {
         auto copy=point; copy["id"]="weighted_"+std::to_string(i);
         map["weaponSpawnPoints"].push_back(copy);
     }
@@ -688,7 +689,7 @@ static void TestWeaponReloadMotion() {
         for (const int fps:{30,60,144}) {
             WeaponRuntime runtime;
             assert(runtime.Equip(definition) && runtime.TryFire());
-            for (int round=0;round<2;++round) {
+            for (int32_t round=0;round<2;++round) {
                 assert(runtime.StartReload() && runtime.ReloadMotionProgress()==0 && !runtime.StartReload());
                 int updates=0;
                 const auto elapsed=definition.reloadTime*.75f;
@@ -749,7 +750,7 @@ static void TestWeaponReloadMotion() {
     for (const int fps:{30,60,144}) {
         WeaponRuntime runtime;
         assert(runtime.Equip(revolver));
-        for (int i=0;i<3;++i) { assert(runtime.TryFire()); runtime.Update(revolver.fireInterval); }
+        for (int32_t i=0;i<3;++i) { assert(runtime.TryFire()); runtime.Update(revolver.fireInterval); }
         assert(runtime.StartReload());
         const double dt=1.0/fps;
         const double elapsedToReady=revolver.reloadStartTime+2.0*revolver.reloadPerRoundTime+revolver.reloadEndTime;
@@ -875,7 +876,7 @@ int main() {
         assert(weapon.Magazine()==12 && weapon.Reserve()==60);
         assert(!weapon.StartReload());
         int shots=0;
-        for (int i=0; i<12; ++i) {
+        for (int32_t i=0; i<12; ++i) {
             if (weapon.TryFire()) ++shots;
             assert(!weapon.TryFire());
             weapon.Update(.125f); assert(!weapon.TryFire());
@@ -895,7 +896,7 @@ int main() {
     {
         auto scarce=smg; scarce.reserveAmmo=10;
         WeaponRuntime weapon; weapon.Equip(scarce);
-        for (int i=0;i<25;++i) { assert(weapon.TryFire()); weapon.Update(1); }
+        for (int32_t i=0;i<25;++i) { assert(weapon.TryFire()); weapon.Update(1); }
         assert(weapon.Magazine()==5 && weapon.StartReload());
         weapon.Update(2); assert(weapon.Magazine()==15 && weapon.Reserve()==0 && !weapon.StartReload());
         auto quick=pistol; quick.reloadTime=0;
@@ -942,7 +943,7 @@ int main() {
     {
         std::mt19937 random(42);
         const yanEngine::Vector3 forward{0,0,1}, right{1,0,0}, up{0,1,0};
-        for (int i=0;i<100;++i) {
+        for (int32_t i=0;i<100;++i) {
             const auto ray=WeaponPelletDirection(forward,right,up,shotgun.hipSpreadDegrees,random);
             assert(std::abs(ray.x*ray.x+ray.y*ray.y+ray.z*ray.z-1)<1e-5f);
             assert(ray.z>=std::cos(shotgun.hipSpreadDegrees *.01745329252f)-1e-5f);

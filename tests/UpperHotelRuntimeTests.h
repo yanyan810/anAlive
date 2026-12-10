@@ -1,5 +1,6 @@
 #pragma once
 #include "PickupTestAim.h"
+#include <cstdint>
 #include "UpperHotelRouteChecks.h"
 #include "GameApp.h"
 #include "scene/Main/GameScene.h"
@@ -231,7 +232,7 @@ inline void RunUpperHotelRuntimeTests(yanEngine::GameApp& app) {
     const auto poolCount=game->enemyPool_.Active();
     input.keys_[DIK_K]=0x80; input.prevKeys_[DIK_K]=0;
     Require(game->HandleHotelEscapeKey(app),"K preview entry point");
-    for (int i=0;i<3;++i) {
+    for (int32_t i=0;i<3;++i) {
         input.keys_[DIK_K]=0x80; input.prevKeys_[DIK_K]=0;
         game->Update(app,.05f);
         Require(game->escapeMode_==GameScene::EscapeMode::Preview && game->escapeEnemies_.size()==3,"K preview and repeated trigger");
@@ -277,7 +278,7 @@ inline void RunUpperHotelRuntimeTests(yanEngine::GameApp& app) {
     if (std::wstring_view(GetCommandLineW()).find(L"--escape-launch-capture")!=std::wstring_view::npos) {
         std::filesystem::create_directories("generated/upper-hotel-tests/escape-launch-frames");
         game->Update(app,.25f);
-        for (int frame=0;frame<216;++frame) {
+        for (int32_t frame=0;frame<216;++frame) {
             const auto name="escape-launch-frames/frame-"+std::to_string(1000+frame).substr(1);
             captureFrame(name.c_str());
             game->Update(app,1.f/60);
@@ -348,7 +349,7 @@ inline void RunUpperHotelRuntimeTests(yanEngine::GameApp& app) {
         game->HandleInteraction(false,true);
         Require(!door.targetOpen,"door moved before E");
         game->HandleInteraction(true,true);
-        for (int i=0;i<30;++i) game->UpdateDoors(1.f/60);
+        for (int32_t i=0;i<30;++i) game->UpdateDoors(1.f/60);
         Require(door.targetOpen && door.angle==door.openAngle,"E opened "+name);
     },[&](const std::string_view& part,const yanEngine::Vector3& feet) {
         game->player_.SetStage(&game->level_.EditCollision(),feet,{});
@@ -434,7 +435,7 @@ inline void RunUpperHotelRuntimeTests(yanEngine::GameApp& app) {
                 "walk-through goal without another encounter or a kill requirement");
             if (std::wstring_view(GetCommandLineW()).find(L"--escape-camera-capture")!=std::wstring_view::npos) {
                 std::filesystem::create_directories("generated/upper-hotel-tests/escape-camera-frames");
-                for (int frame=0;frame<450;++frame) {
+                for (int32_t frame=0;frame<450;++frame) {
                     const auto name="escape-camera-frames/frame-"+std::to_string(1000+frame).substr(1);
                     captureFrame(name.c_str());
                     if (game->EscapePlaying()) game->Update(app,1.f/60);
@@ -473,13 +474,13 @@ inline void RunUpperHotelRuntimeTests(yanEngine::GameApp& app) {
     const auto index=game->level_.EditDoors().Nearest(game->level_.EditCollision(),startDoor);
     Require(index.has_value(),"open door must still be reachable");
     game->HandleInteraction(true,true);
-    for (int i=0;i<30;++i) game->UpdateDoors(1.f/60);
+    for (int32_t i=0;i<30;++i) game->UpdateDoors(1.f/60);
     Require(!game->level_.EditDoors().doors[*index].targetOpen && game->level_.EditDoors().doors[*index].angle==0,"E closes door");
 
     const auto fallToDeath=[&](const yanEngine::Vector3& from) {
         game->stage_.Reset();
         game->player_.SetStage(&game->level_.EditCollision(),from,{});
-        for (int i=0;i<90 && !game->gameOver_.Active();++i) game->Update(app,1.f/60);
+        for (int32_t i=0;i<90 && !game->gameOver_.Active();++i) game->Update(app,1.f/60);
         Require(game->player_.IsDead() && game->gameOver_.Active(),"fall must allow a retry");
     };
     fallToDeath({11,UpperHotelChecks::Upper,-.83f});
@@ -504,7 +505,7 @@ inline void RunUpperHotelRuntimeTests(yanEngine::GameApp& app) {
     const yanEngine::Vector3 outsideLedge{11,UpperHotelChecks::Lower,-2.2f};
     game->ConfigurePlacementTest(EnemyPlacements{});
     game->player_.SetStage(&game->level_.EditCollision(),outsideLedge,{});
-    for (int i=0;i<90 && !game->PlacementTestFinished();++i) game->Update(app,1.f/60);
+    for (int32_t i=0;i<90 && !game->PlacementTestFinished();++i) game->Update(app,1.f/60);
     Require(game->player_.IsDead() && game->PlacementTestFinished(),"F7 test play must end after a fatal fall");
     const auto stopped=game->player_.GetTransform().translate;
     game->Update(app,1.f/60);

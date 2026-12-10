@@ -1,4 +1,5 @@
 #include "ExternalGenericAIProvider.h"
+#include <cstdint>
 
 #include "DebugProtocol.h"
 
@@ -54,7 +55,7 @@ std::filesystem::path FindLocalConfig() {
         std::filesystem::current_path(), ExecutableDirectory()
     };
     for (auto root : roots) {
-        for (int depth = 0; depth < 7 && !root.empty(); ++depth) {
+        for (int32_t depth = 0; depth < 7 && !root.empty(); ++depth) {
             for (const auto& relative : {
                 std::filesystem::path("debug_ai.local.json"),
                 std::filesystem::path("config/debug_ai.local.json"),

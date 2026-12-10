@@ -1,4 +1,5 @@
 #include "EnemyPlacementEditorScene.h"
+#include <cstdint>
 #include "GameApp.h"
 #include "ImGuiManager.h"
 #include <cstdio>
@@ -214,7 +215,7 @@ void EnemyPlacementEditorScene::FocusCameraPoint() {
     camera_.Update();
 }
 std::string EnemyPlacementEditorScene::NewCameraPointId() const {
-    for (unsigned int n=1;;++n) {
+    for (uint32_t n=1;;++n) {
         const auto id="CameraPoint_"+std::to_string(n); bool used=false;
         for (const auto& d:cameraDrafts_) if (d.id==selectedCameraSequence_)
             for (const auto& p:d.points) used|=p.id==id;

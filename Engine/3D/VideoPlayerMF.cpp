@@ -1,4 +1,5 @@
 ﻿#include "VideoPlayerMF.h"
+#include <cstdint>
 #include <algorithm>
 #include <cassert>
 #include <cstring>
@@ -482,7 +483,7 @@ bool VideoPlayerMF::ReadNextFrame()
 	//   (audioが続くことがあるため)
 	const int kMaxReadsPerCall = 32;
 
-	for (int n = 0; n < kMaxReadsPerCall; ++n) {
+	for (int32_t n = 0; n < kMaxReadsPerCall; ++n) {
 
 		DWORD streamIndex = 0;
 		DWORD flags = 0;
@@ -621,7 +622,7 @@ void VideoPlayerMF::PumpAudio()
 	if (st.BuffersQueued >= kPumpAudioQueueTarget) return;
 
 	// 足りない分だけ読む
-	for (int i = 0; i < kPumpAudioReadsPerCall; ++i) {
+	for (int32_t i = 0; i < kPumpAudioReadsPerCall; ++i) {
 
 		DWORD streamIndex = 0;
 		DWORD flags = 0;

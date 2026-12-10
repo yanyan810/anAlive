@@ -1,5 +1,6 @@
 #pragma once
 #include "Player.h"
+#include <cstdint>
 #include "Enemy.h"
 #include "EnemyProjectile.h"
 #include <limits>
@@ -27,7 +28,7 @@ inline void RunEncapsulationChecks() {
     camera.SetFovY(std::numbers::pi_v<float>);
     camera.SetNearZ(1000); camera.SetFarClip(.1f); camera.SetOrthographic(true,nan);
     camera.Update();
-    for (int row=0;row<4;++row) for (int col=0;col<4;++col)
+    for (int32_t row=0;row<4;++row) for (int32_t col=0;col<4;++col)
         check(camera.GetProjectionMatrix().m[row][col]==projection.m[row][col]);
     camera.SetFovY(1); camera.SetAspect(2); camera.SetNearZ(.05f); camera.SetFarClip(600); camera.Update();
     check(camera.GetFovY()==1 && camera.GetProjectionMatrix().m[0][0]!=projection.m[0][0]);

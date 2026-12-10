@@ -1,4 +1,5 @@
 #include "StageLoader.h"
+#include <cstdint>
 #include "EnemySpawnSystem.h"
 #include "EnemyAI.h"
 #include "WeaponSystem.h"
@@ -49,7 +50,7 @@ int main() {
         assert(ids.insert(pickup.weaponId).second);
         const auto* d=weapons.Find(pickup.weaponId); assert(d);
         WeaponRuntime weapon;
-        for (int repeat=0;repeat<3;++repeat) {
+        for (int32_t repeat=0;repeat<3;++repeat) {
             assert(weapons.TryPickup(pickup.position,weapon));
             assert(weapon.Definition().id==pickup.weaponId && weapon.Magazine()==d->magazineSize);
             weapons.ResetPickups();

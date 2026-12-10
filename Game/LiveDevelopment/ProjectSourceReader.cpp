@@ -172,7 +172,7 @@ std::vector<std::string_view> Lines(const std::string_view& text) {
 std::string Excerpt(const std::vector<std::string_view>& lines, int first, int count, int& last) {
     std::string result;
     last = first - 1;
-    for (int i = first; i <= static_cast<int>(lines.size()) && i < first + count; ++i) {
+    for (int32_t i = first; i <= static_cast<int>(lines.size()) && i < first + count; ++i) {
         auto line = lines[i - 1];
         const bool shortened = line.size() > 1000;
         if (shortened) {

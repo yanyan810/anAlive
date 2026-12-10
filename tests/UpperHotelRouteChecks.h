@@ -1,5 +1,6 @@
 #pragma once
 #include "StageLoader.h"
+#include <cstdint>
 #include "StageProgress.h"
 #include "EnemyNavigation.h"
 
@@ -27,7 +28,7 @@ void WalkRoute(StageLoader& level, StageProgress& progress, Open open, Visit vis
         const float distance=std::hypot(destination.x-feet.x,destination.z-feet.z);
         const auto steps=std::max(1,static_cast<int>(std::ceil(distance/.075f)));
         const auto stride=yanEngine::Vector3{destination.x-feet.x,0,destination.z-feet.z}*(1.0f/static_cast<float>(steps));
-        for (int i=0;i<steps;++i) feet=world.MovePlayer(feet,feet+stride,tick,motion);
+        for (int32_t i=0;i<steps;++i) feet=world.MovePlayer(feet,feet+stride,tick,motion);
         Require(StageLength(feet-destination)<.21f && motion.grounded && !motion.fatalFall,
             std::string(name)+": reached "+std::to_string(feet.x)+", "+std::to_string(feet.y)+", "+std::to_string(feet.z));
     };
@@ -111,7 +112,7 @@ void WalkRoute(StageLoader& level, StageProgress& progress, Open open, Visit vis
     visit("ledge-extension",feet);
     auto fall=feet;
     auto falling=motion;
-    for (int i=0;i<75;++i) fall=world.MovePlayer(fall,fall+yanEngine::Vector3{0,0,-.075f},1.f/60,falling);
+    for (int32_t i=0;i<75;++i) fall=world.MovePlayer(fall,fall+yanEngine::Vector3{0,0,-.075f},1.f/60,falling);
     Require(fall.y<Lower-3 && falling.fatalFall,"4F ledge drop must be fatal");
     StageWorld::PlayerMotion fromUpper;
     const yanEngine::Vector3 aboveLedge{11,Upper,-.83f};

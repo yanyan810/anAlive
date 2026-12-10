@@ -1,5 +1,6 @@
 #pragma once
 #include "PickupTestAim.h"
+#include <cstdint>
 #include "HotelStageChecks.h"
 #include "GameApp.h"
 #include "scene/Main/GameScene.h"
@@ -124,8 +125,8 @@ inline void RunHotelStageRuntimeTests(yanEngine::GameApp& app) {
     game->weapons_=originalWeapons; game->player_.RestoreWeaponForDebug(originalWeapon);
     game->weaponVisuals_.front().spawnPose.reset();
     game->SyncWeaponVisuals(app);
-    for (int second=1;second<=30;++second) {
-        for (int frame=0;frame<60;++frame) {
+    for (int32_t second=1;second<=30;++second) {
+        for (int32_t frame=0;frame<60;++frame) {
             game->Update(app,1.0f/60);
             const auto& shutter=game->level_.EditShutters().shutters[0];
             Check(HotelStageChecks::Near(game->shutterVisuals_[0].model->GetTranslate().y,shutter.Position().y,.001f),"Actual Object3d position sync");

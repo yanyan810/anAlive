@@ -1,5 +1,6 @@
 #pragma once
 #include "GameApp.h"
+#include <cstdint>
 #include "scene/Main/GameScene.h"
 #include "DirectXTex.h"
 #include "ImGuiManager.h"
@@ -149,7 +150,7 @@ inline void RunWeaponReloadRuntimeTests(yanEngine::GameApp& app) {
         WeaponRuntime runtime;
         check(runtime.Equip(weapon),"Showroom timing fixture could not equip");
         const int rounds=weapon.reloadMode==WeaponReloadMode::kPerRound ? editor.PreviewReloadRounds(weapon) : 1;
-        for (int i=0;i<rounds;++i) { check(runtime.TryFire(),"Cannot prepare reload preview"); if (i+1<rounds) runtime.Update(1); }
+        for (int32_t i=0;i<rounds;++i) { check(runtime.TryFire(),"Cannot prepare reload preview"); if (i+1<rounds) runtime.Update(1); }
         check(runtime.StartReload(),"Cannot start reload timing fixture");
         runtime.Update(sample);
         const auto preview=SampleWeaponReload(*weapon.reloadMotion,editor.ReloadPreviewPlayback(weapon));
@@ -309,7 +310,7 @@ inline void RunWeaponReloadRuntimeTests(yanEngine::GameApp& app) {
             WeaponRuntime result;
             check(result.Equip(*weapon),"Cannot equip reload fixture");
             const int missing=perRound ? 3 : 1;
-            for (int i=0;i<missing;++i) { check(result.TryFire(),"Cannot prepare reload fixture"); if (i+1<missing) result.Update(1); }
+            for (int32_t i=0;i<missing;++i) { check(result.TryFire(),"Cannot prepare reload fixture"); if (i+1<missing) result.Update(1); }
             check(result.StartReload(),"Cannot start reload fixture");
             return result;
         };

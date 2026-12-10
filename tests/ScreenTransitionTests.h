@@ -1,5 +1,6 @@
 #pragma once
 #include "GameApp.h"
+#include <cstdint>
 #include "IScene.h"
 #include "DirectXCommon.h"
 #include "ImGuiManager.h"
@@ -211,7 +212,7 @@ inline void CheckCompletedTransition(yanEngine::GameApp& app, const std::string&
     auto& scenes = app.Scenes();
     const auto outStarts = scenes.Fade().StateStartCount(yanEngine::TransitionState::FadeOut);
     const auto inStarts = scenes.Fade().StateStartCount(yanEngine::TransitionState::FadeIn);
-    for (int frame=0; frame<12; ++frame) {
+    for (int32_t frame=0; frame<12; ++frame) {
         app.Update(0, 1.0f/60);
         Draw(app, false); // Normal gameplay can capture the mouse after FadeIn.
         Check(scenes.CurrentName()==scene && !scenes.IsTransitioning() && scenes.Fade().Alpha()==0 &&
@@ -270,7 +271,7 @@ inline void RunScreenTransitionTests(yanEngine::GameApp& app) {
     bool opaqueScene = true, monotonicDisplay = true;
     std::ofstream frames("generated/transition-tests/fade-in-frames.csv");
     frames << "frame,fade_alpha,scene_min_alpha,displayed_energy\n";
-    for (int step=0; step<15; ++step) {
+    for (int32_t step=0; step<15; ++step) {
         const auto frame = CaptureFadeFrame(app, fade);
         frames << step << ',' << fade.Alpha() << ',' << static_cast<int>(frame.sceneMinAlpha) << ',' << frame.displayedEnergy << '\n';
         opaqueScene = opaqueScene && frame.sceneMinAlpha==255;
@@ -290,7 +291,7 @@ inline void RunScreenTransitionTests(yanEngine::GameApp& app) {
     Check(scenes.TransitionTo("Game",.05f,.05f), "Stage entry request rejected");
     bool checkedPlacement = false;
     std::vector<uint8_t> pickupPixels;
-    for (int frame=0; frame<60 && scenes.IsTransitioning(); ++frame) {
+    for (int32_t frame=0; frame<60 && scenes.IsTransitioning(); ++frame) {
         app.Update(0,1.0f/60);
         auto* incoming = dynamic_cast<GameScene*>(scenes.Current());
         if (incoming && !checkedPlacement && scenes.Fade().State()==yanEngine::TransitionState::Hold) {
@@ -402,7 +403,7 @@ inline void RunScreenTransitionTests(yanEngine::GameApp& app) {
             Check(!panel || !panel->Active, "Transition debug panel overlaps Showroom");
         }
     };
-    for (int i=0;i<24 && scenes.IsTransitioning();++i) {
+    for (int32_t i=0;i<24 && scenes.IsTransitioning();++i) {
         scenes.Update(app,.25f);
         drawShowroom();
     }
@@ -458,7 +459,7 @@ inline void RunScreenTransitionTests(yanEngine::GameApp& app) {
     Check(!scenes.TransitionTo("Missing") && !scenes.TransitionTo("TransitionProbeA",-1,1), "Invalid scene request accepted");
     scenes.Fade().FadeOut(1);
     app.Update(0,.025f); const auto alpha = scenes.Fade().Alpha();
-    for (int tick=0; tick<8; ++tick) scenes.UpdateScene(app, 100);
+    for (int32_t tick=0; tick<8; ++tick) scenes.UpdateScene(app, 100);
     Check(alpha==.025f && scenes.Fade().Alpha()==alpha, "Simulation ticks changed unscaled fade clock");
     scenes.Fade().Reset();
     Check(scenes.TransitionTo("TransitionProbeA",0,.75f), "Slow first frame transition rejected");

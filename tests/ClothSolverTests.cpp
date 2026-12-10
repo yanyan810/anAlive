@@ -1,4 +1,5 @@
 #include "../Engine/Physics/ClothSolver.h"
+#include <cstdint>
 #include <cassert>
 #include <cmath>
 #include <iostream>
@@ -21,7 +22,7 @@ int main() {
     assert(capsule.Project(p)); assert(Length(p.position-capsule.ClosestPoint(p.position))>=.514f);
     capsule.b=capsule.a; p.position=capsule.a; assert(capsule.Project(p));
     auto s=Chain(); s.particles[1].position={.4f,-.9f,0}; s.particles[1].previous=s.particles[1].position;
-    for(int i=0;i<600;++i) s.Update(1.0f/60,{});
+    for(int32_t i=0;i<600;++i) s.Update(1.0f/60,{});
     assert(Length(s.particles[0].position)==0);
     assert(std::abs(Length(s.particles[1].position)-1)<.002f);
     assert(std::abs(s.particles[1].position.x)<.01f);
@@ -33,8 +34,8 @@ int main() {
     s.Update(std::numeric_limits<float>::quiet_NaN(),{}); s.Update(-1,{});
     assert(Length(s.particles[1].position-before)==0);
     auto a=Chain(),b=Chain();
-    for(int i=0;i<120;++i) a.Update(1.0f/30,{});
-    for(int i=0;i<240;++i) b.Update(1.0f/60,{});
+    for(int32_t i=0;i<120;++i) a.Update(1.0f/30,{});
+    for(int32_t i=0;i<240;++i) b.Update(1.0f/60,{});
     assert(Length(a.particles[1].position-b.particles[1].position)<.001f);
     auto highFps=Chain();
     highFps.particles[0].target={.01f,0,0}; highFps.Update(1.0f/240,{});
@@ -103,14 +104,14 @@ int main() {
     assert(sampled.sampleContacts==0);
     // Zero samples is numerically identical to the previous solver, even with segment topology present.
     auto legacy=Chain(),compatible=Chain(); compatible.collisionSegments={{0,1,false}};
-    for(int i=0;i<120;++i) { legacy.Update(1.0f/60,{capsule}); compatible.Update(1.0f/60,{capsule}); }
+    for(int32_t i=0;i<120;++i) { legacy.Update(1.0f/60,{capsule}); compatible.Update(1.0f/60,{capsule}); }
     assert(Length(legacy.particles[1].position-compatible.particles[1].position)==0);
     // Uniform reference-frame translation must not create artificial drag.
     yanEngine::ClothSolver translated; translated.particles.resize(1);
     translated.settings.gravity={0,0,0}; translated.settings.stiffness=0;
     translated.settings.damping=.5f; translated.settings.dampingRelativeToAnimation=true;
     translated.Reset(); translated.particles[0].previous={-.01f,0,0};
-    for(int frame=1;frame<=120;++frame) {
+    for(int32_t frame=1;frame<=120;++frame) {
         translated.particles[0].target={frame*.01f,0,0};
         translated.Update(1.0f/120,{});
         assert(Length(translated.particles[0].position-translated.particles[0].target)<.00001f);

@@ -1,4 +1,5 @@
 #include "CGTestScene.h"
+#include <cstdint>
 
 #include "Camera.h"
 #include "DirectXCommon.h"
@@ -141,7 +142,7 @@ void CGTestScene::DrawImGui(yanEngine::GameApp&) {
     if (!animationNames_.empty()) {
         const char* preview = animationNames_[selectedAnimation_].c_str();
         if (ImGui::BeginCombo("Clip", preview)) {
-            for (int i = 0; i < static_cast<int>(animationNames_.size()); ++i) {
+            for (int32_t i = 0; i < static_cast<int>(animationNames_.size()); ++i) {
                 const bool selected = i == selectedAnimation_;
                 if (ImGui::Selectable(animationNames_[i].c_str(), selected)) {
                     SelectAnimation_(i);

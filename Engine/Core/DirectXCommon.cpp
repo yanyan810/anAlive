@@ -1,4 +1,5 @@
 ﻿#include "../Utility/AssetLoadProfile.h"
+#include <cstdint>
 #include "DirectXCommon.h"
 #include "LocalLight.h"
 #include <cassert>
@@ -887,7 +888,7 @@ D3D12_BLEND_DESC DirectXCommon::GetBlendDesc() const {
 		D3D12_COLOR_WRITE_ENABLE_ALL
 	};
 
-	for (int i = 0; i < 8; ++i) {
+	for (int32_t i = 0; i < 8; ++i) {
 		desc.RenderTarget[i] = defaultBlend;
 	}
 	return desc;

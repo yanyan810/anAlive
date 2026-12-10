@@ -1,4 +1,5 @@
 #include "ParticleManager.h"
+#include <cstdint>
 #include "DirectXCommon.h"
 #include "Camera.h" 
 #include "Model.h"
@@ -1562,7 +1563,7 @@ void ParticleManager::DrawImGuiContents(const std::string& settingsFile) {
                     "Diamond", "Flame (Flat)", "Flame Volume", "Flame Glow", "Spark Streak", "Soft Disc",
                     "Procedural Smoke"
                 };
-                for (int i = 0; i < IM_ARRAYSIZE(primNames); ++i) {
+                for (int32_t i = 0; i < IM_ARRAYSIZE(primNames); ++i) {
                     if (ImGui::Selectable(primNames[i], false)) {
                         group.model = GetOrMakeParticlePrimitiveModel(i);
                         group.modelType = 1;

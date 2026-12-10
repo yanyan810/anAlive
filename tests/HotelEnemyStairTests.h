@@ -1,5 +1,6 @@
 #pragma once
 #include "GameApp.h"
+#include <cstdint>
 #include "scene/Main/GameScene.h"
 #include "ImGuiManager.h"
 #include "DirectXTex.h"
@@ -55,7 +56,7 @@ inline void RunHotelEnemyStairTests(yanEngine::GameApp& app) {
     };
     for (const auto& scenario:scenarios) {
         prepare(scenario.enemy,scenario.starts,scenario.target); bool arrived=false,captured=false;
-        for (int frame=0;frame<5400;++frame) {
+        for (int32_t frame=0;frame<5400;++frame) {
             std::vector<yanEngine::Vector3> previous; for (auto* enemy:game->enemies_) previous.push_back(enemy->GetPosition());
             game->player_.ResetHPForDebug(); game->Update(app,1.f/60);
             arrived=true;
@@ -76,7 +77,7 @@ inline void RunHotelEnemyStairTests(yanEngine::GameApp& app) {
         if (std::string(scenario.id)=="west-partial") {
             game->player_.SetStage(&game->level_.EditCollision(),{9,6,10.8f},{});
             arrived=false;
-            for (int frame=0;frame<2400;++frame) {
+            for (int32_t frame=0;frame<2400;++frame) {
                 game->player_.ResetHPForDebug(); game->Update(app,1.f/60);
                 const auto* enemy=game->enemies_.front(); const auto p=enemy->GetPosition(); const auto& d=enemy->Definition();
                 check(EnemyNavigation::Clear(&game->level_.EditCollision(),p,p,d.collisionRadius,d.collisionHeight),"Moving stair target caused wall penetration");

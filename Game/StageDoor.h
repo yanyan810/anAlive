@@ -1,5 +1,6 @@
 #pragma once
 #include "StageWorld.h"
+#include <cstdint>
 #include <optional>
 
 struct StageDoor {
@@ -81,7 +82,7 @@ public:
             if (travel == 0) continue;
             const int steps = static_cast<int>(std::ceil(std::abs(travel) / .025f));
             const float start = door.angle;
-            for (int step = 1; step <= steps; ++step) {
+            for (int32_t step = 1; step <= steps; ++step) {
                 const float swing = step == steps && travel == target - start ? target : start + travel * step / steps;
                 auto box = door.BoxAt(swing);
                 if (occupied(box)) break;

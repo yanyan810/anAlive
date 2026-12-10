@@ -1,5 +1,6 @@
 #pragma once
 #include "GameApp.h"
+#include <cstdint>
 #include "scene/Debug/EnemyPlacementEditorScene.h"
 #include "ImGuiManager.h"
 #include "DirectXTex.h"
@@ -13,7 +14,7 @@ inline void RunEnemyPlacementEditorTests(yanEngine::GameApp& app) {
     };
     const auto transition=[&](const char* scene) {
         check(app.Scenes().TransitionTo(scene,.05f,.05f),"fade transition rejected");
-        for (int i=0;i<60 && app.Scenes().IsTransitioning();++i) {
+        for (int32_t i=0;i<60 && app.Scenes().IsTransitioning();++i) {
             app.ImGui()->Begin(); app.Update(1.f/60,1.f/60); app.Draw();
         }
         check(app.Scenes().CurrentName()==scene && !app.Scenes().IsTransitioning(),"fade transition did not complete");
@@ -50,7 +51,7 @@ inline void RunEnemyPlacementEditorTests(yanEngine::GameApp& app) {
     auto* shared=editor->environment_.GetModel();
     yanEngine::Object3d normal; normal.Initialize(app.ObjCom(),app.Dx()); normal.SetCamera(&editor->camera_); normal.SetModel(shared);
     check(normal.GetHiddenMeshes().empty(),"editor mask leaked to another object sharing the model");
-    for (int floor=1;floor<=3;++floor) {
+    for (int32_t floor=1;floor<=3;++floor) {
         editor->floor_=floor; editor->ApplyVisibility(); frame();
         check(editor->level_.EditCollision().colliders.size()==colliders.size(),"floor hiding modified collision count");
         for (size_t i=0;i<colliders.size();++i)
@@ -257,7 +258,7 @@ inline void RunEnemyPlacementEditorTests(yanEngine::GameApp& app) {
         CameraSequence::ToJson({test.startSequence_.Definition()}) == CameraSequence::ToJson({*savedStart}),
         "normal intro did not consume loaded F7 camera definition");
     test.FinishStartSequence(app); test.placementTest_=placementTest; test.level_.EditCameraSequences()=originalSequences;
-    for (int i=0;i<10;++i) { test.player_.ResetHPForDebug(); test.Update(app,1.f/60); }
+    for (int32_t i=0;i<10;++i) { test.player_.ResetHPForDebug(); test.Update(app,1.f/60); }
     capture(L"generated/placement-tests/gameplay.png");
     editor->StopTest(app);
     check(!editor->test_ && editor->placements_.Json()==edited,"test movement contaminated editing data");
@@ -336,7 +337,7 @@ inline void RunEnemyPlacementEditorTests(yanEngine::GameApp& app) {
     editor->LoadStage(app,"stage03"); frame(); editor->StartTest(app); frame(); editor->StopTest(app); frame();
     const auto warmActive=app.Srv()->ActiveCount();
     const auto warmHigh=app.Srv()->HighWaterMark();
-    for (int cycle=0;cycle<8;++cycle) {
+    for (int32_t cycle=0;cycle<8;++cycle) {
         const auto before=app.Srv()->ActiveCount();
         editor->LoadStage(app,"stage03"); frame();
         check(app.Srv()->ActiveCount()==before,"preview reload leaked SRV descriptors");

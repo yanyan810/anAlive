@@ -1,4 +1,5 @@
 ﻿#include "SkinnedModel.h"
+#include <cstdint>
 
 #include <assimp/Importer.hpp>
 #include <assimp/scene.h>
@@ -117,7 +118,7 @@ void SkinnedModel::LoadFbx_(const std::string& filePath)
 			nodes_.push_back(nd);
 			nodeNameToIndex_[nd.name] = myIndex;
 
-			for (unsigned int i = 0; i < node->mNumChildren; ++i) {
+			for (uint32_t i = 0; i < node->mNumChildren; ++i) {
 				buildNode(node->mChildren[i], myIndex);
 			}
 			return myIndex;
@@ -139,7 +140,7 @@ void SkinnedModel::LoadFbx_(const std::string& filePath)
 	vertices_.clear();
 	vertices_.resize(mesh->mNumVertices);
 
-	for (unsigned int i = 0; i < mesh->mNumVertices; ++i) {
+	for (uint32_t i = 0; i < mesh->mNumVertices; ++i) {
 		SkinVertex v{};
 
 		aiVector3D p = mesh->mVertices[i];
@@ -151,7 +152,7 @@ void SkinnedModel::LoadFbx_(const std::string& filePath)
 		v.texCoord = { uv.x, 1.0f - uv.y };
 
 		// ボーン情報は一旦全部 0 初期化
-		for (int k = 0; k < 4; ++k) {
+		for (int32_t k = 0; k < 4; ++k) {
 			v.boneIndex[k] = 0;
 			v.boneWeight[k] = 0.0f;
 		}
@@ -163,7 +164,7 @@ void SkinnedModel::LoadFbx_(const std::string& filePath)
 	bones_.clear();
 	bones_.reserve(mesh->mNumBones);
 
-	for (unsigned int bi = 0; bi < mesh->mNumBones; ++bi) {
+	for (uint32_t bi = 0; bi < mesh->mNumBones; ++bi) {
 		const aiBone* bone = mesh->mBones[bi];
 
 		Bone b{};
@@ -183,14 +184,14 @@ void SkinnedModel::LoadFbx_(const std::string& filePath)
 		bones_.push_back(b);
 
 		// ★ 頂点ウェイトを詰める（ここが今コメントアウトされてた部分）
-		for (unsigned int wi = 0; wi < bone->mNumWeights; ++wi) {
+		for (uint32_t wi = 0; wi < bone->mNumWeights; ++wi) {
 			const aiVertexWeight& w = bone->mWeights[wi];
 			unsigned int vtxId = w.mVertexId;
 			float weight = w.mWeight;
 			assert(vtxId < vertices_.size());
 
 			// 空いているスロットに詰める（最大4つ）
-			for (int k = 0; k < 4; ++k) {
+			for (int32_t k = 0; k < 4; ++k) {
 				if (vertices_[vtxId].boneWeight[k] == 0.0f) {
 					vertices_[vtxId].boneIndex[k] = static_cast<uint32_t>(bi);
 					vertices_[vtxId].boneWeight[k] = weight;
@@ -207,7 +208,7 @@ void SkinnedModel::LoadFbx_(const std::string& filePath)
 			v.boneWeight[2] + v.boneWeight[3];
 		if (sum > 0.0f) {
 			float inv = 1.0f / sum;
-			for (int k = 0; k < 4; ++k) {
+			for (int32_t k = 0; k < 4; ++k) {
 				v.boneWeight[k] *= inv;
 			}
 		} else {
@@ -222,7 +223,7 @@ void SkinnedModel::LoadFbx_(const std::string& filePath)
 
 	std::function<void(const aiNode*)> registerNode = [&](const aiNode* node) {
 		nodeMap[node->mName.C_Str()] = node;
-		for (unsigned int i = 0; i < node->mNumChildren; ++i) {
+		for (uint32_t i = 0; i < node->mNumChildren; ++i) {
 			registerNode(node->mChildren[i]);
 		}
 		};
@@ -285,7 +286,7 @@ void SkinnedModel::LoadFbx_(const std::string& filePath)
 		// チャンネルごとにコピー
 		anime_.channels.clear();
 		anime_.channels.reserve(aiAnime->mNumChannels);
-		for (unsigned int ci = 0; ci < aiAnime->mNumChannels; ++ci) {
+		for (uint32_t ci = 0; ci < aiAnime->mNumChannels; ++ci) {
 			const aiNodeAnim* nodeAnime = aiAnime->mChannels[ci];
 			if (!nodeAnime) { continue; }
 
@@ -312,7 +313,7 @@ void SkinnedModel::LoadFbx_(const std::string& filePath)
 
 			// 位置キー
 			ch.posKeys.reserve(nodeAnime->mNumPositionKeys);
-			for (unsigned int k = 0; k < nodeAnime->mNumPositionKeys; ++k) {
+			for (uint32_t k = 0; k < nodeAnime->mNumPositionKeys; ++k) {
 				const aiVectorKey& key = nodeAnime->mPositionKeys[k];
 				AnimKeyVec3 ak{};
 				ak.time = static_cast<float>(key.mTime / ticksPerSecond);
@@ -322,7 +323,7 @@ void SkinnedModel::LoadFbx_(const std::string& filePath)
 
 			// 回転キー（クォータニオン）
 			ch.rotKeys.reserve(nodeAnime->mNumRotationKeys);
-			for (unsigned int k = 0; k < nodeAnime->mNumRotationKeys; ++k) {
+			for (uint32_t k = 0; k < nodeAnime->mNumRotationKeys; ++k) {
 				const aiQuatKey& key = nodeAnime->mRotationKeys[k];
 				AnimKeyQuat ak{};
 				ak.time = static_cast<float>(key.mTime / ticksPerSecond);
@@ -335,7 +336,7 @@ void SkinnedModel::LoadFbx_(const std::string& filePath)
 
 			// スケールキー
 			ch.scaleKeys.reserve(nodeAnime->mNumScalingKeys);
-			for (unsigned int k = 0; k < nodeAnime->mNumScalingKeys; ++k) {
+			for (uint32_t k = 0; k < nodeAnime->mNumScalingKeys; ++k) {
 				const aiVectorKey& key = nodeAnime->mScalingKeys[k];
 				AnimKeyVec3 ak{};
 				ak.time = static_cast<float>(key.mTime / ticksPerSecond);
@@ -355,11 +356,11 @@ void SkinnedModel::LoadFbx_(const std::string& filePath)
 	std::vector<SkinVertex> ordered;
 	ordered.reserve(mesh->mNumFaces * 3);
 
-	for (unsigned int f = 0; f < mesh->mNumFaces; ++f) {
+	for (uint32_t f = 0; f < mesh->mNumFaces; ++f) {
 		const aiFace& face = mesh->mFaces[f];
 		assert(face.mNumIndices == 3); // Triangulate 済み前提
 
-		for (unsigned int j = 0; j < 3; ++j) {
+		for (uint32_t j = 0; j < 3; ++j) {
 			unsigned int idx = face.mIndices[j];
 			assert(idx < vertices_.size());
 			ordered.push_back(vertices_[idx]);

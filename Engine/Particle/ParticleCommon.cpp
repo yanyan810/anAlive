@@ -1,4 +1,5 @@
 ﻿#include "ParticleCommon.h"
+#include <cstdint>
 #include <cassert>
 
 namespace yanEngine {
@@ -17,7 +18,7 @@ void ParticleCommon::Initialize(DirectXCommon* dxCommon)
     CreateUpdateComputePipelineState(); // ★追加
 
     // ★ 全BlendMode分 PSO を事前生成
-    for (int i = 0; i < static_cast<int>(BlendMode::kCountOfBlendMode); ++i) {
+    for (int32_t i = 0; i < static_cast<int>(BlendMode::kCountOfBlendMode); ++i) {
         CreateGraphicsPipelineState(static_cast<BlendMode>(i), true);
         CreateGraphicsPipelineState(static_cast<BlendMode>(i), false);
     }

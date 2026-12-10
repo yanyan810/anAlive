@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Windows.h>
+#include <cstdint>
 #include <filesystem>
 
 namespace yanEngine {
@@ -19,7 +20,7 @@ public:
         const DWORD access = cleanup ? GENERIC_READ | GENERIC_WRITE : GENERIC_READ;
         const DWORD share = cleanup ? 0 : FILE_SHARE_READ;
 
-        for (int attempt = 0; attempt < (cleanup ? 1 : 40); ++attempt) {
+        for (int32_t attempt = 0; attempt < (cleanup ? 1 : 40); ++attempt) {
             const auto handle = CreateFileW(path.c_str(), access, share, nullptr, OPEN_ALWAYS,
                 FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
             if (handle != INVALID_HANDLE_VALUE) {

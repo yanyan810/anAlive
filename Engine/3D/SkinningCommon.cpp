@@ -1,4 +1,5 @@
 #include "SkinningCommon.h"
+#include <cstdint>
 #include <cassert>
 
 namespace yanEngine {
@@ -238,7 +239,7 @@ void SkinningCommon::CreateGraphicsPipelineState()
     auto vs = dx_->CompileShader(L"resources/shaders/SkinnedObject.VS.hlsl", L"vs_6_0");
     auto ps = dx_->CompileShader(L"resources/shaders/Object3D.PS.hlsl", L"ps_6_0");
 
-    for (int i = 0; i < static_cast<int>(BlendMode::Count); ++i) {
+    for (int32_t i = 0; i < static_cast<int>(BlendMode::Count); ++i) {
         BlendMode mode = static_cast<BlendMode>(i);
 
         const auto blend = MeshBlendDescription(mode);
@@ -281,7 +282,7 @@ void SkinningCommon::CreateEnvMapGraphicsPipelineState()
     auto vs = dx_->CompileShader(L"resources/shaders/SkinnedObject.VS.hlsl", L"vs_6_0");
     auto ps = dx_->CompileShader(L"resources/shaders/SkinnedObjectEnvMap.PS.hlsl", L"ps_6_0");
 
-    for (int i = 0; i < static_cast<int>(BlendMode::Count); ++i) {
+    for (int32_t i = 0; i < static_cast<int>(BlendMode::Count); ++i) {
         BlendMode mode = static_cast<BlendMode>(i);
 
         const auto blend = MeshBlendDescription(mode);

@@ -1,4 +1,5 @@
 #include "EnemyPlacementEditorScene.h"
+#include <cstdint>
 #include "GameApp.h"
 #include "ImGuiManager.h"
 #include <numbers>
@@ -450,7 +451,7 @@ void EnemyPlacementEditorScene::DrawStagePlacementMarkers(yanEngine::GameApp& ap
             if (gizmo_==0) {
                 const yanEngine::Vector3 axes[]={{1.5f,0,0},{0,1.5f,0},{0,0,1.5f}};
                 const ImU32 colors[]={IM_COL32(255,60,60,255),IM_COL32(70,255,90,255),IM_COL32(80,130,255,255)};
-                for (int axis=0;axis<3;++axis) {
+                for (int32_t axis=0;axis<3;++axis) {
                     ImVec2 end; if (!project(position+yanEngine::Vector3{0,.2f,0}+axes[axis],end)) continue;
                     draw->AddLine(center,end,colors[axis],3); draw->AddCircleFilled(end,6,colors[axis]);
                     if (hover && ImGui::IsMouseClicked(0) && std::hypot(mouse.x-end.x,mouse.y-end.y)<10) { dragAxis_=axis; dragWorld_=position; usedGizmo=true; }
@@ -482,8 +483,8 @@ void EnemyPlacementEditorScene::DrawStagePlacementMarkers(yanEngine::GameApp& ap
         const auto center=Position(row); const auto& size=row.at("size");
         if (!VisibleFloor(metadata_.FloorAt(center.y))) continue;
         const yanEngine::Vector3 half{size[0].get<float>()*.5f,size[1].get<float>()*.5f,size[2].get<float>()*.5f};
-        yanEngine::Vector3 corners[8]; for (int i=0;i<8;++i) corners[i]=center+yanEngine::Vector3{i&1 ? half.x : -half.x,i&2 ? half.y : -half.y,i&4 ? half.z : -half.z};
-        for (int i=0;i<8;++i) for (int bit:{1,2,4}) if (!(i&bit)) {
+        yanEngine::Vector3 corners[8]; for (int32_t i=0;i<8;++i) corners[i]=center+yanEngine::Vector3{i&1 ? half.x : -half.x,i&2 ? half.y : -half.y,i&4 ? half.z : -half.z};
+        for (int32_t i=0;i<8;++i) for (int32_t bit:{1,2,4}) if (!(i&bit)) {
             ImVec2 a,b; if (project(corners[i],a) && project(corners[i|bit],b)) draw->AddLine(a,b,IM_COL32(220,100,255,180),2);
         }
         ImVec2 p; if (project(center,p)) draw->AddText(p,IM_COL32(220,100,255,255),row.at("id").get<std::string>().c_str());

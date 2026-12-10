@@ -1,4 +1,5 @@
 #include "ProjectResearch.h"
+#include <cstdint>
 
 #include <algorithm>
 #include <map>
@@ -247,7 +248,7 @@ Turn Investigate(const SourceReader& source, const Limits& limits, std::string q
     int reads = 0;
     bool forceAnswer = false;
     size_t sent = 0;
-    for (int step = 0; step <= limits.steps; ++step) {
+    for (int32_t step = 0; step <= limits.steps; ++step) {
         turn.progress.activity = "AI が調査手順または回答を検討中…";
         report(turn.progress);
         const auto canSearch = step < limits.steps;

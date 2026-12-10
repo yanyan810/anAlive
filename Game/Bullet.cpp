@@ -1,4 +1,5 @@
 ﻿#include "Bullet.h"
+#include <cstdint>
 
 namespace {
     yanEngine::Vector3 Cross(const yanEngine::Vector3& a, const yanEngine::Vector3& b) {
@@ -165,7 +166,7 @@ size_t BulletSimulation::SpawnShot(const WeaponDefinition& weapon, const yanEngi
     const auto aimUp = Unit(Cross(aimForward, aimRight), up);
     const float spread = WeaponSpreadHalfAngleDegrees(weapon, adsBlend);
     size_t spawned = 0;
-    for (int pellet=0; pellet<weapon.pelletCount; ++pellet) {
+    for (int32_t pellet=0; pellet<weapon.pelletCount; ++pellet) {
         Bullet bullet;
         bullet.position = muzzle;
         bullet.direction = WeaponPelletDirection(aimForward, aimRight, aimUp, spread, random);

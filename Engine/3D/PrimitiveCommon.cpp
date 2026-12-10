@@ -1,4 +1,5 @@
 #include "PrimitiveCommon.h"
+#include <cstdint>
 #include "LocalLight.h"
 
 namespace yanEngine {
@@ -25,7 +26,7 @@ void PrimitiveCommon::CreateGraphicsPipelineState() {
     Microsoft::WRL::ComPtr<IDxcBlob> vs = dx_->CompileShader(L"resources/shaders/Object3D.VS.hlsl", L"vs_6_0");
     Microsoft::WRL::ComPtr<IDxcBlob> ps = dx_->CompileShader(L"resources/shaders/Object3D.PS.hlsl", L"ps_6_0");
 
-    for (int i = 0; i < static_cast<int>(BlendMode::Count); ++i) {
+    for (int32_t i = 0; i < static_cast<int>(BlendMode::Count); ++i) {
         BlendMode mode = static_cast<BlendMode>(i);
 
         // === Blend ===
@@ -95,7 +96,7 @@ void PrimitiveCommon::CreateEnvMapGraphicsPipelineState() {
     Microsoft::WRL::ComPtr<IDxcBlob> ps =
         dx_->CompileShader(L"resources/shaders/Object3dEnvMap.PS.hlsl", L"ps_6_0");
 
-    for (int i = 0; i < static_cast<int>(BlendMode::Count); ++i) {
+    for (int32_t i = 0; i < static_cast<int>(BlendMode::Count); ++i) {
         BlendMode mode = static_cast<BlendMode>(i);
 
         const auto blend = MeshBlendDescription(mode);

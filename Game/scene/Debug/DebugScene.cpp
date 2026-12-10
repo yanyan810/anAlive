@@ -1,4 +1,5 @@
 #include "DebugScene.h"
+#include <cstdint>
 #include "GameApp.h"
 #include "Input.h"
 #include "ModelManager.h"
@@ -97,7 +98,7 @@ void DebugScene::DrawImGui(yanEngine::GameApp& /*app*/)
     ImGui::Separator();
 
     // 読み込んだオブジェクト一覧を表示
-    for (int i = 0; i < (int)levelData_.objects.size(); ++i) {
+    for (int32_t i = 0; i < (int)levelData_.objects.size(); ++i) {
         const auto& obj = levelData_.objects[i];
         if (ImGui::TreeNode(std::format("[{}] {}", i, obj.name).c_str())) {
             ImGui::Text("File: %s", obj.fileName.c_str());

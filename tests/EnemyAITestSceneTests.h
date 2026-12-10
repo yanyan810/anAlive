@@ -1,5 +1,6 @@
 #pragma once
 #include "GameApp.h"
+#include <cstdint>
 #include "scene/Debug/EnemyAITestScene.h"
 #include "scene/Flow/TitleScene.h"
 #include "ImGuiManager.h"
@@ -21,7 +22,7 @@ inline void RunEnemyAITestSceneTests(yanEngine::GameApp& app, bool checkLiveDiag
     };
     const auto transition=[&](const char* name) {
         check(app.Scenes().TransitionTo(name,.05f,.05f),"transition rejected");
-        for (int i=0;i<60 && app.Scenes().IsTransitioning();++i) frame();
+        for (int32_t i=0;i<60 && app.Scenes().IsTransitioning();++i) frame();
         check(!app.Scenes().IsTransitioning() && app.Scenes().CurrentName()==name,"fade transition did not finish");
     };
     check(dynamic_cast<TitleScene*>(app.Scenes().Current())!=nullptr,"initial title missing");
@@ -395,12 +396,12 @@ inline void RunEnemyAITestSceneTests(yanEngine::GameApp& app, bool checkLiveDiag
     auto* corner=scene->enemies_[3];
     { auto senses=corner->Senses(); senses.detectionTime=0; senses.fieldOfView=360; corner->ConfigureSenses(senses); }
     const yanEngine::Vector3 observed{-24,0,20}, hidden{-14,0,40};
-    for (int i=0;i<5;++i) corner->Update(.1f,observed+yanEngine::Vector3{static_cast<float>(i-4),0,0},&scene->world_);
+    for (int32_t i=0;i<5;++i) corner->Update(.1f,observed+yanEngine::Vector3{static_cast<float>(i-4),0,0},&scene->world_);
     check(corner->AI().visible && corner->GetState()==EnemyState::Chase,"corner area cannot initially detect player");
     check(corner->AI().memory.count>=2 && corner->AI().memory.hasDirection && corner->AI().memory.escapeDirection.x>.9f,"lateral visible history did not infer east escape");
     double lastVisibleTime=corner->AI().memory.samples[corner->AI().memory.count-1].time;
     const auto chaseStart=corner->GetPosition();
-    for (int i=0;i<600;++i) {
+    for (int32_t i=0;i<600;++i) {
         const auto damage=corner->Update(.1f,hidden,&scene->world_);
         const auto& ai=corner->AI();
         check(ai.pursuitOrdered && StageLength(ai.lastSeen-hidden)<.001f &&
@@ -434,7 +435,7 @@ inline void RunEnemyAITestSceneTests(yanEngine::GameApp& app, bool checkLiveDiag
         check(enemy->AI().pursuitOrdered,"pooled enemy did not latch its own discovery");
         { auto senses=enemy->Senses(); senses.viewDistance=0; senses.loseSightTime=0;
           senses.searchDuration=0; senses.memoryRetentionTime=.2f; enemy->ConfigureSenses(senses); }
-        for (int i=0;i<70;++i) enemy->Update(.1f,{1000,0,1000},&scene->world_);
+        for (int32_t i=0;i<70;++i) enemy->Update(.1f,{1000,0,1000},&scene->world_);
         check(enemy->GetState()==EnemyState::Chase && enemy->AI().pursuitOrdered && !enemy->AI().visible &&
             enemy->AI().lastSeen.x==1000 && enemy->AI().lastSeen.z==1000,"live sense tuning or distance loss cleared discovery");
     };

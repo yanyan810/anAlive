@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "GameApp.h"
+#include <cstdint>
 #include "Object3dCommon.h"
 #include "RenderManager.h"
 #include "SceneManager.h"
@@ -190,8 +191,8 @@ inline void RunMuzzleDirectionStudy(yanEngine::GameApp& app) {
                 const int xCenter = static_cast<int>((screenX + 1.0f) * img.width * 0.5f);
                 const int yCenter = static_cast<int>(img.height / 2);
                 float pixelSum = 0.0f;
-                for (int y = yCenter - radius; y <= yCenter + radius; ++y) {
-                    for (int x = xCenter - radius; x <= xCenter + radius; ++x) {
+                for (int32_t y = yCenter - radius; y <= yCenter + radius; ++y) {
+                    for (int32_t x = xCenter - radius; x <= xCenter + radius; ++x) {
                         const auto* rgb = img.pixels + y * img.rowPitch + x * 4;
                         pixelSum += (rgb[0] + rgb[1] + rgb[2]) / 3.0f;
                     }

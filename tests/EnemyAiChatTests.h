@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameApp.h"
+#include <cstdint>
 #include "ImGuiManager.h"
 #include "scene/Debug/EnemyAITestScene.h"
 #include <filesystem>
@@ -38,7 +39,7 @@ inline void RunEnemyAiChatTests(yanEngine::GameApp& app) {
     };
     const auto transition = [&](const char* name) {
         check(app.Scenes().TransitionTo(name, .01f, .01f), "transition not requested");
-        for (int i = 0; i < 60 && app.Scenes().IsTransitioning(); ++i) frame();
+        for (int32_t i = 0; i < 60 && app.Scenes().IsTransitioning(); ++i) frame();
         check(!app.Scenes().IsTransitioning() && app.Scenes().CurrentName() == name, "scene transition failed");
     };
     transition("EnemyAITest");

@@ -1,5 +1,6 @@
 #pragma once
 #include "GameApp.h"
+#include <cstdint>
 #include "scene/Flow/TitleScene.h"
 #include "scene/Main/GameScene.h"
 #include "ImGuiManager.h"
@@ -254,7 +255,7 @@ inline void RunTitleSceneTests(yanEngine::GameApp& app) {
     const auto steppedFlicker=title->lightFlicker_;
     const auto steppedRandom=title->flickerRandom_;
     title->lightFlicker_=initialFlicker; title->flickerRandom_=initialRandom;
-    for (int i=0;i<120;++i) title->UpdateLightFlicker(.01f);
+    for (int32_t i=0;i<120;++i) title->UpdateLightFlicker(.01f);
     for (size_t i=0;i<steppedFlicker.size();++i) {
         check(title->lightFlicker_[i].off==steppedFlicker[i].off &&
             title->lightFlicker_[i].flashesRemaining==steppedFlicker[i].flashesRemaining &&
@@ -276,7 +277,7 @@ inline void RunTitleSceneTests(yanEngine::GameApp& app) {
     check(title->player_.IsMovementEnabled(),"Title WASD movement disabled");
     const float hp = title->player_.GetHP();
     const auto enemyPosition = title->enemies_[0]->GetPosition();
-    for (int i=0; i<120; ++i) title->UpdateWorld(app,1.0f/60,false);
+    for (int32_t i=0; i<120; ++i) title->UpdateWorld(app,1.0f/60,false);
 
     check(StageLength(title->enemies_[0]->GetPosition()-enemyPosition)==0 && title->player_.GetHP()==hp,"Title enemy attacked/moved");
     check(!title->start_.Starting() && title->NextScene().empty(),"Title auto-started");
@@ -305,7 +306,7 @@ inline void RunTitleSceneTests(yanEngine::GameApp& app) {
     check(spotIntensity(1)==0 && spotIntensity(0)==steadyLighting.spots[0].intensity &&
         spotIntensity(2)==steadyLighting.spots[2].intensity,"Enemy death failed to extinguish only its spotlight");
     const auto allocations = yanEngine::Object3d::DebugInitializationCount();
-    for (int i=0; i<80; ++i) title->UpdateWorld(app,.1f,false);
+    for (int32_t i=0; i<80; ++i) title->UpdateWorld(app,.1f,false);
     check(title->enemies_.size()==2 && title->enemies_[0]==enemy && !enemy->IsDead(),"Title pool respawn");
     check(yanEngine::Object3d::DebugInitializationCount()==allocations,"Title respawn allocated renderers");
     check(spotIntensity(1)==steadyLighting.spots[1].intensity,"Enemy respawn failed to restore its spotlight");

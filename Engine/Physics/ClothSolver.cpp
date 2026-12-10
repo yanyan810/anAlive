@@ -1,4 +1,5 @@
 #include "ClothSolver.h"
+#include <cstdint>
 #include <algorithm>
 #include <cmath>
 
@@ -93,7 +94,7 @@ void ClothSolver::RebuildCollisionSamples() {
     for (const auto& segment:collisionSegments) {
         if (segment.a>=particles.size() || segment.b>=particles.size() || segment.a==segment.b ||
             (segment.horizontal && !horizontalSamples_)) continue;
-        for (int i=0;i<sampleCount_;++i) {
+        for (int32_t i=0;i<sampleCount_;++i) {
             PhysicsCollisionSample sample;
             sample.a=segment.a; sample.b=segment.b; sample.horizontal=segment.horizontal;
             sample.t=static_cast<float>(i+1)/static_cast<float>(sampleCount_+1);
@@ -152,7 +153,7 @@ void ClothSolver::Update(float dt,const std::vector<PhysicsCollider>& colliders)
         }
         constraintFactors_[i]=previousFactor;
     }
-    for (int s=0;s<steps;++s) {
+    for (int32_t s=0;s<steps;++s) {
         const float t=static_cast<float>(s+1)/static_cast<float>(steps);
         if(limitSwing) {
             stepSwingAxes_.assign(collisionSegments.size(),{});
@@ -181,7 +182,7 @@ void ClothSolver::Update(float dt,const std::vector<PhysicsCollider>& colliders)
             p.previous=p.position;
             p.position+=velocity+(settings.gravity+(target-p.position)*(stiffness*180))* (step*step);
         }
-        for (int i=0;i<iterations;++i) {
+        for (int32_t i=0;i<iterations;++i) {
             for (size_t index=0;index<constraints.size();++index) {
                 const auto& c=constraints[index];
                 if (c.a>=particles.size() || c.b>=particles.size()) continue;

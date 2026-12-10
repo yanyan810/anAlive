@@ -1,4 +1,5 @@
 #include "EnemyAI.h"
+#include <cstdint>
 #include "EnemyDefinition.h"
 #include <iostream>
 #include <stdexcept>
@@ -21,7 +22,7 @@ int main() try {
         Remember(ai,{0,0,1}); p=ai.lastSeen;
         ai.Update(p,r,hidden,.1f,false);
         Check(ai.state==EnemyState::Chase && ai.lastSeenReached && ai.searchElapsed==0,"nearby memory arrival skipped grace");
-        for (int i=0;i<30 && ai.state!=EnemyState::Search;++i) ai.Update(p,r,hidden,.1f,false);
+        for (int32_t i=0;i<30 && ai.state!=EnemyState::Search;++i) ai.Update(p,r,hidden,.1f,false);
         Check(ai.state==EnemyState::Search && ai.lostTime>=2 && ai.searchElapsed==0,"arrival during grace did not begin fresh search after investigate");
     }
     {
@@ -32,7 +33,7 @@ int main() try {
         Check(ai.state==EnemyState::Chase && Near(p.z-before.z,.25f) && Near(ai.currentSpeed,2.5f),"lost sight stopped/slow chase");
         Check(ai.lastSeen.z==12 && ai.moveTarget.z==12 && ai.moveTarget.x==0,"hidden target leaked into chase");
         unsigned int plans=0;
-        for (int i=0;i<22;++i) {
+        for (int32_t i=0;i<22;++i) {
             plans=ai.navigation.planAttempts;
             ai.Update(p,r,hidden+yanEngine::Vector3{static_cast<float>(i),0,0},.1f,false);
             Check(ai.searchElapsed==0 && !ai.lastSeenReached,"search clock ran before arrival");
@@ -43,10 +44,10 @@ int main() try {
         ai.settings.senses.investigateSpeedMultiplier=1.2f;
         ai.Update(p,r,hidden,.1f,false); Check(Near(ai.currentSpeed,3),"live investigate speed multiplier ignored");
         ai.settings.senses.investigateSpeedMultiplier=1;
-        for (int i=0;i<100 && ai.state!=EnemyState::Search;++i) ai.Update(p,r,hidden,.1f,false);
+        for (int32_t i=0;i<100 && ai.state!=EnemyState::Search;++i) ai.Update(p,r,hidden,.1f,false);
         Check(ai.state==EnemyState::Search && ai.lastSeenReached && !ai.investigateUnreachable && ai.searchElapsed==0,"arrival failed to start fresh search");
         const auto memory=ai.lastSeen;
-        for (int i=0;i<100 && ai.state==EnemyState::Search;++i) {
+        for (int32_t i=0;i<100 && ai.state==EnemyState::Search;++i) {
             ai.Update(p,r,hidden,.1f,false);
             if (ai.state==EnemyState::Search && !ai.navigation.path.empty()) {
                 Check(EnemyAI::DistanceXZ(ai.moveTarget,memory)<=ai.settings.senses.searchRadius+.01f,"search goal outside radius");
@@ -55,7 +56,7 @@ int main() try {
             Check(ai.attacksThisUpdate==0 && ai.lastSeen.z==memory.z,"search attacked hidden target or changed memory");
         }
         Check(ai.state==EnemyState::Wander && ai.searchPointsVisited>=2,"search did not visit multiple points then wander");
-        for (int i=0;i<100;++i) ai.Update(p,r,hidden,.1f,false);
+        for (int32_t i=0;i<100;++i) ai.Update(p,r,hidden,.1f,false);
         Check(ai.state==EnemyState::Wander && EnemyAI::DistanceXZ(ai.moveTarget,ai.wanderCenter)<=6.01f,"wander left its current-area center");
     }
     {
@@ -71,14 +72,14 @@ int main() try {
         Remember(ai,{0,0,6});
         world.colliders.push_back(Box({0,3,6},{1,3,1})); const auto stopped=p;
         unsigned int attempts=0;
-        for (int i=0;i<40 && ai.state!=EnemyState::Search;++i) {
+        for (int32_t i=0;i<40 && ai.state!=EnemyState::Search;++i) {
             ai.Update(p,r,hidden,.1f,false,&world);
             attempts=std::max(attempts,ai.navigation.planAttempts);
             Check(StageLength(p-stopped)<.001f && ai.searchElapsed==0,"unreachable investigation pushed wall or started search timer early");
         }
         Check(attempts>=3 && ai.state==EnemyState::Search && ai.investigateUnreachable && !ai.lastSeenReached,"unreachable route did not retry/fall back");
         Check(ai.investigateFailure==EnemyPathState::NoPath && StageLength(ai.searchCenter-stopped)<.01f && ai.lastSeen.z==6,"fallback lost reason/last seen position");
-        for (int i=0;i<80 && ai.state==EnemyState::Search;++i) ai.Update(p,r,hidden,.1f,false,&world);
+        for (int32_t i=0;i<80 && ai.state==EnemyState::Search;++i) ai.Update(p,r,hidden,.1f,false,&world);
         Check(ai.state==EnemyState::Wander && ai.searchPointsVisited>0,"fallback did not explore reachable local area");
     }
     {
@@ -86,10 +87,10 @@ int main() try {
         ai.settings.senses.loseSightTime=.2f;
         Remember(ai,{0,0,6});
         world.colliders.push_back(Box({0,3,6},{1,3,1}));
-        for (int i=0;i<15;++i) ai.Update(p,r,hidden,.1f,false,&world);
+        for (int32_t i=0;i<15;++i) ai.Update(p,r,hidden,.1f,false,&world);
         Check(ai.state==EnemyState::Investigate,"temporary obstruction abandoned too early");
         world.colliders.clear();
-        for (int i=0;i<60 && ai.state!=EnemyState::Search;++i) ai.Update(p,r,hidden,.1f,false,&world);
+        for (int32_t i=0;i<60 && ai.state!=EnemyState::Search;++i) ai.Update(p,r,hidden,.1f,false,&world);
         Check(ai.state==EnemyState::Search && ai.lastSeenReached && !ai.investigateUnreachable,"reopened route did not reach remembered target");
     }
     {
@@ -97,7 +98,7 @@ int main() try {
         world.colliders.push_back(Box({0,-.25f,0},{2.5f,.25f,2.5f}));
         world.colliders.push_back(Box({1,3,0},{.2f,3,1}));
         ai.hasLastSeen=true; ai.lastSeen=p; ai.BeginSearch(p,false);
-        for (int i=0;i<80 && ai.state==EnemyState::Search;++i) {
+        for (int32_t i=0;i<80 && ai.state==EnemyState::Search;++i) {
             ai.Update(p,r,hidden,.1f,false,&world);
             Check(EnemyNavigation::Clear(&world,p,p,.4f,1.8f),"search entered wall or absent floor");
             if (!ai.navigation.path.empty()) Check(EnemyNavigation::Clear(&world,ai.moveTarget,ai.moveTarget,.4f,1.8f),"search selected invalid destination");
@@ -106,7 +107,7 @@ int main() try {
     }
     {
         auto ai=Ready(); yanEngine::Vector3 p{},r{};
-        for (int i=0;i<100;++i) ai.Update(p,r,hidden,.1f,false);
+        for (int32_t i=0;i<100;++i) ai.Update(p,r,hidden,.1f,false);
         Check(ai.state==EnemyState::Idle && StageLength(p)==0 && ai.searchElapsed==0,"undiscovered enemy began searching");
         ai.hasLastSeen=true; ai.lastSeen={}; ai.BeginSearch(p,false);
         ai.navigation.Plan(nullptr,p,{2,0,0},.4f,1.8f); ai.moveTarget={2,0,0};
@@ -120,7 +121,7 @@ int main() try {
         Check(ai.navigation.Plan(nullptr,p,{2,0,0},.4f,1.8f),"search segment fixture"); ai.moveTarget={2,0,0};
         ai.Update(p,r,hidden,.1f,false);
         Check(ai.state==EnemyState::Search && ai.searchFinishing && p.x>0 && Near(ai.currentSpeed,2.125f),"search expiry stopped mid-segment");
-        for (int i=0;i<20 && ai.state==EnemyState::Search;++i) ai.Update(p,r,hidden,.1f,false);
+        for (int32_t i=0;i<20 && ai.state==EnemyState::Search;++i) ai.Update(p,r,hidden,.1f,false);
         Check(ai.state==EnemyState::Wander && Near(p.x,2),"expired search failed to finish its safe segment");
     }
     for (auto state:{EnemyState::Chase,EnemyState::Investigate,EnemyState::Search,EnemyState::Wander}) {
@@ -135,7 +136,7 @@ int main() try {
         ai.Update(p,r,{0,0,2},.1f,false,&world);
         world.colliders.push_back(Box({0,3,1},{4,3,.1f}));
         ai.BeginSearch(p,false);
-        for (int i=0;i<10;++i) {
+        for (int32_t i=0;i<10;++i) {
             Check(ai.Update(p,r,{0,0,2},.1f,false,&world)==0 && ai.attacksThisUpdate==0,"search attacked through wall");
             Check(!ai.visible && ai.lastSeen.z==2,"search xray memory");
         }
@@ -147,14 +148,14 @@ int main() try {
         ai.Update(p,r,{0,0,6},.1f,false,&world);
         Check(ai.pursuitOrdered,"recognition did not latch pursuit");
         world.colliders.push_back(Box({0,3,6},{1,3,1})); const auto stopped=p;
-        for (int i=0;i<200;++i) {
+        for (int32_t i=0;i<200;++i) {
             ai.Update(p,r,{0,0,6},.1f,false,&world);
             Check(ai.state==EnemyState::Chase && ai.pursuitOrdered && ai.searchElapsed==0 &&
                 StageLength(p-stopped)<.001f && ai.attacksThisUpdate==0,"blocked discovery fell back to Search/Wander or crossed solid geometry");
         }
         Check(ai.navigation.planAttempts>=3,"persistent pursuit did not retry blocked route");
         world.colliders.clear(); ai.settings.senses.viewDistance=0;
-        for (int i=0;i<60;++i) ai.Update(p,r,{0,0,6},.1f,false,&world);
+        for (int32_t i=0;i<60;++i) ai.Update(p,r,{0,0,6},.1f,false,&world);
         Check(p.z>4 && ai.pursuitOrdered && !ai.visible,"opening route required a second discovery");
     }
     {

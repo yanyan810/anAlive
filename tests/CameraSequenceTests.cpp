@@ -1,4 +1,5 @@
 #include "StageLoader.h"
+#include <cstdint>
 #include <iostream>
 #include <cassert>
 #include <limits>
@@ -6,7 +7,7 @@ using nlohmann::json;
 static void Near(const yanEngine::Vector3& a,const yanEngine::Vector3& b,float epsilon=.001f) { assert(StageLength(a-b)<epsilon); }
 static void RotationNear(const yanEngine::Vector3& a,const yanEngine::Vector3& b) {
     const auto am=yanEngine::Matrix4x4::RotateXYZ(a.x,a.y,a.z),bm=yanEngine::Matrix4x4::RotateXYZ(b.x,b.y,b.z);
-    for (int i=0;i<3;++i) for (int j=0;j<3;++j) assert(std::abs(am.m[i][j]-bm.m[i][j])<.0001f);
+    for (int32_t i=0;i<3;++i) for (int32_t j=0;j<3;++j) assert(std::abs(am.m[i][j]-bm.m[i][j])<.0001f);
 }
 int main() {
     for (const auto& r:std::vector<yanEngine::Vector3>{{.3f,.4f,-.7f},{1.1f,2.9f,.9f},{0,3.1415926f,0},{.7f,1.5707963f,.2f}})
@@ -26,14 +27,14 @@ int main() {
             assert(s.Start(def,moved,{40,7.4f,-22})); s.Skip();
             Near(s.Pose().position,moved.position); RotationNear(s.Pose().rotation,moved.rotation); assert(s.Pose().fov==moved.fov);
         }
-        for (int fps:{30,60,144}) {
+        for (int32_t fps:{30,60,144}) {
             CameraSequence s; assert(s.Start(def,eye,loader.EditPlayerPosition())); assert(std::abs(s.Duration()-4)<.0001);
             const auto first=s.Pose();
             s.Update(-1); s.Update(std::numeric_limits<double>::quiet_NaN()); assert(s.Elapsed()==0);
             s.Update(.25); Near(first.position,s.Pose().position);
             s.Update(.25); Near(first.position,s.Pose().position);
             auto previous=s.Pose();
-            for (int i=0;i<fps*4 && s.Active();++i) {
+            for (int32_t i=0;i<fps*4 && s.Active();++i) {
                 s.Update(1.0/fps); const auto p=s.Pose();
                 assert(std::isfinite(p.position.x) && std::isfinite(p.rotation.y));
                 assert(StageLength(p.position-previous.position)<.5f);
@@ -48,7 +49,7 @@ int main() {
         }
         CameraSequence sampler; assert(sampler.Start(def,eye,loader.EditPlayerPosition()));
         // Sweep the authored curve against stage collision with near-plane margin.
-        for (int i=0;i<1000;++i) {
+        for (int32_t i=0;i<1000;++i) {
             auto a=sampler.Evaluate(4.0*i/1000).position,b=sampler.Evaluate(4.0*(i+1)/1000).position;
             StageHit hit;
             if (loader.EditCollision().Raycast(a,b-a,StageLength(b-a),hit,.12f)) {

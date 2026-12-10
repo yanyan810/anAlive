@@ -1,4 +1,5 @@
 #include "EnemyAI.h"
+#include <cstdint>
 #include "EnemyDefinition.h"
 #include "StageLoader.h"
 #include <iostream>
@@ -29,7 +30,7 @@ int main() try {
         chasing.Update(p,r,{0,0,6},.05f,false,&world);
         Check(chasing.pursuitOrdered,"direct recognition did not latch pursuit without a scene order");
         world.colliders.push_back(Box({0,2,3},{1,2,.2f}));
-        for (int frame=0;frame<200;++frame) {
+        for (int32_t frame=0;frame<200;++frame) {
             const auto damage=chasing.Update(p,r,{0,0,6},.05f,false,&world);
             Check(EnemyNavigation::Clear(&world,p,p,.4f,1.8f),"persistent pursuit entered a wall");
             Check(!chasing.occluded || (damage==0 && chasing.attacksThisUpdate==0),"persistent pursuit attacked across wall");
@@ -89,7 +90,7 @@ int main() try {
         ai.Update(p,r,{0,0,6},.1f,false,&world);
         Check(ai.pursuitOrdered && ai.lastSeen.z==6,"initial sight did not latch discovery");
         world.colliders.push_back(Box({0,3,3},{10,3,.25f}));
-        for (int frame=0;frame<600;++frame) {
+        for (int32_t frame=0;frame<600;++frame) {
             const yanEngine::Vector3 hidden{frame%2 ? -4.f : 4.f,0,11};
             Check(ai.Update(p,r,hidden,.1f,false,&world)==0 && ai.attacksThisUpdate==0,"retained discovery attacked through wall");
             Check(!ai.visible && ai.pursuitOrdered && ai.state==EnemyState::Chase && ai.lostTime==0 &&
@@ -131,7 +132,7 @@ int main() try {
         StageWorld world; world.colliders.push_back(Box({0,3,3},{2,3,.3f}));
         EnemyNavigation nav; yanEngine::Vector3 p{},r=forward; const yanEngine::Vector3 goal{0,0,7};
         Check(nav.Plan(&world,p,goal,.4f,1.8f) && nav.path.size()>1,"bounded route did not detour");
-        for (int i=0;i<300 && StageLength(p-goal)>.06f;++i) {
+        for (int32_t i=0;i<300 && StageLength(p-goal)>.06f;++i) {
             const auto before=p; nav.Move(p,r,goal,3,.05f,&world,.4f,1.8f);
             Check(EnemyNavigation::Clear(&world,before,p,.4f,1.8f),"route crossed obstacle");
         }
@@ -146,7 +147,7 @@ int main() try {
         auto restoredPosition=p;
         restored.Move(restoredPosition,r,goal,3,.05f,&world,.4f,1.8f,1);
         Check(restored.planAttempts==2,"restored snapshot did not restart unfinished detour");
-        for (int i=0;i<300 && StageLength(p-goal)>.06f;++i) {
+        for (int32_t i=0;i<300 && StageLength(p-goal)>.06f;++i) {
             const auto before=p;
             sliced.Move(p,r,goal,3,.05f,&world,.4f,1.8f,1);
             Check(EnemyNavigation::Clear(&world,before,p,.4f,1.8f),"resumed route crossed obstacle");
@@ -154,7 +155,7 @@ int main() try {
         Check(StageLength(p-goal)<.06f && sliced.planAttempts==1,"resumed detour did not finish");
         world.colliders.push_back(Box(goal,{1,3,1}));
         p={}; nav={}; Check(!nav.Plan(&world,p,goal,.4f,1.8f),"destination inside wall accepted");
-        for (int i=0;i<30;++i) nav.Move(p,r,goal,3,.1f,&world,.4f,1.8f);
+        for (int32_t i=0;i<30;++i) nav.Move(p,r,goal,3,.1f,&world,.4f,1.8f);
         Check(StageLength(p)==0 && nav.state==EnemyPathState::NoPath,"no-path should stop without vibration");
         nav={}; Check(!nav.Plan(&world,{}, {0,5,0},.4f,1.8f) && nav.state==EnemyPathState::Unsupported,"vertical limitation hidden");
         nav={}; Check(!nav.Plan(&world,{}, {0,0,100},.4f,1.8f) && nav.state==EnemyPathState::Limited,"search bounds not reported");
@@ -196,7 +197,7 @@ int main() try {
                     const bool planned=route.Plan(&hotel.EditCollision(),feet,target,normal.collisionRadius,normal.collisionHeight);
                     trace<<scenario<<" planned="<<planned<<" state="<<static_cast<int>(route.state)<<" failure="<<static_cast<int>(route.failure)<<" points="<<route.path.size()<<std::endl;
                     Check(planned,"hotel stairs route failed to plan; see enemy-stairs-trace.txt");
-                    for (int frame=0;frame<5400 && StageLength(feet-target)>.06f;++frame) {
+                    for (int32_t frame=0;frame<5400 && StageLength(feet-target)>.06f;++frame) {
                         const auto before=feet;
                         route.Move(feet,rotation,target,normal.moveSpeed,1.f/60,&hotel.EditCollision(),normal.collisionRadius,normal.collisionHeight);
                         feet=EnemyNavigation::ConstrainMotion(hotel.EditCollision(),before,feet,normal.collisionRadius,normal.collisionHeight);
@@ -207,10 +208,10 @@ int main() try {
                 }
             }
 
-            for (int fps:{30,144}) {
+            for (int32_t fps:{30,144}) {
                 yanEngine::Vector3 feet{4.4f,12,10.8f},rotation{}; EnemyNavigation route;
                 const yanEngine::Vector3 target{4.4f,10.62f,6};
-                for (int frame=0;frame<fps*8 && (std::hypot(feet.x-target.x,feet.z-target.z)>.06f || std::abs(feet.y-target.y)>.25f);++frame)
+                for (int32_t frame=0;frame<fps*8 && (std::hypot(feet.x-target.x,feet.z-target.z)>.06f || std::abs(feet.y-target.y)>.25f);++frame)
                     route.Move(feet,rotation,target,normal.moveSpeed,1.f/fps,&hotel.EditCollision(),normal.collisionRadius,normal.collisionHeight);
                 Check(std::hypot(feet.x-target.x,feet.z-target.z)<.06f && std::abs(feet.y-target.y)<.25f,"ramp pursuit depends on FPS or rejected lifted player feet");
             }
@@ -220,7 +221,7 @@ int main() try {
             Check(route.Plan(&hotel.EditCollision(),p,corridor,normal.collisionRadius,normal.collisionHeight),
                 "normal movement body cannot pass hotel room doorway");
             EnemyAI ai; ai.settings.senses=normal.senses; ai.settings.moveSpeed=normal.moveSpeed;
-            for (int frame=0;frame<300;++frame)
+            for (int32_t frame=0;frame<300;++frame)
                 ai.Update(p,r,corridor,1.0f/60,false,&hotel.EditCollision(),normal.collisionRadius,normal.collisionHeight,1.6f);
             Check(ai.hasLastSeen && ai.visible && p.z<12.8f,
                 "normal enemy did not spot and follow player into corridor");
@@ -229,7 +230,7 @@ int main() try {
                 ai={}; ai.settings.senses=normal.senses;
                 p={x,12,18.5f}; r={0,-1.57079632679f,0};
                 ai.Update(p,r,{28,12,12},.4f,false,&hotel.EditCollision(),normal.collisionRadius,normal.collisionHeight,1.6f);
-                for (int frame=0;frame<600;++frame) {
+                for (int32_t frame=0;frame<600;++frame) {
                     const auto before=p;
                     ai.Update(p,r,{29,12,11.5f},1.0f/60,false,&hotel.EditCollision(),normal.collisionRadius,normal.collisionHeight,1.6f);
                     p=hotel.EditCollision().Move(before,p,normal.collisionRadius,normal.collisionHeight);

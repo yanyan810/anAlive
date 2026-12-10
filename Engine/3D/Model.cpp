@@ -1,4 +1,5 @@
 #include "ModelCache.h"
+#include <cstdint>
 #include <string>
 #include <windows.h>
 #include "Model.h"
@@ -20,7 +21,7 @@ static void BuildMaterials(Model::ModelData& out,
 	out.materials.clear();
 	out.materials.resize(scene->mNumMaterials);
 
-	for (unsigned int i = 0; i < scene->mNumMaterials; ++i) {
+	for (uint32_t i = 0; i < scene->mNumMaterials; ++i) {
 		const aiMaterial* mtl = scene->mMaterials[i];
 		aiString texPath;
 		aiColor4D baseColor(1.0f, 1.0f, 1.0f, 1.0f);
@@ -75,7 +76,7 @@ static Model::MeshData BuildMeshTriList(const aiMesh* mesh)
 	std::vector<Model::VertexData> base(mesh->mNumVertices);
 	aiVector3D zero3(0, 0, 0);
 
-	for (unsigned int i = 0; i < mesh->mNumVertices; ++i) {
+	for (uint32_t i = 0; i < mesh->mNumVertices; ++i) {
 		const aiVector3D* pos = &mesh->mVertices[i];
 		const aiVector3D* nrm = mesh->HasNormals() ? &mesh->mNormals[i] : &zero3;
 		const aiVector3D* uv = mesh->HasTextureCoords(0) ? &mesh->mTextureCoords[0][i] : &zero3;
@@ -92,7 +93,7 @@ static Model::MeshData BuildMeshTriList(const aiMesh* mesh)
 
 	md.vertices.reserve(mesh->mNumFaces * 3);
 
-	for (unsigned int f = 0; f < mesh->mNumFaces; ++f) {
+	for (uint32_t f = 0; f < mesh->mNumFaces; ++f) {
 		const aiFace& face = mesh->mFaces[f];
 		if (face.mNumIndices != 3) continue;
 
@@ -154,7 +155,7 @@ static std::string AiStringToStdStringRawDump(const aiString& s)
 
 	// 2) dump（先頭32byteまで）
 	char buf[1024]{};
-	int n = 0;
+	int32_t n = 0;
 	n += sprintf_s(buf + n, sizeof(buf) - n, "[AiStr] len=%u firstBytes=", (unsigned)s.length);
 	for (unsigned i = 0; i < s.length && i < 32; ++i) {
 		n += sprintf_s(buf + n, sizeof(buf) - n, "%02X ", (unsigned char)s.data[i]);
@@ -167,7 +168,7 @@ static std::string AiStringToStdStringRawDump(const aiString& s)
 	return out;
 }
 
-static Model::Node ReadNodeRecursiveImpl(const aiNode* node, int depth) {
+static Model::Node ReadNodeRecursiveImpl(const aiNode* node, int32_t depth) {
 	Model::Node out{};
 	out.name = node->mName.C_Str();
 
@@ -191,7 +192,7 @@ static Model::Node ReadNodeRecursiveImpl(const aiNode* node, int depth) {
 
 	// mesh indices
 	out.meshIndices.reserve(node->mNumMeshes);
-	for (unsigned int i = 0; i < node->mNumMeshes; ++i) {
+	for (uint32_t i = 0; i < node->mNumMeshes; ++i) {
 		out.meshIndices.push_back((uint32_t)node->mMeshes[i]);
 	}
 
@@ -209,7 +210,7 @@ static Model::Node ReadNodeRecursiveImpl(const aiNode* node, int depth) {
 
 	// children
 	out.children.resize(node->mNumChildren);
-	for (unsigned int i = 0; i < node->mNumChildren; ++i) {
+	for (uint32_t i = 0; i < node->mNumChildren; ++i) {
 		out.children[i] = ReadNodeRecursiveImpl(node->mChildren[i], depth + 1);
 	}
 	return out;
@@ -263,7 +264,7 @@ static void ReadVectorKeys(AnimationCurveVector3& outCurve, const aiVectorKey* k
 
 	const double inv = (tps > 0.0) ? (1.0 / tps) : (1.0 / 25.0); // tps==0対策
 
-	for (unsigned int i = 0; i < count; ++i) {
+	for (uint32_t i = 0; i < count; ++i) {
 		KeyframeVector3 k{};
 		k.time = static_cast<float>(keys[i].mTime * inv);
 		k.value = Vector3{ keys[i].mValue.x, keys[i].mValue.y, keys[i].mValue.z };
@@ -282,7 +283,7 @@ static void ReadTranslateKeys_LH(AnimationCurveVector3& outCurve,
 
 	const double inv = (tps > 0.0) ? (1.0 / tps) : (1.0 / 25.0);
 
-	for (unsigned int i = 0; i < count; ++i) {
+	for (uint32_t i = 0; i < count; ++i) {
 		KeyframeVector3 k{};
 		k.time = float(keys[i].mTime * inv);
 
@@ -303,7 +304,7 @@ static void ReadQuatKeys(AnimationCurveQuaternion& outCurve, const aiQuatKey* ke
 
 	const double inv = (tps > 0.0) ? (1.0 / tps) : (1.0 / 25.0);
 
-	for (unsigned int i = 0; i < count; ++i) {
+	for (uint32_t i = 0; i < count; ++i) {
 		KeyframeQuaternion k{};
 		k.time = static_cast<float>(keys[i].mTime * inv);
 		k.value = ConvertAssimpQuat_LH(keys[i].mValue);
@@ -320,7 +321,7 @@ static void ReadAnimationsFromAssimp(Model::ModelData& out, const aiScene* scene
 
 	if (!scene || scene->mNumAnimations == 0) { return; }
 
-	for (unsigned int ai = 0; ai < scene->mNumAnimations; ++ai) {
+	for (uint32_t ai = 0; ai < scene->mNumAnimations; ++ai) {
 		const aiAnimation* a = scene->mAnimations[ai];
 		if (!a) continue;
 
@@ -335,7 +336,7 @@ static void ReadAnimationsFromAssimp(Model::ModelData& out, const aiScene* scene
 		}
 
 		// channels = ノードごとのTRSカーブ
-		for (unsigned int ci = 0; ci < a->mNumChannels; ++ci) {
+		for (uint32_t ci = 0; ci < a->mNumChannels; ++ci) {
 			const aiNodeAnim* ch = a->mChannels[ci];
 			if (!ch) continue;
 
@@ -1172,7 +1173,7 @@ Model::ModelData Model::LoadObjFile(
 	// meshes 全取得
 	out.meshes.clear();
 	out.meshes.reserve(scene->mNumMeshes);
-	for (unsigned int mi = 0; mi < scene->mNumMeshes; ++mi) {
+	for (uint32_t mi = 0; mi < scene->mNumMeshes; ++mi) {
 		out.meshes.push_back(BuildMeshTriList(scene->mMeshes[mi]));
 	}
 
@@ -1342,7 +1343,7 @@ Model::ModelData Model::LoadPmxFile(const std::string& fullPath,SourceMetadata* 
 	const uint8_t boneIndexSize = globals[5];
 
 	// Model name/comment fields (Japanese and English).
-	for (int i = 0; i < 4; ++i) {
+	for (int32_t i = 0; i < 4; ++i) {
 		reader.ReadText(encoding);
 	}
 
@@ -1380,8 +1381,8 @@ Model::ModelData Model::LoadPmxFile(const std::string& fullPath,SourceMetadata* 
 			break;
 		case 2: // BDEF4
 		case 4: // QDEF
-			for (int j = 0; j < 4; ++j) skin.bones[j] = reader.ReadSignedIndex(boneIndexSize);
-			for (int j = 0; j < 4; ++j) skin.weights[j] = reader.Read<float>();
+			for (int32_t j = 0; j < 4; ++j) skin.bones[j] = reader.ReadSignedIndex(boneIndexSize);
+			for (int32_t j = 0; j < 4; ++j) skin.weights[j] = reader.Read<float>();
 			break;
 		case 3: // SDEF
 			skin.bones[0] = reader.ReadSignedIndex(boneIndexSize);
@@ -1778,7 +1779,7 @@ Model::ModelData Model::LoadAssimpFile(const std::string& fullPath,SourceMetadat
 	out.materials.resize(scene->mNumMaterials);
 	if (metadata) metadata->materialNames.resize(scene->mNumMaterials);
 
-	for (unsigned int i = 0; i < scene->mNumMaterials; ++i) {
+	for (uint32_t i = 0; i < scene->mNumMaterials; ++i) {
 		const aiMaterial* mtl = scene->mMaterials[i];
 		if (metadata) {
 			aiString name;
@@ -1839,7 +1840,7 @@ Model::ModelData Model::LoadAssimpFile(const std::string& fullPath,SourceMetadat
 
 	uint32_t globalVertexBase = 0; // ★追加：VB連結を想定した頂点オフセット
 
-	for (unsigned int mi = 0; mi < scene->mNumMeshes; ++mi) {
+	for (uint32_t mi = 0; mi < scene->mNumMeshes; ++mi) {
 		const aiMesh* mesh = scene->mMeshes[mi];
 
 		auto LogMi = [&](const char* tag) {
@@ -1882,7 +1883,7 @@ Model::ModelData Model::LoadAssimpFile(const std::string& fullPath,SourceMetadat
 		}
 
 		if (mesh->HasBones()) {
-			for (unsigned int bi = 0; bi < mesh->mNumBones; ++bi) {
+			for (uint32_t bi = 0; bi < mesh->mNumBones; ++bi) {
 				aiBone* bone = mesh->mBones[bi];
 				std::string bn = bone->mName.C_Str();
 				char bb[512];
@@ -1913,7 +1914,7 @@ Model::ModelData Model::LoadAssimpFile(const std::string& fullPath,SourceMetadat
 
 		// ===== vertices: mNumVertices をそのまま =====
 		md.vertices.resize(mesh->mNumVertices);
-		for (unsigned int i = 0; i < mesh->mNumVertices; ++i) {
+		for (uint32_t i = 0; i < mesh->mNumVertices; ++i) {
 			const aiVector3D* pos = &mesh->mVertices[i];
 			const aiVector3D* nrm = mesh->HasNormals() ? &mesh->mNormals[i] : &zero3;
 			const aiVector3D* uv = mesh->HasTextureCoords(0) ? &mesh->mTextureCoords[0][i] : &zero3;
@@ -1940,7 +1941,7 @@ Model::ModelData Model::LoadAssimpFile(const std::string& fullPath,SourceMetadat
 		out.indices.reserve(out.indices.size() + mesh->mNumFaces * 3);
 
 		// ★ indices: faces
-		for (unsigned int f = 0; f < mesh->mNumFaces; ++f) {
+		for (uint32_t f = 0; f < mesh->mNumFaces; ++f) {
 			const aiFace& face = mesh->mFaces[f];
 			if (face.mNumIndices != 3) continue;
 
@@ -2270,15 +2271,15 @@ void Model::TraverseNode_(const Node* n, int32_t parent)
 	}
 }
 
-Matrix4x4 Model::GetNodeWorldMatrix(int nodeIndex) const
+Matrix4x4 Model::GetNodeWorldMatrix(int32_t nodeIndex) const
 {
-	if (nodeIndex < 0 || nodeIndex >= (int)nodeRuntime_.nodes.size()) {
+	if (nodeIndex < 0 || nodeIndex >= (int32_t)nodeRuntime_.nodes.size()) {
 		return Matrix4x4::MakeIdentity4x4();
 	}
 
 	Matrix4x4 world = Matrix4x4::MakeIdentity4x4();
 
-	int idx = nodeIndex;
+	int32_t idx = nodeIndex;
 	while (idx >= 0) {
 		const auto& n = nodeRuntime_.nodes[idx];
 		world = Matrix4x4::Multiply(world, n.localMatrix);

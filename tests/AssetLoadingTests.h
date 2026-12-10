@@ -1,5 +1,6 @@
 #pragma once
 #include "GameApp.h"
+#include <cstdint>
 #include "ModelManager.h"
 #include "ModelCache.h"
 #include "Object3d.h"
@@ -43,7 +44,7 @@ inline void RunAssetLoadingTests(yanEngine::GameApp& app) {
                 check(actual.joints.size()==expected.joints.size() && actual.jointMap==expected.jointMap,"Animator topology changed");
                 for(size_t i=0;i<actual.joints.size();++i) {
                     check(actual.joints[i].name==expected.joints[i].name && actual.joints[i].parent==expected.joints[i].parent,"Animator bone identity changed");
-                    for(int row=0;row<4;++row) for(int column=0;column<4;++column)
+                    for(int32_t row=0;row<4;++row) for(int32_t column=0;column<4;++column)
                         check(std::abs(actual.joints[i].skeletonSpaceMatrix.m[row][column]-expected.joints[i].skeletonSpaceMatrix.m[row][column])<.0001f,"Animator pose failed to reset");
                 }
             };

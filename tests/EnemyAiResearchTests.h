@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cstdint>
 
 inline void RunEnemyAiResearchTests(yanEngine::GameApp& app) {
     using Json = nlohmann::json;
@@ -133,7 +134,7 @@ inline void RunEnemyAiResearchTests(yanEngine::GameApp& app) {
     };
     const auto transition = [&](const char* name) {
         require(app.Scenes().TransitionTo(name, .01f, .01f), "Transition could not be requested");
-        for (int i = 0; i < 60 && app.Scenes().IsTransitioning(); ++i) frame();
+        for (int32_t i = 0; i < 60 && app.Scenes().IsTransitioning(); ++i) frame();
         require(!app.Scenes().IsTransitioning() && app.Scenes().CurrentName() == name, "Scene transition failed");
     };
     transition("EnemyAITest");
@@ -162,7 +163,7 @@ inline void RunEnemyAiResearchTests(yanEngine::GameApp& app) {
         const auto hp = scene->player_.GetHP();
         const auto xyz = [](const yanEngine::Vector3& value) { return std::array{value.x, value.y, value.z}; };
         Json output = Json::array();
-        for (int run = 1; run <= config.at("runs").get<int>(); ++run) {
+        for (int32_t run = 1; run <= config.at("runs").get<int>(); ++run) {
             for (const auto& question : config.at("questions")) {
                 if (!question.value("followup", false)) scene->researchHistory_.clear();
                 const auto previous = scene->researchHistory_.size();

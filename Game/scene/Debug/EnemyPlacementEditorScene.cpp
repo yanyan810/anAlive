@@ -1,4 +1,5 @@
 #include "EnemyPlacementEditorScene.h"
+#include <cstdint>
 #include "GameApp.h"
 #include "ImGuiManager.h"
 #include <numbers>
@@ -158,8 +159,8 @@ void EnemyPlacementEditorScene::Generate(const EnemySpawnPoint& spawn,EnemyPlace
     std::vector<std::string> enemies;
     if (preserveIds) { for (const auto& p:group.enemies) enemies.push_back(p.enemy); }
     else if (!spawn.enemyComposition.empty()) for (const auto& row:spawn.enemyComposition)
-        for (int i=0;i<row.count;++i) enemies.push_back(row.enemyId);
-    else for (int i=0;i<spawn.spawnCount;++i) enemies.push_back(spawn.enemyId.empty() ?
+        for (int32_t i=0;i<row.count;++i) enemies.push_back(row.enemyId);
+    else for (int32_t i=0;i<spawn.spawnCount;++i) enemies.push_back(spawn.enemyId.empty() ?
         (spawn.enemyPool.empty() ? "normal" : spawn.enemyPool.front().id) : spawn.enemyId);
     std::vector<std::pair<yanEngine::Vector3,float>> occupied;
     for (const auto& [id,g]:placements_.groups) if (id!=spawn.id) {
@@ -182,7 +183,7 @@ void EnemyPlacementEditorScene::Generate(const EnemySpawnPoint& spawn,EnemyPlace
         }
         bool found=false; std::string reason;
         // Deterministic bounded disk search. Preview, save and gameplay share the result.
-        for (int attempt=0;attempt<192;++attempt) {
+        for (int32_t attempt=0;attempt<192;++attempt) {
             const float angle=static_cast<float>(attempt)*2.39996323f;
             const float radius=group.radius*std::sqrt(static_cast<float>(attempt)/191);
             yanEngine::Vector3 position=spawn.position+yanEngine::Vector3{std::cos(angle)*radius,0,std::sin(angle)*radius};
@@ -757,7 +758,7 @@ void EnemyPlacementEditorScene::DrawViewportTools(yanEngine::GameApp& app) {
         const float y=floor_>0 ? metadata_.floors[static_cast<size_t>(floor_-1)]+.025f : .025f;
         const auto center=SelectedPosition(); const float size=std::max(grid_,.5f);
         const float x=std::round(center.x/size)*size,z=std::round(center.z/size)*size;
-        for (int i=-30;i<=30;++i) {
+        for (int32_t i=-30;i<=30;++i) {
             const float step=static_cast<float>(i)*size;
             line({x+step,y,z-30*size},{x+step,y,z+30*size},IM_COL32(110,160,170,80));
             line({x-30*size,y,z+step},{x+30*size,y,z+step},IM_COL32(110,160,170,80));
@@ -793,7 +794,7 @@ void EnemyPlacementEditorScene::DrawViewportTools(yanEngine::GameApp& app) {
             }
             if (showColliders_ || selected) {
                 constexpr int segments=24; const float r=definition->collisionRadius;
-                for (int i=0;i<segments;++i) {
+                for (int32_t i=0;i<segments;++i) {
                     const float a=2*pi*static_cast<float>(i)/segments,b=2*pi*static_cast<float>(i+1)/segments;
                     const yanEngine::Vector3 v{r*std::cos(a),0,r*std::sin(a)},w{r*std::cos(b),0,r*std::sin(b)},up{0,definition->collisionHeight,0};
                     line(position+v,position+w,color); line(position+v+up,position+w+up,color);
@@ -806,8 +807,8 @@ void EnemyPlacementEditorScene::DrawViewportTools(yanEngine::GameApp& app) {
         const auto bounds=yanEngine::TransformAABB(collider.local,collider.world);
         if (!VisibleFloor(metadata_.FloorAt(bounds.min.y))) continue;
         yanEngine::Vector3 corners[8];
-        for (int i=0;i<8;++i) corners[i]=StagePoint({i&1 ? collider.local.max.x : collider.local.min.x,i&2 ? collider.local.max.y : collider.local.min.y,i&4 ? collider.local.max.z : collider.local.min.z},collider.world);
-        for (int i=0;i<8;++i) for (const int bit:{1,2,4}) if (!(i&bit)) line(corners[i],corners[i|bit],IM_COL32(70,250,90,110));
+        for (int32_t i=0;i<8;++i) corners[i]=StagePoint({i&1 ? collider.local.max.x : collider.local.min.x,i&2 ? collider.local.max.y : collider.local.min.y,i&4 ? collider.local.max.z : collider.local.min.z},collider.world);
+        for (int32_t i=0;i<8;++i) for (const int bit:{1,2,4}) if (!(i&bit)) line(corners[i],corners[i|bit],IM_COL32(70,250,90,110));
     }
     bool usedGizmo=false;
     auto* selected=SelectedEnemy(); const auto* spawn=SelectedSpawn();
@@ -817,7 +818,7 @@ void EnemyPlacementEditorScene::DrawViewportTools(yanEngine::GameApp& app) {
         if (project(position+yanEngine::Vector3{0,.2f,0},center)) {
             const yanEngine::Vector3 axes[]={{1.5f,0,0},{0,1.5f,0},{0,0,1.5f}};
             const ImU32 colors[]={IM_COL32(255,60,60,255),IM_COL32(70,255,90,255),IM_COL32(80,130,255,255)};
-            if (gizmo_==0) for (int axis=0;axis<3;++axis) {
+            if (gizmo_==0) for (int32_t axis=0;axis<3;++axis) {
                 ImVec2 end; if (!project(position+yanEngine::Vector3{0,.2f,0}+axes[axis],end)) continue;
                 draw->AddLine(center,end,colors[axis],3); draw->AddCircleFilled(end,6,colors[axis]);
                 const float dx=mouse.x-end.x,dy=mouse.y-end.y;

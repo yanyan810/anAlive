@@ -1,5 +1,6 @@
 #pragma once
 #include "Raycast.h"
+#include <cstdint>
 #include <string>
 #include <limits>
 #include <vector>
@@ -56,7 +57,7 @@ private:
         const float high[]={c.local.max.x+padding.x,c.local.max.y+padding.y,c.local.max.z+padding.z};
         float enter=0,leave=range;
         int face=-1; float sign=0;
-        for (int i=0;i<3;++i) {
+        for (int32_t i=0;i<3;++i) {
             if (std::abs(b[i])<1e-8f) { if (a[i]<low[i] || a[i]>high[i]) return false; continue; }
             float entryDistance=(low[i]-a[i])/b[i], exitDistance=(high[i]-a[i])/b[i];
             float side=-1;
@@ -69,7 +70,7 @@ private:
         if (face<0) {
             // Origin inside: use the nearest exit plane, for deterministic depenetration.
             float nearest=std::numeric_limits<float>::max();
-            for (int i=0;i<3;++i) for (int side : {-1,1}) {
+            for (int32_t i=0;i<3;++i) for (int32_t side : {-1,1}) {
                 const float gap=side<0 ? a[i]-low[i] : high[i]-a[i];
                 if (gap<nearest) { nearest=gap; face=i; sign=static_cast<float>(side); }
             }
@@ -115,7 +116,7 @@ public:
         bool player=false,bool walkableSupport=false) const {
         yanEngine::Vector3 position=start;
         yanEngine::Vector3 remaining=desired-start; remaining.y=0;
-        for (int iteration=0;iteration<6;++iteration) {
+        for (int32_t iteration=0;iteration<6;++iteration) {
             const float length=StageLength(remaining);
             if (length<1e-6f) break;
             const auto direction=remaining*(1/length);
@@ -126,7 +127,7 @@ public:
                 const auto bounds=yanEngine::TransformAABB(c.local,c.world);
                 if (bounds.max.y<=position.y+.01f || bounds.min.y>=position.y+height-.01f) continue;
                 float extent[3];
-                for (int i=0;i<3;++i) extent[i]=radius*std::hypot(c.inverse.m[0][i],c.inverse.m[2][i])+
+                for (int32_t i=0;i<3;++i) extent[i]=radius*std::hypot(c.inverse.m[0][i],c.inverse.m[2][i])+
                     height*.5f*std::abs(c.inverse.m[1][i]);
                 StageHit candidate;
                 if (CastBox(c,position+yanEngine::Vector3{0,height*.5f,0},direction,nearest.distance,{extent[0],extent[1],extent[2]},candidate)) {
@@ -183,7 +184,7 @@ public:
         const int steps=std::clamp(static_cast<int>(std::ceil(std::max(dt*120,StageLength(delta)/.08f))),1,2048);
         const float tick=dt/static_cast<float>(steps);
         yanEngine::Vector3 position=start;
-        for (int step=0;step<steps;++step) {
+        for (int32_t step=0;step<steps;++step) {
             const bool wasGrounded=motion.grounded;
             auto next=Move(position,position+delta*(1.0f/static_cast<float>(steps)),radius,height,true);
             motion.verticalSpeed=std::max(-50.0f,motion.verticalSpeed-20.0f*tick);

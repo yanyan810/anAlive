@@ -18,7 +18,7 @@ inline bool RaycastAABB(const Vector3& origin, const Vector3& direction,
     const float hi[]{box.max.x, box.max.y, box.max.z};
     float enter = 0.0f;
     float exit = maxDistance;
-    for (int axis = 0; axis < 3; ++axis) {
+    for (int32_t axis = 0; axis < 3; ++axis) {
         if (!std::isfinite(o[axis]) || !std::isfinite(lo[axis]) || !std::isfinite(hi[axis]) || lo[axis] > hi[axis]) return false;
         if (d[axis] == 0.0f) {
             if (o[axis] < lo[axis] || o[axis] > hi[axis]) return false;
@@ -38,7 +38,7 @@ inline bool RaycastAABB(const Vector3& origin, const Vector3& direction,
 // Bound all eight transformed corners; works with off-center meshes and rotation/scale.
 inline AABB TransformAABB(const AABB& box, const Matrix4x4& world) {
     AABB result{};
-    for (int corner = 0; corner < 8; ++corner) {
+    for (int32_t corner = 0; corner < 8; ++corner) {
         const Vector3 point{(corner & 1) ? box.max.x : box.min.x,
             (corner & 2) ? box.max.y : box.min.y, (corner & 4) ? box.max.z : box.min.z};
         const Vector3 transformed{

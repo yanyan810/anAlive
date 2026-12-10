@@ -1,5 +1,6 @@
 #pragma once
 #include "EnemyParts.h"
+#include <cstdint>
 
 enum class EnemyLocomotionPose { Normal, MissingLeftLeg, MissingRightLeg, Crawl };
 
@@ -91,7 +92,7 @@ public:
             for (const auto& part : parts) {
                 if (part.Destroyed()) continue;
                 const auto matrix = yanEngine::Matrix4x4::Multiply(LocalFor(pose, part, scale), pose.root);
-                for (int corner = 0; corner < 8; ++corner) {
+                for (int32_t corner = 0; corner < 8; ++corner) {
                     const yanEngine::Vector3 point{(corner & 1) ? part.bounds.max.x : part.bounds.min.x,
                         (corner & 2) ? part.bounds.max.y : part.bounds.min.y,
                         (corner & 4) ? part.bounds.max.z : part.bounds.min.z};

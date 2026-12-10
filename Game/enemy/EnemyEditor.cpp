@@ -1,4 +1,5 @@
 #include "EnemyEditor.h"
+#include <cstdint>
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
 #include "GameApp.h"
 #include "ImGuiManager.h"
@@ -901,7 +902,7 @@ void EnemyEditor::DrawSurfaceGroupList(std::vector<FaceGroup>& groups,size_t& ac
     if (ImGui::BeginListBox("##Surfaces",{-1,ImGui::GetTextLineHeightWithSpacing()*8})) {
         ImGuiListClipper clipper;
         clipper.Begin(static_cast<int>(groups.size()));
-        while (clipper.Step()) for (int i=clipper.DisplayStart;i<clipper.DisplayEnd;++i) {
+        while (clipper.Step()) for (int32_t i=clipper.DisplayStart;i<clipper.DisplayEnd;++i) {
             const auto& item=groups[i];
             std::string label=item.label;
             if (item.hidden) label+=" [Hidden]";

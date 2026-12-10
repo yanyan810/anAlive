@@ -1,4 +1,5 @@
 #include "EnemyParts.h"
+#include <cstdint>
 #include "EnemyAI.h"
 #include "DetachedEnemyPart.h"
 #include <cassert>
@@ -66,7 +67,7 @@ int main() {
     auto damaged = parts;
     const float expected[] = {35, 10, 0, 0};
     const float lost[] = {25, 25, 10, 0};
-    for (int shot = 0; shot < 3; ++shot) {
+    for (int32_t shot = 0; shot < 3; ++shot) {
         const auto& arm = damaged[3];
         const auto center = (arm.bounds.min + arm.bounds.max) * .5f;
         EnemyPartHit shotHit;
@@ -86,7 +87,7 @@ int main() {
     const EnemyPartDamageState states[] = {EnemyPartDamageState::Normal,
         EnemyPartDamageState::LightDamage, EnemyPartDamageState::HeavyDamage,
         EnemyPartDamageState::Critical, EnemyPartDamageState::Destroyed};
-    for (int i = 0; i < 5; ++i) {
+    for (int32_t i = 0; i < 5; ++i) {
         assert(stages[1].DamageState() == states[i]);
         if (i < 4) assert(DamageEnemyPart(stages, EnemyPartType::Body, 25) == 25);
     }
@@ -105,11 +106,11 @@ int main() {
         assert(std::hypot(initial.x-3,initial.y-10,initial.z-2) < .0001f);
         assert(std::abs(motion.velocity.z-6*DetachedPartWeight(part.type)) < .0001f);
         auto slow = motion;
-        for (int i=0; i<30; ++i) motion.Update(1.0f/30);
-        for (int i=0; i<144; ++i) slow.Update(1.0f/144);
+        for (int32_t i=0; i<30; ++i) motion.Update(1.0f/30);
+        for (int32_t i=0; i<144; ++i) slow.Update(1.0f/144);
         assert(std::hypot(motion.position.x-slow.position.x,motion.position.y-slow.position.y,
             motion.position.z-slow.position.z) < .001f);
-        for (int i=0; i<240; ++i) {
+        for (int32_t i=0; i<240; ++i) {
             motion.Update(1.0f/60);
             const auto world = yanEngine::Matrix4x4::MakeAffineMatrix(motion.scale,motion.rotation,motion.Translation());
             assert(yanEngine::TransformAABB(motion.bounds,world).min.y >= -.0001f);
@@ -148,17 +149,17 @@ int main() {
     aiPosition={0,0,1.5f};
     const auto beforeAttack=aiPosition;
     float damage=0;
-    for(int i=0;i<120;++i)damage+=ai.Update(aiPosition,aiRotation,{},1.0f/60,false);
+    for(int32_t i=0;i<120;++i)damage+=ai.Update(aiPosition,aiRotation,{},1.0f/60,false);
     assert(damage>=20 && damage<=30 && aiPosition.z==beforeAttack.z);
     assert(ai.Update(aiPosition,aiRotation,{},1,true)==0 && ai.state==EnemyState::Dead);
     auto deadParts=parts;
     DamageEnemyPart(deadParts,EnemyPartType::RightArm,1000); assert(!EnemyPartsDead(deadParts));
     DamageEnemyPart(deadParts,EnemyPartType::Head,1000); assert(EnemyPartsDead(deadParts));
     deadParts=parts; DamageEnemyPart(deadParts,EnemyPartType::Body,1000); assert(EnemyPartsDead(deadParts));
-    for(int fps : {30,60,144}) {
+    for(int32_t fps : {30,60,144}) {
         EnemyAI chase; yanEngine::Vector3 pos{0,0,10}, rot{}; float dealt=0;
         chase.settings.senses.detectionTime=0; chase.settings.senses.fieldOfView=360;
-        for(int i=0;i<fps*5;++i)dealt+=chase.Update(pos,rot,{},1.0f/static_cast<float>(fps),false);
+        for(int32_t i=0;i<fps*5;++i)dealt+=chase.Update(pos,rot,{},1.0f/static_cast<float>(fps),false);
         assert(std::abs(pos.z-1.5f)<.0001f && dealt==20);
     }
     EnemyAI far; yanEngine::Vector3 zero{}, rotate{};
@@ -194,7 +195,7 @@ int main() {
     attackers[1].cooldown=.5f;
     std::array<int,2> attackCounts{};
     std::array<int,2> previousTick{{-10000,-10000}};
-    for (int tick=0;tick<180;++tick) {
+    for (int32_t tick=0;tick<180;++tick) {
         for(size_t i=0;i<2;++i) {
             const auto amount=attackers[i].Update(attackPositions[i],attackRotations[i],{},1.0f/60,false);
             if(amount>0) {
@@ -210,7 +211,7 @@ int main() {
     const auto armCenter=(parts[3].bounds.min+parts[3].bounds.max)*.5f;
     for (bool reverse : {false,true}) {
         float closest=100; int selected=-1; EnemyPartHit nearest;
-        for(int n=0;n<2;++n) {
+        for(int32_t n=0;n<2;++n) {
             const int i=reverse?1-n:n;
             EnemyPartHit candidate;
             const auto world=yanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},{},{static_cast<float>(i*5),0,0});

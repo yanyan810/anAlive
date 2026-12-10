@@ -1,4 +1,5 @@
 #include "StageLoader.h"
+#include <cstdint>
 #include "StageProjectile.h"
 #include "EnemyParts.h"
 #include "EnemySpawnSystem.h"
@@ -63,13 +64,13 @@ int main() try {
         json hotel; std::ifstream(hotelPath)>>hotel;
         StageLoader shutterLoader;
         assert(shutterLoader.Load(hotelPath) && shutterLoader.ValidateAssets("../../resources"));
-        for (int fps:{30,60,144}) {
+        for (int32_t fps:{30,60,144}) {
             auto timed=shutterLoader;
             const auto& def=timed.shutters.shutters[0].definition;
             assert(timed.shutters.TryInteract(def.buttonPosition-yanEngine::Vector3{0,1.25f,0})); timed.shutters.TakeEvents();
             int waves=0,completed=0;
             const int frames=static_cast<int>(def.openDuration)*fps;
-            for (int frame=1;frame<=frames;++frame) {
+            for (int32_t frame=1;frame<=frames;++frame) {
                 timed.shutters.Update(1.f/fps,timed.collision);
                 for (const auto& e:timed.shutters.TakeEvents()) {
                     if (e.type==ShutterEventType::EnemyWave) {

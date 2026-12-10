@@ -1,4 +1,5 @@
 #include "EnemyDefinition.h"
+#include <cstdint>
 #include "EnemyAI.h"
 #include "DetachedEnemyPart.h"
 #include "EnemyProjectile.h"
@@ -120,7 +121,7 @@ int main() {
         const yanEngine::Vector3 target{0,0,d.minRange-.1f};
         pos={}; ai.Update(pos,rot,target,.1f,false);
         assert(ai.distance>d.minRange && ai.distance<d.preferredRange && ai.attacksThisUpdate==0);
-        for (int i=0;i<100 && ai.distance<d.preferredRange-.001f;++i) {
+        for (int32_t i=0;i<100 && ai.distance<d.preferredRange-.001f;++i) {
             ai.Update(pos,rot,target,.1f,false);
             assert(ai.attacksThisUpdate==0);
         }
@@ -164,7 +165,7 @@ int main() {
     auto headKilled=MakeEnemyParts({{0,0,0},{1,2,1}});
     DamageEnemyPart(headKilled,EnemyPartType::Head,10000);
     assert(EnemyPartsDead(headKilled));
-    for (int i=0; i<3; ++i) {
+    for (int32_t i=0; i<3; ++i) {
         assert(!IsBomberDetonationHit(EnemyType::Bomber,EnemyPartType::Body,50,EnemyPartsDead(headKilled)));
         DamageEnemyPart(headKilled,EnemyPartType::Body,50);
     }
@@ -203,7 +204,7 @@ int main() {
         if (EnemyPartsDead(target)) return 0.0f;
         return DamageEnemyPart(target, EnemyPartType::Body, EnemyExplosionDamage(blast,feet,.4f,2));
     };
-    for (int i=1; i<=4; ++i) {
+    for (int32_t i=1; i<=4; ++i) {
         assert(applyBlast(nearby,{1,0,0})==25);
         assert(nearby[1].hp==100-i*25);
         assert(EnemyPartsDead(nearby)==(i==4));
@@ -239,7 +240,7 @@ int main() {
     map["spawnPoints"][0]["enemyPool"]=json::array({{{"id","normal"},{"weight",5}},{{"id","fast"},{"weight",2}},{{"id","tank"},{"weight",0}}});
     Save(map); assert(spawns.Load("enemy-types-test.json",definitions));
     spawns.SetSeed(42); std::vector<std::string> sequence; int normal=0;
-    for (int i=0;i<7000;++i) { auto id=spawns.SelectEnemyId(spawns.Points()[0]); assert(id!="tank"); normal+=id=="normal"; sequence.push_back(id); }
+    for (int32_t i=0;i<7000;++i) { auto id=spawns.SelectEnemyId(spawns.Points()[0]); assert(id!="tank"); normal+=id=="normal"; sequence.push_back(id); }
     assert(normal>4700 && normal<5300);
     spawns.SetSeed(42); for (const auto& id : sequence) assert(id==spawns.SelectEnemyId(spawns.Points()[0]));
     const auto rejectPool=[&](json data) { Save(data); assert(!spawns.Load("enemy-types-test.json",definitions)); assert(spawns.Points()[0].enemyPool.size()==3); };
@@ -250,18 +251,18 @@ int main() {
     map["enemyRandom"]={{"useFixedSeed",true},{"seed",12345}};
     Save(map); assert(spawns.Load("enemy-types-test.json",definitions));
     sequence.clear();
-    for (int i=0;i<100;++i) sequence.push_back(spawns.SelectEnemyId(spawns.Points()[0]));
+    for (int32_t i=0;i<100;++i) sequence.push_back(spawns.SelectEnemyId(spawns.Points()[0]));
     assert(spawns.Load("enemy-types-test.json",definitions));
     for (const auto& id : sequence) assert(id==spawns.SelectEnemyId(spawns.Points()[0]));
     bad=map; bad["enemyRandom"]["seed"]=-1; rejectPool(bad);
     assert(spawns.Load("../../resources/levels/fps_spawns.json",definitions));
     std::map<std::string,int> counts;
-    for (int i=0;i<2000;++i) ++counts[spawns.SelectEnemyId(*spawns.FindPoint("SP_B_01"))];
+    for (int32_t i=0;i<2000;++i) ++counts[spawns.SelectEnemyId(*spawns.FindPoint("SP_B_01"))];
     assert(counts.size()==5);
     auto single=MakeEnemyProjectile(*definitions.Find("bomber"),{0,1.2f,0},{0,0,14});
     auto sliced=single;
     StepEnemyProjectile(single,2,{100,0,0});
-    for (int i=0;i<200;++i) StepEnemyProjectile(sliced,.01f,{100,0,0});
+    for (int32_t i=0;i<200;++i) StepEnemyProjectile(sliced,.01f,{100,0,0});
     assert(Near(single.position.z,sliced.position.z) && Near(single.fuseRemaining,sliced.fuseRemaining));
     std::cout<<"Enemy types: definitions, validation, HP/death, ranged AI, bullet sweep/lifetime, bomb gravity/ground/fuse/explosion, pools and cleanup passed\n";
 }

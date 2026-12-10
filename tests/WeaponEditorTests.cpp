@@ -1,4 +1,5 @@
 #include "WeaponEditor.h"
+#include <cstdint>
 #include "WeaponEditorUI.h"
 #include "imgui_internal.h"
 #include <cassert>
@@ -237,7 +238,7 @@ int main() {
     unsigned char* pixels=nullptr; int width=0,height=0;
     io.Fonts->GetTexDataAsRGBA32(&pixels,&width,&height);
     WeaponEditorUI ui; ui.visible=true;
-    for (int i=0;i<3;++i) {
+    for (int32_t i=0;i<3;++i) {
         ImGui::NewFrame(); assert(!ui.Draw(live,level,true)); ImGui::Render();
         if (i>0) assert(ImGui::GetDrawData()->TotalVtxCount>0);
     }
@@ -262,7 +263,7 @@ int main() {
     drawShowroomEditor(); drawShowroomEditor();
     assert(muzzlePanels==0);
     auto& tabBars=ImGui::GetCurrentContext()->TabBars;
-    for (int i=0;i<tabBars.GetMapSize();++i) {
+    for (int32_t i=0;i<tabBars.GetMapSize();++i) {
         auto* tabBar=tabBars.TryGetMapData(i);
         if (!tabBar) continue;
         for (auto& tab:tabBar->Tabs) {

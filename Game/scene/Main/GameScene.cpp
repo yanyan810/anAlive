@@ -1653,7 +1653,7 @@ void GameScene::DrawImGui(yanEngine::GameApp& app) {
     ImGui::Text("Enemy Projectiles: %zu", enemyProjectiles_.Projectiles().size());
     const auto selectedLabel=enemies_.empty() ? std::string("No Enemy") : enemies_[static_cast<size_t>(selectedEnemy_)]->GetId();
     if (ImGui::BeginCombo("Selected Enemy", selectedLabel.c_str())) {
-        for(int i=0;i<static_cast<int>(enemies_.size());++i) {
+        for(int32_t i=0;i<static_cast<int>(enemies_.size());++i) {
             const auto& label=enemies_[static_cast<size_t>(i)]->GetId();
             if (ImGui::Selectable(label.c_str(), selectedEnemy_==i)) selectedEnemy_=i;
         }

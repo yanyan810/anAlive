@@ -1,4 +1,5 @@
 #include "EnemyModelSource.h"
+#include <cstdint>
 #include "ModelManager.h"
 #include <bit>
 #include <cwctype>
@@ -39,7 +40,7 @@ static std::shared_ptr<const EnemyModelSurface> ReadEnemyModelImpl(const std::st
     // Hash the imported index/vertex topology as well as the evaluated rest geometry.
     uint64_t signature=14695981039346656037ull;
     const auto hash=[&](uint32_t value) {
-        for (int i=0;i<4;++i) { signature^=value&255u; signature*=1099511628211ull; value>>=8; }
+        for (int32_t i=0;i<4;++i) { signature^=value&255u; signature*=1099511628211ull; value>>=8; }
     };
     const auto hashFloat=[&](float value) { hash(std::bit_cast<uint32_t>(value==0 ? 0.f : value)); };
     hash(static_cast<uint32_t>(data.meshes.size()));

@@ -1,10 +1,11 @@
 #include "EnemyProceduralAnimation.h"
+#include <cstdint>
 #include <cassert>
 #include <iostream>
 
 static bool Near(float a, float b) { return std::abs(a-b) < 2e-4f; }
 static void SameMatrix(const yanEngine::Matrix4x4& a, const yanEngine::Matrix4x4& b) {
-    for (int row=0;row<4;++row) for (int col=0;col<4;++col) assert(Near(a.m[row][col],b.m[row][col]));
+    for (int32_t row=0;row<4;++row) for (int32_t col=0;col<4;++col) assert(Near(a.m[row][col],b.m[row][col]));
 }
 static yanEngine::Matrix4x4 Render(const EnemyProceduralAnimation& animation,
     const EnemyProceduralAnimation::Pose& pose, const EnemyPart* part,
@@ -63,7 +64,7 @@ int main() {
             assert(Near(rootPoint.x,limbPoint.x) && Near(rootPoint.y,limbPoint.y) && Near(rootPoint.z,limbPoint.z));
         }
         // Re-evaluation and dt=0 cannot accumulate offsets or advance phase.
-        for (int frame=0;frame<1000;++frame) {
+        for (int32_t frame=0;frame<1000;++frame) {
             animation.Advance(0,false,parts);
             SameMatrix(Render(animation,animation.Sample(parts,scale,true),nullptr,scale,rotation,position),animated);
         }
@@ -91,8 +92,8 @@ int main() {
     const yanEngine::Vector3 crawlScale{.6f,2,1.4f};
     // A full cycle with two, one, and zero surviving arms. The visual pose
     // remains above the base plane and every shoulder stays attached.
-    for (int armCount=2;armCount>=0;--armCount) {
-        for (int frame=0;frame<72;++frame) {
+    for (int32_t armCount=2;armCount>=0;--armCount) {
+        for (int32_t frame=0;frame<72;++frame) {
             animation.Advance(1.0f/60,true,crawlParts);
             const auto pose=animation.Sample(crawlParts,crawlScale,true);
             const auto root=Render(animation,pose,nullptr,crawlScale,{},{});
@@ -100,7 +101,7 @@ int main() {
             for (const auto& part:crawlParts) {
                 if (part.Destroyed()) continue;
                 const auto matrix=Render(animation,pose,&part,crawlScale,{},{});
-                for (int corner=0;corner<8;++corner) {
+                for (int32_t corner=0;corner<8;++corner) {
                     const yanEngine::Vector3 point{(corner&1)?part.bounds.max.x:part.bounds.min.x,
                         (corner&2)?part.bounds.max.y:part.bounds.min.y,(corner&4)?part.bounds.max.z:part.bounds.min.z};
                     lowest=std::min(lowest,EnemyPartTransformPoint(point,matrix).y);

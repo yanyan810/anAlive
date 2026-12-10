@@ -1,10 +1,11 @@
 ﻿#pragma once
 #include "MathStruct.h"
+#include <cstdint>
 
 namespace YanEngine {
 
 struct LightingParam {
-    int lightingMode = 2;
+    int32_t lightingMode = 2;
 
     Vector3 dir = { 0.3f, -1.0f, 0.2f };
     float dirIntensity = 1.5f;

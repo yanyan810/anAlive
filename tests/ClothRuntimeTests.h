@@ -225,7 +225,7 @@ inline void RunClothPerformanceTests(yanEngine::GameApp& app) {
             clothMs+=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count();
         });
         for(bool enabled:{false,true}) {
-            component.enabled=enabled; scene.motion=1; scene.gaitAmplitude=1.35f; scene.time=0; component.Reset();
+            component.enabled=enabled; scene.motion_=1; scene.gaitAmplitude_=1.35f; scene.time_=0; component.Reset();
             for(int i=0;i<30;++i) scene.Update(app,1.0f/60);
             clothMs=0;
             const auto begin=std::chrono::steady_clock::now();
@@ -263,10 +263,10 @@ template<class Capture> inline void RunClothMotionContactTests(yanEngine::GameAp
         }
         ClothSkirtProbes skirt(*object.GetModel()),torso(*object.GetModel(),true,false,ClothSkirtProbes::Part::Torso);
         ClothSkirtProbes hair(*object.GetModel(),false,false,ClothSkirtProbes::Part::Hair),face(*object.GetModel(),true,false,ClothSkirtProbes::Part::Face);
-        scene.yaw=scene.cameraYaw=0; scene.gaitAmplitude=1.35f; scene.moving=true; scene.paused=false;
-        scene.cameraFollowsCharacter=true;
+        scene.yaw_=scene.cameraYaw_=0; scene.gaitAmplitude_=1.35f; scene.moving_=true; scene.paused_=false;
+        scene.cameraFollowsCharacter_=true;
         cloth.showParticles=cloth.showConstraints=cloth.showCollisionSamples=cloth.showColliders=false;
-        scene.motion=2; scene.time=0; cloth.enabled=false; scene.Update(app,0);
+        scene.motion_=2; scene.time_=0; cloth.enabled=false; scene.Update(app,0);
         const auto bindHairContact=model==0 ? hair.CountIntersections(object,face,cloth) : ClothSkirtProbes::Crossings{};
         const size_t bindHair=bindHairContact.legs;
         const size_t bindTorso=skirt.CountIntersections(object,torso,cloth).legs;
@@ -276,9 +276,9 @@ template<class Capture> inline void RunClothMotionContactTests(yanEngine::GameAp
             }));
         };
         if(model==0) {
-            scene.cameraTargetHeight=1.8f; scene.cameraDistance=1.3f; scene.Update(app,0);
+            scene.cameraTargetHeight_=1.8f; scene.cameraDistance_=1.3f; scene.Update(app,0);
             capture(L"generated/cloth-tests/anby-hair-bind.png",false);
-            scene.cameraTargetHeight=1; scene.cameraDistance=4.6f;
+            scene.cameraTargetHeight_=1; scene.cameraDistance_=4.6f;
         }
         cloth.enabled=true; cloth.Reset();
         size_t runHair=0,runTorso=0,transitionHair=0,transitionTorso=0,runForehead=0,transitionForehead=0,runExtra=0,transitionExtra=0,maxExtra=0;
@@ -297,11 +297,11 @@ template<class Capture> inline void RunClothMotionContactTests(yanEngine::GameAp
         float firstLegJump=0;
         for(int trial=0;trial<4;++trial) {
             // World-space travel is sideways at yaw 0, forward/backward at +/-90.
-            scene.yaw=trial==1 ? 1.5707963f : trial==3 ? -1.5707963f : 0;
-            scene.motion=1; scene.time=0; cloth.Reset();
+            scene.yaw_=trial==1 ? 1.5707963f : trial==3 ? -1.5707963f : 0;
+            scene.motion_=1; scene.time_=0; cloth.Reset();
             for(int frame=0;frame<40+trial*25;++frame) scene.Update(app,1.0f/60);
             yanEngine::Matrix4x4 before; check(object.TryGetJointWorldMatrix("左ひざD",before),"Transition leg missing");
-            scene.motion=2; // Same motion selection as the UI, without resetting cloth.
+            scene.motion_=2; // Same motion selection as the UI, without resetting cloth.
             for(int frame=0;frame<120;++frame) {
                 scene.Update(app,1.0f/60);
                 if(frame==0) {
@@ -315,22 +315,22 @@ template<class Capture> inline void RunClothMotionContactTests(yanEngine::GameAp
                     const auto extra=extraForehead(contact); transitionExtra+=extra;
                     contacts<<trial<<','<<frame<<','<<contact.legs<<','<<contact.forehead<<','<<body<<','<<extra<<std::endl;
                     if(model==0 && extra>maxExtra) {
-                        maxExtra=extra; const float savedYaw=scene.cameraYaw;
-                        scene.cameraYaw=-scene.yaw; scene.cameraTargetHeight=1.8f; scene.cameraDistance=1.3f; scene.Update(app,0);
+                        maxExtra=extra; const float savedYaw=scene.cameraYaw_;
+                        scene.cameraYaw_=-scene.yaw_; scene.cameraTargetHeight_=1.8f; scene.cameraDistance_=1.3f; scene.Update(app,0);
                         capture(L"generated/cloth-tests/anby-transition-hair-worst.png",false);
-                        scene.cameraYaw=savedYaw; scene.cameraTargetHeight=1; scene.cameraDistance=4.6f;
+                        scene.cameraYaw_=savedYaw; scene.cameraTargetHeight_=1; scene.cameraDistance_=4.6f;
                     }
                 }
                 if(trial==2 && (frame==0 || frame==6 || frame==55)) {
                     for(int view=0;view<3;++view) {
-                        scene.cameraYaw=view==0 ? 0 : view==1 ? 1.5707963f : .78f;
+                        scene.cameraYaw_=view==0 ? 0 : view==1 ? 1.5707963f : .78f;
                         const auto filename=L"generated/cloth-tests/motion-model"+std::to_wstring(model)+L"-frame"+std::to_wstring(frame)+L"-view"+std::to_wstring(view);
-                        scene.cameraDistance=4.6f; scene.cameraTargetHeight=1; scene.Update(app,0); capture(filename+L".png",false);
+                        scene.cameraDistance_=4.6f; scene.cameraTargetHeight_=1; scene.Update(app,0); capture(filename+L".png",false);
                         if(model==0) {
-                            scene.cameraTargetHeight=1.8f; scene.cameraDistance=1.3f; scene.Update(app,0); capture(filename+L"-hair.png",false);
+                            scene.cameraTargetHeight_=1.8f; scene.cameraDistance_=1.3f; scene.Update(app,0); capture(filename+L"-hair.png",false);
                         }
                     }
-                    scene.cameraTargetHeight=1; scene.cameraDistance=4.6f;
+                    scene.cameraTargetHeight_=1; scene.cameraDistance_=4.6f;
                 }
             }
         }
@@ -342,9 +342,9 @@ template<class Capture> inline void RunClothMotionContactTests(yanEngine::GameAp
         if(model==1) check(runTorso==0 && transitionTorso==0,"ema coat intersected the body during Run or Walk/Run selection");
         if(model==0 && !yanEngine::assetLoading::Option("YAN_CLOTH_LEGACY_HEAD",false))
             check(runExtra<=40 && transitionExtra<=80 && maxExtra<=5,"Anby fringe folded into the forehead during Run or motion selection");
-        scene.gaitAmplitude=1; scene.cameraYaw=scene.yaw=0;
+        scene.gaitAmplitude_=1; scene.cameraYaw_=scene.yaw_=0;
     }
-    scene.cameraFollowsCharacter=false;
+    scene.cameraFollowsCharacter_=false;
 }
 
 inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
@@ -389,7 +389,7 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
         if(model==1) check(cloth.groups[0].solver.settings.collisionSamplesPerSegment==2 &&
             cloth.groups[0].solver.settings.enableHorizontalCollisionSamples,"ema skirt samples missing");
         for(int motion=0;motion<3;++motion) {
-            scene.motion=motion; scene.time=0; cloth.Reset();
+            scene.motion_=motion; scene.time_=0; cloth.Reset();
             for(int i=0;i<240;++i) {
                 scene.Update(app,1.0f/60);
                 for(const auto& group:cloth.groups) {
@@ -456,7 +456,7 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
             comparison<<"variant,frame,mesh_probes,inside_original_leg_proxy,max_mesh_penetration,sample_projections,skirt_triangles_crossing_leg_mesh,shorts_only,outside_leg_capsules,outside_sample_envelope,near_segments,off_segments\n";
             const std::array<std::string,4> variants{"legacy","padding-only","vertical","vertical-horizontal"};
             std::array<size_t,4> inside{},crossings{},outsideCounts{},envelopeCounts{},nearCounts{},offCounts{},shortsCounts{}; std::array<float,4> maximum{};
-            scene.gaitAmplitude=1.35f; scene.motion=1;
+            scene.gaitAmplitude_=1.35f; scene.motion_=1;
             for(size_t variant=0;variant<variants.size();++variant) {
                 auto& settings=cloth.groups[0].solver.settings;
                 settings.collisionSamplesPerSegment=variant>=2 ? 2 : 0;
@@ -466,7 +466,7 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
                     if(variant==0 && binding.name.find("Leg")!=std::string::npos)
                         binding.modelRadius=binding.name.find("Upper")!=std::string::npos ? .63f : .43f;
                 }
-                scene.time=0; cloth.Reset();
+                scene.time_=0; cloth.Reset();
                 for(int frame=0;frame<120;++frame) {
                     scene.Update(app,1.0f/60);
                     if(frame%6==0) {
@@ -483,12 +483,12 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
                         const std::array<float,3> views{0,1.5707963f,.78f};
                         const std::array<std::wstring,3> names{L"front",L"side",L"oblique"};
                         for(size_t view=0;view<views.size();++view) {
-                            scene.cameraYaw=views[view]; scene.Update(app,0);
+                            scene.cameraYaw_=views[view]; scene.Update(app,0);
                             const std::wstring tag(variants[variant].begin(),variants[variant].end());
                             capture(L"generated/cloth-tests/anby-"+tag+L"-"+names[view]+L".png");
                         }
                         if(variant>=2) {
-                            cloth.showCollisionSamples=true; scene.cameraYaw=.78f; scene.Update(app,0);
+                            cloth.showCollisionSamples=true; scene.cameraYaw_=.78f; scene.Update(app,0);
                             capture(L"generated/cloth-tests/anby-"+std::wstring(variants[variant].begin(),variants[variant].end())+L"-samples.png",true);
                             cloth.showCollisionSamples=false;
                         }
@@ -500,7 +500,7 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
             check(crossings[2]<crossings[0],"Vertical samples and leg padding did not reduce actual rendered-skirt/leg triangle intersections");
             cloth.groups[0].solver.settings=originalSettings;
             for(size_t i=0;i<cloth.colliders.size();++i) cloth.colliders[i].modelRadius=originalRadii[i];
-            scene.gaitAmplitude=1; cloth.Reset();
+            scene.gaitAmplitude_=1; cloth.Reset();
         }
         if(model==1) {
             // ema's front opening is between chains 0 and 1, while 11 -> 0 is fabric.
@@ -527,7 +527,7 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
             const auto settings=cloth.groups[0].solver.settings;
             const auto constraints=cloth.groups[0].solver.constraints;
             const auto segments=cloth.groups[0].solver.collisionSegments;
-            scene.motion=0; scene.moving=false; scene.yaw=0; scene.cameraYaw=0; scene.time=0;
+            scene.motion_=0; scene.moving_=false; scene.yaw_=0; scene.cameraYaw_=0; scene.time_=0;
             cloth.enabled=false; scene.Update(app,0);
             const float bindWidth=skirt.Width(object);
             const float bindMiddleWidth=skirt.Width(object,9.5f,11.5f);
@@ -542,19 +542,19 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
                 <<" bindMiddleWidth="<<bindMiddleWidth<<" maxIdleMiddleWidth="<<idleMiddleWidth<<" middleRatio="<<idleMiddleWidth/bindMiddleWidth<<std::endl;
             check(idleWidth<=bindWidth*1.05f && idleMiddleWidth<=bindMiddleWidth*1.05f,"ema idle coat silhouette widened excessively");
             capture(L"generated/cloth-tests/ema-idle-front.png");
-            scene.cameraYaw=3.14159265f; scene.Update(app,0); capture(L"generated/cloth-tests/ema-idle-back.png");
-            scene.moving=true;
+            scene.cameraYaw_=3.14159265f; scene.Update(app,0); capture(L"generated/cloth-tests/ema-idle-back.png");
+            scene.moving_=true;
             std::vector<float> radii; for(const auto& binding:cloth.colliders) radii.push_back(binding.modelRadius);
             std::ofstream comparisons("generated/cloth-tests/ema-drawers-comparison.csv");
             comparisons<<"variant,frame,skirt_triangles_crossing_drawers,outside_leg_capsules,outside_sample_envelope,near_segments,off_segments\n";
             std::array<size_t,4> intersections{},outside{},envelope{},off{};
             std::array<float,4> walkWidths{},middleWidths{};
-            const float savedYaw=scene.yaw;
-            scene.motion=1; scene.gaitAmplitude=1.35f;
+            const float savedYaw=scene.yaw_;
+            scene.motion_=1; scene.gaitAmplitude_=1.35f;
             for(int variant=0;variant<4;++variant) {
                 // Include the reported screenshot's character direction/stride.
-                scene.yaw=variant==3 ? -103.0f*3.14159265f/180 : 0;
-                scene.gaitAmplitude=variant==3 ? 1.0f : 1.35f;
+                scene.yaw_=variant==3 ? -103.0f*3.14159265f/180 : 0;
+                scene.gaitAmplitude_=variant==3 ? 1.0f : 1.35f;
                 const char* tag=variant==0 ? "before" : variant==1 ? "wide" : variant==2 ? "fitted" : "screen-angle";
                 cloth.groups[0].solver.settings=settings;
                 cloth.groups[0].solver.constraints=constraints;
@@ -581,7 +581,7 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
                         if(binding.name.find("LowerLeg")!=std::string::npos) binding.modelRadius=.43f;
                     }
                 }
-                scene.time=0; cloth.Reset();
+                scene.time_=0; cloth.Reset();
                 for(int frame=0;frame<120;++frame) {
                     scene.Update(app,1.0f/60);
                     if(frame%12==0) {
@@ -597,7 +597,7 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
                         const std::array<float,3> angles{0,1.5707963f,.78f};
                         const std::array<std::wstring,3> names{L"front",L"side",L"oblique"};
                         for(size_t view=0;view<angles.size();++view) {
-                            scene.cameraYaw=angles[view]; scene.Update(app,0);
+                            scene.cameraYaw_=angles[view]; scene.Update(app,0);
                             const std::wstring wideTag=variant==0 ? L"before" : variant==1 ? L"wide" : variant==2 ? L"fitted" : L"screen-angle";
                             capture(L"generated/cloth-tests/ema-"+wideTag+L"-"+names[view]+L".png");
                         }
@@ -615,9 +615,9 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
             cloth.groups[0].solver.collisionSegments=segments;
             for(size_t i=0;i<cloth.colliders.size();++i) cloth.colliders[i].modelRadius=radii[i];
             for(auto& binding:cloth.colliders) binding.collider.enabled=true;
-            scene.gaitAmplitude=1; scene.yaw=savedYaw; cloth.Reset();
+            scene.gaitAmplitude_=1; scene.yaw_=savedYaw; cloth.Reset();
         }
-        scene.cameraYaw=1.2f; scene.motion=1; cloth.Reset();
+        scene.cameraYaw_=1.2f; scene.motion_=1; cloth.Reset();
         for(int i=0;i<55;++i) scene.Update(app,1.0f/60);
         capture(L"generated/cloth-tests/model"+std::to_wstring(model)+L"-walk-side-on.png");
         cloth.showParticles=cloth.showConstraints=cloth.showCollisionSamples=true;
@@ -628,7 +628,7 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
         for(const auto& group:cloth.groups) for(const auto& p:group.solver.particles)
             check(length(p.position-p.target)<.0001f,"Disabled physics failed to restore pose");
         capture(L"generated/cloth-tests/model"+std::to_wstring(model)+L"-physics-off.png");
-        scene.cameraYaw=0;
+        scene.cameraYaw_=0;
         cloth.enabled=true; scene.Update(app,1.0f/60);
         for(size_t i=0;i<original.size();++i)
             check(original[i].skeletonSpaceMatrix.m[3][1]==object.GetModel()->GetSkeleton().joints[i].skeletonSpaceMatrix.m[3][1],"Shared Model skeleton modified");

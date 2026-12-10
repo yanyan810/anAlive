@@ -38,11 +38,11 @@ public:
 	//更新
 	void Update();
 
-	HWND GetHwnd() const { return hwnd; }
-    void SetCloseGuard(std::function<bool()> guard) { closeGuard_=std::move(guard); }
+	HWND GetHwnd() const { return hwnd_; }
+    void SetCloseGuard(std::function<bool()> guard) { sCloseGuard_=std::move(guard); }
 
 	//getter
-	HINSTANCE GetHInstance() const { return wc.hInstance; }
+	HINSTANCE GetHInstance() const { return wc_.hInstance; }
 
 	// メッセージ処理
 	bool ProcessMessage();
@@ -52,11 +52,11 @@ public:
 	void Finalize();
 
 private:
-    inline static std::function<bool()> closeGuard_;
+    inline static std::function<bool()> sCloseGuard_;
     bool settingsTogglePending_ = false;
-	HWND hwnd = nullptr; //ウィンドウハンドル
+	HWND hwnd_ = nullptr; //ウィンドウハンドル
 	//ウィンドウクラスの設定
-	WNDCLASS wc{};
+	WNDCLASS wc_{};
 
 
 };

@@ -14,7 +14,7 @@ bool WinApp::ProcessMessage() {
 
 	while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE)) {
         // Tab belongs to the settings menu, including when an editor has keyboard focus.
-        if (msg.hwnd == hwnd && msg.wParam == VK_TAB &&
+        if (msg.hwnd == hwnd_ && msg.wParam == VK_TAB &&
             (msg.message == WM_KEYDOWN || msg.message == WM_KEYUP)) {
             if (msg.message == WM_KEYDOWN && (msg.lParam & (1L << 30)) == 0) {
                 settingsTogglePending_ = !settingsTogglePending_;
@@ -48,7 +48,7 @@ LRESULT CALLBACK WinApp::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM l
 	//メッセージに応じてゲーム固有の処理を行う
 	switch (msg) {
     case WM_CLOSE:
-        if (closeGuard_ && !closeGuard_()) return 0;
+        if (sCloseGuard_ && !sCloseGuard_()) return 0;
         break;
 		//ウィンドウが破棄された
 	case WM_DESTROY:
@@ -72,27 +72,27 @@ void WinApp::Initialize() {
 	HRESULT hr = CoInitializeEx(0, COINIT_MULTITHREADED);
 
 	//ウィンドプロシージャ
-	wc.lpfnWndProc = WindowProc;
+	wc_.lpfnWndProc = WindowProc;
 
 	//ウィンドウクラス名
-	wc.lpszClassName = L"CG2WindowClass";
+	wc_.lpszClassName = L"CG2WindowClass";
 
 	//インスタンスハンドル
-	wc.hInstance = GetModuleHandle(nullptr);
+	wc_.hInstance = GetModuleHandle(nullptr);
 
 	//カーソル
-	wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
+	wc_.hCursor = LoadCursor(nullptr, IDC_ARROW);
 
 	//ウィンドウクラスを登録する
-	RegisterClass(&wc);
+	RegisterClass(&wc_);
 
 	RECT wrc = { 0, 0, kClientWidth, kClientHeight };
 
 	//クライアント領域をもとに実際のサイズにwcrを変更してもらう
 	AdjustWindowRect(&wrc, WS_OVERLAPPEDWINDOW, FALSE);
 
-	 hwnd = CreateWindow(
-		wc.lpszClassName, //ウィンドウクラス名
+	 hwnd_ = CreateWindow(
+		wc_.lpszClassName, //ウィンドウクラス名
 		L"アンアライブ", //ウィンドウ名
 		WS_OVERLAPPEDWINDOW, //ウィンドウスタイル
 		CW_USEDEFAULT, //x座標
@@ -101,11 +101,11 @@ void WinApp::Initialize() {
 		wrc.bottom - wrc.top, //高さ
 		nullptr, //親ウィンドウハンドル
 		nullptr, //メニューハンドル
-		wc.hInstance, //インスタンスハンドル
+		wc_.hInstance, //インスタンスハンドル
 		nullptr); //オプション
 
 	//ウィンドウを表示する
-	ShowWindow(hwnd, SW_SHOW);
+	ShowWindow(hwnd_, SW_SHOW);
 
 
 }
@@ -117,9 +117,9 @@ void WinApp::Update() {
 }
 
 void WinApp::Finalize() {
-    closeGuard_={};
+    sCloseGuard_={};
 
-	CloseWindow(hwnd);
+	CloseWindow(hwnd_);
 	CoUninitialize();
 }
 

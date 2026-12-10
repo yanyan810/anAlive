@@ -1,4 +1,4 @@
-#include "../Utility/AssetCache.h"
+﻿#include "../Utility/AssetCache.h"
 #include "TextureManager.h"
 #include <algorithm>
 #include <cassert>
@@ -124,7 +124,7 @@ TextureManager::PreparedTexture TextureManager::PrepareFile(const std::string& f
         BuildMips(image,filePath);
         if(!cache.empty()) SaveDerivedDDS(cache,sourceSignature,image);
     }
-    return {filePath,canonical,std::make_shared<DirectX::ScratchImage>(std::move(image))};
+    return {filePath,canonical,std::make_unique<DirectX::ScratchImage>(std::move(image))};
 }
 void TextureManager::LoadTexture(const std::string& filePath) {
     if(filePath.empty() || textureDatas_.contains(filePath)) return;
@@ -204,7 +204,7 @@ TextureManager::PreparedTexture TextureManager::PrepareMemory(const std::string&
         BuildMips(image,key);
         if(!cache.empty()) SaveDerivedDDS(cache,sourceSignature,image);
     }
-    return {key,{},std::make_shared<DirectX::ScratchImage>(std::move(image))};
+    return {key,{},std::make_unique<DirectX::ScratchImage>(std::move(image))};
 }
 void TextureManager::LoadTextureFromMemory(const std::string& key,const uint8_t* data,size_t sizeBytes) {
     if(textureDatas_.contains(key)) return;

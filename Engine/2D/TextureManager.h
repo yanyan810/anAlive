@@ -16,7 +16,7 @@ class TextureManager
 public:
     struct PreparedTexture {
         std::string key,canonical;
-        std::shared_ptr<DirectX::ScratchImage> image;
+        std::unique_ptr<DirectX::ScratchImage> image;
     };
     struct OwnedTexture {
         ~OwnedTexture();

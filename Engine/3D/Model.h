@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "ModelCommon.h"
 #include "MathStruct.h"
 #include "AABB.h"
@@ -116,6 +116,43 @@ public:
 		bool hasSkinning = false;
 
 		std::vector<uint32_t> indices;
+
+		ModelData() = default;
+
+		ModelData(const ModelData& other) {
+			*this = other;
+		}
+
+		ModelData& operator=(const ModelData& other) {
+			if (this != &other) {
+				embeddedTextures = other.embeddedTextures;
+
+				// 一時的なテクスチャ読み込みデータはコピーしない
+				preparedTextures.clear();
+
+				skinClusterData = other.skinClusterData;
+
+				materials = other.materials;
+
+				meshes = other.meshes;
+
+				rootNode = other.rootNode;
+
+				hasSkinning = other.hasSkinning;
+
+				indices = other.indices;
+
+				animations = other.animations;
+
+				defaultAnimationName = other.defaultAnimationName;
+
+				instances = other.instances;
+			}
+			return *this;
+		}
+
+		ModelData(ModelData&&) = default;
+		ModelData& operator=(ModelData&&) = default;
 
 		// ★追加：アニメーション（Assimpから読めたもの）
 		std::unordered_map<std::string, Animation> animations;

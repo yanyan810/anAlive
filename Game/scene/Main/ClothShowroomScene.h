@@ -17,13 +17,13 @@ public:
     yanEngine::ClothComponent& Cloth() { return cloth_[selected_]; }
     yanEngine::Object3d& Character() { return *characters_[selected_]; }
     bool IsCharacterLoaded(int index) const { return index>=0 && index<2 && characters_[index]!=nullptr; }
-    int motion=1; // Procedural Idle/Walk/Run. Source PMX/GLBs contain no clips.
-    bool moving=true, paused=false;
-    float gaitAmplitude=1;
-    float time=0, yaw=0, cameraYaw=0, cameraPitch=.12f, cameraDistance=4.6f;
-    float cameraTargetHeight=1;
-    bool cameraFollowsCharacter=false;
-    double lastUpdateMilliseconds=0,lastClothMilliseconds=0;
+    int motion_=1; // Procedural Idle/Walk/Run. Source PMX/GLBs contain no clips.
+    bool moving_=true, paused_=false;
+    float gaitAmplitude_=1;
+    float time_=0, yaw_=0, cameraYaw_=0, cameraPitch_=.12f, cameraDistance_=4.6f;
+    float cameraTargetHeight_=1;
+    bool cameraFollowsCharacter_=false;
+    double lastUpdateMilliseconds_=0,lastClothMilliseconds_=0;
 private:
     void EnsureCharacter_(int index);
     yanEngine::GameApp* app_=nullptr;

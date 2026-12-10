@@ -13,7 +13,7 @@
 enum class SpawnMode { Sequential, Simultaneous };
 enum class SpawnActivation { Legacy, StageStart, OnTrigger, Manual };
 struct EnemyPoolEntry { std::string id; double weight = 1; };
-struct EnemySpawnCount { std::string enemyId; int count = 1; int endCount = 1; };
+struct EnemySpawnCount { std::string enemyId; int32_t count = 1; int32_t endCount = 1; };
 struct EnemySpawnPoint {
     std::string id;
     yanEngine::Vector3 position{};
@@ -24,16 +24,16 @@ struct EnemySpawnPoint {
     std::string enemyId, groupId;
     bool pursueOnSpawn=false;
     std::vector<EnemySpawnCount> enemyComposition; // ordered, exact counts (not weights)
-    int spawnCount = 1, maxAlive = 1;
+    int32_t spawnCount = 1, maxAlive = 1;
     SpawnMode mode = SpawnMode::Sequential;
     double spawnInterval = .5, initialDelay = 0;
     bool activated = false, active = false;
-    int spawned = 0;
+    int32_t spawned = 0;
     double nextSpawn = 0; // absolute gameplay time
     std::vector<uint64_t> livingEnemies;
     const std::string& NextEnemyId() const {
         const auto found = std::upper_bound(enemyComposition.begin(), enemyComposition.end(), spawned,
-            [](int index, const EnemySpawnCount& entry) { return index < entry.endCount; });
+            [](int32_t index, const EnemySpawnCount& entry) { return index < entry.endCount; });
         return found == enemyComposition.end() ? enemyId : found->enemyId;
     }
 };
@@ -56,10 +56,10 @@ struct EnemySpawnTrigger {
     yanEngine::Vector3 position{}; // AABB center
     yanEngine::Vector3 size{};     // full extents
     std::vector<std::string> spawnPointIds;
-    int spawnCount = 1;
+    int32_t spawnCount = 1;
     double spawnInterval = 0;
     double initialDelay = 0;
-    int maxAlive = 1;
+    int32_t maxAlive = 1;
     SpawnPointSelection selection = SpawnPointSelection::Random;
     bool oneShot = true;
     // Empty for legacy shared waves. New triggers only activate matching points.
@@ -68,7 +68,7 @@ struct EnemySpawnTrigger {
     bool activated = false;
     bool active = false;
     bool wasInside = false;
-    int spawned = 0;
+    int32_t spawned = 0;
     size_t nextPoint = 0;
     double nextSpawn = 0;
     std::vector<uint64_t> livingEnemies;
@@ -92,7 +92,7 @@ public:
             if (found->activation==SpawnActivation::Legacy) {
                 placementWarnings_.push_back("旧共有トリガーの総数は維持され、配置を順番に繰り返します: "+id); continue;
             }
-            found->spawnCount=static_cast<int>(std::count_if(group.enemies.begin(),group.enemies.end(),[](const auto& p){return p.enabled;}));
+            found->spawnCount=static_cast<int32_t>(std::count_if(group.enemies.begin(),group.enemies.end(),[](const auto& p){return p.enabled;}));
         }
         Reset();
     }

@@ -7,7 +7,7 @@ struct EnemyAI::Frame {
     yanEngine::Vector3 startPosition;
     const StageWorld* world;
     float dt, radius, height;
-    int navigationBudget;
+    int32_t navigationBudget;
     float speedMultiplier, moveSpeed;
     bool dead;
 
@@ -200,7 +200,7 @@ class EnemyAI::WanderState final : public EnemyAI::Behavior {
         if (ai.wanderWait>0) ai.wanderWait=std::max(0.0f,ai.wanderWait-dt);
         else if (ai.navigation.path.empty()) {
             bool planned=false;
-            for (int attempt=0;attempt<8 && !planned;++attempt) {
+            for (int32_t attempt=0;attempt<8 && !planned;++attempt) {
                 const float angle=ai.RandomUnit()*6.28318530718f;
                 const float range=std::sqrt(ai.RandomUnit())*senses.wanderRadius;
                 const auto center=ai.wanderCenter;
@@ -274,7 +274,7 @@ inline bool EnemyAI::Observe(const Frame& frame,float playerEyeHeight) {
 }
 
 inline float EnemyAI::Update(yanEngine::Vector3& position,yanEngine::Vector3& rotation,const yanEngine::Vector3& target,float dt,bool dead,
-    const StageWorld* world,float radius,float height,float playerEyeHeight,int navigationBudget,float speedMultiplier) {
+    const StageWorld* world,float radius,float height,float playerEyeHeight,int32_t navigationBudget,float speedMultiplier) {
     attacksThisUpdate=0;
     currentSpeed=0;
     if (paused && !dead) return 0;

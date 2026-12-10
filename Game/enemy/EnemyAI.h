@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include "EnemyParts.h"
 #include "EnemySenses.h"
 #include "EnemyNavigation.h"
@@ -46,7 +47,7 @@ struct EnemyAI {
     EnemyAISettings settings{};
     float distance = 0;
     float cooldown = 0;
-    unsigned int attacksThisUpdate = 0;
+    uint32_t attacksThisUpdate = 0;
     bool pursuitOrdered=false; // Latched by recognition or an alert; cleared only on AI reset/respawn.
     bool rangedRetreating=false;
     bool paused=false, hasLastSeen=false, inFov=false, occluded=false, visible=false;
@@ -55,8 +56,8 @@ struct EnemyAI {
     bool lastSeenReached=false, investigateUnreachable=false, searchFinishing=false;
     EnemyPathState investigateFailure=EnemyPathState::None;
     EnemyPathFailure investigateFailureReason=EnemyPathFailure::None, searchFailure=EnemyPathFailure::None;
-    unsigned int searchCandidatesRejected=0;
-    unsigned int searchPointsVisited=0;
+    uint32_t searchCandidatesRejected=0;
+    uint32_t searchPointsVisited=0;
     yanEngine::Vector3 searchCenter{}, wanderCenter{}, rejectedSearchGoal{};
     std::array<yanEngine::Vector3,8> checkedSearchPoints{};
     size_t checkedSearchCount=0;
@@ -104,7 +105,7 @@ struct EnemyAI {
         const float priority=memory.hasDirection ? std::clamp(s.searchDirectionPriority,0.0f,1.0f) : 0;
         const float yaw=std::atan2(memory.escapeDirection.x,memory.escapeDirection.z);
         constexpr float kSearchCandidateAngles[]={0,.5235988f,-.5235988f,1.0471976f,-1.0471976f,1.5707963f,-1.5707963f,3.14159265f};
-        for (int attempt=0;attempt<16;++attempt) {
+        for (int32_t attempt=0;attempt<16;++attempt) {
             const float angle=priority>0 ? yaw+kSearchCandidateAngles[attempt%8] : RandomUnit()*6.28318530718f;
             const float range=leg*(priority>0 ? (attempt<8 ? 1.0f : .6f) : .6f+.4f*RandomUnit());
             const auto candidate=position+yanEngine::Vector3{std::sin(angle)*range,0,std::cos(angle)*range};
@@ -150,7 +151,7 @@ struct EnemyAI {
     }
     float Update(yanEngine::Vector3& position,yanEngine::Vector3& rotation,const yanEngine::Vector3& target,float dt,bool dead,
         const StageWorld* world=nullptr,float radius=.4f,float height=1.8f,float playerEyeHeight=1.65f,
-        int navigationBudget=std::numeric_limits<int>::max(),float speedMultiplier=1.0f);
+        int32_t navigationBudget=std::numeric_limits<int32_t>::max(),float speedMultiplier=1.0f);
     static float DistanceXZ(const yanEngine::Vector3& a,const yanEngine::Vector3& b) { return std::hypot(a.x-b.x,a.z-b.z); }
     // Returns pending damage. Scene applies it after shooting, so lethal shots win this frame.
     float Combat(yanEngine::Vector3& position, yanEngine::Vector3& rotation, const yanEngine::Vector3& target, float dt, bool dead,
@@ -206,7 +207,7 @@ struct EnemyAI {
         const float remaining=dt-first;
         const float attacks=1+std::floor((remaining+1e-6f)/interval);
         cooldown=std::max(0.0f,first+attacks*interval-dt);
-        attacksThisUpdate = static_cast<unsigned int>(attacks);
+        attacksThisUpdate = static_cast<uint32_t>(attacks);
         return attacks*std::max(0.0f,settings.attackDamage);
     }
 

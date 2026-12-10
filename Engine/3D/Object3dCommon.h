@@ -17,8 +17,8 @@ public:
     using BlendMode = MeshBlendMode;
 
     enum class PipelineType {
-        Normal,
-        EnvMap,
+        kNormal,
+        kEnvMap,
     };
 
 public:

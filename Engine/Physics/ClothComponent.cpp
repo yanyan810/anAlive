@@ -37,7 +37,7 @@ Matrix4x4 Swing(const Vector3& from,const Vector3& to) {
 }
 
 bool ClothComponent::Load(const std::string& path,const Model::Skeleton& bind) {
-    groups.clear(); colliders.clear(); error.clear();
+    groups_.clear(); colliders_.clear(); error_.clear();
     try {
         std::ifstream file(path); nlohmann::json config; file>>config;
         const auto joint=[&](const std::string& name) {
@@ -116,7 +116,7 @@ bool ClothComponent::Load(const std::string& path,const Model::Skeleton& bind) {
                 }
             }
             solver.RebuildCollisionSamples();
-            groups.push_back(std::move(group));
+            groups_.push_back(std::move(group));
         }
         for (const auto& definition:config.at("colliders")) {
             ColliderBinding binding;
@@ -126,22 +126,22 @@ bool ClothComponent::Load(const std::string& path,const Model::Skeleton& bind) {
             binding.collider.shape=definition.value("shape","Capsule")=="Sphere" ? PhysicsCollider::Shape::Sphere : PhysicsCollider::Shape::Capsule;
             if (definition.contains("startOffset")) binding.startOffset=ReadVec(definition["startOffset"]);
             if (definition.contains("endOffset")) binding.endOffset=ReadVec(definition["endOffset"]);
-            colliders.push_back(binding);
+            colliders_.push_back(binding);
         }
         Reset(); return true;
-    } catch (const std::exception& e) { error=e.what(); groups.clear(); colliders.clear(); return false; }
+    } catch (const std::exception& e) { error_=e.what(); groups_.clear(); colliders_.clear(); return false; }
 }
 
 void ClothComponent::Reset() { resetPending_=true; }
 
 void ClothComponent::Update(Model::Skeleton& pose,const Matrix4x4& world,float dt) {
-    if (groups.empty()) return;
+    if (groups_.empty()) return;
     const auto inverseWorld=Matrix4x4::Inverse(world);
     const float worldScale=Length({world.m[0][0],world.m[0][1],world.m[0][2]});
     std::vector<Matrix4x4> animated; animated.reserve(pose.joints.size());
     for (const auto& j:pose.joints) animated.push_back(Matrix4x4::Multiply(j.skeletonSpaceMatrix,world));
     std::vector<PhysicsCollider> shapes;
-    for (auto& binding:colliders) {
+    for (auto& binding:colliders_) {
         auto& c=binding.collider;
         c.previousA=c.a; c.previousB=c.b;
         c.a=Point(binding.startOffset,animated[binding.start]);
@@ -152,7 +152,7 @@ void ClothComponent::Update(Model::Skeleton& pose,const Matrix4x4& world,float d
     }
     std::vector<Matrix4x4> desired(pose.joints.size());
     std::vector<bool> overridden(pose.joints.size());
-    for (auto& group:groups) {
+    for (auto& group:groups_) {
         auto& solver=group.solver;
         for (const auto& chain:group.chains) {
             for (size_t i=0;i<chain.joints.size();++i) {
@@ -164,11 +164,11 @@ void ClothComponent::Update(Model::Skeleton& pose,const Matrix4x4& world,float d
         // Recompute rest distances for the current model scale, without accumulating deformation.
         for (auto& c:solver.constraints) c.restLength=Length(solver.particles[c.a].target-solver.particles[c.b].target);
         const bool localEnabled=solver.settings.enabled;
-        if (!enabled) solver.settings.enabled=false;
+        if (!enabled_) solver.settings.enabled=false;
         if (resetPending_) solver.Reset();
         solver.Update(dt,shapes);
         solver.settings.enabled=localEnabled;
-        if (!enabled || !localEnabled) continue;
+        if (!enabled_ || !localEnabled) continue;
         for (const auto& chain:group.chains) for (size_t i=0;i<chain.joints.size();++i) {
             const auto& p=solver.particles[chain.particles[i]];
             const auto& next=solver.particles[chain.particles[i+1]];
@@ -192,15 +192,15 @@ void ClothComponent::Update(Model::Skeleton& pose,const Matrix4x4& world,float d
 
 void ClothComponent::DrawImGui(const Matrix4x4& vp,const Vector2& lo,const Vector2& hi) {
 #ifdef USE_IMGUI
-    ImGui::Checkbox("Physics enabled",&enabled); ImGui::SameLine();
+    ImGui::Checkbox("Physics enabled",&enabled_); ImGui::SameLine();
     if (ImGui::Button("Reset cloth")) Reset();
-    ImGui::Checkbox("Collider display",&showColliders); ImGui::SameLine();
-    ImGui::Checkbox("Particle display",&showParticles);
-    ImGui::Checkbox("Constraint display",&showConstraints);
-    ImGui::Checkbox("Collision Sample display",&showCollisionSamples);
-    if (showCollisionSamples) ImGui::TextWrapped("Samples: purple = no contact, pink = pushed this update. Hollow = horizontal. Positions are interpolated from the corrected endpoints.");
-    if (!error.empty()) ImGui::TextWrapped("Profile error: %s",error.c_str());
-    for (auto& group:groups) {
+    ImGui::Checkbox("Collider display",&showColliders_); ImGui::SameLine();
+    ImGui::Checkbox("Particle display",&showParticles_);
+    ImGui::Checkbox("Constraint display",&showConstraints_);
+    ImGui::Checkbox("Collision Sample display",&showCollisionSamples_);
+    if (showCollisionSamples_) ImGui::TextWrapped("Samples: purple = no contact, pink = pushed this update. Hollow = horizontal. Positions are interpolated from the corrected endpoints.");
+    if (!error_.empty()) ImGui::TextWrapped("Profile error: %s",error_.c_str());
+    for (auto& group:groups_) {
         ImGui::PushID(group.name.c_str());
         if (ImGui::TreeNode(group.name.c_str())) {
             auto& s=group.solver.settings;
@@ -221,7 +221,7 @@ void ClothComponent::DrawImGui(const Matrix4x4& vp,const Vector2& lo,const Vecto
         ImGui::PopID();
     }
     if (ImGui::TreeNode("Body colliders")) {
-        for (auto& b:colliders) {
+        for (auto& b:colliders_) {
             ImGui::PushID(b.name.c_str()); ImGui::Checkbox(b.name.c_str(),&b.collider.enabled);
             ImGui::SliderFloat("Radius (model units)",&b.modelRadius,.05f,2.0f); ImGui::PopID();
         }
@@ -244,10 +244,10 @@ void ClothComponent::DrawImGui(const Matrix4x4& vp,const Vector2& lo,const Vecto
             line(center+offset(i),center+offset(i+1),color);
         }
     };
-    for(const auto& group:groups) {
-        if(showConstraints) for(const auto& c:group.solver.constraints) line(group.solver.particles[c.a].position,group.solver.particles[c.b].position,IM_COL32(70,220,255,150));
-        if(showParticles) for(const auto& p:group.solver.particles) { ImVec2 screen; if(project(p.position,screen)) draw->AddCircleFilled(screen,p.inverseMass==0 ? 4.0f : 2.5f,p.inverseMass==0 ? IM_COL32(255,210,20,255) : IM_COL32(100,255,130,255)); }
-        if(showCollisionSamples) for(const auto& sample:group.solver.collisionSamples) {
+    for(const auto& group:groups_) {
+        if(showConstraints_) for(const auto& c:group.solver.constraints) line(group.solver.particles[c.a].position,group.solver.particles[c.b].position,IM_COL32(70,220,255,150));
+        if(showParticles_) for(const auto& p:group.solver.particles) { ImVec2 screen; if(project(p.position,screen)) draw->AddCircleFilled(screen,p.inverseMass==0 ? 4.0f : 2.5f,p.inverseMass==0 ? IM_COL32(255,210,20,255) : IM_COL32(100,255,130,255)); }
+        if(showCollisionSamples_) for(const auto& sample:group.solver.collisionSamples) {
             ImVec2 screen;
             if(project(sample.position,screen)) {
                 const ImU32 color=sample.contacted ? IM_COL32(255,65,160,255) : IM_COL32(190,150,255,230);
@@ -256,7 +256,7 @@ void ClothComponent::DrawImGui(const Matrix4x4& vp,const Vector2& lo,const Vecto
             }
         }
     }
-    if(showColliders) for(const auto& binding:colliders) {
+    if(showColliders_) for(const auto& binding:colliders_) {
         const auto& c=binding.collider; if(!c.enabled) continue;
         const ImU32 color=IM_COL32(255,125,40,210);
         sphere(c.a,c.radius,color);

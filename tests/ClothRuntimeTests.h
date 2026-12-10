@@ -97,7 +97,7 @@ public:
         Stats stats;
         const auto probe=[&](const yanEngine::Vector3& point) {
             ++stats.probes; float penetration=0;
-            for(const auto& binding:cloth.colliders) if(binding.name.find("Leg")!=std::string::npos) {
+            for(const auto& binding:cloth.GetColliders()) if(binding.name.find("Leg")!=std::string::npos) {
                 const auto& collider=binding.collider; const auto delta=point-collider.ClosestPoint(point);
                 const float radius=(binding.name.find("Upper")!=std::string::npos ? .63f : .43f)*object.GetScale().x;
                 penetration=std::max(penetration,radius-std::sqrt(delta.x*delta.x+delta.y*delta.y+delta.z*delta.z));
@@ -182,12 +182,12 @@ public:
                     }
                 }
                 float gap=100;
-                for(const auto& binding:component.colliders) if(binding.collider.enabled && (binding.name.find("Leg")!=std::string::npos || binding.name.find("Drawer")!=std::string::npos || binding.name=="Hip")) {
+                for(const auto& binding:component.GetColliders()) if(binding.collider.enabled && (binding.name.find("Leg")!=std::string::npos || binding.name.find("Drawer")!=std::string::npos || binding.name=="Hip")) {
                     const auto& c=binding.collider; const auto d=hit-c.ClosestPoint(hit);
                     gap=std::min(gap,std::sqrt(dot(d,d))-c.radius);
                 }
                 if(gap>=0) ++crossings.outsideColliders;
-                const auto& solver=component.groups[0].solver;
+                const auto& solver=component.GetGroups()[0].solver;
                 if(gap>solver.settings.collisionSampleRadius) ++crossings.outsideSampleEnvelope;
                 else {
                     float distance2=100;
@@ -225,7 +225,7 @@ inline void RunClothPerformanceTests(yanEngine::GameApp& app) {
             clothMs+=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count();
         });
         for(bool enabled:{false,true}) {
-            component.enabled=enabled; scene.motion_=1; scene.gaitAmplitude_=1.35f; scene.time_=0; component.Reset();
+            component.SetEnabled(enabled); scene.motion_=1; scene.gaitAmplitude_=1.35f; scene.time_=0; component.Reset();
             for(int i=0;i<30;++i) scene.Update(app,1.0f/60);
             clothMs=0;
             const auto begin=std::chrono::steady_clock::now();
@@ -241,7 +241,7 @@ inline void RunClothPerformanceTests(yanEngine::GameApp& app) {
         // Restore a callback that outlives this iteration before references expire.
         auto* saved=&component;
         scene.Character().SetPoseModifier([saved](yanEngine::Model::Skeleton& pose,const yanEngine::Matrix4x4& world,float dt) { saved->Update(pose,world,dt); });
-        component.enabled=true;
+        component.SetEnabled(true);
     }
     std::ofstream("generated/cloth-tests/performance-result.txt")<<"PASS: real model Walk CPU updates and GPU draw/present timings\n";
 }
@@ -254,19 +254,19 @@ template<class Capture> inline void RunClothMotionContactTests(yanEngine::GameAp
         scene.SelectModel(model,true);
         auto& object=scene.Character(); auto& cloth=scene.Cloth();
         if(model==0 && yanEngine::assetLoading::Option("YAN_CLOTH_LEGACY_HEAD",false)) {
-            for(auto& binding:cloth.colliders) if(binding.name=="Forehead") binding.collider.enabled=false;
-            cloth.groups[1].solver.settings.collisionSamplesPerSegment=0;
-            cloth.groups[1].solver.settings.dampingRelativeToAnimation=false;
-            cloth.groups[1].solver.settings.maxSwingAngleDegrees=180;
-            cloth.groups[1].solver.settings.gravity={0,-2.5f,0};
-            cloth.groups[1].solver.settings.damping=.18f; cloth.groups[1].solver.settings.stiffness=.85f;
+            for(auto& binding:cloth.EditCollidersForDiagnostics()) if(binding.name=="Forehead") binding.collider.enabled=false;
+            cloth.EditGroupsForDiagnostics()[1].solver.settings.collisionSamplesPerSegment=0;
+            cloth.EditGroupsForDiagnostics()[1].solver.settings.dampingRelativeToAnimation=false;
+            cloth.EditGroupsForDiagnostics()[1].solver.settings.maxSwingAngleDegrees=180;
+            cloth.EditGroupsForDiagnostics()[1].solver.settings.gravity={0,-2.5f,0};
+            cloth.EditGroupsForDiagnostics()[1].solver.settings.damping=.18f; cloth.EditGroupsForDiagnostics()[1].solver.settings.stiffness=.85f;
         }
         ClothSkirtProbes skirt(*object.GetModel()),torso(*object.GetModel(),true,false,ClothSkirtProbes::Part::Torso);
         ClothSkirtProbes hair(*object.GetModel(),false,false,ClothSkirtProbes::Part::Hair),face(*object.GetModel(),true,false,ClothSkirtProbes::Part::Face);
         scene.yaw_=scene.cameraYaw_=0; scene.gaitAmplitude_=1.35f; scene.moving_=true; scene.paused_=false;
         scene.cameraFollowsCharacter_=true;
-        cloth.showParticles=cloth.showConstraints=cloth.showCollisionSamples=cloth.showColliders=false;
-        scene.motion_=2; scene.time_=0; cloth.enabled=false; scene.Update(app,0);
+        cloth.EditShowParticlesForDiagnostics()=cloth.EditShowConstraintsForDiagnostics()=cloth.EditShowCollisionSamplesForDiagnostics()=cloth.EditShowCollidersForDiagnostics()=false;
+        scene.motion_=2; scene.time_=0; cloth.SetEnabled(false); scene.Update(app,0);
         const auto bindHairContact=model==0 ? hair.CountIntersections(object,face,cloth) : ClothSkirtProbes::Crossings{};
         const size_t bindHair=bindHairContact.legs;
         const size_t bindTorso=skirt.CountIntersections(object,torso,cloth).legs;
@@ -280,7 +280,7 @@ template<class Capture> inline void RunClothMotionContactTests(yanEngine::GameAp
             capture(L"generated/cloth-tests/anby-hair-bind.png",false);
             scene.cameraTargetHeight_=1; scene.cameraDistance_=4.6f;
         }
-        cloth.enabled=true; cloth.Reset();
+        cloth.SetEnabled(true); cloth.Reset();
         size_t runHair=0,runTorso=0,transitionHair=0,transitionTorso=0,runForehead=0,transitionForehead=0,runExtra=0,transitionExtra=0,maxExtra=0;
         std::ofstream contacts("generated/cloth-tests/motion-model"+std::to_string(model)+"-contacts.csv");
         contacts<<"trial,frame,hair_face_crossings,hair_forehead_crossings,skirt_body_crossings,additional_forehead_triangles\n";
@@ -382,23 +382,23 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
         }
         check(scene.IsCharacterLoaded(model),"Asynchronous Showroom model selection timed out");
         auto& cloth=scene.Cloth(); auto& object=scene.Character();
-        check(cloth.error.empty() && cloth.groups.size()>=2,"Cloth profile/bone binding failed");
-        check(cloth.colliders.size()==(model==0 ? 7u : 11u),"Body collider bindings missing");
+        check(cloth.GetError().empty() && cloth.EditGroupsForDiagnostics().size() >= 2, "Cloth profile/bone binding failed");
+        check(cloth.EditCollidersForDiagnostics().size()==(model==0 ? 7u : 11u),"Body collider bindings missing");
         const auto original=object.GetModel()->GetSkeleton().joints;
         size_t contacts=0,sampleContacts=0; float displacement=0, maxPenetration=0, maxStretch=0,maxSamplePenetration=0;
-        if(model==1) check(cloth.groups[0].solver.settings.collisionSamplesPerSegment==2 &&
-            cloth.groups[0].solver.settings.enableHorizontalCollisionSamples,"ema skirt samples missing");
+        if(model==1) check(cloth.EditGroupsForDiagnostics()[0].solver.settings.collisionSamplesPerSegment==2 &&
+            cloth.EditGroupsForDiagnostics()[0].solver.settings.enableHorizontalCollisionSamples,"ema skirt samples missing");
         for(int motion=0;motion<3;++motion) {
             scene.motion_=motion; scene.time_=0; cloth.Reset();
             for(int i=0;i<240;++i) {
                 scene.Update(app,1.0f/60);
-                for(const auto& group:cloth.groups) {
+                for(const auto& group:cloth.EditGroupsForDiagnostics()) {
                     contacts+=group.solver.contacts;
                     sampleContacts+=group.solver.sampleContacts;
                     for(const auto& sample:group.solver.collisionSamples) {
                         const auto point=group.solver.particles[sample.a].position*(1-sample.t)+group.solver.particles[sample.b].position*sample.t;
                         check(length(point-sample.position)<.0001f,"Collision sample debug position is stale");
-                        for(const auto& binding:cloth.colliders) {
+                        for(const auto& binding:cloth.EditCollidersForDiagnostics()) {
                             const auto& c=binding.collider;
                             maxSamplePenetration=std::max(maxSamplePenetration,c.radius+group.solver.settings.collisionSampleRadius-length(point-c.ClosestPoint(point)));
                         }
@@ -407,7 +407,7 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
                         check(std::isfinite(p.position.x)&&std::isfinite(p.position.y)&&std::isfinite(p.position.z),"Nonfinite cloth particle");
                         displacement=std::max(displacement,length(p.position-p.target));
                         if(p.inverseMass==0) check(length(p.position-p.target)<.001f,"Pinned cloth root drift");
-                        else for(const auto& binding:cloth.colliders) {
+                        else for(const auto& binding:cloth.EditCollidersForDiagnostics()) {
                             const auto& c=binding.collider;
                             maxPenetration=std::max(maxPenetration,c.radius+p.radius-length(p.position-c.ClosestPoint(p.position)));
                         }
@@ -422,7 +422,7 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
                 }
                 yanEngine::Matrix4x4 matrix;
                 check(object.TryGetJointWorldMatrix("左足D",matrix),"Leg pose missing");
-                const auto& capsule=cloth.colliders[0].collider;
+                const auto& capsule=cloth.EditCollidersForDiagnostics()[0].collider;
                 check(length(capsule.a-yanEngine::Vector3{matrix.m[3][0],matrix.m[3][1],matrix.m[3][2]})<.0001f,"Leg collider did not follow animated bone");
                 if(i==90 || i==180) {
                     const auto filename=L"generated/cloth-tests/model"+std::to_wstring(model)+L"-motion"+std::to_wstring(motion)+L"-frame"+std::to_wstring(i)+L".png";
@@ -447,22 +447,22 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
             { std::ofstream file(legacyPath); file<<legacy.dump(2); }
             yanEngine::ClothComponent compatible;
             check(compatible.Load(legacyPath,object.GetModel()->GetSkeleton()),"Legacy physics JSON failed to load");
-            check(compatible.groups[0].solver.collisionSamples.empty() && compatible.groups[0].solver.particles.size()==cloth.groups[0].solver.particles.size(),"Sample compatibility changed bones or particle count");
-            check(!compatible.groups[1].solver.settings.dampingRelativeToAnimation && compatible.groups[1].solver.settings.maxSwingAngleDegrees==180,"Missing hair settings changed legacy damping/swing behavior");
+            check(compatible.EditGroupsForDiagnostics()[0].solver.collisionSamples.empty() && compatible.EditGroupsForDiagnostics()[0].solver.particles.size()==cloth.EditGroupsForDiagnostics()[0].solver.particles.size(),"Sample compatibility changed bones or particle count");
+            check(!compatible.EditGroupsForDiagnostics()[1].solver.settings.dampingRelativeToAnimation && compatible.EditGroupsForDiagnostics()[1].solver.settings.maxSwingAngleDegrees==180,"Missing hair settings changed legacy damping/swing behavior");
             ClothSkirtProbes probes(*object.GetModel()),bodyProbes(*object.GetModel(),true);
-            const auto originalSettings=cloth.groups[0].solver.settings;
-            std::vector<float> originalRadii; for(const auto& binding:cloth.colliders) originalRadii.push_back(binding.modelRadius);
+            const auto originalSettings=cloth.EditGroupsForDiagnostics()[0].solver.settings;
+            std::vector<float> originalRadii; for(const auto& binding:cloth.EditCollidersForDiagnostics()) originalRadii.push_back(binding.modelRadius);
             std::ofstream comparison("generated/cloth-tests/segment-comparison.csv");
             comparison<<"variant,frame,mesh_probes,inside_original_leg_proxy,max_mesh_penetration,sample_projections,skirt_triangles_crossing_leg_mesh,shorts_only,outside_leg_capsules,outside_sample_envelope,near_segments,off_segments\n";
             const std::array<std::string,4> variants{"legacy","padding-only","vertical","vertical-horizontal"};
             std::array<size_t,4> inside{},crossings{},outsideCounts{},envelopeCounts{},nearCounts{},offCounts{},shortsCounts{}; std::array<float,4> maximum{};
             scene.gaitAmplitude_=1.35f; scene.motion_=1;
             for(size_t variant=0;variant<variants.size();++variant) {
-                auto& settings=cloth.groups[0].solver.settings;
+                auto& settings=cloth.EditGroupsForDiagnostics()[0].solver.settings;
                 settings.collisionSamplesPerSegment=variant>=2 ? 2 : 0;
                 settings.enableHorizontalCollisionSamples=variant==3;
-                for(size_t i=0;i<cloth.colliders.size();++i) {
-                    auto& binding=cloth.colliders[i]; binding.modelRadius=originalRadii[i];
+                for(size_t i=0;i<cloth.EditCollidersForDiagnostics().size();++i) {
+                    auto& binding=cloth.EditCollidersForDiagnostics()[i]; binding.modelRadius=originalRadii[i];
                     if(variant==0 && binding.name.find("Leg")!=std::string::npos)
                         binding.modelRadius=binding.name.find("Upper")!=std::string::npos ? .63f : .43f;
                 }
@@ -477,7 +477,7 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
                         nearCounts[variant]+=intersections.nearSegments; offCounts[variant]+=intersections.offSegments; shortsCounts[variant]+=intersections.shortsOnly;
                         check(result.probes>0,"No displayed skirt mesh probes were measured");
                         inside[variant]+=result.inside; maximum[variant]=std::max(maximum[variant],result.maximum);
-                        comparison<<variants[variant]<<','<<frame<<','<<result.probes<<','<<result.inside<<','<<result.maximum<<','<<cloth.groups[0].solver.sampleContacts<<','<<intersections.legs<<','<<intersections.shortsOnly<<','<<intersections.outsideColliders<<','<<intersections.outsideSampleEnvelope<<','<<intersections.nearSegments<<','<<intersections.offSegments<<'\n';
+                        comparison<<variants[variant]<<','<<frame<<','<<result.probes<<','<<result.inside<<','<<result.maximum<<','<<cloth.EditGroupsForDiagnostics()[0].solver.sampleContacts<<','<<intersections.legs<<','<<intersections.shortsOnly<<','<<intersections.outsideColliders<<','<<intersections.outsideSampleEnvelope<<','<<intersections.nearSegments<<','<<intersections.offSegments<<'\n';
                     }
                     if(frame==55) {
                         const std::array<float,3> views{0,1.5707963f,.78f};
@@ -488,9 +488,9 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
                             capture(L"generated/cloth-tests/anby-"+tag+L"-"+names[view]+L".png");
                         }
                         if(variant>=2) {
-                            cloth.showCollisionSamples=true; scene.cameraYaw_=.78f; scene.Update(app,0);
+                            cloth.EditShowCollisionSamplesForDiagnostics()=true; scene.cameraYaw_=.78f; scene.Update(app,0);
                             capture(L"generated/cloth-tests/anby-"+std::wstring(variants[variant].begin(),variants[variant].end())+L"-samples.png",true);
-                            cloth.showCollisionSamples=false;
+                            cloth.EditShowCollisionSamplesForDiagnostics()=false;
                         }
                     }
                 }
@@ -498,8 +498,8 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
                     <<" shortsOnly="<<shortsCounts[variant]<<" outsideLegCapsules="<<outsideCounts[variant]<<" outsideSampleEnvelope="<<envelopeCounts[variant]<<" nearSegments="<<nearCounts[variant]<<" offSegments="<<offCounts[variant]<<std::endl;
             }
             check(crossings[2]<crossings[0],"Vertical samples and leg padding did not reduce actual rendered-skirt/leg triangle intersections");
-            cloth.groups[0].solver.settings=originalSettings;
-            for(size_t i=0;i<cloth.colliders.size();++i) cloth.colliders[i].modelRadius=originalRadii[i];
+            cloth.EditGroupsForDiagnostics()[0].solver.settings=originalSettings;
+            for(size_t i=0;i<cloth.EditCollidersForDiagnostics().size();++i) cloth.EditCollidersForDiagnostics()[i].modelRadius=originalRadii[i];
             scene.gaitAmplitude_=1; cloth.Reset();
         }
         if(model==1) {
@@ -513,26 +513,26 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
                 }
                 return count;
             };
-            check(edgeCount(cloth.groups[0],0,1)==0 && edgeCount(cloth.groups[0],11,0)>0,"ema opening was sewn shut or its back seam was removed");
+            check(edgeCount(cloth.EditGroupsForDiagnostics()[0],0,1)==0 && edgeCount(cloth.EditGroupsForDiagnostics()[0],11,0)>0,"ema opening was sewn shut or its back seam was removed");
             std::ifstream profile("resources/physics/ema.json"); nlohmann::json config; profile>>config;
             config["groups"][0].erase("openSeams");
             const std::string profilePath="generated/cloth-tests/seam-profile.json";
             const auto writeProfile=[&]() { std::ofstream file(profilePath); file<<config.dump(2); };
             writeProfile(); yanEngine::ClothComponent compatible;
-            check(compatible.Load(profilePath,object.GetModel()->GetSkeleton()) && edgeCount(compatible.groups[0],0,1)>0,"Missing openSeams changed legacy closed-ring topology");
+            check(compatible.Load(profilePath,object.GetModel()->GetSkeleton()) && edgeCount(compatible.EditGroupsForDiagnostics()[0],0,1)>0,"Missing openSeams changed legacy closed-ring topology");
             config["groups"][0]["openSeams"]={{0,3}}; writeProfile();
-            check(!compatible.Load(profilePath,object.GetModel()->GetSkeleton()) && compatible.groups.empty(),"Non-neighboring open seam was accepted");
+            check(!compatible.Load(profilePath,object.GetModel()->GetSkeleton()) && compatible.EditGroupsForDiagnostics().empty(),"Non-neighboring open seam was accepted");
             ClothSkirtProbes skirt(*object.GetModel()),drawers(*object.GetModel(),true,true);
             check(skirt.TriangleCount()>0 && drawers.TriangleCount()>0,"ema skirt/drawer material probes are empty");
-            const auto settings=cloth.groups[0].solver.settings;
-            const auto constraints=cloth.groups[0].solver.constraints;
-            const auto segments=cloth.groups[0].solver.collisionSegments;
+            const auto settings=cloth.EditGroupsForDiagnostics()[0].solver.settings;
+            const auto constraints=cloth.EditGroupsForDiagnostics()[0].solver.constraints;
+            const auto segments=cloth.EditGroupsForDiagnostics()[0].solver.collisionSegments;
             scene.motion_=0; scene.moving_=false; scene.yaw_=0; scene.cameraYaw_=0; scene.time_=0;
-            cloth.enabled=false; scene.Update(app,0);
+            cloth.SetEnabled(false); scene.Update(app,0);
             const float bindWidth=skirt.Width(object);
             const float bindMiddleWidth=skirt.Width(object,9.5f,11.5f);
             capture(L"generated/cloth-tests/ema-bind-front.png");
-            cloth.enabled=true; cloth.Reset();
+            cloth.SetEnabled(true); cloth.Reset();
             float idleWidth=0,idleMiddleWidth=0;
             for(int frame=0;frame<300;++frame) {
                 scene.Update(app,1.0f/60);
@@ -544,7 +544,7 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
             capture(L"generated/cloth-tests/ema-idle-front.png");
             scene.cameraYaw_=3.14159265f; scene.Update(app,0); capture(L"generated/cloth-tests/ema-idle-back.png");
             scene.moving_=true;
-            std::vector<float> radii; for(const auto& binding:cloth.colliders) radii.push_back(binding.modelRadius);
+            std::vector<float> radii; for(const auto& binding:cloth.EditCollidersForDiagnostics()) radii.push_back(binding.modelRadius);
             std::ofstream comparisons("generated/cloth-tests/ema-drawers-comparison.csv");
             comparisons<<"variant,frame,skirt_triangles_crossing_drawers,outside_leg_capsules,outside_sample_envelope,near_segments,off_segments\n";
             std::array<size_t,4> intersections{},outside{},envelope{},off{};
@@ -556,27 +556,27 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
                 scene.yaw_=variant==3 ? -103.0f*3.14159265f/180 : 0;
                 scene.gaitAmplitude_=variant==3 ? 1.0f : 1.35f;
                 const char* tag=variant==0 ? "before" : variant==1 ? "wide" : variant==2 ? "fitted" : "screen-angle";
-                cloth.groups[0].solver.settings=settings;
-                cloth.groups[0].solver.constraints=constraints;
-                cloth.groups[0].solver.collisionSegments=segments;
+                cloth.EditGroupsForDiagnostics()[0].solver.settings=settings;
+                cloth.EditGroupsForDiagnostics()[0].solver.constraints=constraints;
+                cloth.EditGroupsForDiagnostics()[0].solver.collisionSegments=segments;
                 if(variant<=1) {
-                    const auto& a=cloth.groups[0].chains[0]; const auto& b=cloth.groups[0].chains[1];
+                    const auto& a=cloth.EditGroupsForDiagnostics()[0].chains[0]; const auto& b=cloth.EditGroupsForDiagnostics()[0].chains[1];
                     for(size_t row=1;row<std::min(a.particles.size(),b.particles.size());++row) {
-                        cloth.groups[0].solver.constraints.push_back({a.particles[row],b.particles[row],0,.65f});
-                        cloth.groups[0].solver.collisionSegments.push_back({a.particles[row],b.particles[row],true});
+                        cloth.EditGroupsForDiagnostics()[0].solver.constraints.push_back({a.particles[row],b.particles[row],0,.65f});
+                        cloth.EditGroupsForDiagnostics()[0].solver.collisionSegments.push_back({a.particles[row],b.particles[row],true});
                     }
                 }
-                for(size_t i=0;i<cloth.colliders.size();++i) cloth.colliders[i].modelRadius=radii[i];
-                for(size_t i=6;i<cloth.colliders.size();++i) cloth.colliders[i].collider.enabled=variant!=0;
+                for(size_t i=0;i<cloth.EditCollidersForDiagnostics().size();++i) cloth.EditCollidersForDiagnostics()[i].modelRadius=radii[i];
+                for(size_t i=6;i<cloth.EditCollidersForDiagnostics().size();++i) cloth.EditCollidersForDiagnostics()[i].collider.enabled=variant!=0;
                 if(variant==1) {
-                    cloth.groups[0].solver.settings.collisionSampleRadius=.035f;
-                    for(size_t i=7;i<cloth.colliders.size();++i) cloth.colliders[i].collider.enabled=false;
-                    for(auto& binding:cloth.colliders) if(binding.name.find("UpperLeg")!=std::string::npos) binding.modelRadius=1.1f;
+                    cloth.EditGroupsForDiagnostics()[0].solver.settings.collisionSampleRadius=.035f;
+                    for(size_t i=7;i<cloth.EditCollidersForDiagnostics().size();++i) cloth.EditCollidersForDiagnostics()[i].collider.enabled=false;
+                    for(auto& binding:cloth.EditCollidersForDiagnostics()) if(binding.name.find("UpperLeg")!=std::string::npos) binding.modelRadius=1.1f;
                 }
                 if(variant==0) {
-                    cloth.groups[0].solver.settings.collisionSamplesPerSegment=0;
-                    cloth.groups[0].solver.settings.enableHorizontalCollisionSamples=false;
-                    for(auto& binding:cloth.colliders) {
+                    cloth.EditGroupsForDiagnostics()[0].solver.settings.collisionSamplesPerSegment=0;
+                    cloth.EditGroupsForDiagnostics()[0].solver.settings.enableHorizontalCollisionSamples=false;
+                    for(auto& binding:cloth.EditCollidersForDiagnostics()) {
                         if(binding.name.find("UpperLeg")!=std::string::npos) binding.modelRadius=.63f;
                         if(binding.name.find("LowerLeg")!=std::string::npos) binding.modelRadius=.43f;
                     }
@@ -610,26 +610,26 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
             check(intersections[0]>0 && intersections[2]<intersections[0],"ema drawer/skirt mesh intersections did not decrease");
             check(intersections[2]==0 && intersections[3]==0,"ema fitted coat still intersected drawers in tested Walk poses");
             check(middleWidths[2]<middleWidths[1]*.95f && middleWidths[2]<=bindMiddleWidth*1.10f,"ema Walk coat retained the oversized hip silhouette");
-            cloth.groups[0].solver.settings=settings;
-            cloth.groups[0].solver.constraints=constraints;
-            cloth.groups[0].solver.collisionSegments=segments;
-            for(size_t i=0;i<cloth.colliders.size();++i) cloth.colliders[i].modelRadius=radii[i];
-            for(auto& binding:cloth.colliders) binding.collider.enabled=true;
+            cloth.EditGroupsForDiagnostics()[0].solver.settings=settings;
+            cloth.EditGroupsForDiagnostics()[0].solver.constraints=constraints;
+            cloth.EditGroupsForDiagnostics()[0].solver.collisionSegments=segments;
+            for(size_t i=0;i<cloth.EditCollidersForDiagnostics().size();++i) cloth.EditCollidersForDiagnostics()[i].modelRadius=radii[i];
+            for(auto& binding:cloth.EditCollidersForDiagnostics()) binding.collider.enabled=true;
             scene.gaitAmplitude_=1; scene.yaw_=savedYaw; cloth.Reset();
         }
         scene.cameraYaw_=1.2f; scene.motion_=1; cloth.Reset();
         for(int i=0;i<55;++i) scene.Update(app,1.0f/60);
         capture(L"generated/cloth-tests/model"+std::to_wstring(model)+L"-walk-side-on.png");
-        cloth.showParticles=cloth.showConstraints=cloth.showCollisionSamples=true;
+        cloth.EditShowParticlesForDiagnostics()=cloth.EditShowConstraintsForDiagnostics()=cloth.EditShowCollisionSamplesForDiagnostics()=true;
         capture(L"generated/cloth-tests/model"+std::to_wstring(model)+L"-debug-workspace.png",true);
-        cloth.showParticles=cloth.showConstraints=cloth.showCollisionSamples=false;
+        cloth.EditShowParticlesForDiagnostics()=cloth.EditShowConstraintsForDiagnostics()=cloth.EditShowCollisionSamplesForDiagnostics()=false;
         // Compare enabled/disabled at exactly the same animated pose and camera.
-        cloth.enabled=false; scene.Update(app,0);
-        for(const auto& group:cloth.groups) for(const auto& p:group.solver.particles)
+        cloth.SetEnabled(false); scene.Update(app,0);
+        for(const auto& group:cloth.EditGroupsForDiagnostics()) for(const auto& p:group.solver.particles)
             check(length(p.position-p.target)<.0001f,"Disabled physics failed to restore pose");
         capture(L"generated/cloth-tests/model"+std::to_wstring(model)+L"-physics-off.png");
         scene.cameraYaw_=0;
-        cloth.enabled=true; scene.Update(app,1.0f/60);
+        cloth.SetEnabled(true); scene.Update(app,1.0f/60);
         for(size_t i=0;i<original.size();++i)
             check(original[i].skeletonSpaceMatrix.m[3][1]==object.GetModel()->GetSkeleton().joints[i].skeletonSpaceMatrix.m[3][1],"Shared Model skeleton modified");
     }

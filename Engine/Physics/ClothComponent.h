@@ -21,11 +21,24 @@ public:
     void Update(Model::Skeleton& animatedPose,const Matrix4x4& world,float dt);
     void Reset();
     void DrawImGui(const Matrix4x4& viewProjection,const Vector2& lo,const Vector2& hi);
-    bool enabled=true, showColliders=true, showParticles=false, showConstraints=false, showCollisionSamples=false;
-    std::vector<Group> groups;
-    std::vector<ColliderBinding> colliders;
-    std::string error;
+    bool IsEnabled() const { return enabled_; }
+    void SetEnabled(bool value) { enabled_ = value; }
+    const std::vector<Group>& GetGroups() const { return groups_; }
+    const std::vector<ColliderBinding>& GetColliders() const { return colliders_; }
+    const std::string& GetError() const { return error_; }
+#if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
+    std::vector<Group>& EditGroupsForDiagnostics() { return groups_; }
+    std::vector<ColliderBinding>& EditCollidersForDiagnostics() { return colliders_; }
+    bool& EditShowCollidersForDiagnostics() { return showColliders_; }
+    bool& EditShowParticlesForDiagnostics() { return showParticles_; }
+    bool& EditShowConstraintsForDiagnostics() { return showConstraints_; }
+    bool& EditShowCollisionSamplesForDiagnostics() { return showCollisionSamples_; }
+#endif
 private:
+    bool enabled_=true, showColliders_=true, showParticles_=false, showConstraints_=false, showCollisionSamples_=false;
+    std::vector<Group> groups_;
+    std::vector<ColliderBinding> colliders_;
+    std::string error_;
     bool resetPending_=true;
 };
 

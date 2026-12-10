@@ -1,4 +1,5 @@
 #include "Bullet.h"
+#include <cstdint>
 #include "EnemyExplosion.h"
 #include "TitleStartSequence.h"
 #include <cassert>
@@ -318,9 +319,9 @@ int main() {
     assert(spread); simulation.Clear();
     WeaponRuntime smg; smg.Equip(*weapons.Find("smg"));
     int shots=0;
-    for (int frame=0;frame<60;++frame) {
+    for (int32_t frame=0;frame<60;++frame) {
         const int fired=smg.Step(1.0f/60,frame==0,true,false); shots+=fired;
-        for (int shot=0;shot<fired;++shot)
+        for (int32_t shot=0;shot<fired;++shot)
             assert(simulation.SpawnShot(smg.Definition(),camera,0,random,trace)==1);
     }
     assert(shots>1 && simulation.Bullets().size()==static_cast<size_t>(shots));
@@ -334,8 +335,8 @@ int main() {
     // A bounded pool and automatic expiry keep sustained fire from accumulating forever.
     for (size_t i=0;i<BulletSimulation::kMaxBullets;++i) assert(simulation.Spawn(bullet));
     assert(!simulation.Spawn(bullet)); simulation.Update(5,trace,impact); assert(simulation.Bullets().empty());
-    for (int frame=0;frame<1000;++frame) {
-        for (int i=0;i<8;++i) assert(simulation.Spawn(bullet));
+    for (int32_t frame=0;frame<1000;++frame) {
+        for (int32_t i=0;i<8;++i) assert(simulation.Spawn(bullet));
         simulation.Update(.1f,trace,impact);
         assert(simulation.Bullets().size()<=240);
     }

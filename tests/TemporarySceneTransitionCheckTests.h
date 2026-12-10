@@ -1,5 +1,6 @@
 #pragma once
 #include "TemporarySceneTransitionCheck.h"
+#include <cstdint>
 #include "ScreenTransitionTests.h"
 
 inline void RunTemporarySceneTransitionCheckTests(yanEngine::GameApp& app, TemporarySceneTransitionCheck& checker) {
@@ -7,7 +8,7 @@ inline void RunTemporarySceneTransitionCheckTests(yanEngine::GameApp& app, Tempo
     using Action = TemporarySceneTransitionCheck::Action;
     auto& scenes = app.Scenes();
     const auto finish = [&] {
-        for (int i=0; i<100 && scenes.IsTransitioning(); ++i) {
+        for (int32_t i=0; i<100 && scenes.IsTransitioning(); ++i) {
             checker.Update(app); scenes.Update(app,.05f); Draw(app,false);
         }
         Check(!scenes.IsTransitioning() && scenes.Fade().Alpha()==0, "Temporary check transition did not finish");
@@ -47,7 +48,7 @@ inline void RunTemporarySceneTransitionCheckTests(yanEngine::GameApp& app, Tempo
     Check(checker.Execute(app,Action::Title), "Clear title return rejected"); finish();
     Check(scenes.CurrentName()=="Title", "Clear did not return to Title");
     Check(checker.Execute(app,Action::FadeCycle), "Temporary fade cycle rejected");
-    for (int i=0; i<100 && scenes.Fade().IsActive(); ++i) {
+    for (int32_t i=0; i<100 && scenes.Fade().IsActive(); ++i) {
         checker.Update(app); scenes.Update(app,.05f); Draw(app,false);
     }
     Check(scenes.CurrentName()=="Title" && scenes.Fade().State()==yanEngine::TransitionState::Idle, "Temporary fade cycle stuck/changed scene");

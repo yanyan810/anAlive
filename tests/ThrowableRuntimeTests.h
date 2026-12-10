@@ -1,5 +1,6 @@
 #pragma once
 #include "PickupTestAim.h"
+#include <cstdint>
 #include "GameApp.h"
 #include "ImGuiManager.h"
 #include "scene/Main/GameScene.h"
@@ -199,7 +200,7 @@ inline void RunThrowableRuntimeTests(yanEngine::GameApp& app) {
     mixed.Update(.02f,player,&route,1.65f,128,1,items.EffectFor(mixed).attraction);
     check(!mixed.IsAttracted() && close(mixed.GetPosition().z,4),"paused enemy was lured");
     mixed.SetAIPaused(false);
-    for (int i=0;i<180;++i) {
+    for (int32_t i=0;i<180;++i) {
         for (auto* e:{&target,&mixed}) {
             const auto effect=items.EffectFor(*e);
             e->Update(.02f,player,&route,1.65f,128,effect.speedMultiplier,effect.attraction);

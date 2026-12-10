@@ -1,6 +1,7 @@
 #pragma once
 // Runs in the Debug executable with real D3D resources: --enemy-pool-test.
 #include "GameApp.h"
+#include <cstdint>
 #include "scene/Main/GameScene.h"
 #include "EnemyModelSource.h"
 #include <chrono>
@@ -135,7 +136,7 @@ inline void RunEnemyPoolTests(yanEngine::GameApp& app) {
                 const auto& part=crawling.parts[i]; if (part.Destroyed()) continue;
                 const auto& tr=crawling.visualTransforms[i];
                 const auto matrix=yanEngine::Matrix4x4::MakeAffineMatrix(tr.scale,tr.rotate,tr.translate);
-                for (int corner=0;corner<8;++corner) {
+                for (int32_t corner=0;corner<8;++corner) {
                     const yanEngine::Vector3 p{(corner&1)?part.bounds.max.x:part.bounds.min.x,
                         (corner&2)?part.bounds.max.y:part.bounds.min.y,(corner&4)?part.bounds.max.z:part.bounds.min.z};
                     lowest=std::min(lowest,EnemyPartTransformPoint(p,matrix).y);
@@ -291,7 +292,7 @@ inline void RunEnemyPoolTests(yanEngine::GameApp& app) {
     nlohmann::json groupFixture={{"spawnPoints",nlohmann::json::array()},
         {"spawnGroups",nlohmann::json::array({{{"id","wave"},{"time",3},{"mode","Simultaneous"},{"interval",100},
             {"enemies",nlohmann::json::array()}}})}};
-    for (int i=0;i<6;++i) {
+    for (int32_t i=0;i<6;++i) {
         const auto pointId="Point_"+std::to_string(i);
         // Point lottery deliberately differs; group members must override it.
         groupFixture["spawnPoints"].push_back({{"id",pointId},{"position",{i*10,0,40}},{"rotation",{0,.25*i,0}},
@@ -938,7 +939,7 @@ inline void RunEnemyPoolTests(yanEngine::GameApp& app) {
     check(!showroom.showroomDraftApplied_ && testEnemy().Definition().partAsset->modelPath==pmxPath &&
         testEnemy().CaptureDebug().parts.front().hp==5 && testEnemy().CaptureDebug().detached.empty(),
         "F5 did not restore saved model, HP and debris");
-    for (int i=0;i<3;++i) {
+    for (int32_t i=0;i<3;++i) {
         check(showroom.ApplyShowroomTestAsset(app,gltfAssetPath),"repeated glTF asset load");
         app.Srv()->CollectRetired();
         check(showroom.LoadShowroomTestConfig(app,configPath),"repeated PMX asset load");

@@ -1,4 +1,5 @@
 ﻿#include "Skeleton.h"
+#include <cstdint>
 
 namespace yanEngine {
 
@@ -84,7 +85,7 @@ void Skeleton::UpdateSkeletonSpace() {
 
         const Matrix4x4& parentSS = joints_[parent].skeletonSpaceMatrix;
 
-        for (int child : joints_[parent].children) {
+        for (int32_t child : joints_[parent].children) {
             joints_[child].skeletonSpaceMatrix =
                 Matrix4x4::Multiply(joints_[child].localMatrix, parentSS);
             stack.push_back(child);

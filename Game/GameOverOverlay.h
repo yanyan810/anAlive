@@ -1,5 +1,6 @@
 #pragma once
 #include "UIFont.h"
+#include <cstdint>
 
 class GameOverOverlay {
 public:
@@ -12,7 +13,7 @@ public:
     }
     int Hit(const yanEngine::Vector2& p) const {
         if (std::abs(p.x-yanEngine::WinApp::kClientWidth*.5f)>155) return -1;
-        for (int i=0;i<2;++i) if (std::abs(p.y-(yanEngine::WinApp::kClientHeight*.6f+i*56+10))<=23) return i;
+        for (int32_t i=0;i<2;++i) if (std::abs(p.y-(yanEngine::WinApp::kClientHeight*.6f+i*56+10))<=23) return i;
         return -1;
     }
     void Select(int index) { if (index>=0 && index<2) selected_=index; }

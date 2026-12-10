@@ -1,5 +1,6 @@
 #pragma once
 #include "GameApp.h"
+#include <cstdint>
 #include "DirectXTex.h"
 #include "SrvManager.h"
 #include "Sprite.h"
@@ -76,7 +77,7 @@ inline void RunGameOverPostEffectRuntimeTests(yanEngine::GameApp& app,const std:
         const int clockProbeEnd=33+static_cast<int>(width==1280 ? fpsProbes.size() : 0);
         const int viewProbeStart=clockProbeEnd+3;
         const int probeCount=viewProbeStart+5;
-        for (int probe=0;probe<probeCount;++probe) {
+        for (int32_t probe=0;probe<probeCount;++probe) {
             yanEngine::DeathPostEffectParameters p;
             if (probe==1) p.desaturation=1;
             if (probe==2) p.vignette=.5f;
@@ -150,7 +151,7 @@ inline void RunGameOverPostEffectRuntimeTests(yanEngine::GameApp& app,const std:
         check(forcedHud[0]==0 && forcedHud[1]==255 && forcedHud[2]==0 && forcedHud[3]==255,"Forced mosaic colored the UI layer");
         uint64_t mosaicDifference=0,previousMosaicDifference=0;
         int maxMosaicDelta=0;
-        for (uint32_t y=height/5;y<height/3;++y) for (uint32_t x=width/10;x<width/4;++x) for (int channel=0;channel<3;++channel) {
+        for (uint32_t y=height/5;y<height/3;++y) for (uint32_t x=width/10;x<width/4;++x) for (int32_t channel=0;channel<3;++channel) {
             const int delta=std::abs(pixel(7,x,y)[channel]-pixel(0,x,y)[channel]);
             mosaicDifference+=delta; maxMosaicDelta=std::max(maxMosaicDelta,delta);
             previousMosaicDifference+=std::abs(pixel(9,x,y)[channel]-pixel(0,x,y)[channel]);
@@ -160,7 +161,7 @@ inline void RunGameOverPostEffectRuntimeTests(yanEngine::GameApp& app,const std:
         check(frames[8]==frames[0],"Zero mosaic color strength did not use the exact copy path");
         const float cellPixels=std::min(width,height)*.006f;
         const auto* cellColor=pixel(12,static_cast<uint32_t>(12.5f*cellPixels),static_cast<uint32_t>(12.5f*cellPixels));
-        if (hasMosaicReference) for (int channel=0;channel<3;++channel)
+        if (hasMosaicReference) for (int32_t channel=0;channel<3;++channel)
             check(std::abs(cellColor[channel]-mosaicReference[channel])<=1,"Mosaic tile scale/hash depends on render resolution");
         else { std::copy(cellColor,cellColor+3,mosaicReference.begin()); hasMosaicReference=true; }
         double chroma=0,forcedChroma=0,timeDifference=0,nearDifference=0,epochDifference=0;
@@ -170,7 +171,7 @@ inline void RunGameOverPostEffectRuntimeTests(yanEngine::GameApp& app,const std:
             const int spread=*std::max_element(normal,normal+3)-*std::min_element(normal,normal+3);
             chroma+=spread; if (spread>=8) ++colored;
             forcedChroma+=*std::max_element(forced,forced+3)-*std::min_element(forced,forced+3);
-            for (int c=0;c<3;++c) {
+            for (int32_t c=0;c<3;++c) {
                 timeDifference+=std::abs(normal[c]-pixel(13,x,y)[c]);
                 nearDifference+=std::abs(normal[c]-pixel(14,x,y)[c]);
                 epochDifference+=std::abs(pixel(17,x,y)[c]-pixel(18,x,y)[c]);
@@ -197,13 +198,13 @@ inline void RunGameOverPostEffectRuntimeTests(yanEngine::GameApp& app,const std:
         // Twelve actual GPU frames on an unchanged source: quantify both local
         // random changes and global brightness stability without camera motion.
         double minimumLuminance=1,maximumLuminance=0;
-        for (int probe=21;probe<33;++probe) {
+        for (int32_t probe=21;probe<33;++probe) {
             double luminance=0,difference=0;
             const auto linear=[](uint8_t c) { const double v=c/255.0; return v<=.04045 ? v/12.92 : std::pow((v+.055)/1.055,2.4); };
             for (size_t i=0;i<frames[probe].size();i+=4) {
                 const auto* rgb=&frames[probe][i];
                 luminance+=.2125*linear(rgb[0])+.7154*linear(rgb[1])+.0721*linear(rgb[2]);
-                for (int ch=0;ch<3;++ch) difference+=std::abs(rgb[ch]-frames[probe==21 ? 12 : probe-1][i+ch]);
+                for (int32_t ch=0;ch<3;++ch) difference+=std::abs(rgb[ch]-frames[probe==21 ? 12 : probe-1][i+ch]);
             }
             luminance/=static_cast<double>(width)*height;
             difference/=static_cast<double>(width)*height*3;
@@ -212,7 +213,7 @@ inline void RunGameOverPostEffectRuntimeTests(yanEngine::GameApp& app,const std:
             temporalReport<<width<<','<<height<<','<<probe-21<<','<<(probe-21+.25)/postDefaults.mosaicChangeRate<<','<<luminance<<','<<difference<<'\n';
         }
         check(maximumLuminance-minimumLuminance<.003,"Random noise caused a global brightness flash");
-        if (width==1280) for (int probe=33;probe<clockProbeEnd;probe+=3)
+        if (width==1280) for (int32_t probe=33;probe<clockProbeEnd;probe+=3)
             check(frames[probe]==frames[probe+1] && frames[probe]==frames[probe+2],"30/60/144 FPS produced different GPU noise pixels");
         check(frames[clockProbeEnd]==frames[clockProbeEnd+1] && frames[clockProbeEnd]==frames[clockProbeEnd+2],
             "Opaque disappearance noise retained scene silhouettes or holes");
@@ -227,7 +228,7 @@ inline void RunGameOverPostEffectRuntimeTests(yanEngine::GameApp& app,const std:
         const auto decode=[](uint8_t c) { const double v=c/255.0; return v<=.04045 ? v/12.92 : std::pow((v+.055)/1.055,2.4); };
         const auto encode=[](double v) { return 255*(v<=.0031308 ? v*12.92 : 1.055*std::pow(v,1/2.4)-.055); };
         const uint32_t ghostX=width/3-5, ghostY=height/2;
-        for (int channel=0;channel<3;++channel) {
+        for (int32_t channel=0;channel<3;++channel) {
             const double expected=encode((decode(pixel(0,ghostX,ghostY)[channel])+decode(pixel(0,ghostX+10,ghostY)[channel]))*.5);
             check(std::abs(pixel(viewProbeStart,ghostX,ghostY)[channel]-expected)<2,"Double Vision was not a shifted copy of all RGB channels");
         }
@@ -249,7 +250,7 @@ inline void RunGameOverPostEffectRuntimeTests(yanEngine::GameApp& app,const std:
         // drift. Discard warmup pairs. VSync/CPU waits are outside the queries;
         // production has no query overhead.
         std::vector<double> samples[3];
-        for (int repeat=0;repeat<10;++repeat) for (int order=0;order<3;++order) {
+        for (int32_t repeat=0;repeat<10;++repeat) for (int32_t order=0;order<3;++order) {
             const int mode=(repeat+order)%3;
             auto parameters=mode==0 ? yanEngine::DeathPostEffectParameters{} : combined;
             if (mode==1) parameters.mosaicStrength=0;
@@ -257,7 +258,7 @@ inline void RunGameOverPostEffectRuntimeTests(yanEngine::GameApp& app,const std:
                 begin(); auto* command=dx->GetCommandList();
                 command->EndQuery(queries.Get(),D3D12_QUERY_TYPE_TIMESTAMP,0);
                 constexpr int draws=128;
-                for (int i=0;i<draws;++i) render.DrawFullscreenPass(yanEngine::PostEffectMode::FullScreen,srv,nullptr,true);
+                for (int32_t i=0;i<draws;++i) render.DrawFullscreenPass(yanEngine::PostEffectMode::FullScreen,srv,nullptr,true);
                 command->EndQuery(queries.Get(),D3D12_QUERY_TYPE_TIMESTAMP,1);
                 command->ResolveQueryData(queries.Get(),D3D12_QUERY_TYPE_TIMESTAMP,0,2,readback.Get(),0);
                 finish();
@@ -268,7 +269,7 @@ inline void RunGameOverPostEffectRuntimeTests(yanEngine::GameApp& app,const std:
                 if (repeat>=2) samples[mode].push_back(us);
         }
         double times[3]{};
-        for (int mode=0;mode<3;++mode) {
+        for (int32_t mode=0;mode<3;++mode) {
             std::sort(samples[mode].begin(),samples[mode].end());
             const auto middle=samples[mode].size()/2;
             check(middle>0,"Insufficient GPU timing samples");

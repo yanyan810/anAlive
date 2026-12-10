@@ -90,7 +90,7 @@ private:
                 const int x0=Cell(b.bounds.min.x-margin),x1=Cell(b.bounds.max.x+margin),z0=Cell(b.bounds.min.z-margin),z1=Cell(b.bounds.max.z+margin);
                 b.firstX=x0; b.firstZ=z0;
                 if (int64_t{x1-x0+1}*(z1-z0+1)>4096) { large.push_back(i); continue; }
-                for (int z=z0;z<=z1;++z) for (int x=x0;x<=x1;++x) cells[Key(x,z)].push_back(i);
+                for (int32_t z=z0;z<=z1;++z) for (int32_t x=x0;x<=x1;++x) cells[Key(x,z)].push_back(i);
             }
         }
         template<class F> bool Each(const yanEngine::Vector3& a,const yanEngine::Vector3& b,F visit) const {
@@ -100,7 +100,7 @@ private:
                 return true;
             }
             for (const auto i:large) if (!visit(i)) return false;
-            for (int z=z0;z<=z1;++z) for (int x=x0;x<=x1;++x) {
+            for (int32_t z=z0;z<=z1;++z) for (int32_t x=x0;x<=x1;++x) {
                 const auto found=cells.find(Key(x,z));
                 if (found==cells.end()) continue;
                 for (const auto i:found->second) {
@@ -169,7 +169,7 @@ private:
         const float horizontal=std::hypot(desired.x-start.x,desired.z-start.z);
         if (horizontal==0 && floor==start.y) { result=start; return true; }
         const int steps=std::max(1,static_cast<int>(std::ceil(horizontal/.18f)));
-        for (int i=1;i<=steps;++i) {
+        for (int32_t i=1;i<=steps;++i) {
             const float t=static_cast<float>(i)/steps;
             yanEngine::Vector3 p{start.x+(desired.x-start.x)*t,previous.y,start.z+(desired.z-start.z)*t};
             if (!Ground(g,p,previous.y,floor)) return false;
@@ -275,7 +275,7 @@ private:
                 if (!geometry || (TraceFromStart(*geometry,p,target,radius,height,floor,projected) &&
                     std::abs(projected.y-target.y)<=.25f)) { found=id; break; }
             }
-            for (int z=-1;z<=1;++z) for (int x=-1;x<=1;++x) {
+            for (int32_t z=-1;z<=1;++z) for (int32_t x=-1;x<=1;++x) {
                 if (!x && !z) continue;
                 const int nx=xy%side+x,nz=xy/side+z; if (nx<0 || nz<0 || nx>=side || nz>=side) continue;
                 const int nextCell=nz*side+nx;
@@ -298,7 +298,7 @@ private:
             return;
         }
         path.push_back(target);
-        for (int id=found;id!=0;id=nodes[id].parent) path.push_back(nodes[id].point);
+        for (int32_t id=found;id!=0;id=nodes[id].parent) path.push_back(nodes[id].point);
         std::reverse(path.begin(),path.end()); state=EnemyPathState::Following; failure=EnemyPathFailure::None;
     }
 public:

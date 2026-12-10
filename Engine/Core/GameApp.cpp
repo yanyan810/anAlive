@@ -1,4 +1,5 @@
 #include "../Utility/AssetPreparation.h"
+#include <cstdint>
 #include "../../tests/AssetLoadingTests.h"
 #include "../../tests/StorageManagerTests.h"
 #include "../../tests/ScreenTransitionTests.h"
@@ -83,7 +84,7 @@ bool HasLaunchArgument(const std::wstring_view& option) {
     auto* arguments = CommandLineToArgvW(GetCommandLineW(),&count);
     if (!arguments) return false;
     bool found = false;
-    for (int i=1; i<count; ++i) {
+    for (int32_t i=1; i<count; ++i) {
         if (std::wstring_view(arguments[i])==option) { found=true; break; }
     }
     LocalFree(arguments);
@@ -117,7 +118,7 @@ bool IsVerificationRun() {
     auto* arguments = CommandLineToArgvW(GetCommandLineW(), &count);
     if (!arguments) return false;
     bool found = false;
-    for (int i = 1; i < count; ++i) {
+    for (int32_t i = 1; i < count; ++i) {
         const std::wstring_view arg(arguments[i]);
         if (arg.starts_with(L"--") && (arg.ends_with(L"-test") || arg.ends_with(L"-smoke") ||
             arg == L"--muzzle-direction-study" || arg == L"--prepare-assets")) {
@@ -629,7 +630,7 @@ void GameApp::UpdateFrame_(float dt, float unscaledDt) {
     // This is still unscaled wall time, independent of simulation/replay dt.
     const float transitionDt = std::isfinite(unscaledDt) && unscaledDt > 0 ? std::min(unscaledDt, .05f) : 0;
     sceneMgr_->UpdateTransition(*this, transitionDt);
-    for (unsigned int update = 0; update < simulationUpdates; ++update) {
+    for (uint32_t update = 0; update < simulationUpdates; ++update) {
         if (debugAI_) {
             debugAI_->PrepareSimulationFrame();
         }

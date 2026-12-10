@@ -1,5 +1,6 @@
 #pragma once
 #include "Matrix4x4.h"
+#include <cstdint>
 #include "Quaternion.h"
 #include <nlohmann/json.hpp>
 #include <set>
@@ -245,7 +246,7 @@ public:
         float progress=p.pathType=="Bezier" ? ProgressAtParameter(index,u) : u;
         const std::string easing=p.pathType.empty() && p.interpolation=="SmoothStep" ? "EaseInOut" : p.pathType.empty() ? "Constant" : p.easing;
         float lo=0,hi=1;
-        for (int n=0;n<25;++n) { const float mid=(lo+hi)*.5f; if (Ease(mid,easing)<progress) lo=mid; else hi=mid; }
+        for (int32_t n=0;n<25;++n) { const float mid=(lo+hi)*.5f; if (Ease(mid,easing)<progress) lo=mid; else hi=mid; }
         return (lo+hi)*.5f;
     }
     double TimeAtParameter(size_t index,float u) const { return SegmentStart(index)+definition_.points.at(index).duration*TimeFractionAtParameter(index,u); }

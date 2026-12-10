@@ -1,4 +1,5 @@
 ﻿#include "DebugReplayPlayer.h"
+#include <cstdint>
 
 #include <filesystem>
 #include <fstream>
@@ -29,7 +30,7 @@ bool DebugReplayPlayer::Load(const std::string& replayPath) {
         if (ParseActionLine_(line, action)) {
             AppendSpawnOverridesFromAction_(action, loadedSpawnOverrides);
             const unsigned int durationFrames = action.durationFrames > 0 ? action.durationFrames : 1;
-            for (unsigned int i = 0; i < durationFrames; ++i) {
+            for (uint32_t i = 0; i < durationFrames; ++i) {
                 DebugReplayAction expandedAction = action;
                 expandedAction.recordedFrame = action.recordedFrame + i;
                 expandedAction.durationFrames = 1;

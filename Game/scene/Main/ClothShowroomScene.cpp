@@ -1,4 +1,5 @@
 #include "ClothShowroomScene.h"
+#include <cstdint>
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
 #include "GameApp.h"
 #include "ImGuiManager.h"
@@ -92,7 +93,7 @@ void ClothShowroomScene::Update(yanEngine::GameApp&,float dt) {
     auto& object=Character();
     object.ResetManualJointTransforms();
     const auto set=[&](const char* name,const yanEngine::Vector3& rotation) { object.SetManualJointTransform(name,{0,0,0},rotation,{1,1,1}); };
-    for(int side=0;side<2;++side) {
+    for(int32_t side=0;side<2;++side) {
         const float p=phase+static_cast<float>(side)*3.14159265f;
         const float hip=std::sin(p)*stride;
         const float knee=-std::max(0.0f,std::cos(p))*motionKnee_;

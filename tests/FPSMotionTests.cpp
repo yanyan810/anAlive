@@ -1,4 +1,5 @@
 #include "FPSMotion.h"
+#include <cstdint>
 #include "Matrix4x4.h"
 #include <cassert>
 #include <cstdio>
@@ -6,9 +7,9 @@
 bool Near(float a, float b) { return std::abs(a-b) < 0.0002f; }
 int main() {
     fpsMotion::Settings settings;
-    for (int fps : {30, 60, 144}) {
+    for (int32_t fps : {30, 60, 144}) {
         yanEngine::Transform t{{1,1,1}, {}, {0,0,0}};
-        for (int i=0; i<fps; ++i) fpsMotion::Move(t, 0, 1, 1.0f/fps, settings);
+        for (int32_t i=0; i<fps; ++i) fpsMotion::Move(t, 0, 1, 1.0f/fps, settings);
         assert(Near(t.translate.z,5));
         assert(t.translate.y==0);
     }
@@ -33,7 +34,7 @@ int main() {
     assert(Near(t.rotate.x,-89*std::numbers::pi_v<float>/180));
     yanEngine::Transform split{{1,1,1},{},{}}, whole=split;
     fpsMotion::Look(whole,200,100,settings);
-    for(int i=0;i<10;++i) fpsMotion::Look(split,20,10,settings);
+    for(int32_t i=0;i<10;++i) fpsMotion::Look(split,20,10,settings);
     assert(Near(split.rotate.x,whole.rotate.x) && Near(split.rotate.y,whole.rotate.y));
     const yanEngine::Vector3 before=t.translate;
     fpsMotion::Move(t,0,0,1,settings);

@@ -1,4 +1,5 @@
 #include "Camera.h"
+#include <cstdint>
 #include "PlayerHitReaction.h"
 #include "StageProjectile.h"
 #include <cassert>
@@ -40,7 +41,7 @@ int main() {
     const auto base=camera.GetWorldMatrix();
     camera.UpdateWithLocalRoll(roll);
     const auto reoriented=camera.GetWorldMatrix();
-    for (int column=0;column<4;++column) {
+    for (int32_t column=0;column<4;++column) {
         assert(base.m[2][column]==reoriented.m[2][column]); // Forward/aim.
         assert(base.m[3][column]==reoriented.m[3][column]); // Eye.
     }

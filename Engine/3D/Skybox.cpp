@@ -1,4 +1,5 @@
 ﻿#include "Skybox.h"
+#include <cstdint>
 #include "TextureManager.h"
 #include <cassert>
 
@@ -69,7 +70,7 @@ void Skybox::CreateIndexData()
 		3, 7, 6,  3, 6, 2
 	};
 
-	for (int i = 0; i < 36; ++i) {
+	for (int32_t i = 0; i < 36; ++i) {
 		indexData_[i] = indices[i];
 	}
 

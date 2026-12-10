@@ -1,4 +1,5 @@
 ﻿#include "RenderManager.h"
+#include <cstdint>
 
 #include "DirectXCommon.h"
 #include "SrvManager.h"
@@ -237,7 +238,7 @@ void RenderManager::Initialize(DirectXCommon* dx, SrvManager* srv)
     depthSrvIndex_ = srv_->Allocate();
     srv_->CreateSRVTexture2D(depthSrvIndex_, dx_->GetDepthStencilResource(), DXGI_FORMAT_R32_FLOAT, 1);
 
-    for (int i = 0; i < kEffectCount; ++i) {
+    for (int32_t i = 0; i < kEffectCount; ++i) {
         CreatePipelineState(kEffectPSPaths[i], pipelineStates_[i]);
     }
     CreatePipelineState(L"resources/shaders/AdditiveComposite.PS.hlsl", additiveCompositePSO_);
@@ -357,7 +358,7 @@ void RenderManager::SetEffectEnabled(PostEffectMode mode, bool enabled)
 
     enabledEffects_[index] = enabled;
     currentMode_ = PostEffectMode::FullScreen;
-    for (int i = 1; i < kEffectCount; ++i) {
+    for (int32_t i = 1; i < kEffectCount; ++i) {
         if (i == static_cast<int>(PostEffectMode::GaussianBlurX) ||
             i == static_cast<int>(PostEffectMode::GaussianBlurY)) {
             continue;
@@ -750,7 +751,7 @@ void RenderManager::DrawFullscreenPassToBuffer(
 int RenderManager::FindLastEnabledPostEffect_() const
 {
     int lastEffect = -1;
-    for (int i = 1; i < kEffectCount; ++i) {
+    for (int32_t i = 1; i < kEffectCount; ++i) {
         if (i == static_cast<int>(PostEffectMode::GaussianBlurX) ||
             i == static_cast<int>(PostEffectMode::GaussianBlurY)) {
             continue;
@@ -774,7 +775,7 @@ uint32_t RenderManager::RenderPostEffectsToBuffer_(ID3D12Resource* srcResource, 
         return dst.GetSrvIndex();
     }
 
-    for (int i = 1; i < kEffectCount; ++i) {
+    for (int32_t i = 1; i < kEffectCount; ++i) {
         if (i == static_cast<int>(PostEffectMode::GaussianBlurX) ||
             i == static_cast<int>(PostEffectMode::GaussianBlurY)) {
             continue;
@@ -826,7 +827,7 @@ void RenderManager::RenderPostEffectsToBackBuffer_(ID3D12Resource* srcResource, 
         return;
     }
 
-    for (int i = 1; i < kEffectCount; ++i) {
+    for (int32_t i = 1; i < kEffectCount; ++i) {
         if (i == static_cast<int>(PostEffectMode::GaussianBlurX) ||
             i == static_cast<int>(PostEffectMode::GaussianBlurY)) {
             continue;
@@ -1258,7 +1259,7 @@ void RenderManager::DrawImGui()
     }
 
     ImGui::Separator();
-    for (int i = 1; i < kEffectCount; ++i) {
+    for (int32_t i = 1; i < kEffectCount; ++i) {
         if (i == static_cast<int>(PostEffectMode::GaussianBlurX) ||
             i == static_cast<int>(PostEffectMode::GaussianBlurY) ||
             i == static_cast<int>(PostEffectMode::LuminanceOutlineMask)) {
@@ -1332,7 +1333,7 @@ void RenderManager::DrawImGui()
     ImGui::Separator();
     ImGui::Text("Current Chain:");
     bool any = false;
-    for (int i = 1; i < kEffectCount; ++i) {
+    for (int32_t i = 1; i < kEffectCount; ++i) {
         if (i == static_cast<int>(PostEffectMode::GaussianBlurX) ||
             i == static_cast<int>(PostEffectMode::GaussianBlurY)) {
             continue;

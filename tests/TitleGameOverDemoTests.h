@@ -1,5 +1,6 @@
 #pragma once
 #include "GameApp.h"
+#include <cstdint>
 #include "scene/Flow/TitleScene.h"
 #include "scene/Main/GameScene.h"
 #include "FirstPersonCamera.h"
@@ -60,7 +61,7 @@ inline void RunTitleGameOverDemoTests(yanEngine::GameApp& app) {
     // Moving/turning the view must render the word at its fixed world location.
     // Compare the normal frame against a freshly synchronized camera reference.
     const auto originalPose=title->player_.GetTransform();
-    for (int pose=0;pose<3;++pose) {
+    for (int32_t pose=0;pose<3;++pose) {
         if (pose==2) check(title->SetMode(Mode::GameStart),"Could not hide demo text for camera test");
         const auto position=originalPose.translate+yanEngine::Vector3{pose==1 ? 0.0f : .75f,0,0};
         const auto rotation=originalPose.rotate+yanEngine::Vector3{0,pose==0 ? 0.0f : .16f,0};
@@ -103,7 +104,7 @@ inline void RunTitleGameOverDemoTests(yanEngine::GameApp& app) {
     check(scenes.IsTransitioning() && title->transitionRequested_ && !title->SetMode(Mode::GameStart),
         "GAME OVER impact did not request/lock the stage transition");
     const auto finishTransition=[&] {
-        for (int i=0;i<240 && scenes.IsTransitioning();++i) { scenes.Update(app,.05f); draw(); }
+        for (int32_t i=0;i<240 && scenes.IsTransitioning();++i) { scenes.Update(app,.05f); draw(); }
         check(!scenes.IsTransitioning(),"Scene transition did not finish");
         release();
     };
@@ -176,7 +177,7 @@ inline void RunTitleGameOverDemoTests(yanEngine::GameApp& app) {
     check(!game->gameOver_.EnemiesVisible() && game->gameOver_.PostEffect().mosaicOcclusion==1,"Demo enemy disappearance failed");
     advance(game->gameOver_.MenuDelay()+.2f); capture("09-demo-menu");
     check(game->gameOver_.MenuReady() && game->gameOver_.AI().state==EnemyState::Wander,"Demo did not reach Wander/menu");
-    for (int retry=1;retry<=3;++retry) {
+    for (int32_t retry=1;retry<=3;++retry) {
         check(game->LeaveGameOver(app,true),"Demo Retry rejected");
         finishTransition(); game=dynamic_cast<GameScene*>(scenes.Current());
         check(game && game->IsGameOverDemo(),"Retry lost dedicated stage ID");

@@ -1,4 +1,5 @@
 #include "GameOverSequence.h"
+#include <cstdint>
 #include "FirstPersonCamera.h"
 #include <array>
 #include <numbers>
@@ -119,7 +120,7 @@ float GameOverSequence::Duration(State state) const {
 
 float GameOverSequence::MenuDelay() const {
     float time = 0;
-    for (int phase = static_cast<int>(State::Death); phase < static_cast<int>(State::Wander); ++phase) {
+    for (int32_t phase = static_cast<int>(State::Death); phase < static_cast<int>(State::Wander); ++phase) {
         time += Duration(static_cast<State>(phase));
     }
     return time;
@@ -127,7 +128,7 @@ float GameOverSequence::MenuDelay() const {
 
 double GameOverSequence::ElapsedSince(State firstPhase) const {
     double seconds = phaseTime_;
-    for (int phase = static_cast<int>(firstPhase); phase < static_cast<int>(state_); ++phase) {
+    for (int32_t phase = static_cast<int>(firstPhase); phase < static_cast<int>(state_); ++phase) {
         seconds += Duration(static_cast<State>(phase));
     }
     return seconds;

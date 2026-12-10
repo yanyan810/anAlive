@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "ModelCommon.h"
+#include <cstdint>
 #include "MathStruct.h"
 #include "AABB.h"
 #include "TextureManager.h"
@@ -337,16 +338,16 @@ public:
 		return (int32_t)it->second;
 	}
 
-	const std::string& GetNodeName(int nodeIndex) const {
+	const std::string& GetNodeName(int32_t nodeIndex) const {
 		static const std::string kEmpty = "";
-		if (nodeIndex < 0 || nodeIndex >= (int)nodePtrs_.size() || nodePtrs_[nodeIndex] == nullptr) {
+		if (nodeIndex < 0 || nodeIndex >= (int32_t)nodePtrs_.size() || nodePtrs_[nodeIndex] == nullptr) {
 			return kEmpty;
 		}
 		return nodePtrs_[nodeIndex]->name;
 	}
 
 	// ノードのワールド行列を取得
-	Matrix4x4 GetNodeWorldMatrix(int nodeIndex) const;
+	Matrix4x4 GetNodeWorldMatrix(int32_t nodeIndex) const;
 
 	// ModelDataを直接入れる
 	void InitializeFromModelData(const ModelCommon* modelCommon, const ModelData& modelData);

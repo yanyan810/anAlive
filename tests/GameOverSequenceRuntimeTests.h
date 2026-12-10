@@ -1,5 +1,6 @@
 #pragma once
 #include "GameApp.h"
+#include <cstdint>
 #include "scene/Main/GameScene.h"
 #include "FirstPersonCamera.h"
 #include "DirectXTex.h"
@@ -14,7 +15,7 @@ inline void RunGameOverSequenceRuntimeTests(yanEngine::GameApp& app) {
     const auto rotationDistance=[](const yanEngine::Vector3& a,const yanEngine::Vector3& b) {
         const auto x=yanEngine::Matrix4x4::RotateXYZ(a.x,a.y,a.z),y=yanEngine::Matrix4x4::RotateXYZ(b.x,b.y,b.z);
         float distance=0;
-        for (int i=0;i<3;++i) for (int j=0;j<3;++j) distance=std::max(distance,std::abs(x.m[i][j]-y.m[i][j]));
+        for (int32_t i=0;i<3;++i) for (int32_t j=0;j<3;++j) distance=std::max(distance,std::abs(x.m[i][j]-y.m[i][j]));
         return distance;
     };
     const auto postDistance=[](const yanEngine::DeathPostEffectParameters& a,const yanEngine::DeathPostEffectParameters& b) {
@@ -42,7 +43,7 @@ inline void RunGameOverSequenceRuntimeTests(yanEngine::GameApp& app) {
     using State=GameOverSequence::State;
     const auto timeAt=[](const GameOverSequence& seq,State state,float progress) {
         float time=0;
-        for (int i=static_cast<int>(State::Death);i<static_cast<int>(state);++i) time+=seq.Duration(static_cast<State>(i));
+        for (int32_t i=static_cast<int>(State::Death);i<static_cast<int>(state);++i) time+=seq.Duration(static_cast<State>(i));
         return time+seq.Duration(state)*progress;
     };
     const auto draw=[&] {
@@ -99,7 +100,7 @@ inline void RunGameOverSequenceRuntimeTests(yanEngine::GameApp& app) {
         return image;
     };
     const auto finish=[&] {
-        for (int i=0;i<100 && scenes.IsTransitioning();++i) { scenes.Update(app,.05f); draw(); }
+        for (int32_t i=0;i<100 && scenes.IsTransitioning();++i) { scenes.Update(app,.05f); draw(); }
         check(!scenes.IsTransitioning() && scenes.LastTransitionError().empty(),"GameOver fade/reload failed");
     };
     const auto release=[&] {
@@ -252,7 +253,7 @@ inline void RunGameOverSequenceRuntimeTests(yanEngine::GameApp& app) {
     release(); game->Update(app,0); game->Update(app,0);
     check(game->gameOverOverlay_.Armed(),"Menu did not arm on release");
     const auto beforeWander=game->gameOver_.Position();
-    for (int i=0;i<1200;++i) {
+    for (int32_t i=0;i<1200;++i) {
         const auto before=game->gameOver_.Position(); game->Update(app,1.0f/60);
         const auto after=game->gameOver_.Position();
         check(EnemyNavigation::Clear(&game->level_.EditCollision(),before,after,game->gameOver_.settings.collisionRadius,game->player_.Settings().cameraHeight+.18f),"Possessed actor crossed a wall/unsupported floor");
@@ -293,7 +294,7 @@ inline void RunGameOverSequenceRuntimeTests(yanEngine::GameApp& app) {
     // broken/dead pieces, above stage geometry so the fixture is always in view.
     const auto ordinaryEnemies=game->enemies_;
     game->enemies_.clear();
-    for (int i=0;i<3;++i) {
+    for (int32_t i=0;i<3;++i) {
         auto* enemy=game->enemyPool_.Acquire("normal",9000+i,"gameover-render-probe",{(i-1)*3.0f,100,0},{});
         enemy->SetAIPaused(true);
         if (i==1) enemy->ApplyDamage(EnemyPartType::LeftArm,10000,{0,0,1});
@@ -433,8 +434,8 @@ inline void RunGameOverSequenceRuntimeTests(yanEngine::GameApp& app) {
     a.settings={};
     a.Begin(app.ObjCom(),app.Dx(),&aCamera,game->enemyDefinitions_.Find("normal"),{},death);
     b.Begin(app.ObjCom(),app.Dx(),&bCamera,game->enemyDefinitions_.Find("normal"),{},death);
-    for (int i=0;i<120;++i) a.Update(1.0f/30,flat,aCamera);
-    for (int i=0;i<576;++i) b.Update(1.0f/144,flat,bCamera);
+    for (int32_t i=0;i<120;++i) a.Update(1.0f/30,flat,aCamera);
+    for (int32_t i=0;i<576;++i) b.Update(1.0f/144,flat,bCamera);
     check(a.Phase()==b.Phase() && StageLength(aCamera.GetTranslate()-bCamera.GetTranslate())<.002f && StageLength(aCamera.GetRotate()-bCamera.GetRotate())<.002f,"Sequence depends on FPS");
     // All camera phases in a translated/rotated room: floor, corner, corridor,
     // low ceiling, spawn gate, initial overlap and an airborne death.
@@ -450,7 +451,7 @@ inline void RunGameOverSequenceRuntimeTests(yanEngine::GameApp& app) {
             check(local.x<=low.x || local.x>=high.x || local.y<=low.y || local.y>=high.y || local.z<=low.z || local.z>=high.z,"Death camera penetrated stage geometry");
         }
     };
-    for (int scenario=0;scenario<6;++scenario) for (float yaw:{0.0f,.7f,3.13f,6.7f}) {
+    for (int32_t scenario=0;scenario<6;++scenario) for (float yaw:{0.0f,.7f,3.13f,6.7f}) {
         StageWorld room; room.playerGravity=true;
         box(room,{-8,-.5f,-8},{8,0,8},yaw);
         box(room,{.34f,0,-8},{.7f,2.3f,8},yaw,scenario==3);
@@ -593,7 +594,7 @@ inline void RunGameOverSequenceRuntimeTests(yanEngine::GameApp& app) {
     a.Reset(); a.settings={}; a.Begin(app.ObjCom(),app.Dx(),&aCamera,game->enemyDefinitions_.Find("normal"),{},death);
     a.Update(timeAt(a,State::Closing,0),flat,aCamera);
     float previousOpening=1,previousTravel=2;
-    for (int i=0;i<4;++i) {
+    for (int32_t i=0;i<4;++i) {
         a.Update(a.settings.closeSeconds*.25f,flat,aCamera);
         const float opening=a.Vision().opening,travel=previousOpening-opening;
         check(travel>0 && travel<previousTravel,"Closing did not gradually slow down");
@@ -632,7 +633,7 @@ inline void RunGameOverSequenceRuntimeTests(yanEngine::GameApp& app) {
     // under the mask also verifies ordinary Sprite rectangles after SetQuad.
     for (const auto& size:std::vector<std::pair<uint32_t,uint32_t>>{{1280,720},{853,479},{1920,1080},{600,900}}) {
         const auto [width,height]=size;
-        for (int probe=0;probe<4;++probe) {
+        for (int32_t probe=0;probe<4;++probe) {
             auto* dx=app.Dx(); constexpr auto format=DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
             auto target=dx->CreateRenderTextureResource(width,height,format,{1,0,0,1});
             auto heap=dx->CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_RTV,1,false);

@@ -1,5 +1,6 @@
 #pragma once
 #include "GameApp.h"
+#include <cstdint>
 #include "scene/Main/GameScene.h"
 #include "DirectXTex.h"
 #include "ImGuiManager.h"
@@ -230,9 +231,9 @@ inline void RunHotelCombatPlacementTests(yanEngine::GameApp& app) {
     // Production interaction: a reusable source exchanges a worn weapon onto
     // the actual foyer floor, renders it, and restores its exact ammunition.
     WeaponRuntime worn; check(worn.Equip(*game->weapons_.Find("rifle")),"Missing rifle");
-    for (int i=0;i<5;++i) { check(worn.TryFire(),"Fixture shot failed"); worn.Update(1); }
+    for (int32_t i=0;i<5;++i) { check(worn.TryFire(),"Fixture shot failed"); worn.Update(1); }
     check(worn.StartReload(),"Fixture reload failed"); worn.Update(100);
-    for (int i=0;i<3;++i) { check(worn.TryFire(),"Fixture second shot failed"); worn.Update(1); }
+    for (int32_t i=0;i<3;++i) { check(worn.TryFire(),"Fixture second shot failed"); worn.Update(1); }
     check(worn.StartReload(),"Fixture partial reload failed");
     const int magazine=worn.Magazine(),reserve=worn.Reserve();
     game->player_.RestoreWeaponForDebug(worn);
@@ -245,7 +246,7 @@ inline void RunHotelCombatPlacementTests(yanEngine::GameApp& app) {
     check(!dropped.savedWeapon->Reloading() && dropped.dropMotion && dropped.dropMotion->active &&
         dropped.position.y>6.5f,"Dropped rifle did not release from hand height or its reload continued");
     check(game->weaponVisuals_.back().bounds.has_value(),"Dropped rifle still uses a placeholder");
-    for (int frame=0; frame<180; ++frame) game->weapons_.UpdateDrops(1.f/60, &game->level_.EditCollision());
+    for (int32_t frame=0; frame<180; ++frame) game->weapons_.UpdateDrops(1.f/60, &game->level_.EditCollision());
     const auto& landed=game->weapons_.Pickups().back();
     check(!landed.dropMotion->active && std::abs(landed.dropMotion->GroundPose().position.y-6)<.015f,
         "Dropped rifle did not settle on the foyer floor");
@@ -257,7 +258,7 @@ inline void RunHotelCombatPlacementTests(yanEngine::GameApp& app) {
     game->player_.SetStage(&game->level_.EditCollision(),{9,6,18},{});
     check(!aimAtWeapon(foyerIndex).empty() && game->shownPickup_==AimedPickup{PickupKind::Weapon,foyerIndex} &&
         game->HandleInteraction(true,true),"Foyer source cannot be reused");
-    for (int frame=0; frame<180; ++frame) game->weapons_.UpdateDrops(1.f/60, &game->level_.EditCollision());
+    for (int32_t frame=0; frame<180; ++frame) game->weapons_.UpdateDrops(1.f/60, &game->level_.EditCollision());
     game->SyncWeaponVisuals(app);
     game->player_.SetStage(&game->level_.EditCollision(),{10,6,21},{.65f,3.14159265f,0});
     capture(L"generated/hotel-combat-tests/02-foyer-exchanged-weapons.png");
@@ -300,7 +301,7 @@ inline void RunHotelCombatPlacementTests(yanEngine::GameApp& app) {
     // Remove all new direct sightings to isolate persistence and prevent hidden relays.
     observerSenses.viewDistance=0; hall.front()->ConfigureSenses(observerSenses);
     game->player_.SetStage(&game->level_.EditCollision(),{9,6,18},{});
-    for (int frame=0;frame<70;++frame) {
+    for (int32_t frame=0;frame<70;++frame) {
         game->player_.ResetHPForDebug(); game->Update(app,.1f);
         for (size_t i:{size_t{0},size_t{1}}) {
             const auto* e=hall[i];
@@ -338,7 +339,7 @@ inline void RunHotelCombatPlacementTests(yanEngine::GameApp& app) {
 #endif
     std::set<std::string> specialTypes;
     std::ofstream waveTrace("generated/hotel-combat-tests/waves.txt");
-    for (int wave=1;wave<=6;++wave) {
+    for (int32_t wave=1;wave<=6;++wave) {
         const size_t before=game->enemies_.size(); tick(wave==1 ? .5f : 10.f);
         check(game->enemies_.size()==before+7,"Wave did not contain exactly seven enemies");
         size_t normal=0,special=0;
@@ -353,7 +354,7 @@ inline void RunHotelCombatPlacementTests(yanEngine::GameApp& app) {
         if (wave==1) {
             auto* chasing=game->enemies_[before]; const auto start=chasing->GetPosition();
             chasing->SetAIPaused(false);
-            for (int frame=0;frame<60;++frame) chasing->Update(1.f/60,game->player_.GetTransform().translate,&game->level_.EditCollision(),game->player_.Settings().cameraHeight);
+            for (int32_t frame=0;frame<60;++frame) chasing->Update(1.f/60,game->player_.GetTransform().translate,&game->level_.EditCollision(),game->player_.Settings().cameraHeight);
             check(StageLength(chasing->GetPosition()-start)>.1f,"Spawned reinforcement did not leave its spawn toward player");
             chasing->SetAIPaused(true);
             capture(L"generated/hotel-combat-tests/05-shutter-first-wave.png");

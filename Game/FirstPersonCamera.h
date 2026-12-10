@@ -1,5 +1,6 @@
 #pragma once
 #include "StageWorld.h"
+#include <cstdint>
 
 // Conservative sphere vs. transformed stage boxes, including player-only gates.
 // The radius encloses the near plane even when the first-person camera rolls.
@@ -18,7 +19,7 @@ inline yanEngine::Vector3 Padding(const StageCollider& c,float radius) {
 }
 inline yanEngine::Vector3 ResolveOverlap(const StageWorld& world,const yanEngine::Vector3& start,float radius) {
     auto position = start;
-    for (int iteration=0;iteration<kOverlapIterations;++iteration) {
+    for (int32_t iteration=0;iteration<kOverlapIterations;++iteration) {
         bool moved=false;
         for (const auto& c:world.colliders) {
             if (!c.enabled) continue;
@@ -27,7 +28,7 @@ inline yanEngine::Vector3 ResolveOverlap(const StageWorld& world,const yanEngine
             if (p.x<=low.x || p.x>=high.x || p.y<=low.y || p.y>=high.y || p.z<=low.z || p.z>=high.z) continue;
             const float a[]={p.x,p.y,p.z}, l[]={low.x,low.y,low.z}, h[]={high.x,high.y,high.z};
             float nearest=std::numeric_limits<float>::infinity(); yanEngine::Vector3 push{};
-            for (int axis=0;axis<3;++axis) for (int side:{-1,1}) {
+            for (int32_t axis=0;axis<3;++axis) for (int32_t side:{-1,1}) {
                 const yanEngine::Vector3 n{c.inverse.m[0][axis]*side,c.inverse.m[1][axis]*side,c.inverse.m[2][axis]*side};
                 const float length=StageLength(n);
                 if (length<kMinimumNormalLength) continue;
@@ -43,7 +44,7 @@ inline yanEngine::Vector3 ResolveOverlap(const StageWorld& world,const yanEngine
 inline yanEngine::Vector3 Move(const StageWorld& world,const yanEngine::Vector3& start,const yanEngine::Vector3& wanted,float radius) {
     auto position=ResolveOverlap(world,start,radius);
     auto remaining=wanted-position;
-    for (int iteration=0;iteration<kSlideIterations;++iteration) {
+    for (int32_t iteration=0;iteration<kSlideIterations;++iteration) {
         const float length=StageLength(remaining);
         if (length<kMinimumSlideDistance) break;
         const auto direction=remaining*(1/length);

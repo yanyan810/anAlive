@@ -1,4 +1,5 @@
 #include "TitleScene.h"
+#include <cstdint>
 #include "EnemyModelSource.h"
 #include "GameApp.h"
 #include "ImGuiManager.h"
@@ -682,7 +683,7 @@ void TitleScene::UpdateWorld(yanEngine::GameApp& app, float dt, bool controls) {
     controls = controls && !StartExplosionActive();
     const auto& weapon = player_.CurrentWeapon();
     const int shots = player_.UpdateShooting(input,dt,controls && !suppressFireUntilRelease_,false);
-    for (int shot=0; shot<shots; ++shot)
+    for (int32_t shot=0; shot<shots; ++shot)
         bullets_.Spawn(weapon.Definition(),camera_.GetWorldMatrix(),0,random_,level_.EditCollision(),targets,titleTarget);
     ApplyStartCameraShake();
     UpdateStartExplosionVisuals();

@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "scene/Main/ClothShowroomScene.h"
+#include <cstdint>
 #include "DirectXTex.h"
 #include "ImGuiManager.h"
 #include <fstream>
@@ -133,7 +134,7 @@ public:
             static_cast<int>(std::floor(p.y/.05f)),static_cast<int>(std::floor(p.z/.05f))}; };
         for(size_t index=0;index<legs.size();++index) {
             const auto lo=cell(legs[index].lo),hi=cell(legs[index].hi);
-            for(int x=lo[0];x<=hi[0];++x) for(int y=lo[1];y<=hi[1];++y) for(int z=lo[2];z<=hi[2];++z)
+            for(int32_t x=lo[0];x<=hi[0];++x) for(int32_t y=lo[1];y<=hi[1];++y) for(int32_t z=lo[2];z<=hi[2];++z)
                 cells[{x,y,z}].push_back(index);
         }
         std::vector<size_t> stamps(legs.size(),0),candidates;
@@ -161,7 +162,7 @@ public:
             bool skinHit=false,shortsHit=false;
             candidates.clear(); ++stamp;
             const auto lo=cell(cloth.lo),hi=cell(cloth.hi);
-            for(int x=lo[0];x<=hi[0];++x) for(int y=lo[1];y<=hi[1];++y) for(int z=lo[2];z<=hi[2];++z) {
+            for(int32_t x=lo[0];x<=hi[0];++x) for(int32_t y=lo[1];y<=hi[1];++y) for(int32_t z=lo[2];z<=hi[2];++z) {
                 const auto found=cells.find({x,y,z}); if(found==cells.end()) continue;
                 for(const auto index:found->second) if(stamps[index]!=stamp) { stamps[index]=stamp; candidates.push_back(index); }
             }
@@ -215,7 +216,7 @@ inline void RunClothPerformanceTests(yanEngine::GameApp& app) {
     auto& scene=*dynamic_cast<ClothShowroomScene*>(app.Scenes().Current());
     std::ofstream csv("generated/cloth-tests/performance.csv");
     csv<<"model,physics,update_ms,cloth_ms,draw_and_present_ms\n";
-    for(int model=0;model<2;++model) {
+    for(int32_t model=0;model<2;++model) {
         scene.SelectModel(model,true);
         auto& component=scene.Cloth();
         double clothMs=0;
@@ -226,14 +227,14 @@ inline void RunClothPerformanceTests(yanEngine::GameApp& app) {
         });
         for(bool enabled:{false,true}) {
             component.SetEnabled(enabled); scene.motion_=1; scene.gaitAmplitude_=1.35f; scene.time_=0; component.Reset();
-            for(int i=0;i<30;++i) scene.Update(app,1.0f/60);
+            for(int32_t i=0;i<30;++i) scene.Update(app,1.0f/60);
             clothMs=0;
             const auto begin=std::chrono::steady_clock::now();
-            for(int i=0;i<240;++i) scene.Update(app,1.0f/60);
+            for(int32_t i=0;i<240;++i) scene.Update(app,1.0f/60);
             const double update=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count()/240;
             const double cloth=clothMs/240;
             const auto drawBegin=std::chrono::steady_clock::now();
-            for(int i=0;i<30;++i) { app.ImGui()->Begin(); app.Draw(); }
+            for(int32_t i=0;i<30;++i) { app.ImGui()->Begin(); app.Draw(); }
             app.Dx()->WaitForGPU();
             const double draw=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-drawBegin).count()/30;
             csv<<model<<','<<enabled<<','<<update<<','<<cloth<<','<<draw<<std::endl;
@@ -250,7 +251,7 @@ template<class Capture> inline void RunClothMotionContactTests(yanEngine::GameAp
     const auto check=[](bool ok,const char* message) { if(!ok) throw std::runtime_error(message); };
     const auto length=[](const yanEngine::Vector3& v) { return std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z); };
     std::ofstream log("generated/cloth-tests/motion-contact-metrics.txt");
-    for(int model=0;model<2;++model) {
+    for(int32_t model=0;model<2;++model) {
         scene.SelectModel(model,true);
         auto& object=scene.Character(); auto& cloth=scene.Cloth();
         if(model==0 && yanEngine::assetLoading::Option("YAN_CLOTH_LEGACY_HEAD",false)) {
@@ -284,7 +285,7 @@ template<class Capture> inline void RunClothMotionContactTests(yanEngine::GameAp
         size_t runHair=0,runTorso=0,transitionHair=0,transitionTorso=0,runForehead=0,transitionForehead=0,runExtra=0,transitionExtra=0,maxExtra=0;
         std::ofstream contacts("generated/cloth-tests/motion-model"+std::to_string(model)+"-contacts.csv");
         contacts<<"trial,frame,hair_face_crossings,hair_forehead_crossings,skirt_body_crossings,additional_forehead_triangles\n";
-        for(int frame=0;frame<240;++frame) {
+        for(int32_t frame=0;frame<240;++frame) {
             scene.Update(app,1.0f/60);
             if(frame%12==0) {
                 const auto contact=model==0 ? hair.CountIntersections(object,face,cloth) : ClothSkirtProbes::Crossings{};
@@ -295,14 +296,14 @@ template<class Capture> inline void RunClothMotionContactTests(yanEngine::GameAp
             }
         }
         float firstLegJump=0;
-        for(int trial=0;trial<4;++trial) {
+        for(int32_t trial=0;trial<4;++trial) {
             // World-space travel is sideways at yaw 0, forward/backward at +/-90.
             scene.yaw_=trial==1 ? 1.5707963f : trial==3 ? -1.5707963f : 0;
             scene.motion_=1; scene.time_=0; cloth.Reset();
-            for(int frame=0;frame<40+trial*25;++frame) scene.Update(app,1.0f/60);
+            for(int32_t frame=0;frame<40+trial*25;++frame) scene.Update(app,1.0f/60);
             yanEngine::Matrix4x4 before; check(object.TryGetJointWorldMatrix("左ひざD",before),"Transition leg missing");
             scene.motion_=2; // Same motion selection as the UI, without resetting cloth.
-            for(int frame=0;frame<120;++frame) {
+            for(int32_t frame=0;frame<120;++frame) {
                 scene.Update(app,1.0f/60);
                 if(frame==0) {
                     yanEngine::Matrix4x4 after; object.TryGetJointWorldMatrix("左ひざD",after);
@@ -322,7 +323,7 @@ template<class Capture> inline void RunClothMotionContactTests(yanEngine::GameAp
                     }
                 }
                 if(trial==2 && (frame==0 || frame==6 || frame==55)) {
-                    for(int view=0;view<3;++view) {
+                    for(int32_t view=0;view<3;++view) {
                         scene.cameraYaw_=view==0 ? 0 : view==1 ? 1.5707963f : .78f;
                         const auto filename=L"generated/cloth-tests/motion-model"+std::to_wstring(model)+L"-frame"+std::to_wstring(frame)+L"-view"+std::to_wstring(view);
                         scene.cameraDistance_=4.6f; scene.cameraTargetHeight_=1; scene.Update(app,0); capture(filename+L".png",false);
@@ -373,7 +374,7 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
         std::ofstream("generated/cloth-tests/result.txt")<<"PASS: motion contact diagnostics\n";
         return;
     }
-    for(int model=0;model<2;++model) {
+    for(int32_t model=0;model<2;++model) {
         if(yanEngine::assetLoading::Option("YAN_EMA_TEST_ONLY",false) && model==0) continue;
         scene.SelectModel(model);
         const auto loadDeadline=std::chrono::steady_clock::now()+std::chrono::seconds(120);
@@ -388,9 +389,9 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
         size_t contacts=0,sampleContacts=0; float displacement=0, maxPenetration=0, maxStretch=0,maxSamplePenetration=0;
         if(model==1) check(cloth.EditGroupsForDiagnostics()[0].solver.settings.collisionSamplesPerSegment==2 &&
             cloth.EditGroupsForDiagnostics()[0].solver.settings.enableHorizontalCollisionSamples,"ema skirt samples missing");
-        for(int motion=0;motion<3;++motion) {
+        for(int32_t motion=0;motion<3;++motion) {
             scene.motion_=motion; scene.time_=0; cloth.Reset();
-            for(int i=0;i<240;++i) {
+            for(int32_t i=0;i<240;++i) {
                 scene.Update(app,1.0f/60);
                 for(const auto& group:cloth.EditGroupsForDiagnostics()) {
                     contacts+=group.solver.contacts;
@@ -467,7 +468,7 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
                         binding.modelRadius=binding.name.find("Upper")!=std::string::npos ? .63f : .43f;
                 }
                 scene.time_=0; cloth.Reset();
-                for(int frame=0;frame<120;++frame) {
+                for(int32_t frame=0;frame<120;++frame) {
                     scene.Update(app,1.0f/60);
                     if(frame%6==0) {
                         const auto result=probes.Measure(object,cloth);
@@ -534,7 +535,7 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
             capture(L"generated/cloth-tests/ema-bind-front.png");
             cloth.SetEnabled(true); cloth.Reset();
             float idleWidth=0,idleMiddleWidth=0;
-            for(int frame=0;frame<300;++frame) {
+            for(int32_t frame=0;frame<300;++frame) {
                 scene.Update(app,1.0f/60);
                 if(frame%12==0) { idleWidth=std::max(idleWidth,skirt.Width(object)); idleMiddleWidth=std::max(idleMiddleWidth,skirt.Width(object,9.5f,11.5f)); }
             }
@@ -551,7 +552,7 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
             std::array<float,4> walkWidths{},middleWidths{};
             const float savedYaw=scene.yaw_;
             scene.motion_=1; scene.gaitAmplitude_=1.35f;
-            for(int variant=0;variant<4;++variant) {
+            for(int32_t variant=0;variant<4;++variant) {
                 // Include the reported screenshot's character direction/stride.
                 scene.yaw_=variant==3 ? -103.0f*3.14159265f/180 : 0;
                 scene.gaitAmplitude_=variant==3 ? 1.0f : 1.35f;
@@ -582,7 +583,7 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
                     }
                 }
                 scene.time_=0; cloth.Reset();
-                for(int frame=0;frame<120;++frame) {
+                for(int32_t frame=0;frame<120;++frame) {
                     scene.Update(app,1.0f/60);
                     if(frame%12==0) {
                         const auto crossing=skirt.CountIntersections(object,drawers,cloth);
@@ -618,7 +619,7 @@ inline void RunClothRuntimeTests(yanEngine::GameApp& app) {
             scene.gaitAmplitude_=1; scene.yaw_=savedYaw; cloth.Reset();
         }
         scene.cameraYaw_=1.2f; scene.motion_=1; cloth.Reset();
-        for(int i=0;i<55;++i) scene.Update(app,1.0f/60);
+        for(int32_t i=0;i<55;++i) scene.Update(app,1.0f/60);
         capture(L"generated/cloth-tests/model"+std::to_wstring(model)+L"-walk-side-on.png");
         cloth.EditShowParticlesForDiagnostics()=cloth.EditShowConstraintsForDiagnostics()=cloth.EditShowCollisionSamplesForDiagnostics()=true;
         capture(L"generated/cloth-tests/model"+std::to_wstring(model)+L"-debug-workspace.png",true);

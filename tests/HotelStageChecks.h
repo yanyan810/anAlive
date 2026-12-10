@@ -1,5 +1,6 @@
 #pragma once
 #include "StageLoader.h"
+#include <cstdint>
 #include "StageProgress.h"
 #include "EnemySpawnSystem.h"
 #include "WeaponSystem.h"
@@ -33,11 +34,11 @@ inline const std::vector<yanEngine::Vector3> route={
 inline void Walk(const StageWorld& world,yanEngine::Vector3& position,const yanEngine::Vector3& target,
     int fps,StageWorld::PlayerMotion& motion) {
     const float dt=1.0f/static_cast<float>(fps);
-    for (int frame=0;frame<fps*45;++frame) {
+    for (int32_t frame=0;frame<fps*45;++frame) {
         const auto difference=yanEngine::Vector3{target.x-position.x,0,target.z-position.z};
         const float distance=StageLength(difference);
         if (distance<.006f) {
-            for (int settle=0;settle<fps/5;++settle) position=world.MovePlayer(position,position,dt,motion);
+            for (int32_t settle=0;settle<fps/5;++settle) position=world.MovePlayer(position,position,dt,motion);
             Check(Near(position.y,target.y),"Route height: expected "+std::to_string(target.y)+" got "+std::to_string(position.y));
             return;
         }
@@ -107,7 +108,7 @@ inline void Validate(const std::string& resources,bool checkAllFrameRates=true) 
     const yanEngine::Vector3 stairEye{4.4f,13.6f,10.8f};
     const auto toStair=stairEye-eye;
     Check(level.EditCollision().Raycast(eye,toStair,StageLength(toStair),sight),"Staircase visible through starting room walls");
-    for (int i=0;i<8;++i) {
+    for (int32_t i=0;i<8;++i) {
         const bool north=i<4;
         const float left=north ? 6+6.5f*i : 9+7.25f*(i-4);
         const float centerZ=north ? 4.0f : 19.0f;
@@ -131,7 +132,7 @@ inline void Validate(const std::string& resources,bool checkAllFrameRates=true) 
     StageWorld::PlayerMotion liftMotion;
     const auto liftStop=level.EditCollision().MovePlayer({35,12,6},{35,12,0},1,liftMotion);
     Check(liftStop.z>3.4f,"Stopped elevator entered");
-    if (checkAllFrameRates) for (int fps : {30,60,144}) {
+    if (checkAllFrameRates) for (int32_t fps : {30,60,144}) {
         StageWorld::PlayerMotion motion;
         auto position=level.EditPlayerPosition();
         for (const auto& target : route) Walk(level.EditCollision(),position,target,fps,motion);
@@ -171,7 +172,7 @@ inline void Validate(const std::string& resources,bool checkAllFrameRates=true) 
     }
     StageWorld::PlayerMotion fall;
     yanEngine::Vector3 feet{22.5f,4,18};
-    for (int i=0;i<120;++i) feet=level.EditCollision().MovePlayer(feet,feet,1.0f/60,fall);
+    for (int32_t i=0;i<120;++i) feet=level.EditCollision().MovePlayer(feet,feet,1.0f/60,fall);
     Check(Near(feet.y,0,.003f) && fall.grounded,"Gravity did not land on floor");
     const auto stopped=level.EditCollision().MovePlayer({16,0,12},{-100,0,12},1,fall);
     Check(stopped.x>12.5f,"Long frame tunnelled through ballroom wall");

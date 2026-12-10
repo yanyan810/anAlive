@@ -1,4 +1,5 @@
 #include "EnemyPlacementEditorScene.h"
+#include <cstdint>
 #include "GameApp.h"
 #include "ImGuiManager.h"
 #include <cstdio>
@@ -250,7 +251,7 @@ void EnemyPlacementEditorScene::DrawCameraSequenceViewport([[maybe_unused]] yanE
         const bool selected=static_cast<int>(i)==selectedCameraSegment_;
         const auto color=selected ? IM_COL32(255,210,25,255) : !valid ? IM_COL32(255,155,70,255) : d->points[i].pathType=="Bezier" ? IM_COL32(215,120,255,255) : IM_COL32(35,220,250,255);
         auto previous=evaluator.SegmentPosition(i,0); ImVec2 previousPixel{}; bool previousVisible=project(previous,previousPixel);
-        for (int j=1;j<=64;++j) {
+        for (int32_t j=1;j<=64;++j) {
             const float u=static_cast<float>(j)/64; const auto next=evaluator.SegmentPosition(i,u); ImVec2 nextPixel{}; const bool nextVisible=project(next,nextPixel);
             line(previous,next,color,selected ? 3.f : 2.f);
             if (clicked && previousVisible && nextVisible) {
@@ -277,13 +278,13 @@ void EnemyPlacementEditorScene::DrawCameraSequenceViewport([[maybe_unused]] yanE
     if (hitSegment>=0) {
         float low=std::max(0.f,hitParameter-1.f/64),high=std::min(1.f,hitParameter+1.f/64);
         const auto distance=[&](float u) { ImVec2 p; return project(evaluator.SegmentPosition(static_cast<size_t>(hitSegment),u),p) ? ScreenDistance(mouse,p) : 1e20f; };
-        for (int i=0;i<20;++i) { const float a=(2*low+high)/3,b=(low+2*high)/3; if (distance(a)<distance(b)) high=b; else low=a; }
+        for (int32_t i=0;i<20;++i) { const float a=(2*low+high)/3,b=(low+2*high)/3; if (distance(a)<distance(b)) high=b; else low=a; }
         hitParameter=std::clamp((low+high)*.5f,.00001f,.99999f);
     }
     bool used=false;
     if (pathTool_==PathTool::Path && geometryReady) for (size_t i=0;i<d->points.size();++i) {
         const bool showIn=i>0 && d->points[i-1].pathType=="Bezier",showOut=i+1<d->points.size() && d->points[i].pathType=="Bezier";
-        for (int handle=0;handle<2;++handle) {
+        for (int32_t handle=0;handle<2;++handle) {
             if ((handle==0 && !showIn) || (handle==1 && !showOut)) continue;
             const auto position=evaluator.PointPosition(i),end=position+evaluator.HandleOffset(i,handle==1); ImVec2 pixel;
             const bool selected=d->points[i].id==selectedCameraPoint_ && handle==selectedCameraHandle_;
@@ -321,7 +322,7 @@ void EnemyPlacementEditorScene::DrawCameraSequenceViewport([[maybe_unused]] yanE
             if (pathTool_==PathTool::Path || cameraGizmo_==0) {
                 const yanEngine::Vector3 axes[]={{1,0,0},{0,1,0},{0,0,1}};
                 const ImU32 colors[]={IM_COL32(255,65,65,255),IM_COL32(65,255,90,255),IM_COL32(80,130,255,255)};
-                for (int axis=0;axis<3;++axis) {
+                for (int32_t axis=0;axis<3;++axis) {
                     ImVec2 end; if (!project(position+axes[axis],end) || ScreenDistance(center,end)<4) continue;
                     draw->AddLine(center,end,colors[axis],3); draw->AddCircleFilled(end,5,colors[axis]);
                     if (!used && clicked && ScreenDistance(mouse,end)<9) { CommitCameraHistory(); cameraDragAxis_=axis; used=true; }

@@ -1,4 +1,5 @@
 #include "ImGuiManager.h"
+#include <cstdint>
 #include "WinApp.h"
 #include "DirectXCommon.h"
 #include "SrvManager.h"
@@ -262,7 +263,7 @@ void ImGuiManager::DrawEditorPanels_()
                 if (gParticleTestBlenderHierarchyNames.empty()) {
                     ImGui::TextDisabled("No models.");
                 }
-                for (int i = 0; i < static_cast<int>(gParticleTestBlenderHierarchyNames.size()); ++i) {
+                for (int32_t i = 0; i < static_cast<int>(gParticleTestBlenderHierarchyNames.size()); ++i) {
                     const bool selected = i == gParticleTestBlenderHierarchySelected;
                     if (ImGui::Selectable(gParticleTestBlenderHierarchyNames[i].c_str(), selected)) {
                         gParticleTestBlenderHierarchySelected = i;
@@ -310,7 +311,7 @@ void ImGuiManager::DrawEditorPanels_()
                 if (groupNames.empty()) {
                     ImGui::TextDisabled("No particle groups.");
                 }
-                for (int i = 0; i < static_cast<int>(groupNames.size()); ++i) {
+                for (int32_t i = 0; i < static_cast<int>(groupNames.size()); ++i) {
                     const int itemIndex = fixedItemCount + i;
                     if (ImGui::Selectable(groupNames[i].c_str(), selectedParticleItem_ == itemIndex)) {
                         selectedParticleItem_ = itemIndex;

@@ -1,4 +1,5 @@
 #include "EnemyAI.h"
+#include <cstdint>
 #include "EnemyDefinition.h"
 #include <iostream>
 #include <stdexcept>
@@ -9,7 +10,7 @@ static StageCollider Box(const yanEngine::Vector3& p,const yanEngine::Vector3& h
 }
 static EnemyAI Ready() { EnemyAI ai; ai.settings.senses.detectionTime=0; ai.settings.senses.fieldOfView=360; return ai; }
 static void EastHistory(EnemyAI& ai,yanEngine::Vector3& p,yanEngine::Vector3& r) {
-    for (int i=0;i<3;++i) ai.Update(p,r,{static_cast<float>(i-2),0,6},.1f,false);
+    for (int32_t i=0;i<3;++i) ai.Update(p,r,{static_cast<float>(i-2),0,6},.1f,false);
     Check(ai.memory.count>=2 && ai.memory.hasDirection && ai.memory.escapeDirection.x>.99f,"visible east history did not infer east");
 }
 int main() try {
@@ -36,7 +37,7 @@ int main() try {
     {
         auto ai=Ready(); yanEngine::Vector3 p{},r{};
         ai.settings.senses.memoryRetentionTime=60; ai.settings.senses.memoryRecordInterval=0;
-        for (int i=0;i<300;++i) ai.Update(p,r,{static_cast<float>(i)*.01f,0,6},.01f,false);
+        for (int32_t i=0;i<300;++i) ai.Update(p,r,{static_cast<float>(i)*.01f,0,6},.01f,false);
         Check(ai.memory.count==EnemyObservationMemory::kCapacity && ai.memory.samples[0].position.x>2 && ai.memory.samples[ai.memory.count-1].position.x>2.98f,"history cap/oldest eviction broken");
     }
     {
@@ -75,18 +76,18 @@ int main() try {
     }
     {
         auto ai=Ready(); yanEngine::Vector3 p{},r{};
-        for (int i=-2;i<=0;++i) ai.Update(p,r,{0,0,static_cast<float>(i)},.1f,false);
+        for (int32_t i=-2;i<=0;++i) ai.Update(p,r,{0,0,static_cast<float>(i)},.1f,false);
         p=ai.lastSeen; ai.settings.senses.searchDirectionPriority=1; ai.BeginSearch(p,false);
         StageWorld world;
         world.colliders={Box({0,3,.7f},{3,3,.1f}),Box({.7f,3,-1},{.1f,3,5}),Box({-.7f,3,-1},{.1f,3,5})};
         bool planned=false;
-        for (int attempt=0;attempt<4 && !planned;++attempt) planned=ai.PickSearchGoal(p,&world,.4f,1.8f,ai.settings.moveSpeed);
+        for (int32_t attempt=0;attempt<4 && !planned;++attempt) planned=ai.PickSearchGoal(p,&world,.4f,1.8f,ai.settings.moveSpeed);
         Check(planned && ai.moveTarget.z<-.5f && ai.searchCandidatesRejected>0,"failed forward candidates starved the reachable rear fallback");
     }
     {
         auto ai=Ready(); yanEngine::Vector3 p{},r{};
         ai.hasLastSeen=true; ai.lastSeen=p; ai.BeginSearch(p,false); ai.settings.senses.searchRadius=0;
-        for (int i=0;i<10;++i) ai.Update(p,r,hidden,.1f,false);
+        for (int32_t i=0;i<10;++i) ai.Update(p,r,hidden,.1f,false);
         Check(ai.state==EnemyState::Search && StageLength(p)==0 && ai.navigation.failure==EnemyPathFailure::NoCandidate,"failed search immediately wandered or pushed obstacles");
         ai.settings.senses.searchDuration=0; ai.Update(p,r,hidden,.1f,false);
         Check(ai.state==EnemyState::Wander && StageLength(ai.wanderCenter-p)==0,"post-search Wander did not center on current position");
@@ -95,7 +96,7 @@ int main() try {
         auto ai=Ready(); yanEngine::Vector3 p{},r{}; ai.hasLastSeen=true; ai.lastSeen=p; ai.BeginSearch(p,false);
         StageWorld world; world.playerGravity=true; world.colliders.push_back(Box({0,-.25f,0},{2.5f,.25f,2.5f}));
         world.colliders.push_back(Box({1,3,0},{.2f,3,1}));
-        for (int i=0;i<60 && ai.state==EnemyState::Search;++i) {
+        for (int32_t i=0;i<60 && ai.state==EnemyState::Search;++i) {
             ai.Update(p,r,hidden,.1f,false,&world);
             Check(EnemyNavigation::Clear(&world,p,p,.4f,1.8f),"memory search entered absent floor/obstacle");
             if (!ai.navigation.path.empty()) Check(EnemyNavigation::Clear(&world,ai.moveTarget,ai.moveTarget,.4f,1.8f),"invalid reachable-alternative goal");

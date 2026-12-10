@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "GameApp.h"
+#include <cstdint>
 #include "ImGuiManager.h"
 #include "Object3dCommon.h"
 #include "RenderManager.h"
@@ -444,7 +445,7 @@ inline void RunMuzzleLightRuntimeTests(yanEngine::GameApp& app) {
             renderWeapon();
             check(game->casingVisuals_.front() && game->casingVisuals_.front()->GetModel(), "Casing model failed to draw");
             capture(std::string("weapon-") + id + "-casing");
-            for (int frame = 0; frame < 75; ++frame) game->UpdateWeaponEffects(.02f, {});
+            for (int32_t frame = 0; frame < 75; ++frame) game->UpdateWeaponEffects(.02f, {});
             check(game->weaponCasings_.front().bounceCount > 0, "Casing did not bounce on the Showroom floor");
         }
         game->UpdateWeaponEffects(3, {});
@@ -692,7 +693,7 @@ inline void RunMuzzleLightRuntimeTests(yanEngine::GameApp& app) {
         check(automatic && game->player_.EquipWeapon(*automatic), "Automatic test weapon missing");
         input.prevLeftMouseDown_ = true;
         uint32_t peak = 0;
-        for (int i = 0; i < 10; ++i) {
+        for (int32_t i = 0; i < 10; ++i) {
             game->UpdateCombat(app, 0.1f, true);
             game->PrepareMuzzleLight();
             peak = std::max(peak, game->activeMuzzleBounceLights_);

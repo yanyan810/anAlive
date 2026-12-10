@@ -1,4 +1,5 @@
 #include "ClothComponent.h"
+#include <cstdint>
 #include "AnimationEvaluate.h"
 #include <nlohmann/json.hpp>
 #include <fstream>
@@ -238,7 +239,7 @@ void ClothComponent::DrawImGui(const Matrix4x4& vp,const Vector2& lo,const Vecto
     };
     const auto line=[&](const Vector3& a,const Vector3& b,ImU32 color) { ImVec2 pa,pb; if(project(a,pa)&&project(b,pb)) draw->AddLine(pa,pb,color,1.5f); };
     const auto sphere=[&](const Vector3& center,float radius,ImU32 color) {
-        for(int plane=0;plane<3;++plane) for(int i=0;i<24;++i) {
+        for(int32_t plane=0;plane<3;++plane) for(int32_t i=0;i<24;++i) {
             const auto offset=[&](int index) { const float a=static_cast<float>(index)*6.2831853f/24; const float x=std::cos(a)*radius,y=std::sin(a)*radius;
                 return plane==0 ? Vector3{x,y,0} : plane==1 ? Vector3{x,0,y} : Vector3{0,x,y}; };
             line(center+offset(i),center+offset(i+1),color);
@@ -265,7 +266,7 @@ void ClothComponent::DrawImGui(const Matrix4x4& vp,const Vector2& lo,const Vecto
             auto axis=Matrix4x4::Normalize(c.b-c.a);
             auto u=Matrix4x4::Normalize(Matrix4x4::Cross(axis,std::abs(axis.y)<.9f ? Vector3{0,1,0} : Vector3{1,0,0}));
             auto v=Matrix4x4::Cross(axis,u);
-            for(int i=0;i<8;++i) { const float a=static_cast<float>(i)*6.2831853f/8; const auto offset=(u*std::cos(a)+v*std::sin(a))*c.radius; line(c.a+offset,c.b+offset,color); }
+            for(int32_t i=0;i<8;++i) { const float a=static_cast<float>(i)*6.2831853f/8; const auto offset=(u*std::cos(a)+v*std::sin(a))*c.radius; line(c.a+offset,c.b+offset,color); }
         }
         ImVec2 screen; if(project(c.a,screen)) draw->AddText(screen,color,binding.name.c_str());
     }

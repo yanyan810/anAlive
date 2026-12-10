@@ -1,5 +1,6 @@
 #pragma once
 #include "GameApp.h"
+#include <cstdint>
 #include "scene/Main/GameScene.h"
 #include "ImGuiManager.h"
 #include <filesystem>
@@ -20,7 +21,7 @@ inline void RunEnemyAIStageSmokeTests(yanEngine::GameApp& app,const std::string&
 #endif
         app.Draw();
     };
-    for (int frame=0;frame<180;++frame) {
+    for (int32_t frame=0;frame<180;++frame) {
         game->player_.ResetHPForDebug(); game->Update(app,1.0f/60);
         for (auto* e:game->enemies_) {
             const auto p=e->GetPosition();
@@ -46,7 +47,7 @@ inline void RunEnemyAIStageSmokeTests(yanEngine::GameApp& app,const std::string&
         game->player_.SetMovementEnabled(false);
         const auto follow=[&](const yanEngine::Vector3& target,int frames) {
             game->player_.SetStage(&game->level_.EditCollision(),target,{}); game->player_.RefreshVisuals();
-            for (int frame=0;frame<frames;++frame) {
+            for (int32_t frame=0;frame<frames;++frame) {
                 game->player_.ResetHPForDebug(); game->Update(app,1.0f/60);
                 for (auto* e:doorwayEnemies) {
                     const auto& d=e->Definition();

@@ -1,5 +1,6 @@
 #pragma once
 #include "StageLoader.h"
+#include <cstdint>
 #include "StageProjectile.h"
 #include "EnemyNavigation.h"
 #include <stdexcept>
@@ -23,7 +24,7 @@ inline void Validate(StageLoader& level) {
         Check(events.size()==1 && events[0].type==ShutterEventType::Started,"One start event");
         size_t progressEvents=0,completed=0,waves=0;
         const float dt=1.0f/static_cast<float>(fps);
-        for (int frame=1;frame<=fps*static_cast<int>(def.openDuration);++frame) {
+        for (int32_t frame=1;frame<=fps*static_cast<int>(def.openDuration);++frame) {
             system.Update(dt,level.EditCollision());
             const auto& shutter=system.shutters[0];
             const auto& collider=level.EditCollision().colliders[def.colliderIndex];
@@ -77,7 +78,7 @@ inline void Validate(StageLoader& level) {
     Check(Near(system.shutters[0].Progress(),19.0f/30),"Invalid dt ignored");
     system.Update(100,level.EditCollision()); refresh();
     Check(Near(barrier.Move(from,to,.55f,2.4f).x,10),"Open passes tall enemy");
-    for (int i=0;i<40 && feet.x>10.01f;++i)
+    for (int32_t i=0;i<40 && feet.x>10.01f;++i)
         navigation.Move(feet,rotation,to,3,.05f,&barrier,.55f,2.4f,1);
     Check(Near(feet.x,10) && Near(feet.z,18) && navigation.planAttempts==1,"Pending detour takes newly opened shutter gap");
     system.Reset(level.EditCollision()); refresh();

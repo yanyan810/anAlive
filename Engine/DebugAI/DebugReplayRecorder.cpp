@@ -1,4 +1,5 @@
 ﻿#include "DebugReplayRecorder.h"
+#include <cstdint>
 #include "DebugJson.h"
 
 #include <filesystem>
@@ -30,7 +31,7 @@ bool DebugReplayRecorder::StartSession_() {
     std::filesystem::create_directories(directoryPath_, error);
     if (error) return false;
 
-    for (unsigned int runIndex = 1; ; ++runIndex) {
+    for (uint32_t runIndex = 1; ; ++runIndex) {
         std::ostringstream path;
         path << directoryPath_ << "/Debug_"
             << std::setw(4) << std::setfill('0') << runIndex;

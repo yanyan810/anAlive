@@ -1,4 +1,5 @@
 #include "StoragePanel.h"
+#include <cstdint>
 
 #if defined(USE_IMGUI) && (defined(_DEBUG) || defined(DEVELOPMENT_BUILD))
 #include "StorageManager.h"
@@ -159,7 +160,7 @@ void DrawManagerButton() {
             clipper.Begin(static_cast<int>(preview.candidates.size()));
             const auto root = ProjectRoot();
             while (clipper.Step()) {
-                for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i) {
+                for (int32_t i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i) {
                     const auto& file = preview.candidates[i];
                     const auto path = stringUtility::ConvertString(file.path.lexically_relative(root).wstring());
                     ImGui::Text("%s  (%.2f MB)", path.c_str(), static_cast<double>(file.bytes) / 1000000.0);

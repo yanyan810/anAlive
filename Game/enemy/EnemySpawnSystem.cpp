@@ -24,7 +24,7 @@ bool EnemySpawnSystem::Load(const std::string& path, const EnemyDefinitions& def
             if (!value.is_number_integer()) throw std::runtime_error("Counts must be integers");
             const double number = value.get<double>();
             if (number < 1 || number > 10000) throw std::runtime_error("Counts must be in [1, 10000]");
-            return static_cast<int>(number);
+            return static_cast<int32_t>(number);
         };
         const auto timing = [](double value) {
             if (!std::isfinite(value) || value < 0 || value > 1000000)
@@ -51,7 +51,7 @@ bool EnemySpawnSystem::Load(const std::string& path, const EnemyDefinitions& def
                 else if (activation == "OnTrigger") point.activation = SpawnActivation::OnTrigger;
                 else if (activation == "Manual") point.activation = SpawnActivation::Manual;
                 else throw std::runtime_error("不明な起動方法: " + activation);
-                int compositionTotal = 0;
+                int32_t compositionTotal = 0;
                 if (item.contains("enemyComposition")) {
                     const auto& entries = item.at("enemyComposition");
                     if (!entries.is_array() || entries.empty() || entries.size() > 10000 || item.contains("enemy"))

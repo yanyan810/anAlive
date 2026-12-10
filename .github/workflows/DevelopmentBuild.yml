@@ -27,11 +27,16 @@ jobs:
       - name: Rebuild solution (Development x64)
         run: msbuild CG2_Setup.sln /t:Rebuild /p:Platform=x64 /p:Configuration=Development /m /warnAsError /verbosity:normal
 
+      - name: Locate build artifacts
+        run: |
+          $output = Join-Path (Split-Path $env:GITHUB_WORKSPACE -Parent) 'generated/outputs/Development'
+          Add-Content -Path $env:GITHUB_ENV -Value "BUILD_OUTPUT_DIRECTORY=$($output.Replace('\', '/'))" -Encoding utf8
+
       - name: Upload build artifacts
         uses: actions/upload-artifact@v7
         with:
           name: DevelopmentBuild
           if-no-files-found: error
           path: |
-            ../generated/outputs/Development/*.exe
-            ../generated/outputs/Development/*.dll
+            ${{ env.BUILD_OUTPUT_DIRECTORY }}/*.exe
+            ${{ env.BUILD_OUTPUT_DIRECTORY }}/*.dll

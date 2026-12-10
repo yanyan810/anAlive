@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include "Object3d.h"
 #include "EnemyParts.h"
 #include "EnemyProceduralAnimation.h"
@@ -140,7 +141,7 @@ public:
 #endif
 #endif
     float Update(float dt, const yanEngine::Vector3& playerPosition,const StageWorld* world=nullptr,float playerEyeHeight=1.65f,
-        int navigationBudget=std::numeric_limits<int>::max(),float speedMultiplier=1.0f,
+        int32_t navigationBudget=std::numeric_limits<int32_t>::max(),float speedMultiplier=1.0f,
         const std::optional<yanEngine::Vector3>& attraction=std::nullopt);
     bool IsAttracted() const { return attractionNavigation_.has_value(); }
     const EnemyAI& AI() const { return ai_; }
@@ -165,7 +166,7 @@ public:
     uint64_t GetSpawnId() const { return spawnId_; }
     const std::string& GetId() const { return id_; }
     const std::string& GetSpawnTriggerId() const { return spawnTriggerId_; }
-    unsigned int PendingAttackCount() const { return ai_.attacksThisUpdate; }
+    uint32_t PendingAttackCount() const { return ai_.attacksThisUpdate; }
     void ConfirmAttack(float actualDamage) { attackCount_ += ai_.attacksThisUpdate; lastAttackDamage_ = actualDamage; attackFlash_ = .35f; }
     bool IsDead() const { return exploded_ || EnemyPartsDead(parts_); }
     EnemyState GetState() const { return IsDead() ? EnemyState::Dead : ai_.state; }

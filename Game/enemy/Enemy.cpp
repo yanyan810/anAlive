@@ -1,4 +1,5 @@
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
+#include <cstdint>
 #include "DebugEnemyTuning.h"
 #endif
 #include "Enemy.h"
@@ -525,7 +526,7 @@ void Enemy::ApplyCorrosionDamage(float legLocal,float legShared,float fallback,c
 
     // Once the legs are gone, apply one corrosion hit to a surviving HP source.
     size_t target=kNoEnemyPart;
-    int bestPriority=3;
+    int32_t bestPriority=3;
     for (size_t i=0;i<parts_.size();++i) {
         const auto& part=parts_[i];
         if (part.role==EnemyPartRole::Leg || part.Destroyed() || !HittablePartWorld(i)) continue;
@@ -533,7 +534,7 @@ void Enemy::ApplyCorrosionDamage(float legLocal,float legShared,float fallback,c
         const bool hasSharedHp=part.sharedGroup<parts_.hpGroups.size() && part.sharedDamageRate>0 &&
             parts_.hpGroups[part.sharedGroup].hp>0;
         if (!hasLocalHp && !hasSharedHp) continue;
-        const int priority=(part.role==EnemyPartRole::Body || part.role==EnemyPartRole::Core) ? 0 : hasSharedHp ? 1 : 2;
+        const int32_t priority=(part.role==EnemyPartRole::Body || part.role==EnemyPartRole::Core) ? 0 : hasSharedHp ? 1 : 2;
         if (priority>=bestPriority) continue;
         target=i;
         bestPriority=priority;
@@ -671,7 +672,7 @@ void Enemy::ShowHitFeedback(size_t index) {
     if (index<parts_.size()) parts_[index].flashRemaining=0.2f;
 }
 float Enemy::Update(float dt, const yanEngine::Vector3& playerPosition,const StageWorld* world,float playerEyeHeight,
-    int navigationBudget,float speedMultiplier,const std::optional<yanEngine::Vector3>& attraction) {
+    int32_t navigationBudget,float speedMultiplier,const std::optional<yanEngine::Vector3>& attraction) {
     const auto previous = position_;
     const bool dead=IsDead();
     float attackDamage=0;
@@ -965,9 +966,9 @@ void Enemy::DrawPartDebug(const yanEngine::Matrix4x4& vp,const yanEngine::Vector
             }
         };
         if (movement) {
-        constexpr int segments=32;
+        constexpr int32_t segments=32;
         const yanEngine::Vector3 height{0,definition_.collisionHeight,0};
-        for (int i=0;i<segments;++i) {
+        for (int32_t i=0;i<segments;++i) {
             const float angle=static_cast<float>(i)*6.28318530718f/static_cast<float>(segments);
             const float next=static_cast<float>(i+1)*6.28318530718f/static_cast<float>(segments);
             const auto a=position_+yanEngine::Vector3{std::cos(angle)*definition_.collisionRadius,0,std::sin(angle)*definition_.collisionRadius};
@@ -980,8 +981,8 @@ void Enemy::DrawPartDebug(const yanEngine::Matrix4x4& vp,const yanEngine::Vector
             // 判定は球なので水平円だけでなく縦の円も描き、高低差を含む範囲を示す。
             const auto center = ExplosionCenter();
             const float radius = definition_.explosionRadius;
-            constexpr int segments = 64;
-            for (int i = 0; i < segments; ++i) {
+            constexpr int32_t segments = 64;
+            for (int32_t i = 0; i < segments; ++i) {
                 const float a = static_cast<float>(i) * 6.28318530718f / segments;
                 const float b = static_cast<float>(i + 1) * 6.28318530718f / segments;
                 const float x = std::cos(a)*radius, y = std::sin(a)*radius;
@@ -1001,7 +1002,7 @@ void Enemy::DrawPartDebug(const yanEngine::Matrix4x4& vp,const yanEngine::Vector
         if (!(showPartColliders_ || forceParts) && part.flashRemaining<=0) continue;
         const auto matrix=yanEngine::Matrix4x4::Multiply(PartWorldMatrix(index),vp);
         yanEngine::Vector4 corners[8];
-        for (int i=0;i<8;++i) {
+        for (int32_t i=0;i<8;++i) {
             const yanEngine::Vector3 p{(i&1)?part.bounds.max.x:part.bounds.min.x,
                 (i&2)?part.bounds.max.y:part.bounds.min.y,(i&4)?part.bounds.max.z:part.bounds.min.z};
             corners[i] = enemyDebugProjection::ToClip(p, matrix);
@@ -1014,7 +1015,7 @@ void Enemy::DrawPartDebug(const yanEngine::Matrix4x4& vp,const yanEngine::Vector
         case EnemyPartDamageState::Destroyed: color = IM_COL32(160,80,255,255); break;
         default: break;
         }
-        for(int i=0;i<8;++i) for(int bit:{1,2,4}) {
+        for(int32_t i=0;i<8;++i) for(int32_t bit:{1,2,4}) {
             if (i&bit) continue;
             auto a = corners[i], b = corners[i|bit];
             if (enemyDebugProjection::ClipLine(a, b)) {
@@ -1105,8 +1106,8 @@ void Enemy::DrawFaces(float cameraClearance) {
         // Opposite winding gets an opposite normal on the double-sided triangle.
         const auto front = stageLit ? yanEngine::Matrix4x4::Normalize(yanEngine::Matrix4x4::Cross(points[1] - points[0], points[2] - points[0])) : yanEngine::Vector3{};
         const auto back = front * -1.0f;
-        for (int i : {0, 1, 2}) faceModel_->UpdateVertexPosition(index++, points[i], stageLit ? &front : nullptr);
-        for (int i : {2, 1, 0}) faceModel_->UpdateVertexPosition(index++, points[i], stageLit ? &back : nullptr);
+        for (int32_t i : {0, 1, 2}) faceModel_->UpdateVertexPosition(index++, points[i], stageLit ? &front : nullptr);
+        for (int32_t i : {2, 1, 0}) faceModel_->UpdateVertexPosition(index++, points[i], stageLit ? &back : nullptr);
     }
     for (;index<kFaceCapacity*6;++index) faceModel_->UpdateVertexPosition(index,{});
     // Vertices are world-space, but WVP must follow the current FPS camera every frame.

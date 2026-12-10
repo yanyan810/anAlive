@@ -19,18 +19,18 @@ inline int PrepareAssetCaches() {
         std::ofstream missingFiles("generated/loading/missing-textures.txt");
         for(const auto& item:paths) {
             const auto name=item.get<std::string>();
-            auto path=AssetLoading::Path(name);
+            auto path=assetLoading::Path(name);
             if(!path.is_absolute() && (path.begin()==path.end() || *path.begin()!=L"resources")) path=std::filesystem::path("resources")/path;
-            auto data=Model::ReadSourceData(StringUtility::ConvertString(path.parent_path().wstring()),StringUtility::ConvertString(path.filename().wstring()));
+            auto data=Model::ReadSourceData(stringUtility::ConvertString(path.parent_path().wstring()),stringUtility::ConvertString(path.filename().wstring()));
             if(data.meshes.empty()) throw std::runtime_error("Model import failed: "+name);
             for(const auto& t:data.embeddedTextures) if(textures.insert(t.key).second) {
                 if(!TextureManager::PrepareMemory(t.key,t.bytes.data(),t.bytes.size()).image) throw std::runtime_error("Embedded texture preparation failed: "+t.key);
             }
             for(const auto& m:data.materials) {
                 if(m.textureFilePath.empty() || textures.contains(m.textureFilePath)) continue;
-                const auto key=AssetLoading::Canonical(m.textureFilePath);
+                const auto key=assetLoading::Canonical(m.textureFilePath);
                 if(textures.insert(key).second) {
-                    if(!std::filesystem::is_regular_file(AssetLoading::Path(m.textureFilePath))) {
+                    if(!std::filesystem::is_regular_file(assetLoading::Path(m.textureFilePath))) {
                         ++missing; missingFiles<<m.textureFilePath<<'\n'; continue; // Preserve the renderer's missing-file white fallback.
                     }
                     if(!TextureManager::PrepareFile(m.textureFilePath).image) throw std::runtime_error("Texture preparation failed: "+m.textureFilePath);
@@ -38,7 +38,7 @@ inline int PrepareAssetCaches() {
             }
         }
         std::ofstream("generated/loading/prepare-result.txt")<<"PASS: "<<paths.size()<<" models, "<<textures.size()-missing<<" prepared textures, "<<missing<<" missing references kept as white fallback; CPU-only cache preparation\n";
-        if(AssetLoading::profiling) AssetLoading::SaveProfile("generated/loading/prepare-stages.csv");
+        if(assetLoading::profiling) assetLoading::SaveProfile("generated/loading/prepare-stages.csv");
         return 0;
     } catch(const std::exception& error) {
         std::ofstream("generated/loading/prepare-result.txt")<<"FAIL: "<<error.what()<<'\n'; return 1;

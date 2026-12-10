@@ -253,7 +253,7 @@ template<class Capture> inline void RunClothMotionContactTests(YanEngine::GameAp
     for(int model=0;model<2;++model) {
         scene.SelectModel(model,true);
         auto& object=scene.Character(); auto& cloth=scene.Cloth();
-        if(model==0 && YanEngine::AssetLoading::Option("YAN_CLOTH_LEGACY_HEAD",false)) {
+        if(model==0 && YanEngine::assetLoading::Option("YAN_CLOTH_LEGACY_HEAD",false)) {
             for(auto& binding:cloth.colliders) if(binding.name=="Forehead") binding.collider.enabled=false;
             cloth.groups[1].solver.settings.collisionSamplesPerSegment=0;
             cloth.groups[1].solver.settings.dampingRelativeToAnimation=false;
@@ -340,7 +340,7 @@ template<class Capture> inline void RunClothMotionContactTests(YanEngine::GameAp
             <<" additionalRunForehead="<<runExtra<<" additionalTransitionForehead="<<transitionExtra<<" maxAdditionalForehead="<<maxExtra<<std::endl;
         check(firstLegJump<.1f,"Walk/Run selection jumped the leg phase");
         if(model==1) check(runTorso==0 && transitionTorso==0,"ema coat intersected the body during Run or Walk/Run selection");
-        if(model==0 && !YanEngine::AssetLoading::Option("YAN_CLOTH_LEGACY_HEAD",false))
+        if(model==0 && !YanEngine::assetLoading::Option("YAN_CLOTH_LEGACY_HEAD",false))
             check(runExtra<=40 && transitionExtra<=80 && maxExtra<=5,"Anby fringe folded into the forehead during Run or motion selection");
         scene.gaitAmplitude=1; scene.cameraYaw=scene.yaw=0;
     }
@@ -368,13 +368,13 @@ inline void RunClothRuntimeTests(YanEngine::GameApp& app) {
         check(SUCCEEDED(DirectX::SaveToWICFile(*image.GetImage(0,0,0),DirectX::WIC_FLAGS_NONE,
             DirectX::GetWICCodec(DirectX::WIC_CODEC_PNG),path.c_str())),"Cloth PNG failed");
     };
-    if(YanEngine::AssetLoading::Option("YAN_CLOTH_MOTION_TEST_ONLY",false)) {
+    if(YanEngine::assetLoading::Option("YAN_CLOTH_MOTION_TEST_ONLY",false)) {
         RunClothMotionContactTests(app,scene,capture);
         std::ofstream("generated/cloth-tests/result.txt")<<"PASS: motion contact diagnostics\n";
         return;
     }
     for(int model=0;model<2;++model) {
-        if(YanEngine::AssetLoading::Option("YAN_EMA_TEST_ONLY",false) && model==0) continue;
+        if(YanEngine::assetLoading::Option("YAN_EMA_TEST_ONLY",false) && model==0) continue;
         scene.SelectModel(model);
         const auto loadDeadline=std::chrono::steady_clock::now()+std::chrono::seconds(120);
         while(!scene.IsCharacterLoaded(model) && std::chrono::steady_clock::now()<loadDeadline) {

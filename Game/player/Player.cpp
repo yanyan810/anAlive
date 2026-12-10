@@ -35,7 +35,7 @@ void Player::Update(const YanEngine::Input& input, float dt, bool stancePrepared
         auto lookSettings = settings_;
         if (gameSettings_) lookSettings.mouseSensitivity = gameSettings_->MouseSensitivity();
 
-        FPSMotion::Look(
+        fpsMotion::Look(
             transform_,
             static_cast<float>(mouse.x),
             static_cast<float>(mouse.y),
@@ -47,7 +47,7 @@ void Player::Update(const YanEngine::Input& input, float dt, bool stancePrepared
         if (movementEnabled_) {
             auto moveSettings=settings_;
             moveSettings.moveSpeed*=1.0f+(settings_.crouchSpeedMultiplier-1.0f)*motion_.crouchBlend;
-            FPSMotion::Move(transform_,right,forward,dt,moveSettings);
+            fpsMotion::Move(transform_,right,forward,dt,moveSettings);
             if (stageWorld_ && motion_.grounded && input.IsKeyTrigger(DIK_SPACE)) {
                 motion_.verticalSpeed=std::sqrt(2.0f*20.0f*settings_.jumpHeight);
                 motion_.grounded=false;

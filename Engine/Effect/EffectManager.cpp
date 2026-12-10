@@ -33,18 +33,18 @@ constexpr int kGeometryCount = static_cast<int>(sizeof(kGeometryNames) / sizeof(
 std::vector<Model::VertexData> MakeEffectGeometryVertices(int typeIndex)
 {
     switch (typeIndex) {
-    case 0: return GeometryGenerator::GenerateRingTriListXY(64, 1.0f, 0.5f);
-    case 1: return GeometryGenerator::GenerateSphereTriList(32, 16, 1.0f);
-    case 2: return GeometryGenerator::GenerateBoxTriList(2.0f, 2.0f, 2.0f);
-    case 3: return GeometryGenerator::GeneratePlaneTriListXY(2.0f, 2.0f);
-    case 4: return GeometryGenerator::GenerateTorusTriList(32, 16, 1.0f, 0.3f);
-    case 5: return GeometryGenerator::GenerateCylinderTriList(32, 1.0f, 2.0f);
-    case 6: return GeometryGenerator::GenerateConeTriList(32, 1.0f, 2.0f);
-    case 7: return GeometryGenerator::GenerateTriangleTriListXY(2.0f, 2.0f);
-    case 8: return GeometryGenerator::GenerateCapsuleTriList(32, 8, 0.65f, 1.4f);
-    case 9: return GeometryGenerator::GenerateStarTriListXY(1.1f, 0.48f, 5);
-    case 10: return GeometryGenerator::GenerateDiamondTriListXY(1.6f, 2.2f);
-    default: return GeometryGenerator::GenerateSphereTriList(32, 16, 1.0f);
+    case 0: return geometryGenerator::GenerateRingTriListXY(64, 1.0f, 0.5f);
+    case 1: return geometryGenerator::GenerateSphereTriList(32, 16, 1.0f);
+    case 2: return geometryGenerator::GenerateBoxTriList(2.0f, 2.0f, 2.0f);
+    case 3: return geometryGenerator::GeneratePlaneTriListXY(2.0f, 2.0f);
+    case 4: return geometryGenerator::GenerateTorusTriList(32, 16, 1.0f, 0.3f);
+    case 5: return geometryGenerator::GenerateCylinderTriList(32, 1.0f, 2.0f);
+    case 6: return geometryGenerator::GenerateConeTriList(32, 1.0f, 2.0f);
+    case 7: return geometryGenerator::GenerateTriangleTriListXY(2.0f, 2.0f);
+    case 8: return geometryGenerator::GenerateCapsuleTriList(32, 8, 0.65f, 1.4f);
+    case 9: return geometryGenerator::GenerateStarTriListXY(1.1f, 0.48f, 5);
+    case 10: return geometryGenerator::GenerateDiamondTriListXY(1.6f, 2.2f);
+    default: return geometryGenerator::GenerateSphereTriList(32, 16, 1.0f);
     }
 }
 

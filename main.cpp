@@ -31,7 +31,7 @@ bool SetResourceWorkingDirectory() {
 
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     YanEngine::D3DResourceLeakChecker leakCheck;
-    YanEngine::CrashHandler::Install();
+    YanEngine::crashHandler::Install();
     const auto launchDirectory = std::filesystem::current_path();
     if (!SetResourceWorkingDirectory()) {
         MessageBoxW(nullptr, L"The resources folder could not be found.", L"FPS Foundation", MB_OK | MB_ICONERROR);

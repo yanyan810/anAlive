@@ -220,7 +220,7 @@ struct LiveAiClient::Job {
     std::atomic_bool ready = false;
     Result result;
     std::mutex progressMutex;
-    ProjectResearch::Progress progress;
+    projectResearch::Progress progress;
 };
 
 LiveAiClient::~LiveAiClient() { Cancel(); }
@@ -245,10 +245,10 @@ void LiveAiClient::Start(const Settings& settings, const Json& context, const st
     job_ = std::move(job);
 }
 
-void LiveAiClient::StartResearch(Settings settings, std::filesystem::path root, const ProjectResearch::Limits& limits,
-    std::string question, std::vector<ProjectResearch::Turn> history) {
+void LiveAiClient::StartResearch(Settings settings, std::filesystem::path root, const projectResearch::Limits& limits,
+    std::string question, std::vector<projectResearch::Turn> history) {
     if (Busy()) throw std::runtime_error("AI は処理中です。");
-    ProjectResearch::Validate(limits);
+    projectResearch::Validate(limits);
     CheckSettings(settings);
     auto job = std::make_shared<Job>();
     std::thread worker([job, settings = std::move(settings), root = std::move(root), limits,
@@ -267,19 +267,19 @@ void LiveAiClient::StartResearch(Settings settings, std::filesystem::path root, 
             if (model.contains("remote_host") || model.contains("remote_model") || !model.contains("details") ||
                 !model.at("details").is_object() || model.at("details").value("format", "") != "gguf")
                 throw std::runtime_error("プロジェクト調査にはローカルの GGUF モデルが必要です。");
-            ProjectResearch::SourceReader source(root, check);
+            projectResearch::SourceReader source(root, check);
             double loadMs = 0, inferenceMs = 0;
             const auto ask = [&](Json request) {
                 check();
                 request["model"] = settings.model;
                 return Content(Request(settings, request.dump(), job->cancelled, job->result.connected, deadline), &loadMs, &inferenceMs);
             };
-            const auto report = [&](const ProjectResearch::Progress& progress) {
+            const auto report = [&](const projectResearch::Progress& progress) {
                 check();
                 const std::lock_guard lock(job->progressMutex);
                 job->progress = progress;
             };
-            auto turn = ProjectResearch::Investigate(source, limits, question, history, ask, report);
+            auto turn = projectResearch::Investigate(source, limits, question, history, ask, report);
             turn.model = settings.model;
             turn.quantization = model.at("details").value("quantization_level", "");
             turn.loadMs = loadMs;
@@ -294,7 +294,7 @@ void LiveAiClient::StartResearch(Settings settings, std::filesystem::path root, 
     job_ = std::move(job);
 }
 
-ProjectResearch::Progress LiveAiClient::ResearchProgress() const {
+projectResearch::Progress LiveAiClient::ResearchProgress() const {
     if (!job_) return {};
     const std::lock_guard lock(job_->progressMutex);
     return job_->progress;

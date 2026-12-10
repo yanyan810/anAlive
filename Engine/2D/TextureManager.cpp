@@ -8,7 +8,7 @@
 
 namespace YanEngine {
 
-using namespace StringUtility;
+using namespace stringUtility;
 
 static void DebugPrintA(const std::string& s) {
     OutputDebugStringA((s + "\n").c_str());
@@ -69,19 +69,19 @@ void TextureManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager)
 
 namespace {
 bool LoadDerivedDDS(const std::filesystem::path& path,uint64_t sourceSignature,DirectX::ScratchImage& image) {
-    AssetLoading::Timer timer("texture.cache-read",path.string());
+    assetLoading::Timer timer("texture.cache-read",path.string());
     std::vector<uint8_t> bytes;
-    return AssetLoading::LoadBlob(path,sourceSignature,bytes) && SUCCEEDED(DirectX::LoadFromDDSMemory(bytes.data(),bytes.size(),DirectX::DDS_FLAGS_NONE,nullptr,image));
+    return assetLoading::LoadBlob(path,sourceSignature,bytes) && SUCCEEDED(DirectX::LoadFromDDSMemory(bytes.data(),bytes.size(),DirectX::DDS_FLAGS_NONE,nullptr,image));
 }
 void SaveDerivedDDS(const std::filesystem::path& path,uint64_t sourceSignature,const DirectX::ScratchImage& image) {
-    AssetLoading::Timer timer("texture.cache-write",path.string());
+    assetLoading::Timer timer("texture.cache-write",path.string());
     DirectX::Blob blob;
     if(SUCCEEDED(DirectX::SaveToDDSMemory(image.GetImages(),image.GetImageCount(),image.GetMetadata(),DirectX::DDS_FLAGS_NONE,blob)))
-        AssetLoading::SaveBlob(path,sourceSignature,{static_cast<const uint8_t*>(blob.GetBufferPointer()),blob.GetBufferSize()});
+        assetLoading::SaveBlob(path,sourceSignature,{static_cast<const uint8_t*>(blob.GetBufferPointer()),blob.GetBufferSize()});
 }
 void BuildMips(DirectX::ScratchImage& image,const std::string& key) {
     if(DirectX::IsCompressed(image.GetMetadata().format) || image.GetMetadata().mipLevels>1) return;
-    AssetLoading::Timer timer("texture.mip-generation",key);
+    assetLoading::Timer timer("texture.mip-generation",key);
     DirectX::ScratchImage mips;
     if(SUCCEEDED(DirectX::GenerateMipMaps(image.GetImages(),image.GetImageCount(),image.GetMetadata(),DirectX::TEX_FILTER_SRGB,0,mips)))
         image=std::move(mips);
@@ -90,23 +90,23 @@ void BuildMips(DirectX::ScratchImage& image,const std::string& key) {
 
 TextureManager::PreparedTexture TextureManager::PrepareFile(const std::string& filePath) {
     if(filePath.empty()) return {};
-    AssetLoading::Timer total("texture.prepare-file",filePath);
+    assetLoading::Timer total("texture.prepare-file",filePath);
     std::string resolved=filePath;
-    auto path=AssetLoading::Path(resolved);
+    auto path=assetLoading::Path(resolved);
     if(!std::filesystem::is_regular_file(path)) {
-        resolved="resources/"+filePath; path=AssetLoading::Path(resolved);
+        resolved="resources/"+filePath; path=assetLoading::Path(resolved);
         if(!std::filesystem::is_regular_file(path)) {
             DebugPrintA("[Texture] file not found: "+filePath); return {};
         }
     }
-    const auto canonical=AssetLoading::Canonical(resolved);
+    const auto canonical=assetLoading::Canonical(resolved);
     std::filesystem::path cache;
     uint64_t sourceSignature=0;
-    if(AssetLoading::CacheEnabled()) {
+    if(assetLoading::CacheEnabled()) {
         try {
-            const auto stamp=AssetLoading::FileStamp(resolved);
-            sourceSignature=AssetLoading::Hash({reinterpret_cast<const uint8_t*>(stamp.data()),stamp.size()});
-            cache=AssetLoading::CachePath("textures","file:"+canonical,".ytex");
+            const auto stamp=assetLoading::FileStamp(resolved);
+            sourceSignature=assetLoading::Hash({reinterpret_cast<const uint8_t*>(stamp.data()),stamp.size()});
+            cache=assetLoading::CachePath("textures","file:"+canonical,".ytex");
         }
         catch(const std::exception&) {}
     }
@@ -114,7 +114,7 @@ TextureManager::PreparedTexture TextureManager::PrepareFile(const std::string& f
     if(cache.empty() || !LoadDerivedDDS(cache,sourceSignature,image)) {
         HRESULT hr=S_OK;
         {
-            AssetLoading::Timer timer("texture.decode",filePath);
+            assetLoading::Timer timer("texture.decode",filePath);
             auto ext=path.extension().wstring(); std::transform(ext.begin(),ext.end(),ext.begin(),::towlower);
             if(ext==L".dds") hr=DirectX::LoadFromDDSFile(path.c_str(),DirectX::DDS_FLAGS_NONE,nullptr,image);
             else if(ext==L".tga") hr=DirectX::LoadFromTGAFile(path.c_str(),nullptr,image);
@@ -128,11 +128,11 @@ TextureManager::PreparedTexture TextureManager::PrepareFile(const std::string& f
 }
 void TextureManager::LoadTexture(const std::string& filePath) {
     if(filePath.empty() || textureDatas_.contains(filePath)) return;
-    AssetLoading::Timer total("texture.total",filePath);
-    auto path=AssetLoading::Path(filePath);
+    assetLoading::Timer total("texture.total",filePath);
+    auto path=assetLoading::Path(filePath);
     if(!std::filesystem::is_regular_file(path)) path=std::filesystem::path("resources")/path;
     if(std::filesystem::is_regular_file(path)) {
-        const auto canonical=AssetLoading::Canonical(StringUtility::ConvertString(path.wstring()));
+        const auto canonical=assetLoading::Canonical(stringUtility::ConvertString(path.wstring()));
         if(auto it=textureDatas_.find(canonical);it!=textureDatas_.end()) { textureDatas_.emplace(filePath,it->second); return; }
     }
     RegisterPrepared(PrepareFile(filePath));
@@ -151,7 +151,7 @@ std::unordered_set<std::string> TextureManager::GetResidentKeys() const {
     return keys;
 }
 void TextureManager::RegisterImage_(const std::string& key,const DirectX::ScratchImage& image) {
-    AssetLoading::Timer timer("texture.upload-record",key);
+    assetLoading::Timer timer("texture.upload-record",key);
     TextureData tex;
     tex.metadata=image.GetMetadata(); tex.resource=dx_->CreateTextureResource(tex.metadata);
     dx_->UploadTextureData(tex.resource,image);
@@ -188,17 +188,17 @@ bool TextureManager::HasTexture(const std::string& key) const {
 
 TextureManager::PreparedTexture TextureManager::PrepareMemory(const std::string& key,const uint8_t* data,size_t sizeBytes) {
     if(key.empty() || !data || !sizeBytes) return {};
-    AssetLoading::Timer total("texture.prepare-embedded",key);
+    assetLoading::Timer total("texture.prepare-embedded",key);
     std::filesystem::path cache;
     uint64_t sourceSignature=0;
-    if(AssetLoading::CacheEnabled()) {
-        sourceSignature=AssetLoading::Hash({data,sizeBytes});
-        cache=AssetLoading::CachePath("textures","embedded:"+key,".ytex");
+    if(assetLoading::CacheEnabled()) {
+        sourceSignature=assetLoading::Hash({data,sizeBytes});
+        cache=assetLoading::CachePath("textures","embedded:"+key,".ytex");
     }
     DirectX::ScratchImage image;
     if(cache.empty() || !LoadDerivedDDS(cache,sourceSignature,image)) {
         HRESULT hr;
-        { AssetLoading::Timer timer("texture.decode-embedded",key);
+        { assetLoading::Timer timer("texture.decode-embedded",key);
           hr=DirectX::LoadFromWICMemory(data,sizeBytes,DirectX::WIC_FLAGS_FORCE_SRGB,nullptr,image); }
         if(FAILED(hr)) { DebugPrintA("[Texture] embedded decode failed: "+key); return {}; }
         BuildMips(image,key);
@@ -208,7 +208,7 @@ TextureManager::PreparedTexture TextureManager::PrepareMemory(const std::string&
 }
 void TextureManager::LoadTextureFromMemory(const std::string& key,const uint8_t* data,size_t sizeBytes) {
     if(textureDatas_.contains(key)) return;
-    AssetLoading::Timer total("texture.total-embedded",key);
+    assetLoading::Timer total("texture.total-embedded",key);
     RegisterPrepared(PrepareMemory(key,data,sizeBytes));
 }
 

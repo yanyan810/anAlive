@@ -152,11 +152,11 @@ void DebugObservationEventRecorder::Emit_(
     if (!properties.contains("event.inferred")) properties["event.inferred"] = true;
 
     DebugProtocolMessage event;
-    event.messageType = DebugProtocolMessageType::TimelineEvent;
+    event.messageType = debugProtocolMessageType::TimelineEvent;
     event.sequence = frame;
     event.properties = std::move(properties);
     if (action) event.action = *action;
-    stream_ << DebugProtocolJson::Serialize(event) << '\n';
+    stream_ << debugProtocolJson::Serialize(event) << '\n';
     if (!stream_) {
         lastError_ = "Failed to write event timeline: " + timelinePath_;
         return;
@@ -177,7 +177,7 @@ void DebugObservationEventRecorder::EmitCheckpoint_(
     const DebugObservation& observation) {
     if (!recording_ || !stream_) return;
     DebugProtocolMessage event;
-    event.messageType = DebugProtocolMessageType::TimelineEvent;
+    event.messageType = debugProtocolMessageType::TimelineEvent;
     event.sequence = observation.frameNumber;
     event.properties["event.type"] = std::string("ReplayCheckpoint");
     event.properties["event.frame"] =
@@ -188,7 +188,7 @@ void DebugObservationEventRecorder::EmitCheckpoint_(
     DebugObservation checkpoint = observation;
     checkpoint.availableActions.clear();
     event.observation = std::move(checkpoint);
-    stream_ << DebugProtocolJson::Serialize(event) << '\n';
+    stream_ << debugProtocolJson::Serialize(event) << '\n';
     if (!stream_) {
         lastError_ = "Failed to write replay checkpoint: " + timelinePath_;
         return;
@@ -206,8 +206,8 @@ void DebugObservationEventRecorder::RecordAction(
     const DebugGenericAction& action,
     const std::string& source) {
     if (!recording_) return;
-    const std::string actorId = ActionString(action, DebugActionParameter::ActorId, "player");
-    const std::string targetId = ActionString(action, DebugActionParameter::TargetId);
+    const std::string actorId = ActionString(action, debugActionParameter::ActorId, "player");
+    const std::string targetId = ActionString(action, debugActionParameter::TargetId);
     RecentAction recent{ frame, action, source };
     recentActions_[actorId] = recent;
     DebugPropertyMap properties;
@@ -293,7 +293,7 @@ void DebugObservationEventRecorder::Observe(const DebugObservation& observation)
                 properties["cause.actionId"] = cause->action.actionId;
                 properties["cause.source"] = cause->source;
                 properties["cause.actorId"] = ActionString(
-                    cause->action, DebugActionParameter::ActorId, "player");
+                    cause->action, debugActionParameter::ActorId, "player");
             }
         }
         Emit_(observation.frameNumber, eventPrefix + (damaged ? "Damaged" : "Healed"),

@@ -40,7 +40,7 @@ struct DebugGenericAction {
 
 // Engine-independent semantic action parameter contract. Adapters translate
 // the canonical right/up/forward vector into each game's axes and input API.
-namespace DebugActionParameter {
+namespace debugActionParameter {
 inline constexpr char ActorId[] = "actorId";
 inline constexpr char Source[] = "source";
 inline constexpr char State[] = "state";
@@ -56,7 +56,7 @@ inline constexpr char RangeConfidence[] = "rangeConfidence";
 inline constexpr char RequiresFacing[] = "requiresFacing";
 }
 
-namespace DebugCoordinateSpace {
+namespace debugCoordinateSpace {
 inline constexpr char World[] = "World";
 inline constexpr char ActorLocal[] = "ActorLocal";
 inline constexpr char TargetRelative[] = "TargetRelative";

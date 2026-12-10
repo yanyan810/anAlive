@@ -7,7 +7,7 @@
 
 namespace YanEngine {
 
-namespace Storage {
+namespace storage {
 enum class Group { Logs, Errors, DebugAI, Verification, Cache, LegacyLogs, Count };
 constexpr size_t GroupCount = static_cast<size_t>(Group::Count);
 

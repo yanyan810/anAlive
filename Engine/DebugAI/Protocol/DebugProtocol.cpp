@@ -136,7 +136,7 @@ bool JsonToObservation(const Json& input, DebugObservation& output) {
 
 }
 
-std::string DebugProtocolJson::Serialize(const DebugProtocolMessage& message) {
+std::string debugProtocolJson::Serialize(const DebugProtocolMessage& message) {
     Json root = {
         { "protocolVersion", message.protocolVersion },
         { "gameId", message.gameId },
@@ -154,7 +154,7 @@ std::string DebugProtocolJson::Serialize(const DebugProtocolMessage& message) {
     return root.dump(-1, ' ', false, Json::error_handler_t::replace);
 }
 
-bool DebugProtocolJson::TryParse(
+bool debugProtocolJson::TryParse(
     const std::string& jsonText,
     DebugProtocolMessage& outMessage,
     std::string* outError) {

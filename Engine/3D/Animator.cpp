@@ -326,7 +326,7 @@ void Animator::CreateSkinCluster(
 	uint32_t descriptorSize)
 {
 	if (!model_ || !model_->HasSkinning()) return;
-    AssetLoading::Timer timer("object.skin-cluster");
+    assetLoading::Timer timer("object.skin-cluster");
     ReleaseSkinCluster(); srvManager_=srvManager;
 
 	const auto& skeleton = model_->GetSkeleton();

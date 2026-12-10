@@ -514,7 +514,7 @@ std::string OpenAIDebugActionProvider::BuildRequestBody_(const DebugGameState& s
         << "Referenced source snippets:\n"
         << (referencedSourceText.empty() ? "(none)\n" : referencedSourceText)
         << "Current state JSON:\n"
-        << DebugJson::ToAiStateJsonString(state, goal_);
+        << debugJson::ToAiStateJsonString(state, goal_);
 
     Json request = {
         { "model", model_ },

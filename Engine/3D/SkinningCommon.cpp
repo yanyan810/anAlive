@@ -41,7 +41,7 @@ void SkinningCommon::CreateRootSignature()
     rangeMask.BaseShaderRegister = 3; // t3
     rangeMask.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
 
-    D3D12_ROOT_PARAMETER params[LocalLighting::kSkinnedRootIndex + 1]{};
+    D3D12_ROOT_PARAMETER params[localLighting::kSkinnedRootIndex + 1]{};
 
     params[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
     params[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
@@ -100,10 +100,10 @@ void SkinningCommon::CreateRootSignature()
     params[11].DescriptorTable.NumDescriptorRanges=1;
     params[11].DescriptorTable.pDescriptorRanges=&rangeShadow;
 
-    auto& localLight = params[LocalLighting::kSkinnedRootIndex];
+    auto& localLight = params[localLighting::kSkinnedRootIndex];
     localLight.ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
     localLight.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    localLight.Descriptor.ShaderRegister = LocalLighting::kShaderRegister;
+    localLight.Descriptor.ShaderRegister = localLighting::kShaderRegister;
 
     D3D12_STATIC_SAMPLER_DESC samp{};
     samp.Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
@@ -319,7 +319,7 @@ void SkinningCommon::SetGraphicsPipelineState(BlendMode mode, D3D12_GPU_VIRTUAL_
 {
     auto* cmd = dx_->GetCommandList();
     cmd->SetGraphicsRootSignature(rootSignature_.Get());
-    cmd->SetGraphicsRootConstantBufferView(LocalLighting::kSkinnedRootIndex,
+    cmd->SetGraphicsRootConstantBufferView(localLighting::kSkinnedRootIndex,
         localLight ? localLight : disabledLocalLight_.Address());
     const int idx = static_cast<int>(mode);
     cmd->SetPipelineState(pso_[idx].Get());
@@ -330,7 +330,7 @@ void SkinningCommon::SetGraphicsPipelineStateEnvMap(BlendMode mode, D3D12_GPU_VI
 {
     auto* cmd = dx_->GetCommandList();
     cmd->SetGraphicsRootSignature(rootSignature_.Get());
-    cmd->SetGraphicsRootConstantBufferView(LocalLighting::kSkinnedRootIndex,
+    cmd->SetGraphicsRootConstantBufferView(localLighting::kSkinnedRootIndex,
         localLight ? localLight : disabledLocalLight_.Address());
     const int idx = static_cast<int>(mode);
     cmd->SetPipelineState(envMapPso_[idx].Get());

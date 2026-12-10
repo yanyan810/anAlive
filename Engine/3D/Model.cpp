@@ -422,14 +422,14 @@ void Model::DebugValidateAnimationTracks_() const
 
 Model::ModelData Model::ReadSourceData(const std::string& directoryPath,const std::string& filename,
     bool useCache,SourceMetadata* metadata) {
-    const std::string path=AssetLoading::Canonical(directoryPath+"/"+filename);
-    const std::string sourceDirectory=StringUtility::ConvertString(AssetLoading::Path(path).parent_path().wstring());
+    const std::string path=assetLoading::Canonical(directoryPath+"/"+filename);
+    const std::string sourceDirectory=stringUtility::ConvertString(assetLoading::Path(path).parent_path().wstring());
     ModelData data;
     if(metadata) *metadata={};
-    if(useCache && !metadata && ModelCache::Load(path,data)) return data;
+    if(useCache && !metadata && modelCache::Load(path,data)) return data;
     {
-        AssetLoading::Timer timer("model.import",path);
-        auto extension=AssetLoading::Path(filename).extension().wstring();
+        assetLoading::Timer timer("model.import",path);
+        auto extension=assetLoading::Path(filename).extension().wstring();
         std::transform(extension.begin(),extension.end(),extension.begin(),::towlower);
         if(extension==L".pmx") data=LoadPmxFile(path,metadata);
         else if(extension==L".fbx" || extension==L".gltf" || extension==L".glb" || extension==L".obj" || extension==L".pmd") {
@@ -444,7 +444,7 @@ Model::ModelData Model::ReadSourceData(const std::string& directoryPath,const st
         } else data=LoadObjFile(sourceDirectory,filename);
     }
     if(!data.animations.empty()) data.defaultAnimationName=data.animations.begin()->first;
-    if(useCache && !metadata) ModelCache::Save(path,data);
+    if(useCache && !metadata) modelCache::Save(path,data);
     return data;
 }
 
@@ -456,16 +456,16 @@ void Model::Initialize(const ModelCommon* modelCommon,
 
 	DirectXCommon* dx = modelCommon->GetDxCommon();
 
-    AssetLoading::Timer total("model.total",directoryPath+"/"+filename);
+    assetLoading::Timer total("model.total",directoryPath+"/"+filename);
     DirectXCommon::TextureUploadBatch uploads(dx);
     modelData_=prepared ? std::move(*prepared) : ReadSourceData(directoryPath,filename);
     {
-        AssetLoading::Timer timer("model.skeleton",directoryPath+"/"+filename);
+        assetLoading::Timer timer("model.skeleton",directoryPath+"/"+filename);
         BuildNodeRuntime_();
         skeleton_=CreateSkeleton(modelData_.rootNode);
         UpdateSkeleton(skeleton_);
     }
-    AssetLoading::Timer finalize("model.buffers-materials-textures",directoryPath+"/"+filename);
+    assetLoading::Timer finalize("model.buffers-materials-textures",directoryPath+"/"+filename);
 
 	// ======================
 	// AABB / Normal デバッグ（全Mesh走査）
@@ -640,7 +640,7 @@ void Model::Initialize(const ModelCommon* modelCommon,
 	// ======================
 	// Texture load（materials 全部）
 	// ======================
-    AssetLoading::Timer textures("model.textures",directoryPath+"/"+filename);
+    assetLoading::Timer textures("model.textures",directoryPath+"/"+filename);
     for(const auto& t:modelData_.preparedTextures) TextureManager::GetInstance()->RegisterPrepared(t);
     modelData_.preparedTextures.clear();
     for(const auto& t:modelData_.embeddedTextures)
@@ -1159,7 +1159,7 @@ Model::ModelData Model::LoadObjFile(
 
 	const aiScene* scene = importer.ReadFile(path, flags);
 	if (!scene || !scene->HasMeshes()) {
-        if(AssetLoading::profiling) { std::lock_guard lock(AssetLoading::profileMutex); AssetLoading::events.push_back({"model.import-error",path+":"+importer.GetErrorString(),0}); }
+        if(assetLoading::profiling) { std::lock_guard lock(assetLoading::profileMutex); assetLoading::events.push_back({"model.import-error",path+":"+importer.GetErrorString(),0}); }
 		OutputDebugStringA(importer.GetErrorString());
 		OutputDebugStringA("\n");
 		assert(false && "Assimp ReadFile failed");
@@ -1198,7 +1198,7 @@ class PmxReader {
 public:
 	explicit PmxReader(const std::string& path) {
 		std::ifstream file(
-			std::filesystem::path(StringUtility::ConvertString(path)),
+			std::filesystem::path(stringUtility::ConvertString(path)),
 			std::ios::binary);
 		if (!file) {
 			error_ = "file open failed";
@@ -1282,7 +1282,7 @@ public:
 		}
 		std::wstring text(static_cast<size_t>(byteLength) / sizeof(wchar_t), L'\0');
 		ReadBytes(text.data(), static_cast<size_t>(byteLength));
-		return StringUtility::ConvertString(text);
+		return stringUtility::ConvertString(text);
 	}
 
 	bool Good() const { return error_.empty(); }
@@ -1413,15 +1413,15 @@ Model::ModelData Model::LoadPmxFile(const std::string& fullPath,SourceMetadata* 
 	if (textureCount < 0 || textureCount > 100'000) return {};
 	std::vector<std::string> textures(static_cast<size_t>(textureCount));
 	const std::filesystem::path modelDirectory =
-		std::filesystem::path(StringUtility::ConvertString(fullPath)).parent_path();
+		std::filesystem::path(stringUtility::ConvertString(fullPath)).parent_path();
 	for (int32_t i = 0; i < textureCount; ++i) {
 		std::string relative = reader.ReadText(encoding);
 		std::replace(relative.begin(), relative.end(), '\\', '/');
 		if (!relative.empty()) {
 			const std::filesystem::path resolved =
-				(modelDirectory / std::filesystem::path(StringUtility::ConvertString(relative))).lexically_normal();
+				(modelDirectory / std::filesystem::path(stringUtility::ConvertString(relative))).lexically_normal();
 			textures[static_cast<size_t>(i)] =
-				StringUtility::ConvertString(resolved.wstring());
+				stringUtility::ConvertString(resolved.wstring());
 		}
 	}
 
@@ -1659,10 +1659,10 @@ Model::ModelData Model::LoadAssimpFile(const std::string& fullPath,SourceMetadat
 		// ★ここに追加（絶対パス確認）
 		OutputDebugStringA(
 			("[Assimp] abs = " +
-				StringUtility::ConvertString(std::filesystem::absolute(AssetLoading::Path(fullPath)).wstring()) + "\n").c_str()
+				stringUtility::ConvertString(std::filesystem::absolute(assetLoading::Path(fullPath)).wstring()) + "\n").c_str()
 		);
 
-		if (!std::filesystem::exists(AssetLoading::Path(fullPath))) {
+		if (!std::filesystem::exists(assetLoading::Path(fullPath))) {
 			OutputDebugStringA("[Assimp] FILE NOT FOUND\n");
 			return out;
 		}
@@ -1670,7 +1670,7 @@ Model::ModelData Model::LoadAssimpFile(const std::string& fullPath,SourceMetadat
 
 
 	{
-		std::ifstream f(AssetLoading::Path(fullPath), std::ios::binary);
+		std::ifstream f(assetLoading::Path(fullPath), std::ios::binary);
 		char magic[4]{};
 		if (f.read(magic, 4)) {
 			char buf[128];
@@ -1724,7 +1724,7 @@ Model::ModelData Model::LoadAssimpFile(const std::string& fullPath,SourceMetadat
 	catch (const std::exception& e) {
 		OutputDebugStringA("[Assimp] Exception in ReadFile\n");
 		OutputDebugStringA(e.what());
-        if(AssetLoading::profiling) { std::lock_guard lock(AssetLoading::profileMutex); AssetLoading::events.push_back({"model.import-error",fullPath+":"+e.what(),0}); }
+        if(assetLoading::profiling) { std::lock_guard lock(assetLoading::profileMutex); assetLoading::events.push_back({"model.import-error",fullPath+":"+e.what(),0}); }
 		OutputDebugStringA("\n");
 		return out; // ★必ず抜ける
 	}
@@ -1738,7 +1738,7 @@ Model::ModelData Model::LoadAssimpFile(const std::string& fullPath,SourceMetadat
 	}
 
 	if (!scene || !scene->HasMeshes()) {
-        if(AssetLoading::profiling) { std::lock_guard lock(AssetLoading::profileMutex); AssetLoading::events.push_back({"model.import-error",fullPath+":"+importer.GetErrorString(),0}); }
+        if(assetLoading::profiling) { std::lock_guard lock(assetLoading::profileMutex); assetLoading::events.push_back({"model.import-error",fullPath+":"+importer.GetErrorString(),0}); }
 		OutputDebugStringA(("[Assimp] ReadFile failed: " + std::string(importer.GetErrorString()) + "\n").c_str());
 		return out;
 	}
@@ -1752,8 +1752,8 @@ Model::ModelData Model::LoadAssimpFile(const std::string& fullPath,SourceMetadat
 	}
 
 	// --- directory (for texture paths) ---
-	auto p=AssetLoading::Path(fullPath);
-	std::string dir=StringUtility::ConvertString(p.parent_path().wstring());
+	auto p=assetLoading::Path(fullPath);
+	std::string dir=stringUtility::ConvertString(p.parent_path().wstring());
 
 	// --- root node ---
 	if (scene->mRootNode) {

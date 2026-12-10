@@ -7,7 +7,7 @@
 #include <assimp/Importer.hpp>
 
 inline void RunAssetLoadingTests(YanEngine::GameApp& app) {
-    using namespace YanEngine::AssetLoading;
+    using namespace YanEngine::assetLoading;
     const auto check=[](bool ok,const char* message) { if(!ok) throw std::runtime_error(message); };
     std::filesystem::create_directories("generated/loading-tests");
     Assimp::Importer formats;
@@ -15,7 +15,7 @@ inline void RunAssetLoadingTests(YanEngine::GameApp& app) {
     std::ofstream metrics("generated/loading-tests/models.csv");
     metrics<<"model,milliseconds,upload_submissions,debug_objects,vertices,bones,clips,default_clip,model_digest\n";
     std::vector<std::string> paths{"MyGtYUhe6t/安比.pmx","ema/SakurabaEma_ByPOWER.pmx","CGTest/RobotExpressive.glb","gltf/test.gltf"};
-    wchar_t single[512]{}; if(GetEnvironmentVariableW(L"YAN_LOAD_TEST_MODEL",single,512)) paths={YanEngine::StringUtility::ConvertString(single)};
+    wchar_t single[512]{}; if(GetEnvironmentVariableW(L"YAN_LOAD_TEST_MODEL",single,512)) paths={YanEngine::stringUtility::ConvertString(single)};
     for(const auto& path:paths) {
         YanEngine::Object3d object;
         object.Initialize(app.ObjCom(),app.Dx(),app.Srv(),app.SkinCom());
@@ -26,7 +26,7 @@ inline void RunAssetLoadingTests(YanEngine::GameApp& app) {
         auto* model=object.GetModel();
         check(model && model->GetVertexCount()>0,"Model failed to load");
         check(object.GetBoneDebugObjectCount()==0 || Option("YAN_EAGER_BONE_DEBUG",false),"Hidden bone debug objects were eagerly created");
-        YanEngine::ModelCache::Writer writer; writer.Data(model->GetModelData());
+        YanEngine::modelCache::Writer writer; writer.Data(model->GetModelData());
         metrics<<path<<','<<milliseconds<<','<<app.Dx()->GetTextureUploadSubmissions()-submissions<<','<<object.GetBoneDebugObjectCount()<<','
             <<model->GetVertexCount()<<','<<model->GetSkeleton().joints.size()<<','<<model->GetAnimations().size()<<','<<model->GetDefaultAnimationName()<<','<<Hash(writer.bytes)<<std::endl;
         if(!model->GetAnimations().empty()) {
@@ -89,16 +89,16 @@ inline void RunAssetLoadingTests(YanEngine::GameApp& app) {
         { std::ofstream file(Path(mtl)); file<<"newmtl cloth\nKd 1 0 0\n"; }
         auto source=YanEngine::Model::ReadSourceData(dir,"triangle.obj");
         YanEngine::Model::ModelData cached;
-        check(YanEngine::ModelCache::Load(obj,cached),"Fresh model cache was not reusable");
-        YanEngine::ModelCache::Writer a,b; a.Data(source); b.Data(cached);
+        check(YanEngine::modelCache::Load(obj,cached),"Fresh model cache was not reusable");
+        YanEngine::modelCache::Writer a,b; a.Data(source); b.Data(cached);
         check(a.bytes==b.bytes,"Model cache changed geometry/material/node data");
         const auto stamp=std::filesystem::last_write_time(Path(mtl));
         std::filesystem::last_write_time(Path(mtl),stamp+std::chrono::seconds(2));
-        check(!YanEngine::ModelCache::Load(obj,cached),"Updated MTL did not invalidate the model cache");
+        check(!YanEngine::modelCache::Load(obj,cached),"Updated MTL did not invalidate the model cache");
         source=YanEngine::Model::ReadSourceData(dir,"triangle.obj");
         { std::ofstream file(CachePath("models",Canonical(obj),".ymodel"),std::ios::binary|std::ios::trunc); file<<"corrupt"; }
-        check(!YanEngine::ModelCache::Load(obj,cached),"Corrupt model cache was accepted");
-        check(!YanEngine::Model::ReadSourceData(dir,"triangle.obj").meshes.empty() && YanEngine::ModelCache::Load(obj,cached),"Corrupt model cache did not recover");
+        check(!YanEngine::modelCache::Load(obj,cached),"Corrupt model cache was accepted");
+        check(!YanEngine::Model::ReadSourceData(dir,"triangle.obj").meshes.empty() && YanEngine::modelCache::Load(obj,cached),"Corrupt model cache did not recover");
         const auto blocked=dir+"/blocked.obj";
         std::filesystem::copy_file(Path(obj),Path(blocked),std::filesystem::copy_options::overwrite_existing);
         const auto blockedTarget=CachePath("models",Canonical(blocked),".ymodel");
@@ -106,13 +106,13 @@ inline void RunAssetLoadingTests(YanEngine::GameApp& app) {
         check(!YanEngine::Model::ReadSourceData(dir,"blocked.obj").meshes.empty(),"Unwritable model cache prevented normal import");
         std::filesystem::remove(blockedTarget); // Only the empty fixture directory created above.
         std::filesystem::last_write_time(Path(obj),std::filesystem::last_write_time(Path(obj))+std::chrono::seconds(2));
-        check(!YanEngine::ModelCache::Load(obj,cached),"Updated model did not invalidate the cache");
+        check(!YanEngine::modelCache::Load(obj,cached),"Updated model did not invalidate the cache");
         const auto buffer=dir+"/outside.bin",gltf=dir+"/dependencies.gltf";
         { std::ofstream file(Path(buffer)); file<<"buffer"; }
         { std::ofstream file(Path(gltf)); file<<R"({"buffers":[{"uri":"outside.bin","byteLength":6}]})"; }
-        const auto signature=YanEngine::ModelCache::Signature(gltf);
+        const auto signature=YanEngine::modelCache::Signature(gltf);
         std::filesystem::last_write_time(Path(buffer),std::filesystem::last_write_time(Path(buffer))+std::chrono::seconds(2));
-        check(YanEngine::ModelCache::Signature(gltf)!=signature,"External GLTF buffer change was missed");
+        check(YanEngine::modelCache::Signature(gltf)!=signature,"External GLTF buffer change was missed");
         DirectX::ScratchImage image;
         check(SUCCEEDED(image.Initialize2D(DXGI_FORMAT_R8G8B8A8_UNORM_SRGB,8,8,1,1)),"Texture fixture allocation failed");
         std::memset(image.GetPixels(),127,image.GetPixelsSize());

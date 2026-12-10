@@ -7,7 +7,7 @@
 
 namespace YanEngine {
 
-namespace DebugJson {
+namespace debugJson {
 
 std::string EscapeLegacyString(const std::string_view& text);
 

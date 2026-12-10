@@ -95,8 +95,8 @@ int RunLegacyLogCleanup(const std::filesystem::path& root, bool apply) {
         std::fputs("Run legacy log cleanup from the Git checkout root.\n", stderr);
         return 1;
     }
-    constexpr auto group = Storage::Group::LegacyLogs;
-    const auto preview = Storage::Scan(root, group, {});
+    constexpr auto group = storage::Group::LegacyLogs;
+    const auto preview = storage::Scan(root, group, {});
     if (!preview.available) {
         std::fputs("Could not verify Git status. Run from the checkout root with Git for Windows on PATH.\n", stderr);
         return 1;
@@ -106,7 +106,7 @@ int RunLegacyLogCleanup(const std::filesystem::path& root, bool apply) {
     }
     std::printf("%zu files eligible, %zu protected.\n", preview.candidates.size(), preview.protectedCount);
     if (!apply) return 0;
-    const auto result = Storage::Apply(root, group, preview);
+    const auto result = storage::Apply(root, group, preview);
     std::printf("Removed %zu files (%llu bytes). Skipped %zu.\n", result.removed,
         static_cast<unsigned long long>(result.bytes), result.skipped);
     return result.skipped ? 1 : 0;
@@ -134,17 +134,17 @@ GameApp::GameApp() = default;
 GameApp::~GameApp() = default;
 
 int GameApp::Run(const std::filesystem::path& launchDirectory) {
-    const auto storageRoot = Storage::ProjectRoot();
+    const auto storageRoot = storage::ProjectRoot();
     if (HasLaunchArgument(L"--storage-manager-test")) return RunStorageManagerTests();
     if (HasLaunchArgument(L"--storage-legacy-logs-preview")) return RunLegacyLogCleanup(launchDirectory, false);
     if (HasLaunchArgument(L"--storage-legacy-logs-cleanup")) return RunLegacyLogCleanup(launchDirectory, true);
     if (HasLaunchArgument(L"--storage-auto-cleanup")) {
-        Storage::RunAutomatic(storageRoot);
+        storage::RunAutomatic(storageRoot);
         return 0;
     }
-    std::optional<Storage::VerificationLease> verification;
+    std::optional<storage::VerificationLease> verification;
     if (IsVerificationRun()) verification.emplace(storageRoot);
-    Storage::RunAutomatic(storageRoot);
+    storage::RunAutomatic(storageRoot);
     nextStorageCleanup_ = std::chrono::steady_clock::now() + std::chrono::minutes(10);
     try {
         return Run_();
@@ -406,7 +406,7 @@ int GameApp::Run_() {
 void GameApp::RunFrame_(float dt, float unscaledDt) {
     if (const auto now = std::chrono::steady_clock::now(); now >= nextStorageCleanup_) {
         nextStorageCleanup_ = now + std::chrono::minutes(10);
-        storageCleanup_ = std::jthread(Storage::RunAutomatic, Storage::ProjectRoot());
+        storageCleanup_ = std::jthread(storage::RunAutomatic, storage::ProjectRoot());
     }
     const bool settingsToggled = win_->ConsumeSettingsToggle();
     if (settingsToggled) ToggleSettings_();
@@ -582,7 +582,7 @@ void GameApp::Finalize_(bool runSceneExit) {
     
     dx_.reset();
     win_.reset();
-    if(AssetLoading::profiling) AssetLoading::SaveProfile("generated/loading/session.csv");
+    if(assetLoading::profiling) assetLoading::SaveProfile("generated/loading/session.csv");
 }
 
 void GameApp::Update(float dt) {

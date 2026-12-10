@@ -57,7 +57,7 @@ inline Microsoft::WRL::ComPtr<ID3D12RootSignature> CreateMeshRootSignature(
     rangeMask.BaseShaderRegister = 3; // t3
     rangeMask.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
 
-    D3D12_ROOT_PARAMETER params[LocalLighting::kObjectRootIndex + 1]{};
+    D3D12_ROOT_PARAMETER params[localLighting::kObjectRootIndex + 1]{};
 
     // b0 material
     params[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
@@ -121,10 +121,10 @@ inline Microsoft::WRL::ComPtr<ID3D12RootSignature> CreateMeshRootSignature(
     params[10].DescriptorTable.NumDescriptorRanges=1;
     params[10].DescriptorTable.pDescriptorRanges=&rangeShadow;
 
-    auto& localLight = params[LocalLighting::kObjectRootIndex];
+    auto& localLight = params[localLighting::kObjectRootIndex];
     localLight.ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
     localLight.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    localLight.Descriptor.ShaderRegister = LocalLighting::kShaderRegister;
+    localLight.Descriptor.ShaderRegister = localLighting::kShaderRegister;
 
     D3D12_STATIC_SAMPLER_DESC samp{};
     samp.Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;

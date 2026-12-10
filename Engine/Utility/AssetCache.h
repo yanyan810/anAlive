@@ -10,7 +10,7 @@
 
 namespace YanEngine {
 
-namespace AssetLoading {
+namespace assetLoading {
 inline const std::filesystem::path kCacheRoot=L"generated/asset-cache";
 
 inline uint64_t Hash(const std::span<const uint8_t>& bytes) {
@@ -24,9 +24,9 @@ inline std::string Key(const std::string& text) {
     s<<std::hex<<std::setw(16)<<std::setfill('0')<<Hash({reinterpret_cast<const uint8_t*>(text.data()),text.size()});
     return s.str();
 }
-inline std::filesystem::path Path(const std::string& utf8) { return std::filesystem::path(StringUtility::ConvertString(utf8)); }
+inline std::filesystem::path Path(const std::string& utf8) { return std::filesystem::path(stringUtility::ConvertString(utf8)); }
 inline std::string Canonical(const std::string& path) {
-    return StringUtility::ConvertString(std::filesystem::weakly_canonical(Path(path)).wstring());
+    return stringUtility::ConvertString(std::filesystem::weakly_canonical(Path(path)).wstring());
 }
 inline std::string FileStamp(const std::string& path) {
     const auto p=Path(path);
@@ -46,7 +46,7 @@ inline std::filesystem::path Temporary(const std::filesystem::path& target) {
     return target.wstring()+L"."+std::to_wstring(GetCurrentProcessId())+L"."+std::to_wstring(GetCurrentThreadId())+L".tmp";
 }
 bool CacheEnabled();
-std::vector<Storage::File> ListCache(const std::filesystem::path& root);
+std::vector<storage::File> ListCache(const std::filesystem::path& root);
 void PruneCache(const std::filesystem::path& root, uintmax_t byteLimit, size_t fileLimit);
 void WriteCacheFile(const std::filesystem::path& target, const std::span<const uint64_t>& header,
     const std::span<const uint8_t>& data);

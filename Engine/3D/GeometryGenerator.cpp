@@ -39,7 +39,7 @@ namespace {
 } // namespace
 
 std::vector<Model::VertexData>
-GeometryGenerator::GenerateRingTriListXY(uint32_t divide, float outerR, float innerR) {
+geometryGenerator::GenerateRingTriListXY(uint32_t divide, float outerR, float innerR) {
 	std::vector<Model::VertexData> v;
 	v.reserve(divide * 6);
 
@@ -74,7 +74,7 @@ GeometryGenerator::GenerateRingTriListXY(uint32_t divide, float outerR, float in
 }
 
 std::vector<Model::VertexData>
-GeometryGenerator::GeneratePlaneTriListXY(float width, float height) {
+geometryGenerator::GeneratePlaneTriListXY(float width, float height) {
 	std::vector<Model::VertexData> v;
 	v.reserve(6);
 
@@ -91,7 +91,7 @@ GeometryGenerator::GeneratePlaneTriListXY(float width, float height) {
 }
 
 std::vector<Model::VertexData>
-GeometryGenerator::GenerateTriangleTriListXY(float width, float height) {
+geometryGenerator::GenerateTriangleTriListXY(float width, float height) {
 	std::vector<Model::VertexData> v;
 	v.reserve(3);
 
@@ -106,7 +106,7 @@ GeometryGenerator::GenerateTriangleTriListXY(float width, float height) {
 }
 
 std::vector<Model::VertexData>
-GeometryGenerator::GenerateStarTriListXY(float outerRadius, float innerRadius, uint32_t points) {
+geometryGenerator::GenerateStarTriListXY(float outerRadius, float innerRadius, uint32_t points) {
 	std::vector<Model::VertexData> v;
 	points = std::max<uint32_t>(2, points);
 	v.reserve(points * 2 * 3);
@@ -147,7 +147,7 @@ GeometryGenerator::GenerateStarTriListXY(float outerRadius, float innerRadius, u
 }
 
 std::vector<Model::VertexData>
-GeometryGenerator::GenerateDiamondTriListXY(float width, float height) {
+geometryGenerator::GenerateDiamondTriListXY(float width, float height) {
 	std::vector<Model::VertexData> v;
 	v.reserve(6);
 
@@ -171,7 +171,7 @@ GeometryGenerator::GenerateDiamondTriListXY(float width, float height) {
 }
 
 std::vector<Model::VertexData>
-GeometryGenerator::GenerateBoxTriList(float width, float height, float depth) {
+geometryGenerator::GenerateBoxTriList(float width, float height, float depth) {
 	std::vector<Model::VertexData> v;
 	v.reserve(36);
 
@@ -225,7 +225,7 @@ GeometryGenerator::GenerateBoxTriList(float width, float height, float depth) {
 }
 
 std::vector<Model::VertexData>
-GeometryGenerator::GenerateSphereTriList(uint32_t sliceCount, uint32_t stackCount, float radius) {
+geometryGenerator::GenerateSphereTriList(uint32_t sliceCount, uint32_t stackCount, float radius) {
 	std::vector<Model::VertexData> v;
 	const float pi = std::numbers::pi_v<float>;
 
@@ -263,7 +263,7 @@ GeometryGenerator::GenerateSphereTriList(uint32_t sliceCount, uint32_t stackCoun
 }
 
 std::vector<Model::VertexData>
-GeometryGenerator::GenerateTorusTriList(uint32_t majorDivide, uint32_t minorDivide, float majorRadius, float minorRadius) {
+geometryGenerator::GenerateTorusTriList(uint32_t majorDivide, uint32_t minorDivide, float majorRadius, float minorRadius) {
 	std::vector<Model::VertexData> v;
 	const float pi = std::numbers::pi_v<float>;
 
@@ -303,7 +303,7 @@ GeometryGenerator::GenerateTorusTriList(uint32_t majorDivide, uint32_t minorDivi
 }
 
 std::vector<Model::VertexData>
-GeometryGenerator::GenerateCylinderTriList(uint32_t divide, float radius, float height) {
+geometryGenerator::GenerateCylinderTriList(uint32_t divide, float radius, float height) {
 	std::vector<Model::VertexData> v;
 	const float pi = std::numbers::pi_v<float>;
 	float hh = height * 0.5f;
@@ -348,7 +348,7 @@ GeometryGenerator::GenerateCylinderTriList(uint32_t divide, float radius, float 
 }
 
 std::vector<Model::VertexData>
-GeometryGenerator::GenerateConeTriList(uint32_t divide, float radius, float height) {
+geometryGenerator::GenerateConeTriList(uint32_t divide, float radius, float height) {
 	std::vector<Model::VertexData> v;
 	const float pi = std::numbers::pi_v<float>;
 	float hh = height * 0.5f;
@@ -390,7 +390,7 @@ GeometryGenerator::GenerateConeTriList(uint32_t divide, float radius, float heig
 }
 
 std::vector<Model::VertexData>
-GeometryGenerator::GenerateCapsuleTriList(uint32_t sliceCount, uint32_t hemisphereStackCount, float radius, float cylinderHeight) {
+geometryGenerator::GenerateCapsuleTriList(uint32_t sliceCount, uint32_t hemisphereStackCount, float radius, float cylinderHeight) {
 	std::vector<Model::VertexData> v;
 	sliceCount = std::max<uint32_t>(3, sliceCount);
 	hemisphereStackCount = std::max<uint32_t>(2, hemisphereStackCount);

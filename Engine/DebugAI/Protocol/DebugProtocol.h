@@ -10,7 +10,7 @@ namespace YanEngine {
 
 inline constexpr std::uint32_t kDebugAIProtocolVersion = 1;
 
-namespace DebugProtocolMessageType {
+namespace debugProtocolMessageType {
 inline constexpr const char* Hello = "Hello";
 inline constexpr const char* StatusRequest = "StatusRequest";
 inline constexpr const char* StatusResponse = "StatusResponse";
@@ -37,7 +37,7 @@ struct DebugProtocolMessage {
     std::optional<DebugGenericAction> action;
 };
 
-namespace DebugProtocolJson {
+namespace debugProtocolJson {
 
 std::string Serialize(const DebugProtocolMessage& message);
 bool TryParse(const std::string& jsonText, DebugProtocolMessage& outMessage, std::string* outError = nullptr);

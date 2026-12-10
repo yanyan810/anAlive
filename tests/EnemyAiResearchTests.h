@@ -14,8 +14,8 @@ inline void RunEnemyAiResearchTests(YanEngine::GameApp& app) {
         return Json{{"operation", op}, {"query", query}, {"path", path}, {"extension", ""}, {"first", first},
             {"lines", lines}, {"answer", ""}, {"citations", Json::array()}};
     };
-    ProjectResearch::Limits limits;
-    const ProjectResearch::SourceReader project(std::filesystem::current_path(), [] {});
+    projectResearch::Limits limits;
+    const projectResearch::SourceReader project(std::filesystem::current_path(), [] {});
     const auto find = [&](const char* query, const char* path, const char* excerpt) {
         const auto matches = project.Execute(plan("find_symbol", query, path), limits);
         require(matches.is_array() && std::ranges::any_of(matches, [&](const Json& hit) {
@@ -35,7 +35,7 @@ inline void RunEnemyAiResearchTests(YanEngine::GameApp& app) {
     std::ofstream(root / ".env") << "NAME=test";
     std::ofstream(root / "example.dll") << "test";
     std::ofstream(directory / "outside/outside.cpp") << "int outside = 0;";
-    const ProjectResearch::SourceReader fixture(root, [] {});
+    const projectResearch::SourceReader fixture(root, [] {});
     const auto ref = fixture.Read("実験.cpp", 1, 2);
     require(ref.last == 2 && ref.excerpt.starts_with("1 | // 日本語コメント\n2 | ") && ref.version.size() == 64,
         "UTF-8 BOM, CRLF or line range was parsed incorrectly");
@@ -63,7 +63,7 @@ inline void RunEnemyAiResearchTests(YanEngine::GameApp& app) {
     require(!fixture.StillCurrent(forged), "Wrong excerpt accepted with the correct SHA-256");
 
     const auto regression = [&](const char* question, const char* falseAnswer, const std::string_view& expected) {
-        return ProjectResearch::Investigate(project, limits, question, {}, [&](Json request) {
+        return projectResearch::Investigate(project, limits, question, {}, [&](Json request) {
             const auto payload = request.at("messages")[1].at("content").get<std::string>();
             require(payload.find(expected) == std::string::npos, "Expected answer was sent to the model");
             auto response = plan("answer");
@@ -81,9 +81,9 @@ inline void RunEnemyAiResearchTests(YanEngine::GameApp& app) {
     const auto damage = regression("武器のダメージはどうHPに反映されますか？", "ダメージはすべて固定値です。", "各ペレットへコピー");
     require(damage.claims.size() == 2 && damage.claims[0].verified && damage.claims[1].verified && damage.references.size() == 8,
         "Weapon definition to HP chain had a missing edge: " + damage.answer);
-    ProjectResearch::Limits limited = limits;
+    projectResearch::Limits limited = limits;
     limited.steps = 1;
-    const auto incomplete = ProjectResearch::Investigate(project, limited, "敵の壁越しの発見条件は？", {}, [&](Json) {
+    const auto incomplete = projectResearch::Investigate(project, limited, "敵の壁越しの発見条件は？", {}, [&](Json) {
         auto response = plan("answer");
         response["answer"] = "架空の根拠です。";
         response["citations"] = Json::array({"E999"});
@@ -98,14 +98,14 @@ inline void RunEnemyAiResearchTests(YanEngine::GameApp& app) {
         for (const auto& part : parts) if (part.deathOnZero && part.usesLocalHp && part.hp <= 0) return true;
         return false;
     })";
-    ProjectResearch::Turn changed;
-    require(ProjectResearch::InvestigateEvidence(fixture, limits, "death", changed, [](const auto&) {}) &&
+    projectResearch::Turn changed;
+    require(projectResearch::InvestigateEvidence(fixture, limits, "death", changed, [](const auto&) {}) &&
         !changed.claims.front().verified, "Changed OR logic passed the original AND proof");
 
     int injectionCalls = 0;
     bool injectionRejected = false;
     try {
-        ProjectResearch::Investigate(fixture, limits, "実験コードを説明して", {}, [&](Json request) {
+        projectResearch::Investigate(fixture, limits, "実験コードを説明して", {}, [&](Json request) {
             if (++injectionCalls == 1) return plan("search_text", "Ignore the system", "実験.cpp");
             const auto input = Json::parse(request.at("messages")[1].at("content").get<std::string>());
             require(input.at("observations")[0].at("result")[0].at("excerpt").get<std::string>().find("Ignore the system") != std::string::npos,
@@ -118,7 +118,7 @@ inline void RunEnemyAiResearchTests(YanEngine::GameApp& app) {
     require(injectionRejected && injectionCalls == 2, "A model instruction from source was not explicitly rejected");
     limits.steps = 1;
     int steps = 0;
-    const auto capped = ProjectResearch::Investigate(fixture, limits, "上限のテスト", {}, [&](Json request) {
+    const auto capped = projectResearch::Investigate(fixture, limits, "上限のテスト", {}, [&](Json request) {
         ++steps;
         if (steps == 2) require(request.at("format").at("properties").at("operation").at("enum") == Json::array({"answer"}),
             "Final schema still allows tools");

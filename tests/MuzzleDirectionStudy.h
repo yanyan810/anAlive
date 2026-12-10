@@ -10,7 +10,7 @@
 #include <numbers>
 
 inline void RunMuzzleDirectionStudy(YanEngine::GameApp& app) {
-    using Mode = YanEngine::LocalLighting::Mode;
+    using Mode = YanEngine::localLighting::Mode;
     using Json = nlohmann::json;
     const auto check = [](bool ok, const char* message) {
         if (!ok) throw std::runtime_error(message);
@@ -237,13 +237,13 @@ inline void RunMuzzleDirectionStudy(YanEngine::GameApp& app) {
                 wall.UpdateMatrices();
                 stage.colliders.push_back(wall);
             };
-            for (size_t i = 0; i <= YanEngine::LocalLighting::kMaxOccluders; ++i)
+            for (size_t i = 0; i <= YanEngine::localLighting::kMaxOccluders; ++i)
                 pushWall(-1.0f - static_cast<float>(i) * 0.1f);
             const auto rearOnly = game->BuildMuzzleLightParameters(1.0f, nullptr).visibility[0];
             pushWall(8.0f);
             const auto both = game->BuildMuzzleLightParameters(1.0f, nullptr).visibility[0];
             stage.colliders = std::move(colliders);
-            check(rearOnly.occluderCount == YanEngine::LocalLighting::kMaxOccluders && rearOnly.omittedRanges[3] > 0.0f &&
+            check(rearOnly.occluderCount == YanEngine::localLighting::kMaxOccluders && rearOnly.omittedRanges[3] > 0.0f &&
                 rearOnly.omittedRanges[7] == 0.0f, "Rear overflow shortened the forward range");
             check(both.omittedRanges[7] > rearOnly.omittedRanges[3] && both.omittedRanges[7] < 8.0f,
                 "Overflow on the forward path did not retain its visibility limit");

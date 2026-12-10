@@ -11,7 +11,7 @@
 
 namespace YanEngine {
 
-namespace Storage {
+namespace storage {
 namespace {
 struct Panel {
     bool open = false;
@@ -161,7 +161,7 @@ void DrawManagerButton() {
             while (clipper.Step()) {
                 for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i) {
                     const auto& file = preview.candidates[i];
-                    const auto path = StringUtility::ConvertString(file.path.lexically_relative(root).wstring());
+                    const auto path = stringUtility::ConvertString(file.path.lexically_relative(root).wstring());
                     ImGui::Text("%s  (%.2f MB)", path.c_str(), static_cast<double>(file.bytes) / 1000000.0);
                 }
             }

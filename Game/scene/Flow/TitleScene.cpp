@@ -207,7 +207,7 @@ void TitleScene::PrepareTextExplosion(YanEngine::GameApp& app,TextExplosion& bur
     }
     YanEngine::Model::ModelData box;
     box.materials.push_back({texture}); box.meshes.emplace_back();
-    box.meshes[0].vertices=YanEngine::GeometryGenerator::GenerateBoxTriList(1,1,1);
+    box.meshes[0].vertices=YanEngine::geometryGenerator::GenerateBoxTriList(1,1,1);
     box.meshes[0].indexCount=static_cast<uint32_t>(box.meshes[0].vertices.size());
     for (uint32_t i=0;i<box.meshes[0].indexCount;++i) box.indices.push_back(i);
     box.rootNode.meshIndices.push_back(0);
@@ -753,7 +753,7 @@ void TitleScene::DrawImGui(YanEngine::GameApp& app) {
         ImGui::EndDisabled();
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
         if (ImGui::Button("Cloth Physics Showroom")) RequestChangeScene_("ClothShowroom");
-        YanEngine::Storage::DrawManagerButton();
+        YanEngine::storage::DrawManagerButton();
 #endif
         ImGui::TextUnformatted("Esc: release mouse to edit. Click Scene to resume shooting.");
         const bool captured = app.GetInput()->IsCameraControlEnabled();

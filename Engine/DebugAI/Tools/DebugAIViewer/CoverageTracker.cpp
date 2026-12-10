@@ -78,7 +78,7 @@ std::string StringValue(const DebugValue& value) {
 }
 
 std::string ActionSource(const DebugGenericAction& action) {
-    const auto found = action.parameters.find(DebugActionParameter::Source);
+    const auto found = action.parameters.find(debugActionParameter::Source);
     return found == action.parameters.end() ? std::string{} : StringValue(found->second);
 }
 
@@ -528,12 +528,12 @@ bool CoverageTracker::ImportTimelineLocked_(
     std::string line;
     while (std::getline(input, line)) {
         DebugProtocolMessage event;
-        if (!DebugProtocolJson::TryParse(line, event)) continue;
+        if (!debugProtocolJson::TryParse(line, event)) continue;
         if (event.observation) {
             ObserveLocked_(*event.observation);
             ++importedObservations;
         }
-        if (event.messageType != DebugProtocolMessageType::TimelineEvent) continue;
+        if (event.messageType != debugProtocolMessageType::TimelineEvent) continue;
 
         const std::string eventType = PropertyString(event.properties, "event.type");
         const std::string actorId = PropertyString(event.properties, "event.actorId");

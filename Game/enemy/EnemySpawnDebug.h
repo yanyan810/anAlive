@@ -10,13 +10,13 @@ inline void DrawEnemySpawnDebug(const EnemySpawnSystem& system, const YanEngine:
     auto* draw = ImGui::GetForegroundDrawList();
     draw->PushClipRect(minimum, maximum, true);
     const auto project = [&](const YanEngine::Vector4& point) {
-        return EnemyDebugProjection::ToScreen(point, minimum, maximum);
+        return enemyDebugProjection::ToScreen(point, minimum, maximum);
     };
     const auto line = [&](const YanEngine::Vector3& from, const YanEngine::Vector3& to, ImU32 color) {
-        auto a = EnemyDebugProjection::ToClip(from, vp);
-        auto b = EnemyDebugProjection::ToClip(to, vp);
-        if (EnemyDebugProjection::ClipLine(a, b)) {
-            draw->AddLine(project(a), project(b), color, EnemyDebugProjection::kWireLineWidthPixels);
+        auto a = enemyDebugProjection::ToClip(from, vp);
+        auto b = enemyDebugProjection::ToClip(to, vp);
+        if (enemyDebugProjection::ClipLine(a, b)) {
+            draw->AddLine(project(a), project(b), color, enemyDebugProjection::kWireLineWidthPixels);
         }
     };
     const auto box = [&](const YanEngine::Vector3& center, const YanEngine::Vector3& size, const std::string& label, ImU32 color) {
@@ -25,8 +25,8 @@ inline void DrawEnemySpawnDebug(const EnemySpawnSystem& system, const YanEngine:
             ((i&1) ? .5f : -.5f)*size.x, ((i&2) ? .5f : -.5f)*size.y, ((i&4) ? .5f : -.5f)*size.z};
         for (int i = 0; i < 8; ++i) for (int bit : {1,2,4})
             if (!(i&bit)) line(corners[i], corners[i|bit], color);
-        const auto anchor = EnemyDebugProjection::ToClip(center + YanEngine::Vector3{0,size.y*.5f,0}, vp);
-        if (anchor.z >= 0 && anchor.w > EnemyDebugProjection::kMinPerspectiveW) draw->AddText(project(anchor), color, label.c_str());
+        const auto anchor = enemyDebugProjection::ToClip(center + YanEngine::Vector3{0,size.y*.5f,0}, vp);
+        if (anchor.z >= 0 && anchor.w > enemyDebugProjection::kMinPerspectiveW) draw->AddText(project(anchor), color, label.c_str());
     };
     if (showSpawns) for (const auto& trigger : system.Triggers()) {
         const ImU32 color = trigger.active ? IM_COL32(255,180,40,255) : trigger.activated ?

@@ -3,7 +3,7 @@
 #include "Matrix4x4.h"
 #include "imgui.h"
 
-namespace EnemyDebugProjection {
+namespace enemyDebugProjection {
 inline constexpr float kMinPerspectiveW = 1e-5f;
 inline constexpr float kWireLineWidthPixels = 1.5f;
 

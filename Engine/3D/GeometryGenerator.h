@@ -5,7 +5,7 @@
 
 namespace YanEngine {
 
-namespace GeometryGenerator {
+namespace geometryGenerator {
 
 	std::vector<Model::VertexData>
 		GenerateRingTriListXY(uint32_t divide, float outerR, float innerR);

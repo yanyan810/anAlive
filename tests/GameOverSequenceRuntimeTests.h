@@ -445,7 +445,7 @@ inline void RunGameOverSequenceRuntimeTests(YanEngine::GameApp& app) {
     };
     const auto clear=[&](const StageWorld& world,const YanEngine::Vector3& point,float radius) {
         for (const auto& c:world.colliders) {
-            const auto local=StagePoint(point,c.inverse), pad=FirstPersonCamera::Padding(c,radius-.003f);
+            const auto local=StagePoint(point,c.inverse), pad=firstPersonCamera::Padding(c,radius-.003f);
             const auto low=c.local.min-pad, high=c.local.max+pad;
             check(local.x<=low.x || local.x>=high.x || local.y<=low.y || local.y>=high.y || local.z<=low.z || local.z>=high.z,"Death camera penetrated stage geometry");
         }
@@ -458,11 +458,11 @@ inline void RunGameOverSequenceRuntimeTests(YanEngine::GameApp& app) {
         if (scenario==2) box(room,{-.7f,0,-8},{-.34f,2.3f,8},yaw);
         if (scenario==3) box(room,{-8,1.95f,-8},{8,2.4f,8},yaw);
         if (scenario==2) { room.colliders[1].scale={1.1f,1,.8f}; room.colliders[1].UpdateMatrices(); }
-        const auto swept=FirstPersonCamera::Move(room,origin+YanEngine::Vector3{0,1,0},
+        const auto swept=firstPersonCamera::Move(room,origin+YanEngine::Vector3{0,1,0},
             origin+YanEngine::Vector3{20*std::cos(yaw),-4,-20*std::sin(yaw)},.12f);
         clear(room,swept,.12f);
         const auto& wall=room.colliders[1];
-        check(StagePoint(swept,wall.inverse).x<=wall.local.min.x-FirstPersonCamera::Padding(wall,.12f).x+.003f,
+        check(StagePoint(swept,wall.inverse).x<=wall.local.min.x-firstPersonCamera::Padding(wall,.12f).x+.003f,
             "Long 3D camera sweep tunnelled through wall/gate");
         auto context=death; context.player.translate=origin; context.player.rotate.y=yaw+1.1f;
         const float pitch=scenario==0 ? -1.5533f : scenario==1 ? 1.5533f : -.6f;
@@ -550,8 +550,8 @@ inline void RunGameOverSequenceRuntimeTests(YanEngine::GameApp& app) {
             rotationDistance(aCamera.GetRotate(),bCamera.GetRotate())<.003f,"Long frame changed camera path");
         check(postDistance(a.PostEffect(),b.PostEffect())<.003f,"Long frame changed post effect timeline");
     }
-    check(FirstPersonCamera::NearBounds({0,.5f,0},{{-.2f,0,-.2f},{.2f,1,.2f}},.16f) &&
-        !FirstPersonCamera::NearBounds({0,.5f,1},{{-.2f,0,-.2f},{.2f,1,.2f}},.16f),"FPS enemy mesh proximity guard failed");
+    check(firstPersonCamera::NearBounds({0,.5f,0},{{-.2f,0,-.2f},{.2f,1,.2f}},.16f) &&
+        !firstPersonCamera::NearBounds({0,.5f,1},{{-.2f,0,-.2f},{.2f,1,.2f}},.16f),"FPS enemy mesh proximity guard failed");
     // Upright bracing trembles, ends at a matching pose, then falls with weight.
     a.Reset(); b.Reset(); a.settings={}; b.settings={}; b.settings.staggerShake=0;
     b.settings.landingShake=b.settings.landingLift=0;

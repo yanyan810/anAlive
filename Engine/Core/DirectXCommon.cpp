@@ -15,8 +15,8 @@
 
 namespace YanEngine {
 
-using namespace Logger;
-using namespace StringUtility;
+using namespace logger;
+using namespace stringUtility;
 
 namespace {
 void EnableDred() {
@@ -88,7 +88,7 @@ void ValidateLocalLightShader(const std::wstring& path, IDxcUtils& utils, IDxcRe
 	const auto name = std::filesystem::path(path).filename();
 	if (name != L"Object3d.PS.hlsl" && name != L"Object3dEnvMap.PS.hlsl" && name != L"SkinnedObjectEnvMap.PS.hlsl") return;
 
-	using LocalLighting::Parameters;
+	using localLighting::Parameters;
 	Microsoft::WRL::ComPtr<IDxcBlob> data;
 	Microsoft::WRL::ComPtr<ID3D12ShaderReflection> reflection;
 	const auto fail = [&path] {
@@ -100,7 +100,7 @@ void ValidateLocalLightShader(const std::wstring& path, IDxcUtils& utils, IDxcRe
 	if (FAILED(utils.CreateReflection(&buffer, IID_PPV_ARGS(&reflection)))) fail();
 	D3D12_SHADER_INPUT_BIND_DESC binding{};
 	if (FAILED(reflection->GetResourceBindingDescByName("gLocalLight", &binding)) ||
-		binding.Type != D3D_SIT_CBUFFER || binding.BindPoint != LocalLighting::kShaderRegister ||
+		binding.Type != D3D_SIT_CBUFFER || binding.BindPoint != localLighting::kShaderRegister ||
 		binding.Space != 0 || binding.BindCount != 1) fail();
 
 	auto* constants = reflection->GetConstantBufferByName("gLocalLight");
@@ -109,9 +109,9 @@ void ValidateLocalLightShader(const std::wstring& path, IDxcUtils& utils, IDxcRe
 	auto* type = constants->GetVariableByIndex(0)->GetType();
 	D3D12_SHADER_TYPE_DESC bounces{}, visibility{};
 	if (FAILED(type->GetMemberTypeByName("bounces")->GetDesc(&bounces)) ||
-		bounces.Offset != offsetof(Parameters, bounces) || bounces.Elements != LocalLighting::kMaxBounceLights ||
+		bounces.Offset != offsetof(Parameters, bounces) || bounces.Elements != localLighting::kMaxBounceLights ||
 		FAILED(type->GetMemberTypeByName("visibility")->GetDesc(&visibility)) ||
-		visibility.Offset != offsetof(Parameters, visibility) || visibility.Elements != 1 + LocalLighting::kMaxBounceLights) fail();
+		visibility.Offset != offsetof(Parameters, visibility) || visibility.Elements != 1 + localLighting::kMaxBounceLights) fail();
 }
 }
 
@@ -366,7 +366,7 @@ void DirectXCommon::UploadTextureData(
     textureUploadStaging_.push_back(std::move(intermediate));
     textureUploadBytes_+=static_cast<size_t>(intermediateSize);
     // Bound temporary memory even for large models, retaining staging until the fence completes.
-    if(textureUploadBatchDepth_==0 || !AssetLoading::Option("YAN_TEXTURE_BATCH") || textureUploadBytes_>=128*1024*1024)
+    if(textureUploadBatchDepth_==0 || !assetLoading::Option("YAN_TEXTURE_BATCH") || textureUploadBytes_>=128*1024*1024)
         FlushTextureUploads();
 }
 
@@ -386,7 +386,7 @@ void DirectXCommon::EndTextureUploadBatch() {
 }
 void DirectXCommon::FlushTextureUploads() {
     if(textureUploadStaging_.empty()) return;
-    AssetLoading::Timer timer("texture.gpu-submit-wait");
+    assetLoading::Timer timer("texture.gpu-submit-wait");
     CheckGpuResult(textureUploadList_->Close(), "Close texture upload list");
     ID3D12CommandList* lists[]{textureUploadList_.Get()}; commandQueue->ExecuteCommandLists(1,lists);
     ++textureUploadSubmissions_;

@@ -10,7 +10,7 @@
 namespace YanEngine {
 
 // CPU stages can also be recorded by preload workers. No GPU access here.
-namespace AssetLoading {
+namespace assetLoading {
 inline bool Option(const char* name, bool fallback=true) {
     char value[16]{};
     const auto length=GetEnvironmentVariableA(name,value,sizeof(value));

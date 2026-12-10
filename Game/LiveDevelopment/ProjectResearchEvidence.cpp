@@ -5,7 +5,7 @@
 #include <sstream>
 #include <stdexcept>
 
-namespace ProjectResearch {
+namespace projectResearch {
 namespace {
 std::vector<std::string> Tokens(const std::string_view& text) {
     auto source = text;

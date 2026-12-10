@@ -80,7 +80,7 @@ private:
     SrvManager* srv_ = nullptr;
     SkinningCommon* skinCom_ = nullptr;
     const Object3dLight* lightingEnvironment_ = nullptr;
-    LocalLighting::Buffer disabledLocalLight_;
+    localLighting::Buffer disabledLocalLight_;
     D3D12_GPU_VIRTUAL_ADDRESS localLightAddress_ = 0;
 
     Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;

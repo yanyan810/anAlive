@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "GameScene.h"
 #include "GameOverMenuInput.h"
 #include "GameApp.h"
@@ -1230,7 +1231,7 @@ void GameScene::UpdateCombat(yanEngine::GameApp& app, float dt, bool wasCaptured
         yanEngine::Matrix4x4::MakeAffineMatrix({1, 1, 1}, player_.GetTransform().rotate, camera_.GetTranslate()) :
         camera_.GetWorldMatrix();
     WeaponShotTimes shotTimes;
-    const int weaponShots = player_.UpdateShooting(input, pickedUp ? 0.0f : dt,
+    const int32_t weaponShots = player_.UpdateShooting(input, pickedUp ? 0.0f : dt,
         allowFire, controls, cancelBurst && !pickedUp, &shotTimes);
     UpdateCrosshairKick(dt, shotTimes);
     std::array<yanEngine::Vector3, std::tuple_size_v<decltype(shotTimes.elapsed)>> muzzlePositions;
@@ -1265,9 +1266,9 @@ void GameScene::UpdateCombat(yanEngine::GameApp& app, float dt, bool wasCaptured
     }
     std::vector<float> enemyDamage(enemies_.size());
     // Share the route search work across the crowd instead of finishing every detour in one frame.
-    constexpr int routeNodesPerFrame=1024;
-    const int alive=static_cast<int>(std::count_if(enemies_.begin(),enemies_.end(),[](const Enemy* enemy) { return !enemy->IsDead(); }));
-    const int navigationBudget=std::max(1,routeNodesPerFrame/std::max(1,alive));
+    constexpr int32_t routeNodesPerFrame=1024;
+    const int32_t alive=static_cast<int32_t>(std::count_if(enemies_.begin(),enemies_.end(),[](const Enemy* enemy) { return !enemy->IsDead(); }));
+    const int32_t navigationBudget=std::max(1,routeNodesPerFrame/std::max(1,alive));
     for(size_t i=0;i<enemies_.size();++i) {
         if (showroom_ && freezeEnemies_) { enemies_[i]->UpdateVisuals(dt); continue; }
         const auto previous=enemies_[i]->GetPosition();
@@ -1296,7 +1297,7 @@ void GameScene::UpdateCombat(yanEngine::GameApp& app, float dt, bool wasCaptured
         const auto scales = entry != muzzleWeaponScales_.end() ? entry->second : MuzzleWeaponScales{};
         if (!hasShotEffects) StartMuzzleLight(scales.light);
         const auto muzzle = !hasShotEffects ? ResolveMuzzleAnchor(kSmokeHipOffset).position : yanEngine::Vector3{};
-        for (int shot=0; shot<weaponShots; ++shot) {
+        for (int32_t shot=0; shot<weaponShots; ++shot) {
             ++shotCount_;
             BulletShotPose shotPose;
             const auto visualMuzzle = tracerMuzzles.empty() ? std::nullopt :
@@ -1345,7 +1346,7 @@ void GameScene::UpdatePlayerBullets(float dt) {
 void GameScene::OnBulletImpact(const BulletEnemyImpact& impact) {
     ++hitCount_;
     lastHitPart_=impact.part; lastHitPartName_=impact.partName;
-    lastHitEnemy_=static_cast<int>(impact.enemyIndex);
+    lastHitEnemy_=static_cast<int32_t>(impact.enemyIndex);
     lastDamage_=impact.result.damage;
     if (!impact.result.explosion) return;
     const auto& blast=*impact.result.explosion;
@@ -2160,9 +2161,9 @@ void GameScene::RecycleEnemies() {
         stage_.ObserveEnemy(enemy->GetSpawnId(),true);
         return enemyPool_.Release(enemy);
     });
-    const auto index=[&](Enemy* enemy,int fallback) {
+    const auto index=[&](Enemy* enemy,int32_t fallback) {
         const auto found=std::find(enemies_.begin(),enemies_.end(),enemy);
-        return found==enemies_.end() ? fallback : static_cast<int>(found-enemies_.begin());
+        return found==enemies_.end() ? fallback : static_cast<int32_t>(found-enemies_.begin());
     };
     selectedEnemy_=index(selected,0); lastHitEnemy_=index(last,-1);
 }

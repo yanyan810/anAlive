@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "GameScene.h"
 #include "GameApp.h"
 #include <limits>
@@ -41,7 +42,7 @@ namespace {
         for (double left=escape.departure;left<escape.duration;) {
             double right=std::min<double>(escape.duration,left+step);
             if (!overlaps(right)) { left=right; continue; }
-            for (int i=0;i<8;++i) {
+            for (int32_t i=0;i<8;++i) {
                 const double mid=(left+right)*.5;
                 if (overlaps(mid)) right=mid; else left=mid;
             }
@@ -379,11 +380,11 @@ void GameScene::UpdateHotelEscape(yanEngine::GameApp& app,float dt) {
                 pose.position - camera_.GetTranslate()) /
             static_cast<float>(simulationSeconds);
 
-        int impact = 0;
+        int32_t impact = 0;
         for (const auto& entry : escapeEnemies_) {
             if (entry.impactTime > previous &&
                 entry.impactTime <= escapeTime_) {
-                impact = static_cast<int>(entry.placement) + 1;
+                impact = static_cast<int32_t>(entry.placement) + 1;
                 break;
             }
         }

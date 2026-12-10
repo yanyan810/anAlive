@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "GameScene.h"
 #include "GameApp.h"
 #include "ParticleManager.h"
@@ -38,7 +39,7 @@ namespace {
     }
 
     bool IsAxisAligned(const yanEngine::Matrix4x4& world) {
-        for (int row = 0; row < 3; ++row) {
+        for (int32_t row = 0; row < 3; ++row) {
             const float x = std::abs(world.m[row][0]);
             const float y = std::abs(world.m[row][1]);
             const float z = std::abs(world.m[row][2]);
@@ -172,12 +173,12 @@ namespace {
         }
     }
 
-    yanEngine::Vector3 BounceRayDirection(int index, int count) {
+    yanEngine::Vector3 BounceRayDirection(int32_t index, int32_t count) {
         static const std::array<yanEngine::Vector3, 6> axes{{{0, -1, 0}, {0, 1, 0},
             {1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}}};
-        if (index < static_cast<int>(axes.size())) return axes[index];
+        if (index < static_cast<int32_t>(axes.size())) return axes[index];
         // Fibonacci samples fill the sphere between the six guaranteed directions.
-        const int axisCount = static_cast<int>(axes.size());
+        const int32_t axisCount = static_cast<int32_t>(axes.size());
         const float sample = static_cast<float>(index - axisCount);
         const float y = 1.0f - 2.0f * (sample + 0.5f) / static_cast<float>(count - axisCount);
         const float radius = std::sqrt(1.0f - y * y);
@@ -345,7 +346,7 @@ GameScene::MuzzleBounceSample GameScene::FindMuzzleBouncePoints(bool weaponAncho
     std::array<MuzzleBouncePoint, kMaxBounceRays> candidates{};
     size_t candidateCount = 0;
     const auto& stage = level_.EditCollision();
-    for (int i = 0; i < settings.rayCount; ++i) {
+    for (int32_t i = 0; i < settings.rayCount; ++i) {
         const auto direction = BounceRayDirection(i, settings.rayCount);
         StageHit hit;
         const bool found = stage.Raycast(anchor.position, direction, settings.rayDistance, hit, 0.0f, true);

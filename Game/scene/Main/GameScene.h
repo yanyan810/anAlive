@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include "IScene.h"
 #include "Camera.h"
 #include "Object3d.h"
@@ -110,7 +111,7 @@ private:
         double simulationMs = 0;
         float carSpeed = 0;
         float cameraSpeed = 0;
-        int impact = 0;
+        int32_t impact = 0;
         bool cameraCut = false;
     };
 
@@ -252,7 +253,7 @@ private:
         std::mt19937 pelletRandom;
         uint64_t nextEnemy=0,frame=0;
         unsigned long long shots=0,hits=0,attacks=0;
-        int selectedEnemy=0,lastHitEnemy=-1;
+        int32_t selectedEnemy=0,lastHitEnemy=-1;
         EnemyPartType lastHitPart=EnemyPartType::None;
         std::string lastHitPartName="None";
         float ads=0,fov=0,lastDamage=0,lastEnemyDamage=0,playerFlash=0;
@@ -365,7 +366,7 @@ private:
         State state = State::Inactive;
         double ejectAt = 0;
         yanEngine::Vector3 position{}, velocity{}, rotation{}, spinAxis{};
-        int bounceCount = 0;
+        int32_t bounceCount = 0;
     };
     std::array<WeaponCasing, WeaponCasingSettings::kCapacity> weaponCasings_{};
     std::array<std::unique_ptr<yanEngine::Object3d>, WeaponCasingSettings::kCapacity> casingVisuals_{};
@@ -384,8 +385,8 @@ private:
     EnemySpawnSystem spawnSystem_;
     uint64_t nextEnemyId_ = 0;
     bool showSpawnDebug_ = true;
-    int selectedEnemy_ = 0;
-    int lastHitEnemy_ = -1;
+    int32_t selectedEnemy_ = 0;
+    int32_t lastHitEnemy_ = -1;
     unsigned long long enemyAttackCount_ = 0;
     float playerDamagedFlash_ = 0;
     float lastEnemyDamage_ = 0;
@@ -436,7 +437,7 @@ private:
     inline static const std::string kMuzzleVerticalSmokeFile = "muzzle_vertical_smoke.json";
 
     inline static const yanEngine::Vector3 kSmokeHipOffset{0.135f, -0.072f, 0.64f};
-    static constexpr int kMaxBounceRays = 64;
+    static constexpr int32_t kMaxBounceRays = 64;
     struct MuzzleBounceSettings {
         bool enabled = true;
         bool occlusionEnabled = true;

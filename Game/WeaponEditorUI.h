@@ -489,7 +489,7 @@ private:
             ImGui::InputFloat("Damage / Pellet",&w.damage); ImGui::InputFloat("Fire Interval (s)",&w.fireInterval);
             ImGui::InputFloat("Range",&w.range); ImGui::InputInt("Ammo Per Shot",&w.ammoPerShot);
             ImGui::InputInt("Pellet Count",&w.pelletCount);
-            if (w.fireMode==WeaponFireMode::Burst) {
+            if (w.fireMode==WeaponFireMode::kBurst) {
                 ImGui::InputInt("Burst Count",&w.burstCount); ImGui::InputFloat("Burst Interval (s)",&w.burstInterval);
             }
             ImGui::InputFloat("Bullet Speed",&w.bulletSpeed); ImGui::InputFloat("Bullet Lifetime (s)",&w.bulletLifeTime);
@@ -561,7 +561,7 @@ private:
         ImGui::TextWrapped("Type: %s",w.type.c_str());
         ImGui::Separator();
         ImGui::Text("RPM (60 / fireInterval): %.1f",w.fireInterval>0?60.0/w.fireInterval:0);
-        if (w.fireMode==WeaponFireMode::Burst) {
+        if (w.fireMode==WeaponFireMode::kBurst) {
             ImGui::Text("Burst: %d shots / %.3f s interval",w.burstCount,w.burstInterval);
             ImGui::TextWrapped("RPM above uses the post-burst cooldown, not the interval within a burst.");
         }

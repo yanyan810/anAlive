@@ -430,13 +430,13 @@ inline void RunMuzzleLightRuntimeTests(YanEngine::GameApp& app) {
         renderWeapon();
         capture(std::string("weapon-") + id + "-flash");
         if (fx.casing.enabled) {
-            const float dt = weapon->fireMode == WeaponFireMode::Burst ?
+            const float dt = weapon->fireMode == WeaponFireMode::kBurst ?
                 (weapon->burstCount - 1) * weapon->burstInterval + fx.casing.delay + .015f : fx.casing.delay + .015f;
             check(runtime.Step(dt, false, false, false, &events) ==
-                (weapon->fireMode == WeaponFireMode::Burst ? weapon->burstCount - 1 : 0), "Burst rounds lost");
+                (weapon->fireMode == WeaponFireMode::kBurst ? weapon->burstCount - 1 : 0), "Burst rounds lost");
             game->UpdateWeaponEffects(dt, events);
             check(countCasings(CasingState::Flying) ==
-                (weapon->fireMode == WeaponFireMode::Burst ? weapon->burstCount : 1), "Expected one casing per shot");
+                (weapon->fireMode == WeaponFireMode::kBurst ? weapon->burstCount : 1), "Expected one casing per shot");
             const auto& first = game->weaponCasings_.front();
             const auto& world = game->camera_.GetWorldMatrix();
             check(StageDot(first.velocity, {world.m[0][0], world.m[0][1], world.m[0][2]}) > 0,

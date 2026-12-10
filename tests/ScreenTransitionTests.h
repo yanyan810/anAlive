@@ -329,7 +329,7 @@ inline void RunScreenTransitionTests(YanEngine::GameApp& app) {
     };
     WeaponDefinition burstDefinition;
     burstDefinition.id = "settings-burst-test";
-    burstDefinition.fireMode = WeaponFireMode::Burst;
+    burstDefinition.fireMode = WeaponFireMode::kBurst;
     burstDefinition.burstCount = 3;
     burstDefinition.burstInterval = .07f;
     burstDefinition.magazineSize = 12;

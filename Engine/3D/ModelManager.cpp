@@ -12,8 +12,8 @@ std::string ModelPath(const std::string& name) {
 }
 
 ModelManager* ModelManager::GetInstance() {
-    static ModelManager instance;
-    return &instance;
+    static ModelManager sInstance;
+    return &sInstance;
 }
 
 void ModelManager::Finalize() {

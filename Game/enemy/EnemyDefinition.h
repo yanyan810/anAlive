@@ -3,6 +3,8 @@
 #include "Vector3.h"
 #include "EnemyAsset.h"
 #include "EnemySenses.h"
+#include "EnemySpecialSettings.h"
+#include "EnemyKnockdown.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -35,12 +37,19 @@ struct EnemyTypeMarker {
     yanEngine::Vector3 scale{.15f,.15f,.15f};
     yanEngine::Vector3 color{1,1,1};
 };
+struct EnemyLimbEffects {
+    float oneLegMove=1, noLegMove=1, oneArmAttack=1, noArmAttack=1;
+    float breakReactionTime=0, breakReactionAngle=.13f;
+};
 struct EnemyDefinition {
     std::string id = "normal", displayName = "Normal";
     EnemyType type = EnemyType::Normal;
     std::shared_ptr<const EnemyAsset> partAsset;
     float detectionRange=20, moveSpeed=2.5f, attackRange=1.5f, attackDamage=10, attackInterval=1;
     EnemySenses senses{};
+    EnemyLimbEffects limbEffects{};
+    EnemySpecialSettings special{};
+    EnemyKnockdownSettings knockdown{};
     float hpMultiplier=1, preferredRange=12, minRange=7, maxRange=16;
     float projectileSpeed=12, projectileRadius=.2f, projectileLifetime=5;
     float explosionRadius=4, explosionDamage=25, fuseTime=1.2f;
@@ -81,6 +90,7 @@ public:
                     [&](const auto& row) { return type == row.name; });
                 if (typeRow == kEnemyTypes.end()) throw std::runtime_error("Unknown enemy type: " + type);
                 d.type = typeRow->mode;
+                if (item.contains("special")) d.special=EnemySpecialSettings::FromJson(item.at("special"));
                 const auto number=[&](const char* key,float& value,bool positive=false) {
                     value=item.value(key,value);
                     if (!std::isfinite(value) || (positive ? value<=0 : value<0))
@@ -109,11 +119,42 @@ public:
                     senseNumber("memoryRetentionTime",d.senses.memoryRetentionTime,60);
                     senseNumber("memoryRecordInterval",d.senses.memoryRecordInterval,10);
                     senseNumber("memoryRecordDistance",d.senses.memoryRecordDistance,20);
+                    senseNumber("hearingRange",d.senses.hearingRange,1000);
+                    senseNumber("hearingSensitivity",d.senses.hearingSensitivity,4);
                     senseNumber("searchDirectionPriority",d.senses.searchDirectionPriority,1);
                     senseNumber("arrivalDistance",d.senses.arrivalDistance,10);
                     senseNumber("wanderRadius",d.senses.wanderRadius,100);
                     senseNumber("wanderSpeedMultiplier",d.senses.wanderSpeedMultiplier,5);
                     senseNumber("wanderWaitTime",d.senses.wanderWaitTime,60);
+                }
+                if (item.contains("limbEffects")) {
+                    const auto& effects=item.at("limbEffects");
+                    if (!effects.is_object()) throw std::runtime_error("limbEffects must be an object");
+                    const auto effect=[&](const char* key,float& value) {
+                        value=effects.value(key,value);
+                        if (!std::isfinite(value) || value<0 || value>1)
+                            throw std::runtime_error(d.id+": invalid limbEffects."+key);
+                    };
+                    effect("oneLegMove",d.limbEffects.oneLegMove);
+                    effect("noLegMove",d.limbEffects.noLegMove);
+                    effect("oneArmAttack",d.limbEffects.oneArmAttack);
+                    effect("noArmAttack",d.limbEffects.noArmAttack);
+                    effect("breakReactionTime",d.limbEffects.breakReactionTime);
+                    effect("breakReactionAngle",d.limbEffects.breakReactionAngle);
+                }
+                if (item.contains("knockdown")) {
+                    const auto& values=item.at("knockdown");
+                    if (!values.is_object()) throw std::runtime_error("knockdown must be an object");
+                    const auto value=[&](const char* key,float& setting,float minimum,float maximum) {
+                        setting=values.value(key,setting);
+                        if (!std::isfinite(setting) || setting<minimum || setting>maximum)
+                            throw std::runtime_error(d.id+": invalid knockdown."+key);
+                    };
+                    value("mass",d.knockdown.mass,.1f,12.0f);
+                    value("resistance",d.knockdown.resistance,0.0f,12.0f);
+                    value("contactImpact",d.knockdown.contactImpact,0.0f,24.0f);
+                    value("recoverTime",d.knockdown.recoverTime,0.0f,20.0f);
+                    value("chainScale",d.knockdown.chainScale,0.0f,1.0f);
                 }
                 number("attackRange",d.attackRange); number("attackDamage",d.attackDamage);
                 number("attackInterval",d.attackInterval,true); number("hpMultiplier",d.hpMultiplier,true);

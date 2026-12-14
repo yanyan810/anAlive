@@ -301,13 +301,16 @@ def make_edit_mesh(collection, name, records, materials):
     mesh.update()
     uv = mesh.uv_layers.new(name='UVMap')
     uv.uv.foreach_set('vector', [c for triangle in corners for v in triangle for c in (v['uv'][0], 1-v['uv'][1])])
-    mesh.normals_split_custom_set([blender_point(v['n']) for triangle in corners for v in triangle])
     for material in materials:
         mesh.materials.append(material)
     for polygon, record in zip(mesh.polygons, records):
         polygon.use_smooth = True
         if materials and 'id' in record:
             polygon.material_index = record['id'][2]
+    # Keep independent corner-normal fans on v1 snapshot triangles even when welded.
+    if not any('id' in record for record in records):
+        mesh.edges.foreach_set('use_edge_sharp', [True] * len(mesh.edges))
+    mesh.normals_split_custom_set([blender_point(v['n']) for triangle in corners for v in triangle])
     obj = bpy.data.objects.new(name, mesh)
     collection.objects.link(obj)
     return obj

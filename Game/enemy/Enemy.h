@@ -1,4 +1,5 @@
 #pragma once
+#include <string_view>
 #include <cstdint>
 #include "Object3d.h"
 #include "EnemyParts.h"
@@ -93,6 +94,9 @@ public:
         EnemyAI ai;
         std::optional<EnemyNavigation> attractionNavigation;
         EnemyProceduralAnimation animation;
+        EnemyKnockdown knockdown;
+        bool specialGuard=false;
+        float specialLift=0,specialMotion=0,specialTint=0,specialScale=1;
         EnemyParts parts;
         yanEngine::Vector3 position{},rotation{},scale{};
         uint64_t spawnId=0,nextOrder=0;
@@ -126,6 +130,7 @@ public:
         yanEngine::Vector3 position, rotation, explosionCenter;
         EnemyAI ai;
         EnemyProceduralAnimation animation;
+        EnemyKnockdown knockdown;
         std::vector<Part> parts;
         std::vector<HpGroup> groups;
         std::vector<FaceShard> faces;
@@ -152,11 +157,33 @@ public:
         return true;
     }
     void SetAIPaused(bool paused) { ai_.paused=paused; ai_.attacksThisUpdate=0; }
+    bool HearSound(const yanEngine::Vector3& source) {
+        return !IsDead() && ai_.HearSound(position_,source,HearingCapability());
+    }
+    // Future ear destruction can supply a part-derived factor at this single boundary.
+    float HearingCapability() const;
+    bool SpecialPartAlive(std::string_view name) const;
+    bool SpecialRemovePart(std::string_view name);
+    bool SpecialRestorePart(std::string_view name);
+    yanEngine::Vector3 SpecialPartCenter(std::string_view name) const;
+    float SpecialRemainingHp() const;
+    float SpecialVisionMultiplier() const;
+    void SpecialPresentation(bool guard,float lift,float motion=0,float tint=0,float scale=1) {
+        specialGuard_=guard; specialLift_=lift; specialMotion_=motion;
+        specialTint_=tint; specialScale_=scale;
+    }
+    bool TryKnockdown(float impact,const yanEngine::Vector3& direction,uint32_t chainDepth=0);
+    bool TryChainKnockdown(Enemy& target,const yanEngine::Vector3& direction);
+    bool IsKnockedDown() const { return !IsDead() && knockdown_.Active(); }
+    float ContactKnockdownImpact() const { return definition_.knockdown.contactImpact; }
+    float MoveSpeedMultiplier() const;
+    float AttackDamageMultiplier() const;
     void PursuePlayer(const yanEngine::Vector3& target) { if (!IsDead()) ai_.OrderPursuit(target); }
     void ResetAI() {
         const auto settings=ai_.settings; ai_={}; ai_.settings=settings;
         ai_.random=static_cast<uint32_t>(spawnId_)^0x9e3779b9u;
         attractionNavigation_.reset();
+        knockdown_={};
     }
     void UpdateVisuals(float dt); // Includes fragment lifetime/physics, but no AI or attacks.
     const yanEngine::Vector3& GetPosition() const { return position_; }
@@ -177,6 +204,7 @@ public:
     void SetPartVisible(EnemyPartType type, bool visible);
     void SetPartVisible(size_t index,bool visible) { if (index<visuals_.size()) visuals_[index].visible=visible; }
 private:
+    void BreakLivingPart(size_t index,const yanEngine::Vector3& shotDirection);
     void ApplyPartHits(const std::vector<PartDamage>& hits,const yanEngine::Vector3& direction,bool blast);
     const yanEngine::Matrix4x4* HittablePartWorld(size_t index) const;
     bool RaycastParts(const yanEngine::Vector3& origin,const yanEngine::Vector3& direction,float maxDistance,RaycastHit& hit,bool bullet) const;
@@ -220,6 +248,7 @@ private:
     EnemyAI ai_{};
     std::optional<EnemyNavigation> attractionNavigation_;
     EnemyProceduralAnimation animation_{};
+    EnemyKnockdown knockdown_{};
     unsigned long long attackCount_ = 0;
     float lastAttackDamage_ = 0;
     float attackFlash_ = 0;
@@ -267,8 +296,11 @@ private:
     std::vector<EnemyPartVisual> visuals_;
     bool splitVisuals_ = false;
     EnemyParts parts_{};
+    bool specialGuard_=false;
+    float specialLift_=0,specialMotion_=0,specialTint_=0,specialScale_=1;
     bool showPartColliders_ = false;
     bool showMovementCollider_ = false;
+    bool showHearingRange_ = false;
     bool showExplosionRange_ = true;
     yanEngine::Vector3 position_{3.0f,0.0f,18.0f};
     yanEngine::Vector3 rotation_{0.0f,1.5707963f,0.0f};

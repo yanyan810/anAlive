@@ -20,6 +20,11 @@ struct EnemyAI::Frame {
             std::abs(position.y-ai.lastSeen.y)<=.3f;
     }
 
+    bool ReachedInvestigation(const EnemyAI& ai) const {
+        const auto& goal=ai.InvestigationTarget();
+        return EnemyAI::DistanceXZ(position,goal)<=ai.settings.senses.arrivalDistance && std::abs(position.y-goal.y)<=.3f;
+    }
+
     float RecordMovement(EnemyAI& ai,float damage) const {
         ai.currentSpeed=dt>0 ? EnemyAI::DistanceXZ(startPosition,position)/dt : 0;
         return damage;
@@ -42,7 +47,7 @@ public:
         // Once acquired, pursue the live target even when sight is lost.
         if (recognized && !ai.pursuitOrdered) ai.OrderPursuit(frame.target);
         if (ai.pursuitOrdered) return BehaviorFor(EnemyState::Chase).Update(ai,frame);
-        if (!ai.hasLastSeen) return BehaviorFor(EnemyState::Idle).Update(ai,frame);
+        if (!ai.hasLastSeen && !ai.hasHeardSound) return BehaviorFor(EnemyState::Idle).Update(ai,frame);
 
         ai.lostTime+=frame.dt;
         return Update(ai,frame);
@@ -127,11 +132,11 @@ class EnemyAI::PursuitState final : public EnemyAI::Behavior {
 class EnemyAI::InvestigateState final : public EnemyAI::Behavior {
     float Update(EnemyAI& ai,const Frame& frame) const override {
         const auto& senses=ai.settings.senses;
-        ai.moveTarget=ai.lastSeen;
-        if (!frame.ReachedLastSeen(ai)) {
-            frame.Move(ai,ai.lastSeen,frame.moveSpeed*senses.investigateSpeedMultiplier);
+        ai.moveTarget=ai.InvestigationTarget();
+        if (!frame.ReachedInvestigation(ai)) {
+            frame.Move(ai,ai.moveTarget,frame.moveSpeed*senses.investigateSpeedMultiplier);
         }
-        if (frame.ReachedLastSeen(ai)) {
+        if (frame.ReachedInvestigation(ai)) {
             ai.BeginSearch(frame.position,false);
         } else {
             const bool failed=ai.navigation.state==EnemyPathState::NoPath ||

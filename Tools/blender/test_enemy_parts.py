@@ -160,6 +160,47 @@ except ValueError as error:
     assert 'mesh changed' in str(error)
 assert json.loads((OUTPUT / 'reference-roundtrip.enemy.json').read_text()) == referenced
 
+# Verify the checked-in authoring file, not just the regenerated sample below.
+normal_dir = ROOT / 'resources/enemy/boss'
+bpy.ops.wm.open_mainfile(filepath=str(normal_dir / 'normal-connected-edit.blend'))
+edit_obj = next(o for o in bpy.context.scene.objects if o.type == 'MESH')
+assert len(edit_obj.data.vertices) == 362
+assert len(edit_obj.data.materials) == 1
+images = [node.image for node in edit_obj.data.materials[0].node_tree.nodes
+          if node.type == 'TEX_IMAGE']
+assert len(images) == 1 and images[0].packed_file
+assert addon.connected_face_sizes(edit_obj.data) == [520, 192]
+committed = json.loads((normal_dir / 'normal.enemy.json').read_text(encoding='utf-8'))
+roundtrip = addon.export_asset(edit_obj, OUTPUT / 'normal-edit-roundtrip.enemy.json')
+assert {k:v for k,v in committed.items() if k != 'parts'} == {k:v for k,v in roundtrip.items() if k != 'parts'}
+assert len(committed['parts']) == len(roundtrip['parts'])
+for original, actual in zip(committed['parts'], roundtrip['parts']):
+    assert {k:v for k,v in original.items() if k != 'triangles'} == {k:v for k,v in actual.items() if k != 'triangles'}
+    assert len(original['triangles']) == len(actual['triangles'])
+    for original_tri, actual_tri in zip(original['triangles'], actual['triangles']):
+        assert original_tri['face'] == actual_tri['face']
+        for original_corner, actual_corner in zip(original_tri['vertices'], actual_tri['vertices']):
+            for attr in ('p', 'n', 'uv'):
+                assert all(abs(a-b) < 1e-5 for a,b in zip(original_corner[attr], actual_corner[attr])), attr
+
+# The same faces export identical render/shatter/collision data with and without
+# welded topology, including when the shared edge crosses a damage-part boundary.
+def export_topology_fixture(name, weld):
+    triangles = [[(0,0,0), (1,0,0), (0,1,0)],
+                 [(1,0,0), (1,1,0), (0,1,0)]]
+    fixture = new_mesh(name, triangles, weld=weld)
+    assert len(fixture.data.vertices) == (4 if weld else 6)
+    assert addon.connected_face_sizes(fixture.data) == ([2] if weld else [1, 1])
+    addon.add_part(fixture.data, 'LeftArm', 'Arm')
+    addon.add_part(fixture.data, 'Body', 'Body')
+    fixture.data.yan_enemy_parts[1].death_on_zero = True
+    addon.set_face_values(fixture.data, addon.ATTRIBUTE,
+                          [part.part_id for part in fixture.data.yan_enemy_parts])
+    return addon.export_asset(fixture, OUTPUT / (name + '.enemy.json'))
+
+
+assert export_topology_fixture('connected', True) == export_topology_fixture('separated', False)
+
 # Normal compatibility sample from the SAME 712 original, already-classified faces.
 # A single mesh is authored; no separate glTF files are produced/required by the new asset.
 legacy = json.loads((ROOT / 'resources/enemy/boss/faces/faces.json').read_text())
@@ -202,4 +243,4 @@ for p in obj.data.yan_enemy_parts:
     p.death_on_zero = False
 obj.data.yan_enemy_parts[1].breakable = False
 addon.export_asset(obj, EXAMPLES / 'shared-boss.enemy.json')
-print('PASS: edit-mode assignment, multi-mesh snapshots, v2 mesh roundtrip and topology guard, welded Normal, shared boss.')
+print('PASS: edit-mode assignment, multi-mesh snapshots, v2 mesh roundtrip and topology guard, Normal asset roundtrip, connected/split equivalence, shared boss.')

@@ -7,7 +7,7 @@ enum class EnemyLocomotionPose { Normal, MissingLeftLeg, MissingRightLeg, Crawl 
 // Rendering only. Distances are fractions of the bind-pose model height;
 // angles are radians. Boss coordinates: up +Y, left +Z, forward -X.
 struct EnemyProceduralAnimationSettings {
-    bool enabled = true;
+    bool enabled = true, bridgeGait=false;
     float walkHz = 1.6f, crawlHz = 1.1f;
     float walkBob = .008f, armSwing = .10f, legSwing = .065f;
     float armLowerAngle = 1.25f; // About 72 degrees down from the horizontal T pose.
@@ -25,11 +25,18 @@ public:
     struct Pose {
         yanEngine::Matrix4x4 root = yanEngine::Matrix4x4::MakeIdentity4x4(); // After model scale, before world placement.
         float swing = 0;
-        bool enabled = false;
+        bool enabled = false, guard=false;
         EnemyLocomotionPose mode = EnemyLocomotionPose::Normal;
     };
 
-    void Reset() { phase_ = 0; moving_ = false; }
+    void Reset() { phase_ = 0; moving_ = false; breakRemaining_=breakDuration_=breakTilt_=0; }
+    void ReactToBreak(EnemyPartType part,float duration,float angle) {
+        if (duration<=0 || angle<=0) return;
+        breakDuration_=breakRemaining_=duration;
+        const bool right=part==EnemyPartType::RightArm || part==EnemyPartType::RightLeg;
+        breakTilt_=(right ? -1.0f : 1.0f)*angle;
+    }
+    bool IsReactingToBreak() const { return breakRemaining_>0; }
     static EnemyPartType AnimationPart(const EnemyPart& part) {
         // Generic Arm/Leg roles can share legacy type tags. Only canonical names
         // identify a left/right limb; arbitrary face parts retain the root motion.
@@ -51,6 +58,7 @@ public:
     }
     void Advance(float dt, bool moving, const EnemyParts& parts) {
         if (!std::isfinite(dt) || dt <= 0) return; // Zero-time refresh never advances or clears a pose.
+        breakRemaining_=std::max(0.0f,breakRemaining_-dt);
         moving_ = moving;
         if (!moving || !settings.enabled) return;
         const float hz = Classify(parts) == EnemyLocomotionPose::Crawl ? settings.crawlHz : settings.walkHz;
@@ -61,7 +69,7 @@ public:
         Pose pose;
         if (!settings.enabled || !alive || parts.empty()) return pose;
         pose.enabled = true;
-        pose.mode = Classify(parts);
+        pose.mode = settings.bridgeGait ? EnemyLocomotionPose::Normal : Classify(parts);
         yanEngine::AABB bounds = parts.front().bounds;
         const EnemyPart* body = nullptr;
         for (const auto& part : parts) {
@@ -82,6 +90,10 @@ public:
         } else if (pose.mode != EnemyLocomotionPose::Normal) {
             const float side = pose.mode == EnemyLocomotionPose::MissingLeftLeg ? 1.0f : -1.0f;
             tilt.x = side * settings.missingLegLean + settings.missingLegSway * wave;
+        }
+        if (IsReactingToBreak()) {
+            const float rate=breakRemaining_/breakDuration_;
+            tilt.x+=breakTilt_*rate*rate;
         }
         pose.root = AroundPivot(Scaled(pivot, scale), tilt);
         if (pose.mode == EnemyLocomotionPose::Crawl) {
@@ -135,7 +147,12 @@ private:
                 pivot.z = type == EnemyPartType::LeftArm ? part.bounds.min.z : part.bounds.max.z;
                 const float side = type == EnemyPartType::LeftArm ? 1.0f : -1.0f;
                 const auto shoulder = Scaled(pivot, scale);
-                if (pose.mode == EnemyLocomotionPose::Crawl) {
+                if (pose.guard) {
+                    local=AroundPivot(shoulder,{side*1.43f,0,-.95f});
+                } else if (settings.bridgeGait) {
+                    pivot.y=part.bounds.max.y;
+                    local=AroundPivot(Scaled(pivot,scale),{0,0,side*pose.swing*settings.armSwing});
+                } else if (pose.mode == EnemyLocomotionPose::Crawl) {
                     // In a prone body, bind +Y points ahead and bind -X points
                     // down. Reach towards the head, then alternate each arm's
                     // reach/pull and support/lift while keeping its shoulder fixed.
@@ -160,4 +177,5 @@ private:
     }
     double phase_ = 0;
     bool moving_ = false;
+    float breakRemaining_=0, breakDuration_=0, breakTilt_=0;
 };

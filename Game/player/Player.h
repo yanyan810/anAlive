@@ -1,7 +1,8 @@
-﻿#pragma once
+#pragma once
 #include "Object3d.h"
 #include "FPSMotion.h"
 #include "PlayerHitReaction.h"
+#include "PlayerFastStatus.h"
 #include "WeaponSystem.h"
 #include "StageWorld.h"
 namespace yanEngine { class Input; }
@@ -26,7 +27,7 @@ public:
     int32_t UpdateShooting(const yanEngine::Input& input, float dt, bool allowFire, bool allowReload,
         bool cancelBurst = true, WeaponShotTimes* times = nullptr);
     void SetStage(const StageWorld* world,const yanEngine::Vector3& position,const yanEngine::Vector3& rotation) {
-        stageWorld_=world; transform_.translate=position; transform_.rotate=rotation;
+        fastStatus_={}; stageWorld_=world; transform_.translate=position; transform_.rotate=rotation;
         motion_={}; motion_.legacyFloorY=position.y;
     }
     const yanEngine::Transform& GetTransform() const { return transform_; }
@@ -66,7 +67,7 @@ public:
     void RestoreWeaponForDebug(const WeaponRuntime& weapon) { currentWeapon_ = weapon; ++weaponEquipRevision_; }
     void ApplyDamage(float damage,const yanEngine::Vector3& direction={}) {
         if (hp_>0 && std::isfinite(damage) && damage>0) {
-            hp_=std::max(0.0f,hp_-damage); lastImpactDirection_=direction;
+            hp_=std::max(0.0f,hp_-damage); lastImpactDirection_=direction; if (IsDead()) fastStatus_={};
         }
     }
     float ApplyCombatDamage(float damage, const yanEngine::Vector3& direction) {
@@ -74,10 +75,16 @@ public:
         ApplyDamage(accepted,direction);
         return accepted;
     }
-    void AdvanceHitReaction(float dt) { hitReaction_.Advance(dt); }
+    void AdvanceHitReaction(float dt) { hitReaction_.Advance(dt); fastStatus_.Advance(dt); }
+    bool TryFastGrab(float seconds) { return !IsDead() && fastStatus_.TryGrab(seconds); }
+    bool IsFastGrabbed() const { return fastStatus_.grabTime>0; }
+    void ReleaseFastGrab() { fastStatus_.grabTime=0; }
+    void ApplyFastFluid(float seconds,float multiplier,float obscureSeconds) { if (!IsDead()) fastStatus_.ApplyFluid(seconds,multiplier,obscureSeconds); }
+    float FastFluidObscure() const { return fastStatus_.Obscure(); }
+    void ClearFastStatus() { fastStatus_={}; }
     float HitCameraRoll() const { return hitReaction_.CameraRoll(); }
     const yanEngine::Vector3& LastImpactDirection() const { return lastImpactDirection_; }
-    void ResetHPForDebug() { hp_ = 100.0f; hitReaction_={}; }
+    void ResetHPForDebug() { hp_ = 100.0f; hitReaction_={}; fastStatus_={}; }
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
     struct DebugState {
         yanEngine::Transform transform;
@@ -87,20 +94,21 @@ public:
         StageWorld::PlayerMotion motion;
         yanEngine::Vector3 impactDirection{};
         PlayerHitReaction hitReaction;
+        PlayerFastStatus fastStatus;
     };
     void RefreshDebug() { RefreshVisuals(); }
-    DebugState CaptureDebug() const { return {transform_,settings_,currentWeapon_,hp_,lookSensitivityMultiplier_,motion_,lastImpactDirection_,hitReaction_}; }
+    DebugState CaptureDebug() const { return {transform_,settings_,currentWeapon_,hp_,lookSensitivityMultiplier_,motion_,lastImpactDirection_,hitReaction_,fastStatus_}; }
     void RestoreDebug(const DebugState& state) {
         transform_=state.transform; settings_=state.settings; RestoreWeaponForDebug(state.weapon);
         hp_=state.hp; lookSensitivityMultiplier_=state.sensitivity;
         motion_=state.motion;
-        lastImpactDirection_=state.impactDirection; hitReaction_=state.hitReaction; SyncVisuals(0);
+        lastImpactDirection_=state.impactDirection; hitReaction_=state.hitReaction; fastStatus_=state.fastStatus; SyncVisuals(0);
     }
 #if defined(_DEBUG) && defined(_M_X64) && defined(USE_IMGUI)
     void RestoreLiveCheckpoint(DebugState&& state) noexcept {
         transform_=state.transform; settings_=state.settings; currentWeapon_=std::move(state.weapon); ++weaponEquipRevision_;
         hp_=state.hp; lookSensitivityMultiplier_=state.sensitivity; motion_=state.motion;
-        lastImpactDirection_=state.impactDirection; hitReaction_=state.hitReaction;
+        lastImpactDirection_=state.impactDirection; hitReaction_=state.hitReaction; fastStatus_=state.fastStatus;
     }
     void ApplyLiveWeapon(WeaponRuntime&& weapon) noexcept { currentWeapon_ = std::move(weapon); ++weaponEquipRevision_; }
     void StepLiveTestWeapon(float dt, bool shot, bool reload) {
@@ -129,6 +137,7 @@ private:
     float hp_ = 100.0f;
     yanEngine::Vector3 lastImpactDirection_{};
     PlayerHitReaction hitReaction_;
+    PlayerFastStatus fastStatus_;
     yanEngine::Transform transform_{{1.0f, 1.0f, 1.0f}, {}, {3.0f, 0.0f, -6.0f}};
     fpsMotion::Settings settings_;
     const GameSettings* gameSettings_ = nullptr;

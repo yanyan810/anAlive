@@ -23,12 +23,14 @@
       "collisionHeight": 2.11,
       "collisionRadius": 0.36000001430511475,
       "detectionRange": 20,
-      "senses": { "viewDistance": 20, "fieldOfView": 110, "detectionTime": 0.35, "loseSightTime": 2.0, "arrivalDistance": 0.6, "wanderRadius": 6, "wanderSpeedMultiplier": 0.45, "wanderWaitTime": 1.5, "investigateSpeedMultiplier": 1.0, "searchDuration": 4.0, "searchRadius": 5.0, "searchSpeedMultiplier": 0.85, "investigateUnreachableTime": 6.0, "memoryRetentionTime": 6.0, "memoryRecordInterval": 0.25, "memoryRecordDistance": 0.5, "searchDirectionPriority": 0.85 },
+      "senses": { "hearingRange": 18, "hearingSensitivity": 1.0, "viewDistance": 20, "fieldOfView": 110, "detectionTime": 0.35, "loseSightTime": 2.0, "arrivalDistance": 0.6, "wanderRadius": 6, "wanderSpeedMultiplier": 0.45, "wanderWaitTime": 1.5, "investigateSpeedMultiplier": 1.0, "searchDuration": 4.0, "searchRadius": 5.0, "searchSpeedMultiplier": 0.85, "investigateUnreachableTime": 6.0, "memoryRetentionTime": 6.0, "memoryRecordInterval": 0.25, "memoryRecordDistance": 0.5, "searchDirectionPriority": 0.85 },
       "displayName": "Normal",
       "hpMultiplier": 1,
       "id": "normal",
+      "knockdown": { "mass": 1, "resistance": 1, "contactImpact": 0.44, "recoverTime": 1.6, "chainScale": 0.72 },
       "partAsset": "resources/enemy/boss/normal.enemy.json",
-      "moveSpeed": 2.5,
+      "moveSpeed": 3.6,
+      "limbEffects": { "oneLegMove": 0.58, "noLegMove": 0.27, "oneArmAttack": 0.6, "noArmAttack": 0.2, "breakReactionTime": 0.24, "breakReactionAngle": 0.16 },
       "type": "Normal",
       "typeMarker": {
         "color": [
@@ -271,6 +273,10 @@
         0.35491400734282336,
         0.5350000262260437
       ]
-    }
+    },
+    {"id": "phase2_tank", "displayName": "Tank (Phase 2)", "type": "Tank", "partAsset": "resources/enemy/boss/phase2-tank.enemy.json", "visualScale": [0.53, 0.53, 0.53], "collisionRadius": 0.91, "collisionHeight": 2.92, "moveSpeed": 2.15, "attackDamage": 20, "attackRange": 2.3, "attackInterval": 1.4, "hpMultiplier": 1.5, "senses": {"viewDistance": 24, "fieldOfView": 112, "hearingRange": 21, "hearingSensitivity": 1}, "limbEffects": {"oneLegMove": 0.53, "noLegMove": 0.2, "oneArmAttack": 0.62, "noArmAttack": 0.2, "breakReactionTime": 0.24, "breakReactionAngle": 0.14}, "knockdown": {"mass": 3, "resistance": 2, "contactImpact": 0.5, "recoverTime": 2.4, "chainScale": 0.57}, "special": {"kind": "Tank"}},
+    {"id": "phase2_shooter", "displayName": "Shooter (Phase 2)", "type": "Normal", "partAsset": "resources/enemy/boss/phase2-shooter.enemy.json", "visualScale": [0.43, 0.43, 0.43], "collisionRadius": 0.37, "collisionHeight": 3.0, "moveSpeed": 3.65, "attackDamage": 0, "attackRange": 1.0, "attackInterval": 1, "hpMultiplier": 0.8, "senses": {"viewDistance": 36, "fieldOfView": 135, "hearingRange": 17, "hearingSensitivity": 0.8}, "limbEffects": {"oneLegMove": 0.55, "noLegMove": 0.2, "oneArmAttack": 0.6, "noArmAttack": 0, "breakReactionTime": 0.24, "breakReactionAngle": 0.16}, "knockdown": {"mass": 0.8, "resistance": 1, "contactImpact": 0.35, "recoverTime": 1.4, "chainScale": 0.65}, "special": {"kind": "Shooter", "shooterReinforcements": 1}},
+    {"id": "phase2_fast", "displayName": "Fast (Phase 2)", "type": "Fast", "partAsset": "resources/enemy/boss/phase2-fast.enemy.json", "visualScale": [0.46, 0.46, 0.46], "collisionRadius": 0.53, "collisionHeight": 1.4, "moveSpeed": 4.6, "attackDamage": 6, "attackRange": 1.25, "attackInterval": 0.78, "hpMultiplier": 0.74, "senses": {"viewDistance": 20, "fieldOfView": 100, "hearingRange": 23, "hearingSensitivity": 1}, "limbEffects": {"oneLegMove": 0.65, "noLegMove": 0.26, "oneArmAttack": 0.7, "noArmAttack": 0.25, "breakReactionTime": 0.23, "breakReactionAngle": 0.14}, "knockdown": {"mass": 0.9, "resistance": 1.1, "contactImpact": 0.38, "recoverTime": 1.2, "chainScale": 0.65}, "special": {"kind": "Fast"}},
+    {"id": "phase2_shooter_alarm", "displayName": "Shooter Alarm (Internal)", "type": "Normal", "partAsset": "resources/enemy/boss/phase2-shooter-alarm.enemy.json", "visualScale": [0.55, 0.55, 0.55], "collisionRadius": 0.28, "collisionHeight": 0.78, "moveSpeed": 0, "attackDamage": 0, "attackRange": 0, "attackInterval": 1, "hpMultiplier": 0.59, "senses": {"viewDistance": 0, "fieldOfView": 0, "hearingRange": 0}, "knockdown": {"resistance": 0}, "special": {"kind": "Alarm"}}
   ]
 }

@@ -50,6 +50,36 @@ struct EnemyAI {
     uint32_t attacksThisUpdate = 0;
     bool pursuitOrdered=false; // Latched by recognition or an alert; cleared only on AI reset/respawn.
     bool rangedRetreating=false;
+    bool hasHeardSound=false, investigatingSound=false;
+    yanEngine::Vector3 lastHeard{};
+    float HearingRange(float capability=1) const {
+        return settings.senses.hearingRange*settings.senses.hearingSensitivity*capability;
+    }
+    const yanEngine::Vector3& InvestigationTarget() const { return investigatingSound ? lastHeard : lastSeen; }
+    bool HearSound(const yanEngine::Vector3& position,const yanEngine::Vector3& source,float capability=1) {
+        const float range=HearingRange(capability);
+        const float soundDistance=StageLength(source-position);
+        if (paused || state==EnemyState::Dead || !std::isfinite(range) || range<=0 ||
+            !std::isfinite(soundDistance) || soundDistance>range) return false;
+        // A burst from the same spot must not reset an investigation/search or its route budget.
+        if (!pursuitOrdered && investigatingSound && hasHeardSound &&
+            StageLength(source-lastHeard)<=settings.senses.arrivalDistance) return true;
+        hasHeardSound=true;
+        lastHeard=source;
+        if (pursuitOrdered) return true; // Never downgrade established visual/ally pursuit.
+        investigatingSound=true;
+        state=EnemyState::Investigate;
+        moveTarget=source;
+        navigation.CancelPlan();
+        navigation={};
+        lostTime=0;
+        lastSeenReached=false;
+        investigateUnreachable=false;
+        investigateBlockedTime=0;
+        investigateFailure=EnemyPathState::None;
+        investigateFailureReason=EnemyPathFailure::None;
+        return true;
+    }
     bool paused=false, hasLastSeen=false, inFov=false, occluded=false, visible=false;
     float detection=0, lostTime=0, wanderWait=0;
     float searchElapsed=0, searchRetry=0, investigateBlockedTime=0, currentSpeed=0;
@@ -80,18 +110,20 @@ struct EnemyAI {
     }
     void OrderPursuit(const yanEngine::Vector3& target) {
         if (!pursuitOrdered) { navigation={}; state=EnemyState::Chase; }
+        investigatingSound=false;
         pursuitOrdered=true; hasLastSeen=true; lastSeen=moveTarget=target; lostTime=0;
         lastSeenReached=false; investigateUnreachable=false; investigateBlockedTime=0;
     }
     void BeginSearch(const yanEngine::Vector3& position,bool unreachable) {
         state=EnemyState::Search; searchElapsed=0; searchRetry=0; searchPointsVisited=0; searchFinishing=false;
-        lastSeenReached=!unreachable; investigateUnreachable=unreachable;
-        searchCenter=unreachable ? position : lastSeen; moveTarget=searchCenter; navigation={};
+        lastSeenReached=!investigatingSound && !unreachable; investigateUnreachable=unreachable;
+        searchCenter=unreachable ? position : InvestigationTarget(); moveTarget=searchCenter; navigation={};
         searchFailure=EnemyPathFailure::None; searchCandidatesRejected=0;
         checkedSearchCount=1; checkedSearchPoints[0]=position;
         searchCandidateOffset=0;
     }
     void BeginWander(const yanEngine::Vector3& position) {
+        investigatingSound=false;
         wanderCenter=position;
         state=EnemyState::Wander; wanderWait=settings.senses.wanderWaitTime; navigation={};
     }
@@ -102,7 +134,7 @@ struct EnemyAI {
         const float leg=std::min(s.searchRadius,std::max(.5f,moveSpeed*s.searchSpeedMultiplier*.75f));
         struct Candidate { yanEngine::Vector3 point{}; float score=0; };
         std::array<Candidate,16> candidates{}; size_t count=0;
-        const float priority=memory.hasDirection ? std::clamp(s.searchDirectionPriority,0.0f,1.0f) : 0;
+        const float priority=!investigatingSound && memory.hasDirection ? std::clamp(s.searchDirectionPriority,0.0f,1.0f) : 0;
         const float yaw=std::atan2(memory.escapeDirection.x,memory.escapeDirection.z);
         constexpr float kSearchCandidateAngles[]={0,.5235988f,-.5235988f,1.0471976f,-1.0471976f,1.5707963f,-1.5707963f,3.14159265f};
         for (int32_t attempt=0;attempt<16;++attempt) {

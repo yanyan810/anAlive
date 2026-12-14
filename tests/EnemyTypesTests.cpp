@@ -34,6 +34,35 @@ int main() {
             auto invalidCollision=valid; invalidCollision["enemies"][0][field]=value; reject(invalidCollision);
         }
     }
+    auto badKnockdown=valid;
+    badKnockdown["enemies"][0]["knockdown"]["mass"]=0;
+    reject(badKnockdown);
+    badKnockdown["enemies"][0]["knockdown"]={{"chainScale",1.1}};
+    reject(badKnockdown);
+    EnemyKnockdown slideOnce,slideSplit;
+    const EnemyKnockdownSettings kd{};
+    assert(slideOnce.Begin(kd,3,{0,0,1},1,0));
+    assert(slideSplit.Begin(kd,3,{0,0,1},1,0));
+    const float singleStep=slideOnce.Advance(.3f);
+    float splitStep=0;
+    for (int i=0;i<30;++i) splitStep+=slideSplit.Advance(.01f);
+    assert(Near(singleStep,splitStep));
+    assert(slideOnce.ChainImpact(kd,{0,0,1})>0 && slideOnce.ChainImpact(kd,{1,0,0})==0);
+    slideOnce.Advance(2);
+    assert(!slideOnce.Active() && slideOnce.Tilt()==0);
+    const auto& normalDefinition=*definitions.Find("normal");
+    assert(normalDefinition.moveSpeed>2.5f && Near(normalDefinition.attackDamage,5) && normalDefinition.senses.hearingRange>0);
+    assert(normalDefinition.limbEffects.noLegMove>0 && normalDefinition.limbEffects.noLegMove<normalDefinition.limbEffects.oneLegMove &&
+        normalDefinition.limbEffects.oneLegMove<1);
+    assert(normalDefinition.limbEffects.noArmAttack>0 && normalDefinition.limbEffects.noArmAttack<normalDefinition.limbEffects.oneArmAttack &&
+        normalDefinition.limbEffects.oneArmAttack<1 && normalDefinition.limbEffects.breakReactionTime>0);
+    assert(old.Find("tank")->senses.hearingRange==0 && old.Find("tank")->limbEffects.oneLegMove==1);
+    for (const auto* key : {"oneLegMove","noLegMove","oneArmAttack","noArmAttack","breakReactionTime","breakReactionAngle"}) {
+        auto invalidEffect=valid; invalidEffect["enemies"][1]["limbEffects"][key]=1.1f; reject(invalidEffect);
+    }
+    for (const auto* key : {"hearingRange","hearingSensitivity"}) {
+        auto invalidHearing=valid; invalidHearing["enemies"][1]["senses"][key]=-1; reject(invalidHearing);
+    }
     const auto& tank=*definitions.Find("tank"); const auto& fast=*definitions.Find("fast");
     assert(Near(tank.collisionRadius,.45f) && Near(tank.collisionHeight,4.07f));
     assert(Near(fast.collisionRadius,.29f) && Near(fast.collisionHeight,2.58f));
@@ -65,7 +94,10 @@ int main() {
         assert(Near(scale.x,2*expected.at(0).get<float>()));
         assert(Near(scale.y,2*expected.at(1).get<float>()));
         assert(Near(scale.z,2*expected.at(2).get<float>()));
-        assert(d.typeMarker.enabled==(d.type!=EnemyType::Normal));
+        // Legacy categories still use markers. Distinct Phase 2 silhouettes do not.
+        if (d.special.kind!=EnemySpecial::Kind::None || d.special.alarmObject)
+            assert(!d.typeMarker.enabled);
+        else assert(d.typeMarker.enabled==(d.type!=EnemyType::Normal));
         const yanEngine::Vector3 position{3,0,7}, rotation{0,.7f,0};
         const auto world=yanEngine::Matrix4x4::MakeAffineMatrix(scale,rotation,position);
         const auto parts=MakeEnemyParts({{0,0,0},{1,2.48f,1}});
@@ -87,6 +119,13 @@ int main() {
         const auto markerOrigin=EnemyPartTransformPoint({-2,2.8f,0},world);
         assert(!RaycastEnemyParts(parts,world,markerOrigin,markerPosition-markerOrigin,20,hit));
     }
+    assert(definitions.Find("phase2_tank")->special.kind==EnemySpecial::Kind::Tank);
+    assert(definitions.Find("phase2_shooter")->special.kind==EnemySpecial::Kind::Shooter);
+    assert(definitions.Find("phase2_fast")->special.kind==EnemySpecial::Kind::Fast);
+    assert(definitions.Find("phase2_shooter_alarm")->special.alarmObject);
+    auto invalidSpecial=valid; invalidSpecial["enemies"][0]["special"]={{"kind","Unknown"}}; reject(invalidSpecial);
+    invalidSpecial=valid; invalidSpecial["enemies"][0]["special"]={{"kind","Shooter"},{"alarmLife",0}}; reject(invalidSpecial);
+    invalidSpecial=valid; invalidSpecial["enemies"][0]["special"]={{"kind","Fast"},{"escapePresses",0}}; reject(invalidSpecial);
     auto bad=valid; bad["enemies"][0]["type"]="Unknown"; reject(bad);
     bad=valid; bad["enemies"][0]["id"]=""; reject(bad);
     bad=valid; bad["enemies"].push_back(bad["enemies"][0]); reject(bad);
@@ -134,7 +173,7 @@ int main() {
     // Bomber now uses normal pursuit, including inside its former retreat range.
     const auto& bomber=*definitions.Find("bomber");
     assert(!bomber.IsRanged() && definitions.Find("ranged")->IsRanged());
-    assert(bomber.moveSpeed>0 && Near(bomber.moveSpeed,definitions.Find("normal")->moveSpeed));
+    assert(Near(bomber.moveSpeed,2.5f)); // Normal was sped up; preserve Bomber's own tuning.
     EnemyAI slow; slow.settings={bomber.detectionRange,bomber.attackRange,bomber.moveSpeed,
         bomber.attackDamage,bomber.attackInterval,bomber.IsRanged(),bomber.minRange,bomber.maxRange};
     slow.settings.senses={bomber.detectionRange,360,0};

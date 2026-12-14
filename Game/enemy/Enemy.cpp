@@ -19,7 +19,7 @@ std::optional<Enemy::LiveCheckpoint> Enemy::CaptureLiveCheckpoint() const {
     // Detached model chunks have GPU objects; the Phase 2 checkpoint supports face shards.
     if (!detachedParts_.empty() || visuals_.size() != parts_.size()) return std::nullopt;
     LiveCheckpoint state{definition_.id, spawnId_, nextSpawnOrder_, position_, rotation_, explosionCenter_,
-        ai_, animation_, {}, {}, faceShards_, random_, attackCount_, lastAttackDamage_, attackFlash_,
+        ai_, animation_, knockdown_, {}, {}, faceShards_, random_, attackCount_, lastAttackDamage_, attackFlash_,
         explosionTime_, blastHitTime_, lastBlastDamage_, parts_.deathProcessed, exploded_};
     for (size_t i = 0; i < parts_.size(); ++i) {
         const auto& part = parts_[i];
@@ -57,6 +57,7 @@ void Enemy::RestoreLiveCheckpoint(LiveCheckpoint&& state) noexcept {
     nextSpawnOrder_ = state.nextOrder;
     ai_ = std::move(state.ai);
     animation_ = state.animation;
+    knockdown_ = state.knockdown;
     faceShards_ = std::move(state.faces);
     random_ = state.random;
     attackCount_ = state.attacks;
@@ -262,11 +263,13 @@ void Enemy::RetireFromPool() {
     faceShards_.clear(); detachedParts_.clear();
     explosionTime_=0; blastHitTime_=0;
     animation_.Reset();
+    knockdown_={};
     attractionNavigation_.reset();
 }
 void Enemy::ResetForSpawn(uint64_t spawnId,const std::string& trigger,const yanEngine::Vector3& position,const yanEngine::Vector3& rotation) {
     RetireFromPool();
     definition_=spawnDefinition_; parts_=spawnParts_; ai_=spawnAI_;
+    SpecialPresentation(false,0);
     position_=position; rotation_=rotation; scale_={2,2,2};
     ai_.random=static_cast<uint32_t>(spawnId)^0x9e3779b9u;
     SetSpawnIdentity(spawnId,trigger);
@@ -274,7 +277,7 @@ void Enemy::ResetForSpawn(uint64_t spawnId,const std::string& trigger,const yanE
     exploded_=false; explosionCenter_={}; lastBlastDamage_=0;
     breakMode_=FragmentMode::Face; detachedSettings_={};
     maxFacesPerBreak_=64; faceLifetime_=5; spreadPower_=1.5f; outwardPower_=1.5f;
-    showPartColliders_=false; showMovementCollider_=false; showExplosionRange_=true;
+    showPartColliders_=false; showMovementCollider_=false; showExplosionRange_=true; showHearingRange_=false;
     random_.seed(static_cast<uint32_t>(spawnId)^0x9e3779b9u);
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
     dimensionFileStatus_.clear();
@@ -292,11 +295,27 @@ void Enemy::ResetForSpawn(uint64_t spawnId,const std::string& trigger,const yanE
 void Enemy::ApplyDefinition(const EnemyDefinition& definition,const std::shared_ptr<const EnemyRenderAsset>& renderAsset) {
     definition_=definition;
     animation_.Reset();
+    knockdown_={};
     ai_={}; exploded_=false;
     ai_.settings={definition.detectionRange,definition.attackRange,definition.moveSpeed,
         definition.attackDamage,definition.attackInterval,definition.IsRanged(),definition.minRange,definition.maxRange};
     ai_.settings.senses=definition.senses;
     ai_.settings.preferredRange=definition.preferredRange;
+    animation_.settings.bridgeGait=definition.special.kind==EnemySpecial::Kind::Fast;
+    if (animation_.settings.bridgeGait) {
+        animation_.settings.armLowerAngle=0;
+        animation_.settings.walkHz=2.55f;
+        animation_.settings.armSwing=.18f;
+        animation_.settings.legSwing=.15f;
+    } else {
+        const EnemyProceduralAnimationSettings defaults;
+        animation_.settings.armLowerAngle=defaults.armLowerAngle;
+        animation_.settings.walkHz=defaults.walkHz;
+        animation_.settings.armSwing=defaults.armSwing;
+        animation_.settings.legSwing=defaults.legSwing;
+    }
+    if (definition.special.alarmObject) animation_.settings.enabled=false;
+    SpecialPresentation(false,0);
     if (definition.partAsset) {
         asset_=renderAsset ? renderAsset : PrepareAssetModels(definition.partAsset);
         parts_=asset_->source->Instantiate(definition.hpMultiplier);
@@ -437,6 +456,13 @@ EnemyBulletHitResult Enemy::ApplyBulletDamage(size_t part, float damage, const y
     const bool detonate = IsBomberDetonationHit(definition_.type, LegacyRoleType(parts_[part].role), damage, IsDead()) &&
         (parts_[part].usesLocalHp || parts_[part].sharedGroup<parts_.hpGroups.size());
     EnemyBulletHitResult result;
+    if (specialGuard_ && definition_.special.kind==EnemySpecial::Kind::Tank &&
+        (parts_[part].role==EnemyPartRole::Body || parts_[part].name=="eye_l" || parts_[part].name=="eye_r")) {
+        const auto m=yanEngine::Matrix4x4::MakeAffineMatrix({1,1,1},rotation_,{});
+        const auto front=EnemyPartTransformPoint({-1,0,0},m);
+        if (StageDot(front,direction)<-.38f*StageLength(direction))
+            damage*=definition_.special.rules.tankGuardDamageMultiplier;
+    }
     result.damage = ApplyDamage(part, damage, direction);
     if (!detonate) return result;
 
@@ -547,9 +573,12 @@ void Enemy::ApplyPartHits(const std::vector<PartDamage>& hits,const yanEngine::V
     if (hits.empty()) return;
     std::vector<float> shared(parts_.hpGroups.size(),0);
     float maxLoss=0;
+    std::vector<size_t> broken;
     for (const auto& hit:hits) {
         auto& part=parts_[hit.index];
+        const bool intact=!part.Destroyed();
         const float local=part.usesLocalHp ? ReduceEnemyHp(part.hp,hit.local) : 0;
+        if (intact && part.Destroyed()) broken.push_back(hit.index);
         maxLoss=std::max(maxLoss,local);
         if (part.sharedGroup<shared.size()) {
             auto& groupDamage=shared[part.sharedGroup];
@@ -564,8 +593,7 @@ void Enemy::ApplyPartHits(const std::vector<PartDamage>& hits,const yanEngine::V
         maxLoss=std::max(maxLoss,ReduceEnemyHp(parts_.hpGroups[i].hp,shared[i]));
     if (maxLoss<=0) return;
     if (EnemyPartsDead(parts_)) Die(direction);
-    else for (const auto& hit:hits)
-        if (parts_[hit.index].Destroyed()) DetachPart(hit.index,direction);
+    else for (const auto index:broken) BreakLivingPart(index,direction);
     if (blast) {
         lastBlastDamage_=maxLoss;
         blastHitTime_=.35f;
@@ -576,12 +604,18 @@ float Enemy::ApplyDamage(EnemyPartType type,float damage,const yanEngine::Vector
     return ApplyDamage(FindLegacyPart(type),damage,shotDirection);
 }
 float Enemy::ApplyDamage(size_t index, float damage, const yanEngine::Vector3& shotDirection) {
-    if (IsDead()) return 0;
+    if (IsDead() || index>=parts_.size()) return 0;
+    const bool intact=!parts_[index].Destroyed();
     const float lost = DamageEnemyPart(parts_, index, damage);
     if (lost <= 0) return lost;
     if (EnemyPartsDead(parts_)) Die(shotDirection);
-    else if (parts_[index].Destroyed()) DetachPart(index,shotDirection);
+    else if (intact && parts_[index].Destroyed()) BreakLivingPart(index,shotDirection);
     return lost;
+}
+void Enemy::BreakLivingPart(size_t index,const yanEngine::Vector3& shotDirection) {
+    DetachPart(index,shotDirection);
+    animation_.ReactToBreak(EnemyProceduralAnimation::AnimationPart(parts_[index]),
+        definition_.limbEffects.breakReactionTime,definition_.limbEffects.breakReactionAngle);
 }
 void Enemy::BreakForImpact(const yanEngine::Vector3& direction,float launchPower,float groundHeight) {
     detachedSettings_.launchPower=launchPower;
@@ -671,11 +705,121 @@ void Enemy::ShowHitFeedback(EnemyPartType type) { ShowHitFeedback(FindLegacyPart
 void Enemy::ShowHitFeedback(size_t index) {
     if (index<parts_.size()) parts_[index].flashRemaining=0.2f;
 }
+namespace {
+float SideLimbMultiplier(const EnemyParts& parts,EnemyPartType left,EnemyPartType right,float oneLost,float bothLost) {
+    // Do not penalize an archetype for limbs it did not spawn with. Multiple
+    // pieces using the same canonical side still count as one limb.
+    bool leftPresent=false, rightPresent=false, leftAlive=false, rightAlive=false;
+    for (const auto& part:parts) {
+        const auto type=EnemyProceduralAnimation::AnimationPart(part);
+        if (type==left) { leftPresent=true; leftAlive|=!part.Destroyed(); }
+        if (type==right) { rightPresent=true; rightAlive|=!part.Destroyed(); }
+    }
+    const int lost=static_cast<int>(leftPresent && !leftAlive)+static_cast<int>(rightPresent && !rightAlive);
+    return lost==2 ? bothLost : (lost==1 ? oneLost : 1.0f);
+}
+}
+bool Enemy::SpecialPartAlive(std::string_view name) const {
+    for (const auto& part:parts_) if (part.name==name) return !part.Destroyed();
+    return false;
+}
+bool Enemy::SpecialRemovePart(std::string_view name) {
+    if (IsDead()) return false;
+    for (size_t i=0;i<parts_.size();++i) if (parts_[i].name==name) {
+        auto& p=parts_[i];
+        if (p.Destroyed() || p.deathOnZero || !p.usesLocalHp || !p.breakable) return false;
+        p.hp=0; // The thrown head has its own pooled object; don't produce a duplicate shard.
+        return true;
+    }
+    return false;
+}
+bool Enemy::SpecialRestorePart(std::string_view name) {
+    if (IsDead()) return false;
+    for (size_t i=0;i<parts_.size();++i) if (parts_[i].name==name && parts_[i].Destroyed()) {
+        auto& p=parts_[i];
+        if (p.detachedOnDeath || !p.usesLocalHp || p.maxHp<=0) return false;
+        p.hp=p.maxHp; p.flashRemaining=.18f;
+        if (i<visuals_.size()) visuals_[i].visible=true;
+        return true;
+    }
+    return false;
+}
+yanEngine::Vector3 Enemy::SpecialPartCenter(std::string_view name) const {
+    for (size_t i=0;i<parts_.size();++i) if (parts_[i].name==name)
+        return EnemyPartTransformPoint((parts_[i].bounds.min+parts_[i].bounds.max)*.5f,PartWorldMatrix(i));
+    return position_+yanEngine::Vector3{0,definition_.collisionHeight*.65f,0};
+}
+float Enemy::SpecialRemainingHp() const {
+    float sum=0;
+    for (const auto& part:parts_) sum+=part.hp;
+    for (const auto& group:parts_.hpGroups) sum+=group.hp;
+    return sum;
+}
+float Enemy::HearingCapability() const {
+    if (definition_.special.kind!=EnemySpecial::Kind::Tank) return 1;
+    return .5f*(static_cast<float>(SpecialPartAlive("ear_l"))+static_cast<float>(SpecialPartAlive("ear_r")));
+}
+float Enemy::SpecialVisionMultiplier() const {
+    if (definition_.special.kind==EnemySpecial::Kind::Tank)
+        return .5f*(static_cast<float>(SpecialPartAlive("eye_l"))+static_cast<float>(SpecialPartAlive("eye_r")));
+    if (definition_.special.kind==EnemySpecial::Kind::Shooter) {
+        float result=SpecialPartAlive("eye_center") ? .35f : 0.f;
+        if (SpecialPartAlive("Head")) {
+            if (SpecialPartAlive("eye_l")) result+=.325f;
+            if (SpecialPartAlive("eye_r")) result+=.325f;
+        }
+        return result;
+    }
+    return 1;
+}
+float Enemy::MoveSpeedMultiplier() const {
+    if (definition_.limbEffects.oneLegMove==1 && definition_.limbEffects.noLegMove==1) return 1;
+    return SideLimbMultiplier(parts_,EnemyPartType::LeftLeg,EnemyPartType::RightLeg,
+        definition_.limbEffects.oneLegMove,definition_.limbEffects.noLegMove);
+}
+float Enemy::AttackDamageMultiplier() const {
+    if (definition_.limbEffects.oneArmAttack==1 && definition_.limbEffects.noArmAttack==1) return 1;
+    return SideLimbMultiplier(parts_,EnemyPartType::LeftArm,EnemyPartType::RightArm,
+        definition_.limbEffects.oneArmAttack,definition_.limbEffects.noArmAttack);
+}
+bool Enemy::TryKnockdown(float impact,const yanEngine::Vector3& direction,uint32_t chainDepth) {
+    if (IsDead() || ai_.paused || !knockdown_.Begin(definition_.knockdown,impact,direction,MoveSpeedMultiplier(),chainDepth))
+        return false;
+    ai_.attacksThisUpdate=0;
+    ai_.currentSpeed=0;
+    ai_.navigation={};
+    attractionNavigation_.reset();
+    return true;
+}
+bool Enemy::TryChainKnockdown(Enemy& target,const yanEngine::Vector3& direction) {
+    if (!IsKnockedDown() || ai_.paused) return false;
+    const float impact=knockdown_.ChainImpact(definition_.knockdown,direction);
+    if (impact<=0 || !target.TryKnockdown(impact,direction,knockdown_.depth+1)) return false;
+    knockdown_.chainSpent=true;
+    return true;
+}
 float Enemy::Update(float dt, const yanEngine::Vector3& playerPosition,const StageWorld* world,float playerEyeHeight,
     int32_t navigationBudget,float speedMultiplier,const std::optional<yanEngine::Vector3>& attraction) {
     const auto previous = position_;
     const bool dead=IsDead();
+    speedMultiplier*=MoveSpeedMultiplier();
     float attackDamage=0;
+    if (IsKnockedDown()) {
+        ai_.attacksThisUpdate=0;
+        ai_.currentSpeed=0;
+        if (!ai_.paused) {
+            const float distance=knockdown_.Advance(dt);
+            if (distance>0) {
+                yanEngine::Vector3 destination;
+                if (EnemyNavigation::FollowSurface(world,position_,position_+knockdown_.direction*distance,
+                    definition_.collisionRadius,definition_.collisionHeight,destination)) position_=destination;
+                else knockdown_.slideSpeed=0;
+            }
+        }
+        animation_.Advance(ai_.paused ? 0.0f : dt,false,parts_);
+        UpdateVisuals(dt);
+        return 0;
+    }
     if (attraction && !dead && !ai_.paused && ai_.settings.moveSpeed>0 && speedMultiplier>0) {
         if (!attractionNavigation_) attractionNavigation_.emplace();
         ai_.attacksThisUpdate=0;
@@ -688,13 +832,16 @@ float Enemy::Update(float dt, const yanEngine::Vector3& playerPosition,const Sta
             attractionNavigation_.reset();
             ai_.navigation={};
         }
+        const float view=ai_.settings.senses.viewDistance;
+        ai_.settings.senses.viewDistance=view*SpecialVisionMultiplier();
         attackDamage=ai_.Update(position_,rotation_,playerPosition,dt,dead,world,
             definition_.collisionRadius,definition_.collisionHeight,playerEyeHeight,navigationBudget,speedMultiplier);
+        ai_.settings.senses.viewDistance=view;
     }
     const bool moving = !IsDead() && std::hypot(position_.x-previous.x, position_.z-previous.z) > 1e-6f;
     animation_.Advance(dt, moving, parts_);
     UpdateVisuals(dt);
-    return attackDamage;
+    return attackDamage*AttackDamageMultiplier();
 }
 void Enemy::UpdateVisuals(float dt) {
     blastHitTime_ = std::max(0.0f, blastHitTime_ - std::max(0.0f, dt));
@@ -713,7 +860,7 @@ void Enemy::UpdateVisuals(float dt) {
     for (auto& part:parts_) part.flashRemaining=std::max(0.0f,part.flashRemaining-std::max(0.0f,dt));
     object_.SetTranslate(position_);
     object_.SetRotate(rotation_);
-    const auto visualScale=definition_.VisualScale(scale_);
+    const auto visualScale=definition_.VisualScale(scale_)*specialScale_;
     object_.SetScale(visualScale);
     object_.SetMaterialColor(blastHitTime_ > 0 ? yanEngine::Vector4{1, .08f, .02f, 1} : yanEngine::Vector4{1,1,1,1});
     object_.SetEnableLighting(blastHitTime_ > 0 ? 0 : 1);
@@ -727,7 +874,32 @@ void Enemy::UpdateVisuals(float dt) {
     }
     // The base object retains the gameplay transform. Part raycasts and debug
     // boxes use the same animated matrices as the following render objects.
-    const auto pose = animation_.Sample(parts_, visualScale, !IsDead());
+    auto pose = animation_.Sample(parts_, visualScale, !IsDead());
+    pose.guard=specialGuard_;
+    pose.root.m[3][1]+=specialLift_;
+    if (specialMotion_!=0 && !definition_.special.alarmObject) pose.root.m[3][1]+=specialMotion_;
+    const float fallTilt=IsKnockedDown() ? knockdown_.Tilt() : 0.0f;
+    if (fallTilt>0) {
+        const float c=std::cos(rotation_.y), s=std::sin(rotation_.y);
+        const float localX=c*knockdown_.direction.x-s*knockdown_.direction.z;
+        const float localZ=s*knockdown_.direction.x+c*knockdown_.direction.z;
+        const auto fall=yanEngine::Matrix4x4::RotateXYZ(fallTilt*localZ,0,-fallTilt*localX);
+        pose.root=yanEngine::Matrix4x4::Multiply(pose.root,fall);
+        // Keep the complete transformed body at or above its floor plane.
+        float lowest=0;
+        for (const auto& part : parts_) {
+            if (part.Destroyed()) continue;
+            const auto transform=animation_.TransformFor(pose,&part,visualScale,{},{});
+            const auto matrix=yanEngine::Matrix4x4::MakeAffineMatrix(visualScale,transform.rotate,transform.translate);
+            for (int corner=0; corner<8; ++corner) {
+                const yanEngine::Vector3 point{(corner&1) ? part.bounds.max.x : part.bounds.min.x,
+                    (corner&2) ? part.bounds.max.y : part.bounds.min.y,
+                    (corner&4) ? part.bounds.max.z : part.bounds.min.z};
+                lowest=std::min(lowest,EnemyPartTransformPoint(point,matrix).y);
+            }
+        }
+        pose.root.m[3][1]-=lowest;
+    }
     if (!splitVisuals_ && fallbackVisual_) {
         const auto render = animation_.TransformFor(pose, nullptr, visualScale, rotation_, position_);
         fallbackVisual_->SetTranslate(render.translate); fallbackVisual_->SetRotate(render.rotate);
@@ -740,8 +912,9 @@ void Enemy::UpdateVisuals(float dt) {
         if (!visuals_[i].object) continue;
         auto& obj = *visuals_[i].object;
         const auto render = animation_.TransformFor(pose, &parts_[i], visualScale, rotation_, position_);
-        obj.SetTranslate(asset_ && asset_->source->model ? position_ : render.translate);
-        obj.SetRotate(asset_ && asset_->source->model ? rotation_ : render.rotate);
+        const bool importedBindPose=asset_ && asset_->source->model && fallTilt<=0;
+        obj.SetTranslate(importedBindPose ? position_ : render.translate);
+        obj.SetRotate(importedBindPose ? rotation_ : render.rotate);
         obj.SetScale(visualScale);
         yanEngine::Vector4 color{1,1,1,1};
         switch (parts_[i].DamageState()) {
@@ -750,6 +923,11 @@ void Enemy::UpdateVisuals(float dt) {
         case EnemyPartDamageState::Critical: color = {.59f,.06f,.06f,1}; break;
         default: break;
         }
+        if (definition_.special.alarmObject) {
+            const float glow=.58f+.4f*std::sin(specialMotion_*14.f);
+            color={1,glow*.48f,glow*.27f,1};
+        }
+        if (specialTint_>0) { color.y*=1.f-.58f*specialTint_; color.z*=1.f-.68f*specialTint_; }
         if (parts_[i].flashRemaining>0) color={1,1,.3f,1};
         if (blastHitTime_ > 0) color = {1, .08f, .02f, 1};
         obj.SetEnableLighting(blastHitTime_ > 0 ? 0 : 1);
@@ -895,6 +1073,13 @@ void Enemy::DrawImGui() {
         locomotion == EnemyLocomotionPose::MissingLeftLeg ? "Missing Left Leg" : "Missing Right Leg");
     ImGui::Text("Last Enemy Attack: %s | Attack Count: %llu", attackFlash_ > 0 ? "HIT" : "-", attackCount_);
     ImGui::Text("Last applied damage: %.0f | Attack Cooldown: %.2f", lastAttackDamage_, ai_.cooldown);
+    ImGui::Text("Limb Effects: movement x%.2f, attack x%.2f%s",MoveSpeedMultiplier(),AttackDamageMultiplier(),
+        animation_.IsReactingToBreak() ? " (break reaction)" : "");
+    ImGui::Checkbox("Show Enemy Hearing (cyan)", &showHearingRange_);
+    ImGui::SliderFloat("Hearing Range", &ai_.settings.senses.hearingRange, 0, 100);
+    ImGui::SliderFloat("Hearing Sensitivity", &ai_.settings.senses.hearingSensitivity, 0, 4);
+    if (ai_.hasHeardSound) ImGui::Text("Last Sound: (%.2f, %.2f, %.2f)%s",ai_.lastHeard.x,ai_.lastHeard.y,ai_.lastHeard.z,
+        ai_.investigatingSound ? " (investigating)" : "");
     ImGui::SliderFloat("Detection Range", &ai_.settings.senses.viewDistance, 1, 50);
     ImGui::SliderFloat("Attack Range", &ai_.settings.attackRange, .2f, 30);
     ImGui::SliderFloat("Enemy Move Speed", &ai_.settings.moveSpeed, 0, 10);
@@ -956,7 +1141,8 @@ void Enemy::DrawPartDebug(const yanEngine::Matrix4x4& vp,const yanEngine::Vector
     const auto project = [&](const yanEngine::Vector4& point) {
         return enemyDebugProjection::ToScreen(point, {screenMin.x, screenMin.y}, {screenMax.x, screenMax.y});
     };
-    if (movement || explosion) {
+    const bool hearing = showHearingRange_ && !IsDead();
+    if (movement || explosion || hearing) {
         // This upright cylinder represents movement/separation, not the shootable parts.
         const auto line = [&](const yanEngine::Vector3& from, const yanEngine::Vector3& to, ImU32 color) {
             auto a = enemyDebugProjection::ToClip(from, vp);
@@ -976,6 +1162,25 @@ void Enemy::DrawPartDebug(const yanEngine::Matrix4x4& vp,const yanEngine::Vector
             line(a,b,IM_COL32(70,255,170,255)); line(a+height,b+height,IM_COL32(70,255,170,255));
             if (i%8==0) line(a,a+height,IM_COL32(70,255,170,255));
         }
+        }
+        if (hearing) {
+            constexpr int segments=32;
+            constexpr ImU32 rangeColor=IM_COL32(30,200,255,180), eventColor=IM_COL32(50,255,255,255);
+            const float radius=ai_.HearingRange(HearingCapability()), turn=6.28318530718f;
+            const auto center=position_+yanEngine::Vector3{0,.05f,0};
+            if (radius>0) for (int i=0;i<segments;++i) {
+                const float a=i*turn/segments,b=(i+1)*turn/segments;
+                const float x=std::cos(a)*radius,y=std::sin(a)*radius,nx=std::cos(b)*radius,ny=std::sin(b)*radius;
+                line(center+yanEngine::Vector3{x,0,y},center+yanEngine::Vector3{nx,0,ny},rangeColor);
+                line(center+yanEngine::Vector3{x,y,0},center+yanEngine::Vector3{nx,ny,0},rangeColor);
+                line(center+yanEngine::Vector3{0,x,y},center+yanEngine::Vector3{0,nx,ny},rangeColor);
+            }
+            if (ai_.hasHeardSound) {
+                const auto point=ai_.lastHeard+yanEngine::Vector3{0,.05f,0};
+                line(center,point,eventColor);
+                for (const auto axis:{yanEngine::Vector3{.25f,0,0},yanEngine::Vector3{0,.25f,0},yanEngine::Vector3{0,0,.25f}})
+                    line(point-axis,point+axis,eventColor);
+            }
         }
         if (explosion) {
             // 判定は球なので水平円だけでなく縦の円も描き、高低差を含む範囲を示す。
@@ -1123,6 +1328,9 @@ Enemy::DebugState Enemy::CaptureDebug() const {
     state.definition=definition_; state.ai=ai_; state.parts=parts_;
     state.attractionNavigation=attractionNavigation_;
     state.animation=animation_;
+    state.knockdown=knockdown_;
+    state.specialGuard=specialGuard_; state.specialLift=specialLift_; state.specialMotion=specialMotion_;
+    state.specialTint=specialTint_; state.specialScale=specialScale_;
     state.position=position_; state.rotation=rotation_; state.scale=scale_;
     state.spawnId=spawnId_; state.trigger=spawnTriggerId_; state.nextOrder=nextSpawnOrder_;
     state.blastHitTime=blastHitTime_; state.lastBlastDamage=lastBlastDamage_;
@@ -1147,6 +1355,8 @@ void Enemy::RestoreDebug(const DebugState& state) {
     definition_=state.definition; ai_=state.ai; parts_=state.parts;
     attractionNavigation_=state.attractionNavigation;
     animation_=state.animation;
+    knockdown_=state.knockdown;
+    SpecialPresentation(state.specialGuard,state.specialLift,state.specialMotion,state.specialTint,state.specialScale);
     asset_=state.asset; visuals_.resize(parts_.size());
     exploded_=state.exploded; splitVisuals_=state.splitVisuals; hasHitBox_=state.hasHitBox;
     position_=state.position; rotation_=state.rotation; scale_=state.scale;

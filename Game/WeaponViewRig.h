@@ -27,8 +27,13 @@ private:
     yanEngine::Model* boundModel_=nullptr;
     std::string boundPrefix_;
     std::vector<uint32_t> partMeshes_;
+    struct GripContact {
+        yanEngine::Vector3 wrist{}, surface{};
+        bool valid=false;
+    };
+    std::array<GripContact,2> contacts_{};
     std::array<ArmIKPose,2> poses_{};
-    std::array<yanEngine::Vector3,2> targets_{};
+    std::array<yanEngine::Vector3,2> targets_{}, grips_{};
     std::array<yanEngine::Matrix4x4,2> wristMatrices_{};
     std::array<float,2> fingerCurls_{};
     float armScale_=1;

@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "GameApp.h"
 #include <cstdint>
 #include "ImGuiManager.h"
@@ -526,10 +526,14 @@ inline void RunMuzzleLightRuntimeTests(yanEngine::GameApp& app) {
         std::array<BulletTracerSegment, 1> segments;
         check(active.size() == static_cast<size_t>(weapon->pelletCount), "A tracer fixture hit before its first draw");
         for (const auto& round : active) {
-            check(BuildBulletTracerSegments(round, 0, stage, segments) == 1 &&
-                StageLength(segments[0].tail - muzzle[0]) < .001f &&
-                StageLength(segments[0].head - segments[0].tail) <= weapon->tracer->trailLength + .001f,
-                "First visible tracer sample was detached or longer than configured");
+            const auto drawn = BuildBulletTracerSegments(round, 0, stage, segments);
+            if (drawn != 1 || StageLength(segments[0].tail - muzzle[0]) >= .001f ||
+                StageLength(segments[0].head - segments[0].tail) > weapon->tracer->trailLength + .001f) {
+                throw std::runtime_error(std::string("First tracer sample: ") + id +
+                    " drawn=" + std::to_string(drawn) + " tailDistance=" +
+                    std::to_string(StageLength(segments[0].tail - muzzle[0])) + " length=" +
+                    std::to_string(StageLength(segments[0].head - segments[0].tail)));
+            }
         }
         const auto before = captureTracer(std::string("tracer-") + id + "-off", false);
         check(compare(before, captureTracer(std::string("tracer-") + id, true)).brighter > 10,

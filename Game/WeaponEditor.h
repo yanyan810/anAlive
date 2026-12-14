@@ -50,6 +50,14 @@ public:
                 {"modelScale", effects->modelScale}, {"viewOffset", vector(effects->viewOffset)},
                 {"modelRotationDegrees", vector(effects->modelRotationDegrees)}
             };
+        if (const auto& tracer = w.tracer)
+            data["tracer"] = {
+                {"enabled", tracer->enabled}, {"speed", tracer->speed}, {"width", tracer->width},
+                {"brightness", tracer->brightness}, {"trailLength", tracer->trailLength},
+                {"lifetime", tracer->lifetime}, {"glowWidth", tracer->glowWidth},
+                {"fadeOutTime", tracer->fadeOutTime}, {"coreColor", vector(tracer->coreColor)},
+                {"glowColor", vector(tracer->glowColor)}
+            };
         data["reloadMotion"]=w.reloadMotion ? EncodeWeaponReloadMotion(*w.reloadMotion) : Json{};
         return data;
     }
@@ -81,7 +89,7 @@ public:
                     MergeReloadChanges(item[key],entry.baseline.at(key),value);
                     continue;
                 }
-                if (key != "groundModel" && key != "drop" && key != "shotEffects") {
+                if (key != "groundModel" && key != "drop" && key != "shotEffects" && key != "tracer") {
                     item[key] = value;
                     continue;
                 }
@@ -95,8 +103,21 @@ public:
                             if (setting[i] != baseline.at(field)[i]) group[field][i] = setting[i];
                     } else group[field] = setting;
                 }
+                if (key == "tracer") {
+                    // The loader derives omitted halo width and impact fade from other fields.
+                    // Pin the draft's values when those dependencies change.
+                    if (value.at("width") != baseline.value("width", Json{}) && !group.contains("glowWidth"))
+                        group["glowWidth"] = value.at("glowWidth");
+                    if (value.at("trailLength") != baseline.value("trailLength", Json{}) && !group.contains("fadeOutTime"))
+                        group["fadeOutTime"] = value.at("fadeOutTime");
+                }
                 if (!group.empty() || item.contains(key)) item[key] = std::move(group);
             }
+            // Preserve the original wrist-to-surface distance across save/load.
+            if (entry.value.reloadMotion && entry.value.shotEffects &&
+                entry.value.reloadMotion->gripReferenceScale>0 &&
+                entry.value.reloadMotion->gripReferenceScale!=entry.value.shotEffects->modelScale)
+                item["reloadMotion"]["gripReferenceScale"]=entry.value.reloadMotion->gripReferenceScale;
             // These legacy defaults depend on another field. Keep the draft's actual value
             // when editing that field, rather than silently changing the dependent value.
             if (!item.contains("maxReserveAmmo") && current["reserveAmmo"]!=entry.baseline.value("reserveAmmo",Json{}))
@@ -164,6 +185,19 @@ public:
                 if (!std::isfinite(scale) || scale<=0 || scale>1e6f) return prefix+"Pickup Scale must be positive and <= 1000000";
             for (float color:{w.pickupColor.x,w.pickupColor.y,w.pickupColor.z})
                 if (!std::isfinite(color) || color<0 || color>1) return prefix+"Pickup Color must be in [0, 1]";
+            if (w.tracer) {
+                const auto& t = *w.tracer;
+                const auto valid = [](float v, float lo, float hi) {
+                    return std::isfinite(v) && v >= lo && v <= hi;
+                };
+                if (!valid(t.width,.001f,.1f) || !valid(t.glowWidth,t.width,.5f) ||
+                    !valid(t.brightness,.01f,5.f) || !valid(t.trailLength,.02f,30.f) ||
+                    !valid(t.lifetime,.02f,10.f) || !valid(t.fadeOutTime,.001f,2.f))
+                    return prefix+"tracer: width, brightness, length or duration is out of range";
+                for (const auto color : {t.coreColor,t.glowColor})
+                    if (!valid(color.x,0.f,1.f) || !valid(color.y,0.f,1.f) || !valid(color.z,0.f,1.f))
+                        return prefix+"tracer: RGB components must be in [0, 1]";
+            }
             if (const auto groundError = ValidateWeaponGroundSettings(w); !groundError.empty()) return prefix + groundError;
             if (const auto reloadError = ValidateWeaponReloadMotion(w); !reloadError.empty()) return prefix + reloadError;
             if (w.shotEffects)

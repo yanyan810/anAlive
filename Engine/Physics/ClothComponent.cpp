@@ -1,3 +1,4 @@
+#include "Core/EditorLanguage.h"
 #include "ClothComponent.h"
 #include <cstdint>
 #include "AnimationEvaluate.h"
@@ -193,26 +194,26 @@ void ClothComponent::Update(Model::Skeleton& pose,const Matrix4x4& world,float d
 
 void ClothComponent::DrawImGui(const Matrix4x4& vp,const Vector2& lo,const Vector2& hi) {
 #ifdef USE_IMGUI
-    ImGui::Checkbox("Physics enabled",&enabled_); ImGui::SameLine();
-    if (ImGui::Button("Reset cloth")) Reset();
-    ImGui::Checkbox("Collider display",&showColliders_); ImGui::SameLine();
-    ImGui::Checkbox("Particle display",&showParticles_);
-    ImGui::Checkbox("Constraint display",&showConstraints_);
-    ImGui::Checkbox("Collision Sample display",&showCollisionSamples_);
+    ImGui::Checkbox(EditorLang::LabelPhysicsEnabled(),&enabled_); ImGui::SameLine();
+    if (ImGui::Button(EditorLang::LabelResetCloth())) Reset();
+    ImGui::Checkbox(EditorLang::LabelColliderDisplay(),&showColliders_); ImGui::SameLine();
+    ImGui::Checkbox(EditorLang::LabelParticleDisplay(),&showParticles_);
+    ImGui::Checkbox(EditorLang::LabelConstraintDisplay(),&showConstraints_);
+    ImGui::Checkbox(EditorLang::LabelCollisionSampleDisplay(),&showCollisionSamples_);
     if (showCollisionSamples_) ImGui::TextWrapped("Samples: purple = no contact, pink = pushed this update. Hollow = horizontal. Positions are interpolated from the corrected endpoints.");
     if (!error_.empty()) ImGui::TextWrapped("Profile error: %s",error_.c_str());
     for (auto& group:groups_) {
         ImGui::PushID(group.name.c_str());
         if (ImGui::TreeNode(group.name.c_str())) {
             auto& s=group.solver.settings;
-            ImGui::Checkbox("Enabled",&s.enabled);
-            ImGui::DragFloat3("Gravity",&s.gravity.x,.1f,-30,30);
-            ImGui::SliderFloat("Damping",&s.damping,0,1);
+            ImGui::Checkbox(EditorLang::LabelEnabled(),&s.enabled);
+            ImGui::DragFloat3(EditorLang::LabelGravity(),&s.gravity.x,.1f,-30,30);
+            ImGui::SliderFloat(EditorLang::LabelDamping(),&s.damping,0,1);
             ImGui::Checkbox("Damp relative to animated pose",&s.dampingRelativeToAnimation);
-            ImGui::SliderFloat("Max swing angle",&s.maxSwingAngleDegrees,0,180,"%.0f deg");
-            ImGui::SliderInt("Constraint iterations",&s.iterations,1,32);
-            ImGui::SliderFloat("Stiffness / return",&s.stiffness,0,1);
-            ImGui::SliderInt("Samples per segment",&s.collisionSamplesPerSegment,0,8);
+            ImGui::SliderFloat(EditorLang::LabelMaxSwingAngle(),&s.maxSwingAngleDegrees,0,180,"%.0f deg");
+            ImGui::SliderInt(EditorLang::LabelConstraintIterations(),&s.iterations,1,32);
+            ImGui::SliderFloat(EditorLang::LabelStiffnessReturn(),&s.stiffness,0,1);
+            ImGui::SliderInt(EditorLang::LabelSamplesPerSegment(),&s.collisionSamplesPerSegment,0,8);
             ImGui::DragFloat("Sample radius (world)",&s.collisionSampleRadius,.001f,0,.05f,"%.3f",ImGuiSliderFlags_AlwaysClamp);
             ImGui::Checkbox("Horizontal collision samples",&s.enableHorizontalCollisionSamples);
             ImGui::Text("%zu particles / %zu constraints / %zu contact projections",group.solver.particles.size(),group.solver.constraints.size(),group.solver.contacts);

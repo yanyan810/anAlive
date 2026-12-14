@@ -69,6 +69,38 @@ inline WeaponReloadPose SampleWeaponReload(const WeaponReloadMotion& motion,floa
     return SampleWeaponReload(motion,WeaponReloadPlayback{progress});
 }
 
+// In view space each hand allows a sphere of shoulder translations centered
+// at target - shoulder. Choose the smallest common translation, keeping the
+// authored shoulder spacing and both bone lengths. Never scale the arms.
+inline yanEngine::Vector3 ArmRootShift(yanEngine::Vector3 a, float ra, yanEngine::Vector3 b, float rb) {
+    using V=yanEngine::Vector3;
+    const auto nearest=[](V center,float radius) {
+        const float d=StageLength(center);
+        return d<=radius ? V{} : center*((d-radius)/d);
+    };
+    const auto solve=[&]() -> V {
+        const auto first=nearest(a,ra);
+        if (StageLength(first-b)<=rb) return first;
+        const auto second=nearest(b,rb);
+        if (StageLength(second-a)<=ra) return second;
+        const float d=StageLength(b-a);
+        if (d<1e-6f) return ra<rb ? first : second;
+        const auto axis=(b-a)*(1.f/d);
+        // Disjoint spheres: split the unreachable gap evenly.
+        if (d>=ra+rb) return a+axis*((d+ra-rb)*.5f);
+        // Closest point on the disk where both reach boundaries meet.
+        const float x=(d*d+ra*ra-rb*rb)/(2*d);
+        const auto center=a+axis*x;
+        const auto radial=axis*StageDot(center,axis)-center;
+        const float radius=std::sqrt(std::max(0.f,ra*ra-x*x));
+        return center+radial*std::min(1.f,radius/std::max(1e-6f,StageLength(radial)));
+    };
+    const auto shift=solve();
+    // Extreme edits still use the bounded two-bone solve beyond this limit.
+    constexpr float maxShift=.55f;
+    return shift*std::min(1.f,maxShift/std::max(1e-6f,StageLength(shift)));
+}
+
 struct ArmIKPose {
     yanEngine::Vector3 shoulder, elbow, wrist, planeNormal;
 };

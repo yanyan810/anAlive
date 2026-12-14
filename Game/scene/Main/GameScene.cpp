@@ -1,3 +1,4 @@
+#include "Core/EditorLanguage.h"
 #include <cstdint>
 #include "GameScene.h"
 #include "GameOverMenuInput.h"
@@ -1672,11 +1673,11 @@ void GameScene::DrawImGui(yanEngine::GameApp& app) {
         {static_cast<float>(sceneRect.right),static_cast<float>(sceneRect.bottom)}, false, false, i != static_cast<size_t>(selectedEnemy_));
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
     ImGui::Begin("Weapon System");
-    if (ImGui::Button("Weapon Editor")) weaponEditor_.visible=true;
+    if (ImGui::Button(EditorLang::LabelWeaponEditor())) weaponEditor_.visible=true;
     ImGui::SameLine();
     DrawLightingEditorButton();
     const auto& weapon = player_.CurrentWeapon();
-    if (ImGui::CollapsingHeader("Muzzle Flash")) {
+    if (ImGui::CollapsingHeader(EditorLang::LabelMuzzleFlash())) {
         DrawMuzzleEffectSettings(weapon.Definition());
     }
     ImGui::BeginDisabled(captured || !stage_.IsPlaying() || weapons_.Definitions().empty());
@@ -2142,7 +2143,7 @@ void GameScene::DrawDebugTools(yanEngine::GameApp& app) {
         };
         if (debugJson_.Save(validate)) { debugPauseOnEnter_=true; RequestChangeScene(SceneName()); }
     }
-    if (!debugJson_.error.empty()) ImGui::TextWrapped("Error: %s",debugJson_.error.c_str());
+    if (!debugJson_.error.empty()) ImGui::TextWrapped(EditorLang::TextErrorS(),debugJson_.error.c_str());
     if (ImGui::BeginChild("Numeric JSON",ImVec2(0,300),true))
         debugJson_.dirty=DrawJsonNumbers(debugJson_.document,"Document")||debugJson_.dirty;
     ImGui::EndChild();
@@ -2263,11 +2264,12 @@ void GameScene::ResetShowroomEnemies(yanEngine::GameApp& app) {
 void GameScene::DrawShowroomTools(yanEngine::GameApp& app) {
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
     ImGui::Begin("Showroom");
+        EditorLang::Picker();
     ImGui::TextUnformatted("F1: pause + mouse | ESC: mouse only | E: aimed pickup | LMB at 0 rounds / R: Reload | Ctrl: Crouch | Space: Jump");
     ImGui::TextUnformatted("AI starts frozen. Damage / fragments still work. Fired projectiles continue while AI is frozen.");
     if (!stageLoaded_) ImGui::TextUnformatted("Showroom assets failed to load. Check debugger output and restart.");
     ImGui::BeginDisabled(app.GetInput()->IsCameraControlEnabled());
-    ImGui::Checkbox("Freeze Enemies",&freezeEnemies_);
+    ImGui::Checkbox(EditorLang::LabelFreezeEnemies(),&freezeEnemies_);
     ImGui::SameLine();
     if (ImGui::Button("Enable Enemy AI")) freezeEnemies_=false;
     if (ImGui::Button("Reset Enemies")) resetEnemiesPending_=true;
@@ -2493,13 +2495,13 @@ void GameScene::DrawWeaponWorkspace(yanEngine::GameApp& app) {
         const auto* viewport=ImGui::GetMainViewport();
         ImGui::SetNextWindowPos(viewport->WorkPos); ImGui::SetNextWindowSize(viewport->WorkSize);
         ImGui::SetNextWindowViewport(viewport->ID);
-        ImGui::Begin("Weapon Test",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|
+        ImGui::Begin(EditorLang::LabelWeaponTest(),nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|
             ImGuiWindowFlags_NoResize|ImGuiWindowFlags_NoDocking|ImGuiWindowFlags_NoBringToFrontOnFocus);
         DrawLightingEditorButton();
         if (weaponEditor_.mode==WeaponEditorMode::TestThrowables) {
             ImGui::TextWrapped("Click the view to aim | G: Throw | E: Pick up / refill | F5: Reset | Esc: Editor");
             ImGui::BeginDisabled(app.GetInput()->IsCameraControlEnabled());
-            ImGui::Checkbox("Freeze Enemies",&freezeEnemies_);
+            ImGui::Checkbox(EditorLang::LabelFreezeEnemies(),&freezeEnemies_);
             ImGui::SameLine();
             if (ImGui::Button("Group Two Targets") && enemies_.size()>=2 && !enemies_[0]->IsDead() && !enemies_[1]->IsDead()) {
                 freezeEnemies_=true;
@@ -2513,7 +2515,7 @@ void GameScene::DrawWeaponWorkspace(yanEngine::GameApp& app) {
             return;
         }
         ImGui::TextWrapped("LMB: Fire / reload at 0 rounds | Ctrl: Crouch | Space: Jump | R: Reload | E: Equip display weapon | F10: Enemy Asset | F5: Reset | Esc: %s",
-            enemyEditorTest_ ? "Enemy Editor" : "Weapon Editor");
+            EditorLang::Translate(enemyEditorTest_ ? "Enemy Editor" : "Weapon Editor"));
         ImGui::Text("Hits: %llu | Last part: %s | Damage: %.1f",static_cast<unsigned long long>(hitCount_),lastHitPartName_.c_str(),lastDamage_);
         DrawEnemyPoolStats();
         if (!showTestAssetPanel_) app.ImGui()->DrawScenePreview();
@@ -2521,7 +2523,7 @@ void GameScene::DrawWeaponWorkspace(yanEngine::GameApp& app) {
             ImGui::TableSetupColumn("Enemy JSON",ImGuiTableColumnFlags_WidthFixed,std::min(290.f,viewport->WorkSize.x*.38f));
             ImGui::TableSetupColumn("Test View",ImGuiTableColumnFlags_WidthStretch);
             ImGui::TableNextColumn();
-            if (ImGui::Button("Open Enemy Editor")) OpenShowroomEnemyEditor();
+            if (ImGui::Button(EditorLang::LabelOpenEnemyEditor())) OpenShowroomEnemyEditor();
             DrawShowroomTestAssetControls();
             ImGui::TextWrapped("F10: resume testing");
             ImGui::TableNextColumn();
@@ -2541,10 +2543,10 @@ void GameScene::DrawWeaponWorkspace(yanEngine::GameApp& app) {
     },[&] {
         DrawLightingEditorButton();
         ImGui::SameLine();
-        if (ImGui::Button("Open Enemy Editor")) OpenShowroomEnemyEditor();
+        if (ImGui::Button(EditorLang::LabelOpenEnemyEditor())) OpenShowroomEnemyEditor();
         if (!throwables_.Pickups().empty()) {
             ImGui::SameLine();
-            if (ImGui::Button("Test Throwables")) {
+            if (ImGui::Button(EditorLang::LabelTestThrowables())) {
                 const auto p=throwables_.Pickups().front().position;
                 player_.SetStage(&level_.EditCollision(),{p.x,level_.EditPlayerPosition().y,p.z-1.5f},{});
                 player_.RefreshDebug();
@@ -2554,12 +2556,12 @@ void GameScene::DrawWeaponWorkspace(yanEngine::GameApp& app) {
                 debugPaused_=false; debugHistory_.Clear();
             }
         }
-        if (ImGui::Button("Cloth Physics Showroom")) RequestChangeScene("ClothShowroom");
+        if (ImGui::Button(EditorLang::LabelClothPhysicsShowroom())) RequestChangeScene("ClothShowroom");
         ImGui::SameLine();
-        if (ImGui::Button("Reset Showroom (F5)")) resetEnemiesPending_=true;
+        if (ImGui::Button(EditorLang::LabelResetShowroomF5())) resetEnemiesPending_=true;
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Respawn enemies and restore HP, ammo and pickups. Clear projectiles and hit stats. Weapon drafts are preserved.");
         ImGui::SameLine();
-        ImGui::Checkbox("Freeze Enemies",&freezeEnemies_);
+        ImGui::Checkbox(EditorLang::LabelFreezeEnemies(),&freezeEnemies_);
         DrawEnemyPoolStats();
     },[&] { DrawShowroomTestAssetControls(); },[&](const WeaponDefinition& selected) {
         DrawMuzzleEffectSettings(selected);

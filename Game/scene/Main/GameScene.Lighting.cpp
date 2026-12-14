@@ -1,3 +1,4 @@
+#include "Core/EditorLanguage.h"
 #include "GameScene.h"
 #include "GameApp.h"
 #include "Object3dCommon.h"
@@ -225,7 +226,7 @@ bool GameScene::SaveStageLighting() {
 }
 
 void GameScene::DrawLightingEditorButton() {
-    if (ImGui::Button("Lighting Editor")) {
+    if (ImGui::Button(EditorLang::LabelLightingEditor())) {
         showLightingEditor_ = true;
         focusLightingEditor_ = true;
     }
@@ -238,14 +239,15 @@ void GameScene::DrawLightingEditor() {
         viewport->WorkPos.y + 14.0f}, ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowSize({365.0f, 550.0f}, ImGuiCond_FirstUseEver);
     if (std::exchange(focusLightingEditor_, false)) ImGui::SetNextWindowFocus();
-    if (ImGui::Begin("Lighting Editor", &showLightingEditor_)) {
+    if (ImGui::Begin(EditorLang::LabelLightingEditor(), &showLightingEditor_)) {
+        EditorLang::Picker();
         ImGui::TextUnformatted(level_.EditId().empty() ? SceneName() : level_.EditId().c_str());
         constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
         auto& settings = stageLighting_;
         auto& light = settings.environment;
         auto& shadow = settings.shadow;
         int preset = static_cast<int>(settings.preset);
-        if (ImGui::Combo("Preset", &preset, "Standard\0Hotel\0Outdoor\0Dark Room\0Custom\0")) {
+        if (ImGui::Combo(EditorLang::LabelPreset(), &preset, "Standard\0Hotel\0Outdoor\0Dark Room\0Custom\0")) {
             const auto selected = static_cast<StageLighting::Preset>(preset);
             if (selected == StageLighting::Preset::Custom) settings.preset = selected;
             else settings = StageLighting::FromPreset(selected);
@@ -253,42 +255,42 @@ void GameScene::DrawLightingEditor() {
         }
 
         bool changed = false;
-        if (ImGui::CollapsingHeader("Ambient Light", ImGuiTreeNodeFlags_DefaultOpen)) {
-            changed |= ImGui::Checkbox("Enable##ambient", &settings.ambientEnabled);
-            changed |= ImGui::ColorEdit3("Color##ambient", &light.ambientColor.x);
-            changed |= ImGui::DragFloat("Intensity##ambient", &light.ambientIntensity, 0.005f, 0.0f, 1.0f, "%.3f", clamp);
+        if (ImGui::CollapsingHeader(EditorLang::LabelAmbientLight(), ImGuiTreeNodeFlags_DefaultOpen)) {
+            changed |= ImGui::Checkbox(EditorLang::LabelEnableAmbient(), &settings.ambientEnabled);
+            changed |= ImGui::ColorEdit3(EditorLang::LabelColorAmbient(), &light.ambientColor.x);
+            changed |= ImGui::DragFloat(EditorLang::LabelIntensityAmbient(), &light.ambientIntensity, 0.005f, 0.0f, 1.0f, "%.3f", clamp);
         }
-        if (ImGui::CollapsingHeader("Directional Light", ImGuiTreeNodeFlags_DefaultOpen)) {
-            changed |= ImGui::Checkbox("Enable##directional", &settings.directionalEnabled);
-            changed |= ImGui::ColorEdit3("Color##directional", &light.directionalColor.x);
-            changed |= ImGui::DragFloat("Intensity##directional", &light.directionalIntensity, 0.01f, 0.0f, 10.0f, "%.2f", clamp);
+        if (ImGui::CollapsingHeader(EditorLang::LabelDirectionalLight(), ImGuiTreeNodeFlags_DefaultOpen)) {
+            changed |= ImGui::Checkbox(EditorLang::LabelEnableDirectional(), &settings.directionalEnabled);
+            changed |= ImGui::ColorEdit3(EditorLang::LabelColorDirectional(), &light.directionalColor.x);
+            changed |= ImGui::DragFloat(EditorLang::LabelIntensityDirectional(), &light.directionalIntensity, 0.01f, 0.0f, 10.0f, "%.2f", clamp);
             const auto previous = light.direction;
-            if (ImGui::DragFloat3("Direction", &light.direction.x, 0.01f, -10.0f, 10.0f, "%.2f", clamp)) {
+            if (ImGui::DragFloat3(EditorLang::LabelDirection(), &light.direction.x, 0.01f, -10.0f, 10.0f, "%.2f", clamp)) {
                 if (StageLength(light.direction) < 1e-5f) light.direction = previous;
                 else changed = true;
             }
         }
-        if (ImGui::CollapsingHeader("Material Lighting", ImGuiTreeNodeFlags_DefaultOpen)) {
+        if (ImGui::CollapsingHeader(EditorLang::LabelMaterialLighting(), ImGuiTreeNodeFlags_DefaultOpen)) {
             int mode = light.diffuseMode == yanEngine::Object3dLight::DiffuseMode::HalfLambert ? 1 : 0;
-            if (ImGui::Combo("Diffuse Mode", &mode, "Lambert\0Half-Lambert\0")) {
+            if (ImGui::Combo(EditorLang::LabelDiffuseMode(), &mode, "Lambert\0Half-Lambert\0")) {
                 light.diffuseMode = mode == 0 ? yanEngine::Object3dLight::DiffuseMode::Lambert : yanEngine::Object3dLight::DiffuseMode::HalfLambert;
                 changed = true;
             }
-            changed |= ImGui::DragFloat("Specular Strength", &light.specularStrength, 0.01f, 0.0f, 1.0f, "%.2f", clamp);
+            changed |= ImGui::DragFloat(EditorLang::LabelSpecularStrength(), &light.specularStrength, 0.01f, 0.0f, 1.0f, "%.2f", clamp);
         }
-        if (ImGui::CollapsingHeader("Shadow")) {
-            changed |= ImGui::Checkbox("Enable##shadow", &shadow.enabled);
-            changed |= ImGui::DragFloat("Strength", &shadow.strength, 0.01f, 0.0f, 1.0f, "%.2f", clamp);
-            changed |= ImGui::Checkbox("Room Casts Shadows", &shadow.roomCastsShadows);
-            changed |= ImGui::Checkbox("Follow Camera", &shadow.followCamera);
+        if (ImGui::CollapsingHeader(EditorLang::LabelShadow())) {
+            changed |= ImGui::Checkbox(EditorLang::LabelEnableShadow(), &shadow.enabled);
+            changed |= ImGui::DragFloat(EditorLang::LabelStrength(), &shadow.strength, 0.01f, 0.0f, 1.0f, "%.2f", clamp);
+            changed |= ImGui::Checkbox(EditorLang::LabelRoomCastsShadows(), &shadow.roomCastsShadows);
+            changed |= ImGui::Checkbox(EditorLang::LabelFollowCamera(), &shadow.followCamera);
             changed |= ImGui::DragFloat3(shadow.followCamera ? "Center Offset" : "Center",
                 &shadow.center.x, 0.1f, -1e6f, 1e6f, "%.2f", clamp);
-            changed |= ImGui::DragFloat("View Size", &shadow.viewSize, 0.1f, 1.0f, 200.0f, "%.2f", clamp);
-            changed |= ImGui::DragFloat("Light Distance", &shadow.lightDistance, 0.1f, 1.0f, 200.0f, "%.2f", clamp);
-            changed |= ImGui::DragFloat("Depth Bias", &shadow.depthBias, 0.00001f, 0.0f, 0.02f, "%.5f", clamp);
-            changed |= ImGui::DragFloat("Near Clip", &shadow.nearClip, 0.1f, 0.01f, 999.0f, "%.2f", clamp);
+            changed |= ImGui::DragFloat(EditorLang::LabelViewSize(), &shadow.viewSize, 0.1f, 1.0f, 200.0f, "%.2f", clamp);
+            changed |= ImGui::DragFloat(EditorLang::LabelLightDistance(), &shadow.lightDistance, 0.1f, 1.0f, 200.0f, "%.2f", clamp);
+            changed |= ImGui::DragFloat(EditorLang::LabelDepthBias(), &shadow.depthBias, 0.00001f, 0.0f, 0.02f, "%.5f", clamp);
+            changed |= ImGui::DragFloat(EditorLang::LabelNearClip(), &shadow.nearClip, 0.1f, 0.01f, 999.0f, "%.2f", clamp);
             shadow.farClip = std::max(shadow.farClip, shadow.nearClip + 0.01f);
-            changed |= ImGui::DragFloat("Far Clip", &shadow.farClip, 0.1f, shadow.nearClip + 0.01f, 1000.0f, "%.2f", clamp);
+            changed |= ImGui::DragFloat(EditorLang::LabelFarClip(), &shadow.farClip, 0.1f, shadow.nearClip + 0.01f, 1000.0f, "%.2f", clamp);
         }
         if (changed) {
             settings.preset = StageLighting::Preset::Custom;
@@ -297,12 +299,12 @@ void GameScene::DrawLightingEditor() {
 
         ImGui::Separator();
         ImGui::BeginDisabled(stageLightingEditor_.path.empty());
-        if (ImGui::Button("Save")) SaveStageLighting();
+        if (ImGui::Button(EditorLang::LabelSave())) SaveStageLighting();
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button("Reload")) LoadStageLighting();
+        if (ImGui::Button(EditorLang::LabelReadAgain())) LoadStageLighting();
         ImGui::SameLine();
-        if (ImGui::Button("Reset")) {
+        if (ImGui::Button(EditorLang::LabelReset())) {
             settings = StageLighting{};
             stageLightingEditor_.dirty = true;
         }

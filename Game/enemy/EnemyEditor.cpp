@@ -1,3 +1,4 @@
+#include "Core/EditorLanguage.h"
 #include "EnemyEditor.h"
 #include <cstdint>
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
@@ -208,7 +209,7 @@ void EnemyEditor::RefreshModels() {
 void EnemyEditor::RequestChange(Action action,const std::filesystem::path& path) {
     if (dirty_) {
         confirmation_=Request{action,path};
-        ImGui::OpenPopup("Discard unsaved Enemy Asset edits?");
+        ImGui::OpenPopup(EditorLang::LabelDiscardUnsavedEnemyAssetEdits());
     } else pending_=Request{action,path};
 }
 
@@ -404,11 +405,11 @@ void EnemyEditor::ExportBlenderMesh() {
 }
 
 void EnemyEditor::DrawFiles() {
-    if (ImGui::Button("Rescan resources")) RefreshModels();
-    ImGui::TextUnformatted("Filter models");
+    if (ImGui::Button(EditorLang::LabelRescanResources())) RefreshModels();
+    ImGui::TextUnformatted(EditorLang::TextFilterModels());
     ImGui::SetNextItemWidth(-1);
     InputText("##Filter models",search_);
-    ImGui::TextUnformatted("Model");
+    ImGui::TextUnformatted(EditorLang::TextModel());
     ImGui::SetNextItemWidth(-1);
     const auto label=draft_.modelPath.empty() ? "Select a model" : draft_.modelPath.c_str();
     if (ImGui::BeginCombo("##Model",label)) {
@@ -435,40 +436,40 @@ void EnemyEditor::DrawFiles() {
     ImGui::SetItemTooltip("%s",label);
     ImGui::BeginDisabled(!draft_.model);
     ImGui::SetNextItemWidth(110);
-    if (ImGui::DragFloat("Model scale",&draft_.scale,.01f,.01f,100,"%.3f",ImGuiSliderFlags_AlwaysClamp)) dirty_=otherDirty_=true;
+    if (ImGui::DragFloat(EditorLang::LabelModelScale(),&draft_.scale,.01f,.01f,100,"%.3f",ImGuiSliderFlags_AlwaysClamp)) dirty_=otherDirty_=true;
     ImGui::EndDisabled();
-    ImGui::SeparatorText("Enemy Asset");
-    ImGui::TextUnformatted("Enemy Asset path");
+    ImGui::SeparatorText(EditorLang::TextEnemyAsset());
+    ImGui::TextUnformatted(EditorLang::TextEnemyAssetPath());
     ImGui::SetNextItemWidth(-1);
     InputText("##Enemy Asset path",fileName_);
-    if (ImGui::Button("Load JSON")) RequestChange(Action::Load,EnemyUtf8Path(fileName_));
+    if (ImGui::Button(EditorLang::LabelLoadJson())) RequestChange(Action::Load,EnemyUtf8Path(fileName_));
     ImGui::SameLine();
     ImGui::BeginDisabled(draft_.path.empty());
-    if (ImGui::Button("Reload")) RequestChange(Action::Load,draft_.path);
+    if (ImGui::Button(EditorLang::LabelReadAgain())) RequestChange(Action::Load,draft_.path);
     ImGui::EndDisabled();
     ImGui::SameLine();
     ImGui::BeginDisabled(!dirty_);
-    if (ImGui::Button("Discard edits")) RequestChange(Action::Discard);
+    if (ImGui::Button(EditorLang::LabelDiscardEdits())) RequestChange(Action::Discard);
     ImGui::EndDisabled();
     ImGui::BeginDisabled(!draft_.model);
     try {
-        if (ImGui::Button("Save")) Save(draft_.path.empty() ? EnemyUtf8Path(fileName_) : draft_.path);
+        if (ImGui::Button(EditorLang::LabelSave())) Save(draft_.path.empty() ? EnemyUtf8Path(fileName_) : draft_.path);
         ImGui::SameLine();
-        if (ImGui::Button("Save As")) Save(EnemyUtf8Path(fileName_));
+        if (ImGui::Button(EditorLang::LabelSaveAs())) Save(EnemyUtf8Path(fileName_));
         ImGui::SameLine();
         if (ImGui::Button("Blender mesh")) ExportBlenderMesh();
-        if (ImGui::Button("Test this draft in Showroom"))
+        if (ImGui::Button(EditorLang::LabelTestThisDraftInShowroom()))
             testRequest_=EnemyAsset::Parse(draft_.Document(),draft_.path,draft_.model);
     } catch (const std::exception& error) { message_=error.what(); }
     ImGui::EndDisabled();
-    if (ImGui::BeginPopupModal("Discard unsaved Enemy Asset edits?",nullptr,ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::TextUnformatted("Continue and discard the current edits?");
-        if (ImGui::Button("Discard and continue")) {
+    if (ImGui::BeginPopupModal(EditorLang::LabelDiscardUnsavedEnemyAssetEdits(),nullptr,ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::TextUnformatted(EditorLang::TextContinueAndDiscardTheCurrentEdits());
+        if (ImGui::Button(EditorLang::LabelDiscardAndContinue())) {
             pending_=std::exchange(confirmation_,std::nullopt);
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (ImGui::Button("Keep editing")) {
+        if (ImGui::Button(EditorLang::LabelKeepEditing())) {
             confirmation_.reset();
             ImGui::CloseCurrentPopup();
         }
@@ -732,8 +733,8 @@ void EnemyEditor::StepHistory(bool redo) {
 
 void EnemyEditor::DrawParts() {
     if (!draft_.model) return;
-    ImGui::SeparatorText("Parts");
-    if (ImGui::Button("Add Part") && draft_.parts.size()<4096) {
+    ImGui::SeparatorText(EditorLang::TextParts());
+    if (ImGui::Button(EditorLang::LabelAddPart()) && draft_.parts.size()<4096) {
         EnemyPart part;
         size_t number=draft_.parts.size()+1;
         do { part.name="Part "+std::to_string(number++); }
@@ -747,7 +748,7 @@ void EnemyEditor::DrawParts() {
     }
     ImGui::SameLine();
     ImGui::BeginDisabled(activePart_>=draft_.parts.size());
-    if (ImGui::Button("Delete Part")) {
+    if (ImGui::Button(EditorLang::LabelDeletePart())) {
         draft_.parts.erase(draft_.parts.begin()+activePart_);
         assignedFaceCount_-=partFaceCounts_[activePart_];
         partFaceCounts_.erase(partFaceCounts_.begin()+activePart_);
@@ -781,40 +782,40 @@ void EnemyEditor::DrawParts() {
         ImGui::EndListBox();
     }
     const size_t editable=selectedFaces_.size()-(lockAssignedFaces_ ? selectedAssignedCount_ : 0);
-    ImGui::Text("%zu unassigned / %zu faces",draft_.owners.size()-assignedFaceCount_,draft_.owners.size());
+    ImGui::Text(EditorLang::TextZuUnassignedZuFaces(),draft_.owners.size()-assignedFaceCount_,draft_.owners.size());
     bool unassignedCollision=draft_.unassignedFacesBlockBullets;
-    if (ImGui::Checkbox("Unassigned Faces Block Bullets",&unassignedCollision)) SetBulletCollision(kNoEnemyPart,unassignedCollision);
+    if (ImGui::Checkbox(EditorLang::LabelUnassignedFacesBlockBullets(),&unassignedCollision)) SetBulletCollision(kNoEnemyPart,unassignedCollision);
     ImGui::BeginDisabled(activePart_>=draft_.parts.size() || editable==0);
-    if (ImGui::Button("Assign selection")) ApplySelection(activePart_);
+    if (ImGui::Button(EditorLang::LabelAssignSelection())) ApplySelection(activePart_);
     ImGui::EndDisabled();
     ImGui::SameLine();
     ImGui::BeginDisabled(lockAssignedFaces_ || selectedAssignedCount_==0);
-    if (ImGui::Button("Unassign selection")) ApplySelection(kNoEnemyPart);
+    if (ImGui::Button(EditorLang::LabelUnassignSelection())) ApplySelection(kNoEnemyPart);
     ImGui::EndDisabled();
     ImGui::BeginDisabled(selectedFaces_.empty());
-    if (ImGui::Button("Clear selection")) ClearFaceSelection();
+    if (ImGui::Button(EditorLang::LabelClearSelection())) ClearFaceSelection();
     ImGui::EndDisabled();
     ImGui::SameLine();
     ImGui::BeginDisabled(historyCursor_==0);
-    if (ImGui::Button("Undo")) StepHistory(false);
+    if (ImGui::Button(EditorLang::LabelUndo())) StepHistory(false);
     ImGui::EndDisabled();
     ImGui::SetItemTooltip("Undo a face assignment or bullet collision change");
     ImGui::SameLine();
     ImGui::BeginDisabled(historyCursor_==history_.size());
-    if (ImGui::Button("Redo")) StepHistory(true);
+    if (ImGui::Button(EditorLang::LabelRedo())) StepHistory(true);
     ImGui::EndDisabled();
     ImGui::SetItemTooltip("Redo a face assignment or bullet collision change");
     if (activePart_>=draft_.parts.size()) return;
     auto& part=draft_.parts[activePart_];
     ImGui::BeginDisabled(lockAssignedFaces_);
-    if (ImGui::Button("Select Part faces")) SelectPartFaces();
+    if (ImGui::Button(EditorLang::LabelSelectPartFaces())) SelectPartFaces();
     ImGui::EndDisabled();
     if (lockAssignedFaces_ && partFaceCounts_[activePart_])
         ImGui::TextWrapped("Turn off Lock assigned faces to edit assigned faces.");
     if (InputText("Part name",part.name)) dirty_=otherDirty_=true;
     bool bulletCollision=part.bulletCollision;
-    if (ImGui::Checkbox("Bullet Collision",&bulletCollision)) SetBulletCollision(activePart_,bulletCollision);
-    if (ImGui::BeginCombo("Role",EnemyPartRoleName(part.role))) {
+    if (ImGui::Checkbox(EditorLang::LabelBulletCollision(),&bulletCollision)) SetBulletCollision(activePart_,bulletCollision);
+    if (ImGui::BeginCombo(EditorLang::LabelRole(),EnemyPartRoleName(part.role))) {
         for (auto role:kEnemyPartRoles) if (ImGui::Selectable(EnemyPartRoleName(role),part.role==role)) {
             part.role=role;
             dirty_=otherDirty_=true;
@@ -823,7 +824,7 @@ void EnemyEditor::DrawParts() {
     }
     const bool shared=part.sharedGroup!=kNoEnemyPart;
     int mode=part.usesLocalHp ? (shared ? 2 : 0) : (shared ? 1 : 3);
-    if (ImGui::Combo("HP mode",&mode,"Local\0Shared\0LocalAndShared\0Invincible\0")) {
+    if (ImGui::Combo(EditorLang::LabelHpMode(),&mode,EditorLang::TextLocal0shared0localandshared0invincible0())) {
         part.usesLocalHp=mode==0 || mode==2;
         part.sharedGroup=mode==1 || mode==2 ? (shared ? part.sharedGroup : kMissingHpGroup) : kNoEnemyPart;
         if (part.usesLocalHp && part.maxHp<=0) part.maxHp=60;
@@ -831,14 +832,14 @@ void EnemyEditor::DrawParts() {
         dirty_=otherDirty_=true;
     }
     if (part.usesLocalHp) {
-        if (ImGui::DragFloat("Local HP",&part.maxHp,.5f,.001f,1e8f,"%.3f",ImGuiSliderFlags_AlwaysClamp)) dirty_=otherDirty_=true;
-        if (ImGui::Checkbox("Death on Zero",&part.deathOnZero)) dirty_=otherDirty_=true;
+        if (ImGui::DragFloat(EditorLang::LabelLocalHp(),&part.maxHp,.5f,.001f,1e8f,"%.3f",ImGuiSliderFlags_AlwaysClamp)) dirty_=otherDirty_=true;
+        if (ImGui::Checkbox(EditorLang::LabelDeathOnZero(),&part.deathOnZero)) dirty_=otherDirty_=true;
     }
-    if (ImGui::Checkbox("Breakable",&part.breakable)) dirty_=otherDirty_=true;
+    if (ImGui::Checkbox(EditorLang::LabelBreakable(),&part.breakable)) dirty_=otherDirty_=true;
     if (part.sharedGroup!=kNoEnemyPart) {
         const auto& groups=draft_.parts.hpGroups;
         const auto* group=part.sharedGroup<groups.size() ? groups[part.sharedGroup].id.c_str() : "Choose HP group";
-        if (ImGui::BeginCombo("Shared HP group",group)) {
+        if (ImGui::BeginCombo(EditorLang::LabelSharedHpGroup(),group)) {
             for (size_t i=0;i<groups.size();++i) {
                 ImGui::PushID(static_cast<int>(i));
                 if (ImGui::Selectable(groups[i].id.c_str(),part.sharedGroup==i)) { part.sharedGroup=i; dirty_=otherDirty_=true; }
@@ -846,15 +847,15 @@ void EnemyEditor::DrawParts() {
             }
             ImGui::EndCombo();
         }
-        if (ImGui::DragFloat("Shared Damage Rate",&part.sharedDamageRate,.01f,0,1e8f,"%.3f",ImGuiSliderFlags_AlwaysClamp)) dirty_=otherDirty_=true;
+        if (ImGui::DragFloat(EditorLang::LabelSharedDamageRate(),&part.sharedDamageRate,.01f,0,1e8f,"%.3f",ImGuiSliderFlags_AlwaysClamp)) dirty_=otherDirty_=true;
     }
 }
 
 void EnemyEditor::DrawGroups() {
     if (!draft_.model) return;
     auto& groups=draft_.parts.hpGroups;
-    ImGui::SeparatorText("Shared HP groups");
-    if (ImGui::Button("Add Group") && groups.size()<4096) {
+    ImGui::SeparatorText(EditorLang::TextSharedHpGroups());
+    if (ImGui::Button(EditorLang::LabelAddGroup()) && groups.size()<4096) {
         std::string id;
         size_t number=groups.size()+1;
         do { id="Group "+std::to_string(number++); }
@@ -865,7 +866,7 @@ void EnemyEditor::DrawGroups() {
     }
     ImGui::SameLine();
     ImGui::BeginDisabled(activeGroup_>=groups.size());
-    if (ImGui::Button("Delete Group")) {
+    if (ImGui::Button(EditorLang::LabelDeleteGroup())) {
         groups.erase(groups.begin()+activeGroup_);
         for (auto& part:draft_.parts) {
             if (part.sharedGroup==activeGroup_) part.sharedGroup=kMissingHpGroup;
@@ -875,7 +876,7 @@ void EnemyEditor::DrawGroups() {
         dirty_=otherDirty_=true;
     }
     ImGui::EndDisabled();
-    if (ImGui::BeginCombo("Group",activeGroup_<groups.size() ? groups[activeGroup_].id.c_str() : "Select a group")) {
+    if (ImGui::BeginCombo(EditorLang::LabelGroup(),activeGroup_<groups.size() ? groups[activeGroup_].id.c_str() : "Select a group")) {
         for (size_t i=0;i<groups.size();++i) {
             ImGui::PushID(static_cast<int>(i));
             if (ImGui::Selectable(groups[i].id.c_str(),activeGroup_==i)) activeGroup_=i;
@@ -886,8 +887,8 @@ void EnemyEditor::DrawGroups() {
     if (activeGroup_>=groups.size()) return;
     auto& group=groups[activeGroup_];
     if (InputText("Group ID",group.id)) dirty_=otherDirty_=true;
-    if (ImGui::DragFloat("Group HP",&group.maxHp,1,.001f,1e8f,"%.3f",ImGuiSliderFlags_AlwaysClamp)) dirty_=otherDirty_=true;
-    if (ImGui::Checkbox("Death on Group Zero",&group.deathOnZero)) dirty_=otherDirty_=true;
+    if (ImGui::DragFloat(EditorLang::LabelGroupHp(),&group.maxHp,1,.001f,1e8f,"%.3f",ImGuiSliderFlags_AlwaysClamp)) dirty_=otherDirty_=true;
+    if (ImGui::Checkbox(EditorLang::LabelDeathOnGroupZero(),&group.deathOnZero)) dirty_=otherDirty_=true;
 }
 
 void EnemyEditor::DrawSurfaceGroupList(std::vector<FaceGroup>& groups,size_t& active) {
@@ -917,7 +918,7 @@ void EnemyEditor::DrawSurfaceGroupList(std::vector<FaceGroup>& groups,size_t& ac
     if (active>=groups.size()) return;
     auto& item=groups[active];
     ImGui::BeginDisabled(item.faces.empty());
-    if (ImGui::Button("Select All Faces")) ApplyFaceCandidates(item.faces);
+    if (ImGui::Button(EditorLang::LabelSelectAllFaces())) ApplyFaceCandidates(item.faces);
     ImGui::SetItemTooltip("%s",selectionMode_==SelectionMode::Select ? "Add eligible faces in this item" : "Remove eligible faces in this item");
     ImGui::SameLine();
     if (ImGui::Button(item.hidden ? "Show" : "Hide")) {
@@ -926,24 +927,24 @@ void EnemyEditor::DrawSurfaceGroupList(std::vector<FaceGroup>& groups,size_t& ac
         PruneSelection();
     }
     ImGui::SameLine();
-    if (ImGui::Button("Isolate")) IsolateSurfaceGroup(groups,active);
-    if (ImGui::Checkbox("Lock Selection",&item.locked)) PruneSelection();
+    if (ImGui::Button(EditorLang::LabelIsolate())) IsolateSurfaceGroup(groups,active);
+    if (ImGui::Checkbox(EditorLang::LabelLockSelection(),&item.locked)) PruneSelection();
     ImGui::EndDisabled();
 }
 
 void EnemyEditor::DrawSurfaceGroups() {
-    ImGui::SeparatorText("Meshes and Materials");
+    ImGui::SeparatorText(EditorLang::TextMeshesAndMaterials());
     ImGui::BeginDisabled(!draft_.model);
-    if (ImGui::Button("Show All")) ShowAllSurfaces();
+    if (ImGui::Button(EditorLang::LabelShowAll())) ShowAllSurfaces();
     ImGui::EndDisabled();
     if (ImGui::BeginTabBar("Surface groups")) {
-        if (ImGui::BeginTabItem("Meshes")) {
+        if (ImGui::BeginTabItem(EditorLang::LabelMeshes())) {
             ImGui::PushID("Meshes");
             DrawSurfaceGroupList(facePicking_.meshes,activeMesh_);
             ImGui::PopID();
             ImGui::EndTabItem();
         }
-        if (ImGui::BeginTabItem("Materials")) {
+        if (ImGui::BeginTabItem(EditorLang::LabelMaterials())) {
             ImGui::PushID("Materials");
             DrawSurfaceGroupList(facePicking_.materials,activeMaterial_);
             ImGui::PopID();
@@ -954,7 +955,7 @@ void EnemyEditor::DrawSurfaceGroups() {
 }
 
 void EnemyEditor::DrawBoneSelection() {
-    if (!ImGui::CollapsingHeader("Bone weight candidates")) return;
+    if (!ImGui::CollapsingHeader(EditorLang::LabelBoneWeightCandidates())) return;
     if (editingData_.skinWeights.empty()) {
         ImGui::TextDisabled("%s",draft_.model ? "This model has no skin weights." : "Load a model with skin weights.");
         return;
@@ -965,11 +966,11 @@ void EnemyEditor::DrawBoneSelection() {
             if (ImGui::Selectable(name.c_str(),activeBone_==name)) activeBone_=name;
         ImGui::EndCombo();
     }
-    ImGui::TextUnformatted("Minimum mean weight");
+    ImGui::TextUnformatted(EditorLang::TextMinimumMeanWeight());
     ImGui::SetNextItemWidth(-1);
     ImGui::SliderFloat("##Minimum mean weight",&boneThreshold_,.01f,1.f,"%.2f");
     ImGui::BeginDisabled(activeBone_.empty());
-    if (ImGui::Button("Apply Bone Candidates")) SelectBoneCandidates();
+    if (ImGui::Button(EditorLang::LabelApplyBoneCandidates())) SelectBoneCandidates();
     ImGui::EndDisabled();
 }
 
@@ -993,16 +994,16 @@ size_t EnemyEditor::PickFace(const yanEngine::Vector3& origin,const yanEngine::V
 
 void EnemyEditor::DrawAssetPanel() {
     if (ImGui::BeginTabBar("Model and part settings")) {
-        if (ImGui::BeginTabItem("Model")) {
+        if (ImGui::BeginTabItem(EditorLang::LabelModel())) {
             DrawFiles();
             ImGui::EndTabItem();
         }
-        if (ImGui::BeginTabItem("Parts")) {
+        if (ImGui::BeginTabItem(EditorLang::LabelParts())) {
             if (draft_.model) DrawParts();
             else ImGui::TextDisabled("Load a model to edit parts.");
             ImGui::EndTabItem();
         }
-        if (ImGui::BeginTabItem("HP Groups")) {
+        if (ImGui::BeginTabItem(EditorLang::LabelHpGroups())) {
             if (draft_.model) DrawGroups();
             else ImGui::TextDisabled("Load a model to edit HP groups.");
             ImGui::EndTabItem();
@@ -1014,28 +1015,29 @@ void EnemyEditor::DrawAssetPanel() {
 void EnemyEditor::DrawFacePanel() {
     ImGui::BeginDisabled(!draft_.model);
     auto mode=selectionMode_;
-    if (ImGui::RadioButton("Select",mode==SelectionMode::Select)) mode=SelectionMode::Select;
+    if (ImGui::RadioButton(EditorLang::LabelSelect(),mode==SelectionMode::Select)) mode=SelectionMode::Select;
     ImGui::SameLine();
-    if (ImGui::RadioButton("Deselect",mode==SelectionMode::Deselect)) mode=SelectionMode::Deselect;
+    if (ImGui::RadioButton(EditorLang::LabelDeselect(),mode==SelectionMode::Deselect)) mode=SelectionMode::Deselect;
     if (mode!=selectionMode_) {
         selectionMode_=mode;
         dragStart_.reset();
     }
     bool locked=lockAssignedFaces_;
-    if (ImGui::Checkbox("Lock assigned faces",&locked)) SetAssignedFaceLock(locked);
+    if (ImGui::Checkbox(EditorLang::LabelLockAssignedFaces(),&locked)) SetAssignedFaceLock(locked);
+    EditorLang::LockAssignedFacesHint();
     int scope=static_cast<int>(faceScope_);
-    ImGui::TextUnformatted("Face scope");
+    ImGui::TextUnformatted(EditorLang::TextFaceScope());
     ImGui::SetNextItemWidth(-1);
     if (ImGui::Combo("##Face scope",&scope,"Triangle\0Connected\0Material\0Mesh\0Connected in Material\0")) {
         faceScope_=static_cast<FaceScope>(scope);
         dragStart_.reset();
     }
     ImGui::BeginDisabled(selectedFaces_.empty());
-    if (ImGui::Button("Select Linked")) SelectLinked();
+    if (ImGui::Button(EditorLang::LabelSelectLinked())) SelectLinked();
     ImGui::EndDisabled();
     ImGui::SetItemTooltip("Expand the current selection by shared edges within the current scope");
     ImGui::SameLine();
-    ImGui::Text("%zu selected",selectedFaces_.size());
+    ImGui::Text(EditorLang::TextZuSelected(),selectedFaces_.size());
     ImGui::EndDisabled();
     DrawSurfaceGroups();
     DrawBoneSelection();
@@ -1046,20 +1048,20 @@ void EnemyEditor::DrawViewport(yanEngine::GameApp& app) {
         ImGui::TextUnformatted("Choose a model or load an Enemy Asset.");
         return;
     }
-    if (ImGui::Button("Frame model")) { pan_={}; distance_=4.8f*draft_.scale; }
+    if (ImGui::Button(EditorLang::LabelFrameModel())) { pan_={}; distance_=4.8f*draft_.scale; }
     ImGui::SameLine();
-    ImGui::Checkbox("Part colors",&partColors_);
+    ImGui::Checkbox(EditorLang::LabelPartColors(),&partColors_);
     ImGui::SameLine();
-    if (ImGui::Checkbox("Show unassigned",&showUnassigned_)) PruneSelection();
+    if (ImGui::Checkbox(EditorLang::LabelShowUnassigned(),&showUnassigned_)) PruneSelection();
     ImGui::SameLine();
-    if (ImGui::Checkbox("Isolate Part",&isolate_)) PruneSelection();
+    if (ImGui::Checkbox(EditorLang::LabelIsolatePart(),&isolate_)) PruneSelection();
     ImGui::SameLine();
-    if (ImGui::GetContentRegionAvail().x<ImGui::CalcTextSize("Dim other Parts").x+ImGui::GetFrameHeight()+ImGui::GetStyle().ItemInnerSpacing.x)
+    if (ImGui::GetContentRegionAvail().x<ImGui::CalcTextSize(EditorLang::LabelDimOtherParts()).x+ImGui::GetFrameHeight()+ImGui::GetStyle().ItemInnerSpacing.x)
         ImGui::NewLine();
-    ImGui::Checkbox("Dim other Parts",&dimOthers_);
-    ImGui::Checkbox("Show Bullet Collision Overlay",&showBulletCollision_);
+    ImGui::Checkbox(EditorLang::LabelDimOtherParts(),&dimOthers_);
+    ImGui::Checkbox(EditorLang::LabelShowBulletCollisionOverlay(),&showBulletCollision_);
     if (showBulletCollision_) {
-        const float legendWidth=ImGui::CalcTextSize("Magenta: bullets pass through").x;
+        const float legendWidth=ImGui::CalcTextSize(EditorLang::LabelMagentaBulletsPassThrough()).x;
         if (ImGui::GetItemRectMax().x+ImGui::GetStyle().ItemSpacing.x+legendWidth<=ImGui::GetCursorScreenPos().x+ImGui::GetContentRegionAvail().x)
             ImGui::SameLine();
         ImGui::TextColored(kNonBlockingColor,"Magenta: bullets pass through");
@@ -1145,19 +1147,20 @@ void EnemyEditor::DrawUI(yanEngine::GameApp& app,bool& visible) {
     ImGui::SetNextWindowPos(viewport->WorkPos);
     ImGui::SetNextWindowSize(viewport->WorkSize);
     ImGui::SetNextWindowViewport(viewport->ID);
-    ImGui::Begin("Enemy Editor",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|
+    ImGui::Begin(EditorLang::LabelEnemyEditor(),nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|
         ImGuiWindowFlags_NoResize|ImGuiWindowFlags_NoDocking);
     if (draft_.model && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && !ImGui::GetIO().WantTextInput) {
         if (ImGui::Shortcut(ImGuiMod_Ctrl|ImGuiKey_Z,ImGuiInputFlags_RouteGlobal)) StepHistory(false);
         if (ImGui::Shortcut(ImGuiMod_Ctrl|ImGuiKey_Y,ImGuiInputFlags_RouteGlobal) ||
             ImGui::Shortcut(ImGuiMod_Ctrl|ImGuiMod_Shift|ImGuiKey_Z,ImGuiInputFlags_RouteGlobal)) StepHistory(true);
     }
-    ImGui::TextUnformatted("Enemy Editor");
+    ImGui::TextUnformatted(EditorLang::TextEnemyEditor());
+        EditorLang::Picker();
     ImGui::SameLine();
-    if (ImGui::Button("Back to Weapon Editor")) { visible=false; dragStart_.reset(); }
+    if (ImGui::Button(EditorLang::LabelBackToWeaponEditor())) { visible=false; dragStart_.reset(); }
     if (dirty_) {
         ImGui::SameLine();
-        ImGui::TextUnformatted("Unsaved edits");
+        ImGui::TextUnformatted(EditorLang::TextUnsavedEdits());
     }
     if (!message_.empty()) ImGui::TextWrapped("%s",message_.c_str());
     const auto available=ImGui::GetContentRegionAvail();
@@ -1166,18 +1169,18 @@ void EnemyEditor::DrawUI(yanEngine::GameApp& app,bool& visible) {
     if (ImGui::BeginTable(wide ? "Enemy Editor workspace" : "Enemy Editor compact workspace",wide ? 3 : 2,
         tableFlags,{0,available.y})) {
         ImGui::TableSetupColumn(wide ? "Model & Parts" : "Tools",ImGuiTableColumnFlags_WidthStretch,1.f);
-        ImGui::TableSetupColumn("Viewport",ImGuiTableColumnFlags_WidthStretch,wide ? 2.15f : 1.7f);
-        if (wide) ImGui::TableSetupColumn("Face Selection",ImGuiTableColumnFlags_WidthStretch,1.05f);
+        ImGui::TableSetupColumn(EditorLang::TextViewport(),ImGuiTableColumnFlags_WidthStretch,wide ? 2.15f : 1.7f);
+        if (wide) ImGui::TableSetupColumn(EditorLang::TextFaceSelection(),ImGuiTableColumnFlags_WidthStretch,1.05f);
         ImGui::TableNextColumn();
         ImGui::SeparatorText(wide ? "Model & Parts" : "Tools");
         ImGui::BeginChild("Enemy Editor tools");
         if (wide) DrawAssetPanel();
         else if (ImGui::BeginTabBar("Compact tools")) {
-            if (ImGui::BeginTabItem("Model & Parts")) {
+            if (ImGui::BeginTabItem(EditorLang::LabelModelParts())) {
                 DrawAssetPanel();
                 ImGui::EndTabItem();
             }
-            if (ImGui::BeginTabItem("Face Selection")) {
+            if (ImGui::BeginTabItem(EditorLang::LabelFaceSelection())) {
                 DrawFacePanel();
                 ImGui::EndTabItem();
             }
@@ -1185,13 +1188,13 @@ void EnemyEditor::DrawUI(yanEngine::GameApp& app,bool& visible) {
         }
         ImGui::EndChild();
         ImGui::TableNextColumn();
-        ImGui::SeparatorText("Viewport");
+        ImGui::SeparatorText(EditorLang::TextViewport());
         ImGui::BeginChild("Model preview");
         DrawViewport(app);
         ImGui::EndChild();
         if (wide) {
             ImGui::TableNextColumn();
-            ImGui::SeparatorText("Face Selection");
+            ImGui::SeparatorText(EditorLang::TextFaceSelection());
             ImGui::BeginChild("Enemy Editor face tools");
             DrawFacePanel();
             ImGui::EndChild();

@@ -12,6 +12,9 @@ static std::string ReadBytes(const std::string& path) {
     return {std::istreambuf_iterator<char>(file),std::istreambuf_iterator<char>()};
 }
 int main() {
+    // Report failed assertions to the test runner without a modal CRT dialog.
+    _set_error_mode(_OUT_TO_STDERR);
+    _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
     const std::string path="editor-weapons-test.json",level="editor-level-test.json";
     auto source=Json::parse(ReadBytes("../../resources/Data/weapons.json"));
     source["futureEditorMetadata"]={{"preserve",true}};
@@ -25,6 +28,11 @@ int main() {
     const auto rifleIndex=static_cast<size_t>(std::distance(catalog.begin(),rifleRow));
     (*rifleRow)["shotEffects"]["futureField"]={{"preserve",true}};
     (*rifleRow)["shotEffects"]["casing"]["futureField"]=42;
+    // Keep the view-model test independent of tuned shipping values.
+    (*rifleRow)["shotEffects"]["modelScale"]=.29f;
+    (*rifleRow)["tracer"]["futureTracerMetadata"]={{"preserve",true}};
+    (*rifleRow)["tracer"].erase("glowWidth");
+    (*rifleRow)["tracer"].erase("fadeOutTime");
     std::ofstream(path)<<source;
     std::ofstream(level)<<Json{{"weaponSpawnPoints",Json::array({
         {{"id","pickup"},{"position",{0,0,0}},{"weaponPool",{"pistol"}}}})}};
@@ -134,6 +142,7 @@ int main() {
     view.modelScale=.34f;
     assert(editor.Dirty() && ReadBytes(path)==viewBefore && live.Find("rifle")->shotEffects->modelScale==.29f);
     expectedRifle["shotEffects"]["modelScale"]=.34f;
+    expectedRifle["reloadMotion"]["gripReferenceScale"]=.29f;
     assert(editor.Document()["weapons"][rifleIndex]==expectedRifle);
     view.viewOffset.x=std::numeric_limits<float>::infinity();
     assert(!editor.Save(level,live) && editor.error.find("viewOffset")!=std::string::npos);
@@ -149,6 +158,8 @@ int main() {
     assert(viewSaved["weapons"][rifleIndex]==expectedRifle && !viewSaved["weapons"][0].contains("shotEffects"));
     assert(editor.Open(path,level) && !editor.Dirty());
     const auto& loadedView=*editor.entries[rifleIndex].value.shotEffects;
+    assert(editor.entries[rifleIndex].value.reloadMotion->gripReferenceScale==.29f);
+    assert(live.Find("rifle")->reloadMotion->gripReferenceScale==.29f);
     assert(loadedView.modelScale==.34f && loadedView.viewOffset.x==.14f && loadedView.modelRotationDegrees.z==4);
     assert(live.Find("rifle")->shotEffects->modelScale==.34f);
 
@@ -229,6 +240,35 @@ int main() {
     const auto* savedSmg=live.Find("smg");
     assert(savedSmg->shotEffects->modelScale==.45f && savedSmg->groundModel.scale.x==.57f && savedSmg->drop.restitution==.23f);
     assert(savedSmg->shotEffects->muzzle.position.z==smgMuzzleDepth && savedSmg->tracer->enabled);
+    const float savedSmgBrightness=savedSmg->tracer->brightness;
+
+    // The same owned definition copied by Test Weapon must carry unsaved tracer values.
+    const auto beforeTracer=ReadBytes(path);
+    auto& tracerDraft=editor.entries[rifleIndex].value;
+    assert(tracerDraft.tracer && !editor.entries[0].value.tracer);
+    const auto originalTrail=*live.Find("rifle")->tracer;
+    tracerDraft.tracer->brightness=2.3f;
+    tracerDraft.tracer->width=.013f;
+    tracerDraft.tracer->trailLength=3.2f;
+    tracerDraft.tracer->lifetime=.41f;
+    tracerDraft.tracer->coreColor={.2f,.4f,.7f};
+    tracerDraft.tracer->glowColor={.1f,.3f,.5f};
+    runtime.Equip(tracerDraft);
+    assert(runtime.Definition().tracer->brightness==2.3f &&
+        runtime.Definition().tracer->width==.013f && live.Find("rifle")->tracer->brightness==originalTrail.brightness);
+    assert(runtime.Definition().bulletSpeed==live.Find("rifle")->bulletSpeed &&
+        runtime.Definition().hipSpreadDegrees==live.Find("rifle")->hipSpreadDegrees &&
+        runtime.Definition().damage==live.Find("rifle")->damage &&
+        runtime.Definition().pelletCount==live.Find("rifle")->pelletCount && ReadBytes(path)==beforeTracer);
+    const auto tracerDocument=editor.Document()["weapons"][rifleIndex]["tracer"];
+    assert(tracerDocument["futureTracerMetadata"]["preserve"]==true &&
+        tracerDocument["glowWidth"]==originalTrail.glowWidth && tracerDocument["fadeOutTime"]==originalTrail.fadeOutTime);
+    assert(editor.Save(level,live) && editor.Open(path,level) && !editor.Dirty());
+    const auto& savedTracer=*live.Find("rifle")->tracer;
+    assert(savedTracer.brightness==2.3f && savedTracer.width==.013f && savedTracer.trailLength==3.2f &&
+        savedTracer.lifetime==.41f && savedTracer.coreColor.z==.7f && savedTracer.glowColor.x==.1f &&
+        savedTracer.fadeOutTime==originalTrail.fadeOutTime && savedTracer.glowWidth==originalTrail.glowWidth);
+    assert(!live.Find("pistol")->tracer && live.Find("smg")->tracer->brightness==savedSmgBrightness);
 
     // Render real ImGui frames without a GPU: catches table/child/tab stack errors.
     std::filesystem::create_directories("resources/Data");
@@ -267,13 +307,15 @@ int main() {
         auto* tabBar=tabBars.TryGetMapData(i);
         if (!tabBar) continue;
         for (auto& tab:tabBar->Tabs) {
-            if (std::string_view(ImGui::TabBarGetTabName(tabBar,&tab))=="Muzzle Flash") {
+            if (std::string_view(ImGui::TabBarGetTabName(tabBar,&tab))==EditorLang::LabelMuzzleFlash()) {
                 tabBar->NextSelectedTabId=tab.ID;
             }
         }
     }
     drawShowroomEditor();
     assert(previews==3 && muzzlePanels==1);
+    const auto editorId=ImGui::FindWindowByName(EditorLang::LabelWeaponEditor())->ID;
+    EditorLang::japanese=!EditorLang::japanese;
     ui.mode=WeaponEditorMode::Test;
     ImGui::NewFrame();
     assert(!ui.Draw(live,level,true,[&] { ++previews; }));
@@ -281,7 +323,9 @@ int main() {
     ImGui::Render(); assert(previews==3);
     ui.mode=WeaponEditorMode::Edit;
     drawShowroomEditor();
-    assert(ImGui::IsWindowAbove(ImGui::FindWindowByName("Lighting Editor"),ImGui::FindWindowByName("Weapon Editor")));
+    assert(ImGui::FindWindowByName(EditorLang::LabelWeaponEditor())->ID==editorId);
+    assert(muzzlePanels==2);
+    assert(ImGui::IsWindowAbove(ImGui::FindWindowByName("Lighting Editor"),ImGui::FindWindowByName(EditorLang::LabelWeaponEditor())));
     // Test equips an owned draft copy: no save, no live definition replacement.
     const auto diskBeforeTest=ReadBytes(path);
     const float savedInterval=live.Find("pistol")->fireInterval;

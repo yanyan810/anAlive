@@ -93,6 +93,30 @@ inline void RunWeaponReloadRuntimeTests(yanEngine::GameApp& app) {
     showroom->UpdateWeaponPreview(0);
     capture("showroom-white-rifle-held.png");
     verifyRig(*showroom);
+    auto& editedView=*rifleEntry->value.shotEffects;
+    const auto savedView=editedView;
+    const auto checkDraft=[&](const char* file) {
+        showroom->UpdateWeaponPreview(0);
+        capture(file);
+        verifyRig(*showroom);
+        const auto& rig=showroom->reloadRig_;
+        for (size_t side=0;side<2;++side) {
+            const auto& contact=rig.contacts_[side];
+            const float expected=StageLength(contact.wrist-contact.surface)*savedView.modelScale;
+            check(expected>.0001f && std::abs(StageLength(rig.poses_[side].wrist-rig.grips_[side])-expected)<.0003f,
+                "Edited grip lost wrist contact");
+        }
+    };
+    editedView.modelScale=.4526f;
+    checkDraft("showroom-rifle-scale-only.png");
+    editedView.viewOffset={.42f,-.12f,.52f};
+    editedView.modelRotationDegrees={6,-8,4};
+    checkDraft("showroom-rifle-expanded.png");
+    editedView.modelScale=.22f;
+    editedView.viewOffset={.12f,-.09f,.39f};
+    editedView.modelRotationDegrees={-7,9,-5};
+    checkDraft("showroom-rifle-reduced.png");
+    editedView=savedView;
     editor.reloadPreviewWeapon_="rifle";
     editor.reloadPreviewPlaying_=true;
     editor.showReloadTargets_=editor.showReloadBones_=true;

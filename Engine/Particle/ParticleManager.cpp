@@ -1,3 +1,4 @@
+#include "Core/EditorLanguage.h"
 #include "ParticleManager.h"
 #include <cstdint>
 #include "DirectXCommon.h"
@@ -1420,7 +1421,7 @@ void ParticleManager::ScanResources() {
 
 void ParticleManager::DrawImGui() {
 #ifdef USE_IMGUI
-    ImGui::Begin("Particle Manager");
+    ImGui::Begin(EditorLang::LabelParticleManager());
     DrawImGuiContents();
     ImGui::End();
 #endif
@@ -1547,7 +1548,7 @@ void ParticleManager::DrawImGuiContents(const std::string& settingsFile) {
             if (IsProceduralSmoke(group)) {
                 currentModelName = "Procedural Smoke";
             }
-            if (ImGui::BeginCombo("Model", currentModelName.c_str())) {
+            if (ImGui::BeginCombo(EditorLang::LabelModel(), currentModelName.c_str())) {
                 bool isSelected = (group.model == nullptr);
                 if (ImGui::Selectable("None (Board Polygon)", isSelected)) {
                     group.model = nullptr;
@@ -1682,7 +1683,7 @@ void ParticleManager::DrawImGuiContents(const std::string& settingsFile) {
                 ImGui::Text("Particle Settings");
                 float lifetime[2] = { group.mappedEmitter->lifeTimeMin, group.mappedEmitter->lifeTimeMax };
                 const float minLife = settingsFile.empty() ? 0.1f : 0.001f;
-                if (ImGui::DragFloat2("LifeTime (Min/Max)", lifetime, minLife, minLife, 10.0f, "%.3f",
+                if (ImGui::DragFloat2(EditorLang::LabelLifetimeMinMax(), lifetime, minLife, minLife, 10.0f, "%.3f",
                     ImGuiSliderFlags_AlwaysClamp)) {
                     group.mappedEmitter->lifeTimeMin = std::min(lifetime[0], lifetime[1]);
                     group.mappedEmitter->lifeTimeMax = std::max(lifetime[0], lifetime[1]);
@@ -1691,12 +1692,12 @@ void ParticleManager::DrawImGuiContents(const std::string& settingsFile) {
                 const bool smoke = IsProceduralSmoke(group);
                 const bool verticalSmoke = smoke && group.smokeShape == SmokeShape::Vertical;
                 const float scaleStep = smoke ? 0.001f : 0.01f;
-                ImGui::DragFloat3("Scale Start", &group.mappedEmitter->scaleStart.x, scaleStep, 0.0f, 20.0f);
-                ImGui::DragFloat3("Scale End", &group.mappedEmitter->scaleEnd.x, scaleStep, 0.0f, 20.0f);
+                ImGui::DragFloat3(EditorLang::LabelScaleStart(), &group.mappedEmitter->scaleStart.x, scaleStep, 0.0f, 20.0f);
+                ImGui::DragFloat3(EditorLang::LabelScaleEnd(), &group.mappedEmitter->scaleEnd.x, scaleStep, 0.0f, 20.0f);
 
                 if (settingsFile.empty()) {
-                    ImGui::DragFloat3("Velocity Base", &group.mappedEmitter->velocityBase.x, 0.01f);
-                    ImGui::DragFloat("Velocity Variance", &group.mappedEmitter->velocityVariance, 0.01f, 0.0f, 5.0f);
+                    ImGui::DragFloat3(EditorLang::LabelVelocityBase(), &group.mappedEmitter->velocityBase.x, 0.01f);
+                    ImGui::DragFloat(EditorLang::LabelVelocityVariance(), &group.mappedEmitter->velocityVariance, 0.01f, 0.0f, 5.0f);
                     ImGui::DragFloat("Angle Random Deg", &group.mappedEmitter->angleRandomDeg, 1.0f, 0.0f, 360.0f);
                     ImGui::DragFloat("Jitter Deg", &group.mappedEmitter->jitterDeg, 1.0f, 0.0f, 180.0f);
                 }
@@ -1716,8 +1717,8 @@ void ParticleManager::DrawImGuiContents(const std::string& settingsFile) {
                 ImGui::DragFloat3(verticalSmoke ? "Acceleration (Y = Rise)" : "Acceleration (Gravity)",
                     &group.mappedEmitter->acceleration.x, scaleStep);
 
-                ImGui::ColorEdit4("Start Color", &group.mappedEmitter->startColor.x);
-                ImGui::ColorEdit4("End Color", &group.mappedEmitter->endColor.x);
+                ImGui::ColorEdit4(EditorLang::LabelStartColor(), &group.mappedEmitter->startColor.x);
+                ImGui::ColorEdit4(EditorLang::LabelEndColor(), &group.mappedEmitter->endColor.x);
             }
 
             ImGui::TreePop();

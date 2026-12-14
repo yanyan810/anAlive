@@ -168,6 +168,31 @@ static void TestTracers(const WeaponSystem& weapons) {
         assert(StageLength(active.direction - plain.direction) < .001f);
     }
     assert(StageLength(flight.Bullets()[0].direction - flight.Bullets()[1].direction) > .001f);
+    flight.Update(.018f, trace, {});
+    baseline.Update(.018f, trace, {});
+    for (const auto& pellet : flight.Bullets()) {
+        assert(BuildBulletTracerSegments(pellet, 0, world, segments) == 1);
+        assert(StageLength(segments[0].tail - muzzle) < .001f);
+    }
+    flight.Update(.027f, trace, {});
+    baseline.Update(.027f, trace, {});
+    std::vector<yanEngine::Vector3> projectedHeads;
+    for (size_t i = 0; i < flight.Bullets().size(); ++i) {
+        const auto& pellet = flight.Bullets()[i];
+        const auto& plain = baseline.Bullets()[i];
+        assert(StageLength(pellet.position - plain.position) < .0001f);
+        assert(pellet.remainingRange == plain.remainingRange && pellet.remainingLife == plain.remainingLife);
+        assert(BuildBulletTracerSegments(pellet, 0, world, segments) == 1);
+        assert(StageLength(segments[0].head - segments[0].tail) <= shotgun.tracer->trailLength + .001f);
+        const auto& head = segments[0].head;
+        assert(head.z > muzzle.z);
+        projectedHeads.push_back({(head.x - muzzle.x) / (head.z - muzzle.z),
+            (head.y - muzzle.y) / (head.z - muzzle.z), 0});
+    }
+    float separation = 0;
+    for (const auto& a : projectedHeads)
+        for (const auto& b : projectedHeads) separation = std::max(separation, StageLength(a - b));
+    assert(separation > .01f); // Actual streak directions, not just simulated pellet directions.
     std::cout << "Tracer tests passed: muzzle launch, smooth join, gameplay-aligned tail, delayed first frame, cover clipping, exact impact and fade.\n";
 }
 

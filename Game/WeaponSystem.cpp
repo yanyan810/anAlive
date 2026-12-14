@@ -829,7 +829,14 @@ bool WeaponSystem::LoadDocuments(const json& source, const json& level,
             if (color.x<0 || color.y<0 || color.z<0 || color.x>1 || color.y>1 || color.z>1) throw std::runtime_error("Invalid pickup color");
             try {
                 ReadGroundSettings(item, definition);
-                if (item.contains("reloadMotion")) definition.reloadMotion=ReadReloadMotion(item.at("reloadMotion"));
+                if (item.contains("reloadMotion")) {
+                    const auto& data=item.at("reloadMotion");
+                    definition.reloadMotion=ReadReloadMotion(data);
+                    if (definition.shotEffects)
+                        definition.reloadMotion->gripReferenceScale=Number(
+                            data.value("gripReferenceScale",json(definition.shotEffects->modelScale)),
+                            WeaponShotEffects::kMinModelScale,WeaponShotEffects::kMaxModelScale);
+                }
                 if (const auto error=ValidateWeaponReloadMotion(definition); !error.empty()) throw std::runtime_error(error);
             } catch (const std::exception& error) {
                 throw std::runtime_error(definition.id + ": " + error.what());

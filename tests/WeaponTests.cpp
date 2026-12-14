@@ -725,6 +725,38 @@ static void TestWeaponReloadMotion() {
     assert(staged.ReloadState()==WeaponReloadState::kFinishing && std::abs(staged.ReloadMotionProgress()-5.f/9)<.0001f);
     staged.Update(.4f);
     assert(!staged.Reloading() && staged.ReloadMotionProgress()==0);
+    // White arm profile, as used in the editor. Test unsaved transforms
+    // against the actual fitting data, including the per-round rig.
+    using V=yanEngine::Vector3;
+    assert(StageLength(ArmRootShift({0,0,.2f},.4f,{0,0,.3f},.4f))==0);
+    assert(StageLength(ArmRootShift({0,0,10},.4f,{0,0,10},.4f))<=.55001f);
+    const auto shared=ArmRootShift({-.3f,0,.6f},.4f,{.3f,0,.6f},.4f);
+    assert(std::abs(shared.z-(.6f-std::sqrt(.07f)))<.0001f);
+    for (const auto* id:{"rifle","burst_rifle","smg","auto_shotgun","Revolver"}) {
+        const auto& def=*weapons.Find(id);
+        const auto& fit=def.reloadMotion->FittingFor("white");
+        const auto& view=*def.shotEffects;
+        const float upper=.273f*.895f*fit.armScale, lower=.331f*.895f*fit.armScale;
+        const float limit=upper+lower-.002f;
+        const V shoulders[]={V{.221f,-.297f,.082f}+fit.rightShoulderOffset,
+                             V{-.149f,-.291f,.13f}+fit.leftShoulderOffset};
+        for (const auto axis:{V{1,0,0},V{0,1,0},V{0,0,1}}) {
+            for (float factor:{.8f,1.f,1.2f}) {
+                const float scale=view.modelScale*factor;
+                const auto model=yanEngine::Matrix4x4::MakeAffineMatrix({scale,scale,scale},
+                    view.modelRotationDegrees*(std::numbers::pi_v<float>/180.f)+axis*(factor-1),
+                    view.viewOffset+axis*.15f);
+                const V goals[]={StagePoint(fit.rightGrip.position,model),StagePoint(fit.leftSupport.position,model)};
+                const auto shift=ArmRootShift(goals[0]-shoulders[0],limit,goals[1]-shoulders[1],limit);
+                for (int i=0;i<2;++i) {
+                    const auto arm=SolveArmIK(shoulders[i]+shift,goals[i],i?fit.leftElbow:fit.rightElbow,upper,lower);
+                    assert(StageLength(arm.wrist-goals[i])<.0001f);
+                    assert(std::abs(StageLength(arm.elbow-arm.shoulder)-upper)<.0001f);
+                    assert(std::abs(StageLength(arm.wrist-arm.elbow)-lower)<.0001f);
+                }
+            }
+        }
+    }
     const auto degenerate=SolveArmIK({}, {0,0,2}, {0,0,1}, .30f, .27f);
     assert(std::abs(StageLength(degenerate.elbow)-.30f)<.0001f);
     assert(std::abs(StageLength(degenerate.wrist-degenerate.elbow)-.27f)<.0001f);

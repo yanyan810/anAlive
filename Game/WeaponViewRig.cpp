@@ -8,6 +8,45 @@
 namespace {
 yanEngine::Vector3 TranslationOf(const yanEngine::Matrix4x4& m) { return {m.m[3][0],m.m[3][1],m.m[3][2]}; }
 
+// Find the contact on the static body once per fitting, not per frame.
+// The nearest point on a triangle is its plane projection or an edge point.
+yanEngine::Vector3 GripSurface(const yanEngine::Model& model,const std::vector<uint32_t>& moving,
+    const yanEngine::Vector3& wrist) {
+    using V=yanEngine::Vector3;
+    V result=wrist;
+    float best=std::numeric_limits<float>::max();
+    const auto consider=[&](V point) {
+        const float squared=StageDot(point-wrist,point-wrist);
+        if (squared<best) { best=squared; result=point; }
+    };
+    const auto edge=[&](V a,V b) {
+        const auto ab=b-a;
+        consider(a+ab*std::clamp(StageDot(wrist-a,ab)/std::max(StageDot(ab,ab),1e-15f),0.f,1.f));
+    };
+    const auto& data=model.GetModelData();
+    for (uint32_t i=0;i<data.meshes.size();++i) {
+        if (std::ranges::find(moving,i)!=moving.end()) continue;
+        const auto& mesh=data.meshes[i];
+        const auto vertex=[&](uint32_t index) {
+            const auto& p=mesh.vertices[index].position;
+            return V{p.x,p.y,p.z};
+        };
+        for (size_t j=mesh.startIndex;j+2<size_t(mesh.startIndex)+mesh.indexCount && j+2<data.indices.size();j+=3) {
+            const auto ia=data.indices[j], ib=data.indices[j+1], ic=data.indices[j+2];
+            if (std::max({ia,ib,ic})>=mesh.vertices.size()) continue;
+            const auto a=vertex(ia), b=vertex(ib), c=vertex(ic);
+            const auto ab=b-a, ac=c-a, ap=wrist-a;
+            const float u=StageDot(ab,ab), v=StageDot(ac,ac), w=StageDot(ab,ac);
+            const float det=u*v-w*w;
+            const float s=v*StageDot(ab,ap)-w*StageDot(ac,ap);
+            const float t=u*StageDot(ac,ap)-w*StageDot(ab,ap);
+            if (det>1e-16f && s>=0 && t>=0 && s+t<=det) consider(a+ab*(s/det)+ac*(t/det));
+            else { edge(a,b); edge(b,c); edge(c,a); }
+        }
+    }
+    return result;
+}
+
 yanEngine::Matrix4x4 RemoveScale(const yanEngine::Matrix4x4& transform) {
     auto matrix = transform;
     for (size_t row=0;row<3;++row) {
@@ -47,6 +86,7 @@ bool WeaponViewRig::InitializeArms(yanEngine::GameApp& app,yanEngine::Camera& ca
 
 void WeaponViewRig::BindMovingPart(yanEngine::GameApp& app,yanEngine::Model& model,yanEngine::Camera& camera,const std::string& prefix) {
     if (boundModel_==&model && boundPrefix_==prefix) return;
+    contacts_={};
     boundModel_=&model;
     boundPrefix_=prefix;
     partMeshes_.clear();
@@ -125,9 +165,21 @@ yanEngine::Matrix4x4 WeaponViewRig::Draw(yanEngine::GameApp& app,yanEngine::Obje
 
     // Grip positions follow the weapon. Arm sizing and wrist corrections are
     // local to the hands and never enter the weapon or muzzle transforms.
+    const float scaleNow=StageLength({weapon.m[0][0],weapon.m[0][1],weapon.m[0][2]});
+    const auto adjust=[&](size_t side,WeaponReloadTransform transform) {
+        auto& contact=contacts_[side];
+        if (!contact.valid || StageLength(contact.wrist-transform.position)>1e-6f) {
+            contact={transform.position,GripSurface(*body.GetModel(),partMeshes_,transform.position),true};
+        }
+        grips_[side]=StagePoint(contact.surface,weapon);
+        // Only the surface follows model scale. The palm remains arm-sized.
+        if (motion.gripReferenceScale>0 && scaleNow>1e-6f)
+            transform.position=contact.surface+(contact.wrist-contact.surface)*(motion.gripReferenceScale/scaleNow);
+        return ReloadTransform(transform);
+    };
     wristMatrices_[0]=ReloadTransform({{},fit.rightWristCorrectionDegrees}).Matrix()*
-        RemoveScale(ReloadTransform(fit.rightGrip).Matrix()*weapon);
-    const auto support=ReloadTransform(fit.leftSupport);
+        RemoveScale(adjust(0,fit.rightGrip).Matrix()*weapon);
+    const auto support=adjust(1,fit.leftSupport);
     const auto gripping=ReloadTransform(fit.leftReload);
     const auto gripPosition=StagePoint(gripping.position+reload.leftHandOffset,part);
     const auto a=reload.part.rotation;
@@ -147,11 +199,26 @@ yanEngine::Matrix4x4 WeaponViewRig::Draw(yanEngine::GameApp& app,yanEngine::Obje
         fingerCurls_={fit.rightFingerGrip,std::clamp(
             std::lerp(fit.leftSupportFingerGrip,fit.leftReloadFingerGrip,blend)+reload.leftFingerCurlOffset,0.f,1.f)};
     }
+    yanEngine::Vector3 shoulders[2];
+    float reach[2];
+    for (size_t i=0;i<2;++i) {
+        const auto& arm=armModel_->arms[i];
+        shoulders[i]=arm.shoulderPosition+shoulderOffsets[i];
+        reach[i]=(arm.upperLength+arm.lowerLength)*armScale_-.002f;
+        targets_[i]=TranslationOf(wristMatrices_[i]);
+    }
+    // Use the animated targets, including intentional left-hand releases.
+    const auto right=targets_[0]-shoulders[0], leftDelta=targets_[1]-shoulders[1];
+    // Keep elbow bend for wrist alignment. Release the reserve if the hands
+    // are widely separated so a feasible target never loses actual reach.
+    const float reserve=std::clamp(StageLength(right-leftDelta)/(reach[0]+reach[1]),.85f,1.f);
+    auto shift=ArmRootShift(right,reach[0]*reserve,leftDelta,reach[1]*reserve);
+    if (StageLength(right-shift)>reach[0] || StageLength(leftDelta-shift)>reach[1])
+        shift=ArmRootShift(right,reach[0],leftDelta,reach[1]);
     for (size_t i=0;i<2;++i) {
         auto& wrist=wristMatrices_[i];
         const auto& arm=armModel_->arms[i];
-        targets_[i]=TranslationOf(wrist);
-        poses_[i]=SolveArmIK(arm.shoulderPosition+shoulderOffsets[i],targets_[i],poles[i],
+        poses_[i]=SolveArmIK(shoulders[i]+shift,targets_[i],poles[i],
             arm.upperLength*armScale_,arm.lowerLength*armScale_);
         wrist.m[3][0]=poses_[i].wrist.x; wrist.m[3][1]=poses_[i].wrist.y; wrist.m[3][2]=poses_[i].wrist.z;
     }
@@ -195,6 +262,14 @@ void WeaponViewRig::DrawDebug(const yanEngine::Camera& camera,const RECT& image,
             line(arm.shoulder,arm.elbow,colors[i]); line(arm.elbow,arm.wrist,colors[i]);
             if (arm.elbow.z>.105f) draw->AddCircleFilled(screen(arm.elbow),4,colors[i]);
             if (arm.wrist.z>.105f) draw->AddCircleFilled(screen(arm.wrist),3,colors[i]);
+        }
+        if (targets) {
+            if (grips_[i].z>.105f) {
+                const auto g=screen(grips_[i]);
+                draw->AddRect({g.x-5,g.y-5},{g.x+5,g.y+5},IM_COL32(120,255,120,255));
+            }
+            if (arm.wrist.z>.105f) draw->AddCircleFilled(screen(arm.wrist),3,colors[i]);
+            line(arm.wrist,targets_[i],IM_COL32(255,80,80,255));
         }
         if (targets && targets_[i].z>.105f) {
             draw->AddCircle(screen(targets_[i]),7,colors[i],12,2);

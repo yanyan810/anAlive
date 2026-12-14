@@ -193,6 +193,8 @@ struct WeaponArmProfile {
 };
 
 struct WeaponReloadMotion : WeaponArmFitting {
+    // Scale at which the local wrist offsets were authored (legacy: current scale).
+    float gripReferenceScale=0;
     // The inherited values are the original fitting and remain readable in older weapon definitions.
     std::map<std::string,WeaponArmFitting,std::less<>> armProfiles;
     std::string movingMeshPrefix;

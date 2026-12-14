@@ -48,27 +48,51 @@
       "bulletSpeed": 120.0,
       "damage": 15,
       "displayName": "SMG",
+      "drop": {
+        "angularDamping": 8.25,
+        "friction": 6.45,
+        "gravityMultiplier": 0.97,
+        "initialAngularVelocity": [
+          28,
+          76,
+          176
+        ],
+        "initialVelocity": [
+          0.94,
+          0.64,
+          1.34
+        ],
+        "restitution": 0.21,
+        "sleepAngularSpeed": 8,
+        "sleepLinearSpeed": 0.075
+      },
       "fireInterval": 0.08,
       "fireMode": "FullAuto",
+      "groundModel": {
+        "collisionSize": [
+          0.215,
+          0.053,
+          0.545
+        ],
+        "contactOffset": 0.001,
+        "positionOffset": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          90
+        ],
+        "scale": [
+          0.54,
+          0.54,
+          0.54
+        ]
+      },
       "hipSpreadDegrees": 2.0,
       "id": "smg",
-      "groundModel": {
-        "positionOffset": [0, 0, 0],
-        "rotationDegrees": [0, 0, 90],
-        "scale": [0.54, 0.54, 0.54],
-        "contactOffset": 0.001,
-        "collisionSize": [0.215, 0.053, 0.545]
-      },
-      "drop": {
-        "initialVelocity": [0.94, 0.64, 1.34],
-        "initialAngularVelocity": [28, 76, 176],
-        "gravityMultiplier": 0.97,
-        "restitution": 0.21,
-        "friction": 6.45,
-        "angularDamping": 8.25,
-        "sleepLinearSpeed": 0.075,
-        "sleepAngularSpeed": 8
-      },
       "magazineSize": 30,
       "maxReserveAmmo": 120,
       "pelletCount": 1,
@@ -85,83 +109,379 @@
       "range": 80,
       "rarity": 2,
       "reloadMode": "Magazine",
-      "reloadTime": 2.0,
       "reloadMotion": {
-        "rightGrip": {"position":[0.067,0.043,0.145],"rotationDegrees":[-19,8,13]},
-        "leftSupport": {"position":[-0.105,0.079,0.288],"rotationDegrees":[-9,-14,108]},
-        "leftReload": {"position":[-0.123,0.048,-0.218],"rotationDegrees":[18,26,-57]},
-        "rightFingerGrip": 0.74,
-        "leftSupportFingerGrip": 0.67,
-        "leftReloadFingerGrip": 0.64,
-        "armScale": 0.85,
-        "rightShoulderOffset": [0.016,-0.033,0.143],
-        "leftShoulderOffset": [0.052,-0.044,0.153],
-        "rightElbow": [0.87,-1.35,-0.1],
-        "leftElbow": [-0.9,-1.45,-0.12],
-        "rightWristCorrectionDegrees": [1,0,-4],
-        "leftWristCorrectionDegrees": [0,-5,6],
-        "leftTransitionClearance": [-0.07,-0.008,-0.021],
-        "movingMeshPrefix": "Magazine",
         "armProfiles": {
           "white": {
-            "rightGrip": {"position":[0.136,0.025,0.115],"rotationDegrees":[12,-7,13]},
-            "leftSupport": {"position":[-0.092,0.044,0.26],"rotationDegrees":[8,-6,79]},
-            "leftReload": {"position":[-0.113,0.061,-0.245],"rotationDegrees":[17,30,-54]},
             "armScale": 0.78,
-            "rightShoulderOffset": [0.009,-0.021,0.127],
-            "leftShoulderOffset": [0.047,-0.018,0.136],
-            "rightElbow": [0.94,-1.35,-0.1],
-            "leftElbow": [-1.02,-1.36,-0.18],
-            "rightWristCorrectionDegrees": [1,-2,-5],
-            "leftWristCorrectionDegrees": [0,-3,6],
-            "leftTransitionClearance": [-0.061,-0.014,-0.017]
+            "leftElbow": [
+              -1.02,
+              -1.36,
+              -0.18
+            ],
+            "leftReload": {
+              "position": [
+                -0.113,
+                0.061,
+                -0.245
+              ],
+              "rotationDegrees": [
+                17,
+                30,
+                -54
+              ]
+            },
+            "leftShoulderOffset": [
+              0.047,
+              -0.018,
+              0.136
+            ],
+            "leftSupport": {
+              "position": [
+                -0.092,
+                0.044,
+                0.26
+              ],
+              "rotationDegrees": [
+                8,
+                -6,
+                79
+              ]
+            },
+            "leftTransitionClearance": [
+              -0.061,
+              -0.014,
+              -0.017
+            ],
+            "leftWristCorrectionDegrees": [
+              0,
+              -3,
+              6
+            ],
+            "rightElbow": [
+              0.94,
+              -1.35,
+              -0.1
+            ],
+            "rightGrip": {
+              "position": [
+                0.136,
+                0.025,
+                0.115
+              ],
+              "rotationDegrees": [
+                12,
+                -7,
+                13
+              ]
+            },
+            "rightShoulderOffset": [
+              0.009,
+              -0.021,
+              0.127
+            ],
+            "rightWristCorrectionDegrees": [
+              1,
+              -2,
+              -5
+            ]
           }
         },
-        "partPivot": [0,0.231742,0.311798],
+        "armScale": 0.85,
+        "gripReferenceScale": 0.41999998688697815,
         "keys": [
-          {"time":0,"label":"Ready"},
-          {"time":0.17,"label":"Roll top toward support hand","weapon":{"position":[0.006,0.025,0.032],"rotationDegrees":[3,-14,23]}},
-          {"time":0.32,"label":"Grip top magazine","weapon":{"position":[0.006,0.025,0.032],"rotationDegrees":[3,-14,23]},"leftHandBlend":1},
-          {"time":0.46,"label":"Slide back and lift","weapon":{"position":[0.006,0.025,0.032],"rotationDegrees":[3,-14,23]},"part":{"position":[-0.26,0.22,-0.18],"rotationDegrees":[-11,1,6]},"leftHandBlend":1},
-          {"time":0.54,"label":"Stow old magazine","weapon":{"position":[0.006,0.025,0.032],"rotationDegrees":[3,-14,23]},"part":{"position":[-0.49,0.07,-0.20],"rotationDegrees":[-11,-6,17]},"leftHandBlend":1,"partVisible":false},
-          {"time":0.66,"label":"Present replacement","weapon":{"position":[0.006,0.025,0.032],"rotationDegrees":[3,-14,23]},"part":{"position":[-0.28,0.24,-0.19],"rotationDegrees":[-11,0,8]},"leftHandBlend":1},
-          {"time":0.82,"label":"Seat from above","weapon":{"position":[0.006,0.025,0.032],"rotationDegrees":[3,-14,23]},"leftHandBlend":1},
-          {"time":0.93,"label":"Return to front support","weapon":{"position":[0.004,0.016,0.02],"rotationDegrees":[1,-7,11]}},
-          {"time":1,"label":"Ready"}
+          {
+            "label": "Ready",
+            "time": 0
+          },
+          {
+            "label": "Roll top toward support hand",
+            "time": 0.17,
+            "weapon": {
+              "position": [
+                0.006,
+                0.025,
+                0.032
+              ],
+              "rotationDegrees": [
+                3,
+                -14,
+                23
+              ]
+            }
+          },
+          {
+            "label": "Grip top magazine",
+            "leftHandBlend": 1,
+            "time": 0.32,
+            "weapon": {
+              "position": [
+                0.006,
+                0.025,
+                0.032
+              ],
+              "rotationDegrees": [
+                3,
+                -14,
+                23
+              ]
+            }
+          },
+          {
+            "label": "Slide back and lift",
+            "leftHandBlend": 1,
+            "part": {
+              "position": [
+                -0.26,
+                0.22,
+                -0.18
+              ],
+              "rotationDegrees": [
+                -11,
+                1,
+                6
+              ]
+            },
+            "time": 0.46,
+            "weapon": {
+              "position": [
+                0.006,
+                0.025,
+                0.032
+              ],
+              "rotationDegrees": [
+                3,
+                -14,
+                23
+              ]
+            }
+          },
+          {
+            "label": "Stow old magazine",
+            "leftHandBlend": 1,
+            "part": {
+              "position": [
+                -0.49,
+                0.07,
+                -0.2
+              ],
+              "rotationDegrees": [
+                -11,
+                -6,
+                17
+              ]
+            },
+            "partVisible": false,
+            "time": 0.54,
+            "weapon": {
+              "position": [
+                0.006,
+                0.025,
+                0.032
+              ],
+              "rotationDegrees": [
+                3,
+                -14,
+                23
+              ]
+            }
+          },
+          {
+            "label": "Present replacement",
+            "leftHandBlend": 1,
+            "part": {
+              "position": [
+                -0.28,
+                0.24,
+                -0.19
+              ],
+              "rotationDegrees": [
+                -11,
+                0,
+                8
+              ]
+            },
+            "time": 0.66,
+            "weapon": {
+              "position": [
+                0.006,
+                0.025,
+                0.032
+              ],
+              "rotationDegrees": [
+                3,
+                -14,
+                23
+              ]
+            }
+          },
+          {
+            "label": "Seat from above",
+            "leftHandBlend": 1,
+            "time": 0.82,
+            "weapon": {
+              "position": [
+                0.006,
+                0.025,
+                0.032
+              ],
+              "rotationDegrees": [
+                3,
+                -14,
+                23
+              ]
+            }
+          },
+          {
+            "label": "Return to front support",
+            "time": 0.93,
+            "weapon": {
+              "position": [
+                0.004,
+                0.016,
+                0.02
+              ],
+              "rotationDegrees": [
+                1,
+                -7,
+                11
+              ]
+            }
+          },
+          {
+            "label": "Ready",
+            "time": 1
+          }
+        ],
+        "leftElbow": [
+          -0.9,
+          -1.45,
+          -0.12
+        ],
+        "leftReload": {
+          "position": [
+            -0.123,
+            0.048,
+            -0.218
+          ],
+          "rotationDegrees": [
+            18,
+            26,
+            -57
+          ]
+        },
+        "leftReloadFingerGrip": 0.64,
+        "leftShoulderOffset": [
+          0.052,
+          -0.044,
+          0.153
+        ],
+        "leftSupport": {
+          "position": [
+            -0.105,
+            0.079,
+            0.288
+          ],
+          "rotationDegrees": [
+            -9,
+            -14,
+            108
+          ]
+        },
+        "leftSupportFingerGrip": 0.67,
+        "leftTransitionClearance": [
+          -0.07,
+          -0.008,
+          -0.021
+        ],
+        "leftWristCorrectionDegrees": [
+          0,
+          -5,
+          6
+        ],
+        "movingMeshPrefix": "Magazine",
+        "partPivot": [
+          0,
+          0.231742,
+          0.311798
+        ],
+        "rightElbow": [
+          0.87,
+          -1.35,
+          -0.1
+        ],
+        "rightFingerGrip": 0.74,
+        "rightGrip": {
+          "position": [
+            0.067,
+            0.043,
+            0.145
+          ],
+          "rotationDegrees": [
+            -19,
+            8,
+            13
+          ]
+        },
+        "rightShoulderOffset": [
+          0.016,
+          -0.033,
+          0.143
+        ],
+        "rightWristCorrectionDegrees": [
+          1,
+          0,
+          -4
         ]
       },
+      "reloadTime": 2.0,
       "reserveAmmo": 120,
       "shotEffects": {
-        "viewOffset": [0.148, -0.211, 0.432],
-        "modelRotationDegrees": [-1.5, -6, -2.5],
-        "modelScale": 0.42,
+        "modelRotationDegrees": [
+          -1.5,
+          -6,
+          -2.5
+        ],
+        "modelScale": 0.47690001130104065,
         "muzzleFlash": {
-          "enabled": true,
-          "position": [0, 0.201, 0.502],
-          "direction": [0, 0, 1],
+          "direction": [
+            0,
+            0,
+            1
+          ],
           "duration": 0.027,
-          "sizeMultiplier": 0.82,
-          "lightMultiplier": 0.65
+          "enabled": true,
+          "lightMultiplier": 0.65,
+          "position": [
+            0,
+            0.201,
+            0.502
+          ],
+          "sizeMultiplier": 0.82
         },
         "recoil": {
           "backwardDistance": 0.019,
-          "pitchDegrees": 2.2,
-          "yawDegrees": 0.46,
+          "cameraMultiplier": 0,
           "kickTime": 0.01,
+          "pitchDegrees": 2.2,
           "returnTime": 0.16,
-          "cameraMultiplier": 0
-        }
+          "yawDegrees": 0.46
+        },
+        "viewOffset": [
+          0.148,
+          -0.1858000010251999,
+          0.33329999446868896
+        ]
       },
       "slot": "Main",
       "tracer": {
-        "enabled": true,
-        "speed": 120,
-        "width": 0.0042,
         "brightness": 1.25,
-        "trailLength": 0.98,
-        "lifetime": 0.95,
+        "enabled": true,
+        "fadeOutTime": 0.036,
         "glowWidth": 0.024,
-        "fadeOutTime": 0.036
+        "lifetime": 0.95,
+        "speed": 120,
+        "trailLength": 0.98,
+        "width": 0.0042
       },
       "type": "SMG",
       "weight": 1
@@ -174,35 +494,59 @@
       "ammoPerShot": 1,
       "bulletLifeTime": 3.0,
       "bulletSpeed": 120.0,
-      "damage": 30,
-      "displayName": "Assault Rifle",
       "crosshairKick": {
+        "accumulationMultiplier": 1.08,
         "gapPerShotPixels": 6.0,
         "maxExtraGapPixels": 24.0,
-        "recoveryHalfLifeSeconds": 0.16,
-        "accumulationMultiplier": 1.08
+        "recoveryHalfLifeSeconds": 0.16
+      },
+      "damage": 30,
+      "displayName": "Assault Rifle",
+      "drop": {
+        "angularDamping": 8,
+        "friction": 5.4,
+        "gravityMultiplier": 1,
+        "initialAngularVelocity": [
+          20,
+          47,
+          132
+        ],
+        "initialVelocity": [
+          0.85,
+          0.54,
+          1.4
+        ],
+        "restitution": 0.15,
+        "sleepAngularSpeed": 8,
+        "sleepLinearSpeed": 0.08
       },
       "fireInterval": 0.12,
       "fireMode": "FullAuto",
+      "groundModel": {
+        "collisionSize": [
+          0.26,
+          0.055,
+          0.75
+        ],
+        "contactOffset": 0.001,
+        "positionOffset": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          90
+        ],
+        "scale": [
+          0.49,
+          0.49,
+          0.49
+        ]
+      },
       "hipSpreadDegrees": 1.5,
       "id": "rifle",
-      "groundModel": {
-        "positionOffset": [0, 0, 0],
-        "rotationDegrees": [0, 0, 90],
-        "scale": [0.49, 0.49, 0.49],
-        "contactOffset": 0.001,
-        "collisionSize": [0.26, 0.055, 0.75]
-      },
-      "drop": {
-        "initialVelocity": [0.85, 0.54, 1.4],
-        "initialAngularVelocity": [20, 47, 132],
-        "gravityMultiplier": 1,
-        "restitution": 0.15,
-        "friction": 5.4,
-        "angularDamping": 8,
-        "sleepLinearSpeed": 0.08,
-        "sleepAngularSpeed": 8
-      },
       "magazineSize": 30,
       "maxReserveAmmo": 90,
       "pelletCount": 1,
@@ -219,51 +563,331 @@
       "range": 120,
       "rarity": 3,
       "reloadMode": "Magazine",
-      "reloadTime": 2.2,
       "reloadMotion": {
-        "rightGrip": {"position":[0.110,-0.127,-0.555],"rotationDegrees":[-22,4,18]},
-        "leftSupport": {"position":[-0.076,-0.113,0.09],"rotationDegrees":[-13,-10,118]},
-        "leftReload": {"position":[-0.279,-0.074,0.03],"rotationDegrees":[-19,58,-6]},
-        "rightFingerGrip": 0.82,
-        "leftSupportFingerGrip": 0.78,
-        "leftReloadFingerGrip": 0.85,
-        "armScale": 0.84,
-        "rightShoulderOffset": [0.025, -0.04, 0.05],
-        "leftShoulderOffset": [0.035, -0.048, 0.072],
-        "rightElbow": [0.83, -1.4, 0.1],
-        "leftElbow": [-0.78, -1.5, -0.1],
-        "rightWristCorrectionDegrees": [3, 0, -6],
-        "leftWristCorrectionDegrees": [0, 0, 8],
-        "leftTransitionClearance": [-0.024, -0.046, 0.012],
-        "movingMeshPrefix": "Magazine_",
-        "partPivot": [0, -0.06, -0.116],
         "armProfiles": {
           "white": {
-            "rightGrip": {"position":[0.219,-0.215,-0.565],"rotationDegrees":[12,-9,12]},
-            "leftSupport": {"position":[-0.078,-0.174,0.13],"rotationDegrees":[8,-9,91]},
-            "leftReload": {"position":[-0.263,-0.055,0.005],"rotationDegrees":[-12,59,-11]},
             "armScale": 0.81,
-            "rightShoulderOffset": [0.017,-0.021,0.037],
-            "leftShoulderOffset": [0.037,-0.023,0.068],
-            "rightElbow": [0.89,-1.39,0.11],
-            "leftElbow": [-0.83,-1.44,-0.13],
-            "rightWristCorrectionDegrees": [3,1,-5],
-            "leftWristCorrectionDegrees": [0,0,5],
-            "leftTransitionClearance": [-0.034,-0.047,0.014]
+            "leftElbow": [
+              -0.83,
+              -1.44,
+              -0.13
+            ],
+            "leftReload": {
+              "position": [
+                -0.263,
+                -0.055,
+                0.005
+              ],
+              "rotationDegrees": [
+                -12,
+                59,
+                -11
+              ]
+            },
+            "leftShoulderOffset": [
+              0.037,
+              -0.023,
+              0.068
+            ],
+            "leftSupport": {
+              "position": [
+                -0.078,
+                -0.174,
+                0.13
+              ],
+              "rotationDegrees": [
+                8,
+                -9,
+                91
+              ]
+            },
+            "leftTransitionClearance": [
+              -0.034,
+              -0.047,
+              0.014
+            ],
+            "leftWristCorrectionDegrees": [
+              0,
+              0,
+              5
+            ],
+            "rightElbow": [
+              0.89,
+              -1.39,
+              0.11
+            ],
+            "rightGrip": {
+              "position": [
+                0.219,
+                -0.215,
+                -0.565
+              ],
+              "rotationDegrees": [
+                12,
+                -9,
+                12
+              ]
+            },
+            "rightShoulderOffset": [
+              0.017,
+              -0.021,
+              0.037
+            ],
+            "rightWristCorrectionDegrees": [
+              3,
+              1,
+              -5
+            ]
           }
         },
+        "armScale": 0.84,
+        "gripReferenceScale": 0.28999999165534973,
         "keys": [
-          {"time":0,"label":"Ready"},
-          {"time":0.16,"label":"Tilt weapon","weapon":{"position":[-0.08,0.105,0.032],"rotationDegrees":[5,-14,-22]}},
-          {"time":0.31,"label":"Grip magazine","weapon":{"position":[-0.08,0.105,0.032],"rotationDegrees":[5,-14,-22]},"leftHandBlend":1},
-          {"time":0.49,"label":"Extract old magazine","weapon":{"position":[-0.08,0.105,0.032],"rotationDegrees":[5,-14,-22]},"part":{"position":[-0.045,-0.35,-0.025],"rotationDegrees":[5,-4,8]},"leftHandBlend":1},
-          {"time":0.51,"label":"Stow old magazine","weapon":{"position":[-0.08,0.105,0.032],"rotationDegrees":[5,-14,-22]},"part":{"position":[-0.25,-0.58,-0.02],"rotationDegrees":[8,-8,14]},"leftHandBlend":1,"partVisible":false},
-          {"time":0.64,"label":"Present replacement","weapon":{"position":[-0.08,0.105,0.032],"rotationDegrees":[5,-14,-22]},"part":{"position":[-0.3,-0.36,0.02],"rotationDegrees":[5,-14,14]},"leftHandBlend":1},
-          {"time":0.81,"label":"Seat magazine","weapon":{"position":[-0.08,0.105,0.032],"rotationDegrees":[5,-14,-22]},"leftHandBlend":1},
-          {"time":0.92,"label":"Return support hand","weapon":{"position":[-0.08,0.105,0.032],"rotationDegrees":[5,-14,-22]}},
-          {"time":1,"label":"Ready"}
+          {
+            "label": "Ready",
+            "time": 0
+          },
+          {
+            "label": "Tilt weapon",
+            "time": 0.16,
+            "weapon": {
+              "position": [
+                -0.08,
+                0.105,
+                0.032
+              ],
+              "rotationDegrees": [
+                5,
+                -14,
+                -22
+              ]
+            }
+          },
+          {
+            "label": "Grip magazine",
+            "leftHandBlend": 1,
+            "time": 0.31,
+            "weapon": {
+              "position": [
+                -0.08,
+                0.105,
+                0.032
+              ],
+              "rotationDegrees": [
+                5,
+                -14,
+                -22
+              ]
+            }
+          },
+          {
+            "label": "Extract old magazine",
+            "leftHandBlend": 1,
+            "part": {
+              "position": [
+                -0.045,
+                -0.35,
+                -0.025
+              ],
+              "rotationDegrees": [
+                5,
+                -4,
+                8
+              ]
+            },
+            "time": 0.49,
+            "weapon": {
+              "position": [
+                -0.08,
+                0.105,
+                0.032
+              ],
+              "rotationDegrees": [
+                5,
+                -14,
+                -22
+              ]
+            }
+          },
+          {
+            "label": "Stow old magazine",
+            "leftHandBlend": 1,
+            "part": {
+              "position": [
+                -0.25,
+                -0.58,
+                -0.02
+              ],
+              "rotationDegrees": [
+                8,
+                -8,
+                14
+              ]
+            },
+            "partVisible": false,
+            "time": 0.51,
+            "weapon": {
+              "position": [
+                -0.08,
+                0.105,
+                0.032
+              ],
+              "rotationDegrees": [
+                5,
+                -14,
+                -22
+              ]
+            }
+          },
+          {
+            "label": "Present replacement",
+            "leftHandBlend": 1,
+            "part": {
+              "position": [
+                -0.3,
+                -0.36,
+                0.02
+              ],
+              "rotationDegrees": [
+                5,
+                -14,
+                14
+              ]
+            },
+            "time": 0.64,
+            "weapon": {
+              "position": [
+                -0.08,
+                0.105,
+                0.032
+              ],
+              "rotationDegrees": [
+                5,
+                -14,
+                -22
+              ]
+            }
+          },
+          {
+            "label": "Seat magazine",
+            "leftHandBlend": 1,
+            "time": 0.81,
+            "weapon": {
+              "position": [
+                -0.08,
+                0.105,
+                0.032
+              ],
+              "rotationDegrees": [
+                5,
+                -14,
+                -22
+              ]
+            }
+          },
+          {
+            "label": "Return support hand",
+            "time": 0.92,
+            "weapon": {
+              "position": [
+                -0.08,
+                0.105,
+                0.032
+              ],
+              "rotationDegrees": [
+                5,
+                -14,
+                -22
+              ]
+            }
+          },
+          {
+            "label": "Ready",
+            "time": 1
+          }
+        ],
+        "leftElbow": [
+          -0.78,
+          -1.5,
+          -0.1
+        ],
+        "leftReload": {
+          "position": [
+            -0.279,
+            -0.074,
+            0.03
+          ],
+          "rotationDegrees": [
+            -19,
+            58,
+            -6
+          ]
+        },
+        "leftReloadFingerGrip": 0.85,
+        "leftShoulderOffset": [
+          0.035,
+          -0.048,
+          0.072
+        ],
+        "leftSupport": {
+          "position": [
+            -0.076,
+            -0.113,
+            0.09
+          ],
+          "rotationDegrees": [
+            -13,
+            -10,
+            118
+          ]
+        },
+        "leftSupportFingerGrip": 0.78,
+        "leftTransitionClearance": [
+          -0.024,
+          -0.046,
+          0.012
+        ],
+        "leftWristCorrectionDegrees": [
+          0,
+          0,
+          8
+        ],
+        "movingMeshPrefix": "Magazine_",
+        "partPivot": [
+          0,
+          -0.06,
+          -0.116
+        ],
+        "rightElbow": [
+          0.83,
+          -1.4,
+          0.1
+        ],
+        "rightFingerGrip": 0.82,
+        "rightGrip": {
+          "position": [
+            0.11,
+            -0.127,
+            -0.555
+          ],
+          "rotationDegrees": [
+            -22,
+            4,
+            18
+          ]
+        },
+        "rightShoulderOffset": [
+          0.025,
+          -0.04,
+          0.05
+        ],
+        "rightWristCorrectionDegrees": [
+          3,
+          0,
+          -6
         ]
       },
+      "reloadTime": 2.2,
       "reserveAmmo": 90,
       "shotEffects": {
         "casing": {
@@ -291,7 +915,7 @@
           0,
           0
         ],
-        "modelScale": 0.29,
+        "modelScale": 0.4052000045776367,
         "muzzleFlash": {
           "direction": [
             0,
@@ -317,31 +941,31 @@
           "yawDegrees": 0.65
         },
         "viewOffset": [
-          0.135,
+          0.10320000350475311,
           -0.101,
           0.422
         ]
       },
       "slot": "Main",
       "tracer": {
-        "brightness": 1.45,
+        "brightness": 1.9,
         "coreColor": [
           1.0,
           0.95,
           0.77
         ],
         "enabled": true,
-        "fadeOutTime": 0.035,
+        "fadeOutTime": 0.072,
         "glowColor": [
           1.0,
           0.28,
           0.055
         ],
-        "glowWidth": 0.032,
+        "glowWidth": 0.038,
         "lifetime": 1.45,
         "speed": 116,
-        "trailLength": 1.35,
-        "width": 0.0055
+        "trailLength": 1.8,
+        "width": 0.0072
       },
       "type": "AssaultRifle",
       "weight": 1
@@ -379,6 +1003,26 @@
       "reloadTime": 2.5,
       "reserveAmmo": 32,
       "slot": "Main",
+      "tracer": {
+        "brightness": 1.3,
+        "coreColor": [
+          0.84,
+          0.98,
+          1
+        ],
+        "enabled": true,
+        "fadeOutTime": 0.112,
+        "glowColor": [
+          0.09,
+          0.62,
+          1
+        ],
+        "glowWidth": 0.023,
+        "lifetime": 1,
+        "speed": 96,
+        "trailLength": 1.05,
+        "width": 0.0042
+      },
       "type": "Shotgun",
       "weight": 1
     },
@@ -418,6 +1062,26 @@
       "reloadStartTime": 0.25,
       "reserveAmmo": 40,
       "slot": "Main",
+      "tracer": {
+        "brightness": 1.35,
+        "coreColor": [
+          0.84,
+          0.98,
+          1
+        ],
+        "enabled": true,
+        "fadeOutTime": 0.118,
+        "glowColor": [
+          0.09,
+          0.62,
+          1
+        ],
+        "glowWidth": 0.024,
+        "lifetime": 1,
+        "speed": 96,
+        "trailLength": 1.15,
+        "width": 0.0045
+      },
       "type": "Shotgun",
       "weight": 1
     },
@@ -429,35 +1093,59 @@
       "ammoPerShot": 1,
       "bulletLifeTime": 3.0,
       "bulletSpeed": 120.0,
-      "damage": 9,
-      "displayName": "Auto Shotgun",
       "crosshairKick": {
+        "accumulationMultiplier": 1.2,
         "gapPerShotPixels": 18.0,
         "maxExtraGapPixels": 54.0,
-        "recoveryHalfLifeSeconds": 0.19,
-        "accumulationMultiplier": 1.2
+        "recoveryHalfLifeSeconds": 0.19
+      },
+      "damage": 9,
+      "displayName": "Auto Shotgun",
+      "drop": {
+        "angularDamping": 11,
+        "friction": 10.5,
+        "gravityMultiplier": 1.13,
+        "initialAngularVelocity": [
+          12,
+          30,
+          105
+        ],
+        "initialVelocity": [
+          0.62,
+          0.36,
+          0.94
+        ],
+        "restitution": 0.045,
+        "sleepAngularSpeed": 10,
+        "sleepLinearSpeed": 0.11
       },
       "fireInterval": 0.18,
       "fireMode": "FullAuto",
+      "groundModel": {
+        "collisionSize": [
+          0.3,
+          0.16,
+          0.72
+        ],
+        "contactOffset": 0.001,
+        "positionOffset": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          90
+        ],
+        "scale": [
+          0.51,
+          0.51,
+          0.51
+        ]
+      },
       "hipSpreadDegrees": 5,
       "id": "auto_shotgun",
-      "groundModel": {
-        "positionOffset": [0, 0, 0],
-        "rotationDegrees": [0, 0, 90],
-        "scale": [0.51, 0.51, 0.51],
-        "contactOffset": 0.001,
-        "collisionSize": [0.3, 0.16, 0.72]
-      },
-      "drop": {
-        "initialVelocity": [0.62, 0.36, 0.94],
-        "initialAngularVelocity": [12, 30, 105],
-        "gravityMultiplier": 1.13,
-        "restitution": 0.045,
-        "friction": 10.5,
-        "angularDamping": 11,
-        "sleepLinearSpeed": 0.11,
-        "sleepAngularSpeed": 10
-      },
       "magazineSize": 20,
       "maxReserveAmmo": 80,
       "pelletCount": 6,
@@ -474,52 +1162,348 @@
       "range": 45,
       "rarity": 4,
       "reloadMode": "Magazine",
-      "reloadTime": 2.4,
       "reloadMotion": {
-        "rightGrip": {"position":[0.103,-0.042,-0.318],"rotationDegrees":[-28,5,21]},
-        "leftSupport": {"position":[-0.133,-0.046,0.231],"rotationDegrees":[-5,-21,77]},
-        "leftReload": {"position":[-0.188,-0.053,-0.044],"rotationDegrees":[-19,43,17]},
-        "rightFingerGrip": 0.86,
-        "leftSupportFingerGrip": 0.86,
-        "leftReloadFingerGrip": 0.56,
-        "armScale": 0.88,
-        "rightShoulderOffset": [0.024,-0.036,0.068],
-        "leftShoulderOffset": [0.031,-0.049,0.095],
-        "rightElbow": [0.95,-1.36,0.08],
-        "leftElbow": [-0.98,-1.38,-0.14],
-        "rightWristCorrectionDegrees": [5,0,-7],
-        "leftWristCorrectionDegrees": [0,2,7],
-        "leftTransitionClearance": [-0.043,-0.031,-0.014],
-        "movingMeshPrefix": "Drum_",
         "armProfiles": {
           "white": {
-            "rightGrip": {"position":[0.185,-0.131,-0.34],"rotationDegrees":[12,-8,14]},
-            "leftSupport": {"position":[-0.141,-0.106,0.211],"rotationDegrees":[9,-7,72]},
-            "leftReload": {"position":[-0.227,-0.052,-0.07],"rotationDegrees":[-18,46,9]},
             "armScale": 0.83,
-            "rightShoulderOffset": [0.017,-0.023,0.057],
-            "leftShoulderOffset": [0.035,-0.024,0.085],
-            "rightElbow": [0.91,-1.37,0.08],
-            "leftElbow": [-1.01,-1.5,-0.17],
-            "rightWristCorrectionDegrees": [0,1,-5],
-            "leftWristCorrectionDegrees": [0,2,8],
-            "leftTransitionClearance": [-0.049,-0.035,-0.006]
+            "leftElbow": [
+              -1.01,
+              -1.5,
+              -0.17
+            ],
+            "leftReload": {
+              "position": [
+                -0.227,
+                -0.052,
+                -0.07
+              ],
+              "rotationDegrees": [
+                -18,
+                46,
+                9
+              ]
+            },
+            "leftShoulderOffset": [
+              0.035,
+              -0.024,
+              0.085
+            ],
+            "leftSupport": {
+              "position": [
+                -0.141,
+                -0.106,
+                0.211
+              ],
+              "rotationDegrees": [
+                9,
+                -7,
+                72
+              ]
+            },
+            "leftTransitionClearance": [
+              -0.049,
+              -0.035,
+              -0.006
+            ],
+            "leftWristCorrectionDegrees": [
+              0,
+              2,
+              8
+            ],
+            "rightElbow": [
+              0.91,
+              -1.37,
+              0.08
+            ],
+            "rightGrip": {
+              "position": [
+                0.185,
+                -0.131,
+                -0.34
+              ],
+              "rotationDegrees": [
+                12,
+                -8,
+                14
+              ]
+            },
+            "rightShoulderOffset": [
+              0.017,
+              -0.023,
+              0.057
+            ],
+            "rightWristCorrectionDegrees": [
+              0,
+              1,
+              -5
+            ]
           }
         },
-        "partPivot": [0,-0.081,0.052],
+        "armScale": 0.88,
+        "gripReferenceScale": 0.3100000023841858,
         "keys": [
-          {"time":0,"label":"Ready"},
-          {"time":0.19,"label":"Raise receiver","weapon":{"position":[-0.062,0.124,0.009],"rotationDegrees":[6,-12,-13]}},
-          {"time":0.36,"label":"Brace drum","weapon":{"position":[-0.062,0.124,0.009],"rotationDegrees":[6,-12,-13]},"leftHandBlend":1},
-          {"time":0.49,"label":"Pull drum clear","weapon":{"position":[-0.062,0.129,0.009],"rotationDegrees":[6,-12,-14]},"part":{"position":[-0.042,-0.27,-0.026],"rotationDegrees":[3,-6,6]},"leftHandBlend":1},
-          {"time":0.55,"label":"Lower old drum","weapon":{"position":[-0.062,0.129,0.009],"rotationDegrees":[6,-12,-14]},"part":{"position":[-0.32,-0.44,-0.029],"rotationDegrees":[9,-12,17]},"leftHandBlend":1,"partVisible":false},
-          {"time":0.67,"label":"Lift replacement drum","weapon":{"position":[-0.062,0.129,0.009],"rotationDegrees":[6,-12,-14]},"part":{"position":[-0.11,-0.31,-0.043],"rotationDegrees":[5,-7,10]},"leftHandBlend":1},
-          {"time":0.81,"label":"Seat drum","weapon":{"position":[-0.059,0.116,0.009],"rotationDegrees":[5,-11,-12]},"leftHandBlend":1},
-          {"time":0.85,"label":"Settle the weight","weapon":{"position":[-0.056,0.101,0.006],"rotationDegrees":[4,-10,-11]},"leftHandBlend":1},
-          {"time":0.94,"label":"Return to foregrip","weapon":{"position":[-0.028,0.055,0.003],"rotationDegrees":[2,-5,-6]}},
-          {"time":1,"label":"Ready"}
+          {
+            "label": "Ready",
+            "time": 0
+          },
+          {
+            "label": "Raise receiver",
+            "time": 0.19,
+            "weapon": {
+              "position": [
+                -0.062,
+                0.124,
+                0.009
+              ],
+              "rotationDegrees": [
+                6,
+                -12,
+                -13
+              ]
+            }
+          },
+          {
+            "label": "Brace drum",
+            "leftHandBlend": 1,
+            "time": 0.36,
+            "weapon": {
+              "position": [
+                -0.062,
+                0.124,
+                0.009
+              ],
+              "rotationDegrees": [
+                6,
+                -12,
+                -13
+              ]
+            }
+          },
+          {
+            "label": "Pull drum clear",
+            "leftHandBlend": 1,
+            "part": {
+              "position": [
+                -0.042,
+                -0.27,
+                -0.026
+              ],
+              "rotationDegrees": [
+                3,
+                -6,
+                6
+              ]
+            },
+            "time": 0.49,
+            "weapon": {
+              "position": [
+                -0.062,
+                0.129,
+                0.009
+              ],
+              "rotationDegrees": [
+                6,
+                -12,
+                -14
+              ]
+            }
+          },
+          {
+            "label": "Lower old drum",
+            "leftHandBlend": 1,
+            "part": {
+              "position": [
+                -0.32,
+                -0.44,
+                -0.029
+              ],
+              "rotationDegrees": [
+                9,
+                -12,
+                17
+              ]
+            },
+            "partVisible": false,
+            "time": 0.55,
+            "weapon": {
+              "position": [
+                -0.062,
+                0.129,
+                0.009
+              ],
+              "rotationDegrees": [
+                6,
+                -12,
+                -14
+              ]
+            }
+          },
+          {
+            "label": "Lift replacement drum",
+            "leftHandBlend": 1,
+            "part": {
+              "position": [
+                -0.11,
+                -0.31,
+                -0.043
+              ],
+              "rotationDegrees": [
+                5,
+                -7,
+                10
+              ]
+            },
+            "time": 0.67,
+            "weapon": {
+              "position": [
+                -0.062,
+                0.129,
+                0.009
+              ],
+              "rotationDegrees": [
+                6,
+                -12,
+                -14
+              ]
+            }
+          },
+          {
+            "label": "Seat drum",
+            "leftHandBlend": 1,
+            "time": 0.81,
+            "weapon": {
+              "position": [
+                -0.059,
+                0.116,
+                0.009
+              ],
+              "rotationDegrees": [
+                5,
+                -11,
+                -12
+              ]
+            }
+          },
+          {
+            "label": "Settle the weight",
+            "leftHandBlend": 1,
+            "time": 0.85,
+            "weapon": {
+              "position": [
+                -0.056,
+                0.101,
+                0.006
+              ],
+              "rotationDegrees": [
+                4,
+                -10,
+                -11
+              ]
+            }
+          },
+          {
+            "label": "Return to foregrip",
+            "time": 0.94,
+            "weapon": {
+              "position": [
+                -0.028,
+                0.055,
+                0.003
+              ],
+              "rotationDegrees": [
+                2,
+                -5,
+                -6
+              ]
+            }
+          },
+          {
+            "label": "Ready",
+            "time": 1
+          }
+        ],
+        "leftElbow": [
+          -0.98,
+          -1.38,
+          -0.14
+        ],
+        "leftReload": {
+          "position": [
+            -0.188,
+            -0.053,
+            -0.044
+          ],
+          "rotationDegrees": [
+            -19,
+            43,
+            17
+          ]
+        },
+        "leftReloadFingerGrip": 0.56,
+        "leftShoulderOffset": [
+          0.031,
+          -0.049,
+          0.095
+        ],
+        "leftSupport": {
+          "position": [
+            -0.133,
+            -0.046,
+            0.231
+          ],
+          "rotationDegrees": [
+            -5,
+            -21,
+            77
+          ]
+        },
+        "leftSupportFingerGrip": 0.86,
+        "leftTransitionClearance": [
+          -0.043,
+          -0.031,
+          -0.014
+        ],
+        "leftWristCorrectionDegrees": [
+          0,
+          2,
+          7
+        ],
+        "movingMeshPrefix": "Drum_",
+        "partPivot": [
+          0,
+          -0.081,
+          0.052
+        ],
+        "rightElbow": [
+          0.95,
+          -1.36,
+          0.08
+        ],
+        "rightFingerGrip": 0.86,
+        "rightGrip": {
+          "position": [
+            0.103,
+            -0.042,
+            -0.318
+          ],
+          "rotationDegrees": [
+            -28,
+            5,
+            21
+          ]
+        },
+        "rightShoulderOffset": [
+          0.024,
+          -0.036,
+          0.068
+        ],
+        "rightWristCorrectionDegrees": [
+          5,
+          0,
+          -7
         ]
       },
+      "reloadTime": 2.4,
       "reserveAmmo": 80,
       "shotEffects": {
         "casing": {
@@ -547,7 +1531,7 @@
           0,
           0
         ],
-        "modelScale": 0.31,
+        "modelScale": 0.45350000262260437,
         "muzzleFlash": {
           "direction": [
             0,
@@ -573,31 +1557,31 @@
           "yawDegrees": 1.3
         },
         "viewOffset": [
-          0.135,
+          0.16220000386238098,
           -0.138,
-          0.411
+          0.4336000084877014
         ]
       },
       "slot": "Main",
       "tracer": {
-        "brightness": 0.96,
+        "brightness": 1.3,
         "coreColor": [
-          1.0,
-          0.94,
-          0.74
+          0.84,
+          0.98,
+          1
         ],
         "enabled": true,
-        "fadeOutTime": 0.026,
+        "fadeOutTime": 0.108,
         "glowColor": [
-          1.0,
-          0.26,
-          0.055
+          0.09,
+          0.62,
+          1
         ],
-        "glowWidth": 0.022,
-        "lifetime": 0.85,
+        "glowWidth": 0.023,
+        "lifetime": 1,
         "speed": 96,
-        "trailLength": 0.82,
-        "width": 0.0035
+        "trailLength": 1.05,
+        "width": 0.0042
       },
       "type": "Shotgun",
       "weight": 1
@@ -612,35 +1596,59 @@
       "bulletSpeed": 120.0,
       "burstCount": 3,
       "burstInterval": 0.07,
-      "damage": 24,
-      "displayName": "Burst Rifle",
       "crosshairKick": {
+        "accumulationMultiplier": 1.08,
         "gapPerShotPixels": 7.0,
         "maxExtraGapPixels": 30.0,
-        "recoveryHalfLifeSeconds": 0.14,
-        "accumulationMultiplier": 1.08
+        "recoveryHalfLifeSeconds": 0.14
       },
-      "fireInterval": 0.45,
+      "damage": 24,
+      "displayName": "Burst Rifle",
+      "drop": {
+        "angularDamping": 8.5,
+        "friction": 5.8,
+        "gravityMultiplier": 1.03,
+        "initialAngularVelocity": [
+          24,
+          53,
+          138
+        ],
+        "initialVelocity": [
+          0.84,
+          0.56,
+          1.32
+        ],
+        "restitution": 0.16,
+        "sleepAngularSpeed": 8,
+        "sleepLinearSpeed": 0.08
+      },
+      "fireInterval": 0.18000000715255737,
       "fireMode": "Burst",
+      "groundModel": {
+        "collisionSize": [
+          0.22,
+          0.055,
+          0.75
+        ],
+        "contactOffset": 0.001,
+        "positionOffset": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          90
+        ],
+        "scale": [
+          0.49,
+          0.49,
+          0.49
+        ]
+      },
       "hipSpreadDegrees": 1.5,
       "id": "burst_rifle",
-      "groundModel": {
-        "positionOffset": [0, 0, 0],
-        "rotationDegrees": [0, 0, 90],
-        "scale": [0.49, 0.49, 0.49],
-        "contactOffset": 0.001,
-        "collisionSize": [0.22, 0.055, 0.75]
-      },
-      "drop": {
-        "initialVelocity": [0.84, 0.56, 1.32],
-        "initialAngularVelocity": [24, 53, 138],
-        "gravityMultiplier": 1.03,
-        "restitution": 0.16,
-        "friction": 5.8,
-        "angularDamping": 8.5,
-        "sleepLinearSpeed": 0.08,
-        "sleepAngularSpeed": 8
-      },
       "magazineSize": 30,
       "maxReserveAmmo": 90,
       "pelletCount": 1,
@@ -657,51 +1665,330 @@
       "range": 120,
       "rarity": 3,
       "reloadMode": "Magazine",
-      "reloadTime": 2.2,
       "reloadMotion": {
-        "rightGrip": {"position":[0.095,-0.106,-0.365],"rotationDegrees":[-24,4,17]},
-        "leftSupport": {"position":[-0.091,-0.114,0.132],"rotationDegrees":[-11,-13,114]},
-        "leftReload": {"position":[-0.24,-0.087,-0.049],"rotationDegrees":[-16,54,-9]},
-        "rightFingerGrip": 0.86,
-        "leftSupportFingerGrip": 0.75,
-        "leftReloadFingerGrip": 0.8,
-        "armScale": 0.84,
-        "rightShoulderOffset": [0.027,-0.036,0.062],
-        "leftShoulderOffset": [0.04,-0.052,0.08],
-        "rightElbow": [0.87,-1.44,0.12],
-        "leftElbow": [-0.82,-1.5,-0.16],
-        "rightWristCorrectionDegrees": [2,0,-3],
-        "leftWristCorrectionDegrees": [0,0,7],
-        "leftTransitionClearance": [-0.032,-0.049,0.005],
-        "movingMeshPrefix": "Magazine_",
-        "partPivot": [0,-0.065,-0.041],
         "armProfiles": {
           "white": {
-            "rightGrip": {"position":[0.205,-0.201,-0.397],"rotationDegrees":[16,-10,14]},
-            "leftSupport": {"position":[-0.091,-0.163,0.162],"rotationDegrees":[8,-10,91]},
-            "leftReload": {"position":[-0.251,-0.069,-0.066],"rotationDegrees":[-16,56,-5]},
-            "armScale": 0.80,
-            "rightShoulderOffset": [0.024,-0.024,0.064],
-            "leftShoulderOffset": [0.04,-0.029,0.067],
-            "rightElbow": [0.92,-1.45,0.11],
-            "leftElbow": [-0.91,-1.43,-0.13],
-            "rightWristCorrectionDegrees": [3,0,-3],
-            "leftWristCorrectionDegrees": [0,-1,6],
-            "leftTransitionClearance": [-0.037,-0.041,0.008]
+            "armScale": 0.8,
+            "leftElbow": [
+              -0.91,
+              -1.43,
+              -0.13
+            ],
+            "leftReload": {
+              "position": [
+                -0.251,
+                -0.069,
+                -0.066
+              ],
+              "rotationDegrees": [
+                -16,
+                56,
+                -5
+              ]
+            },
+            "leftShoulderOffset": [
+              0.04,
+              -0.029,
+              0.067
+            ],
+            "leftSupport": {
+              "position": [
+                -0.091,
+                -0.163,
+                0.162
+              ],
+              "rotationDegrees": [
+                8,
+                -10,
+                91
+              ]
+            },
+            "leftTransitionClearance": [
+              -0.037,
+              -0.041,
+              0.008
+            ],
+            "leftWristCorrectionDegrees": [
+              0,
+              -1,
+              6
+            ],
+            "rightElbow": [
+              0.92,
+              -1.45,
+              0.11
+            ],
+            "rightGrip": {
+              "position": [
+                0.205,
+                -0.201,
+                -0.397
+              ],
+              "rotationDegrees": [
+                16,
+                -10,
+                14
+              ]
+            },
+            "rightShoulderOffset": [
+              0.024,
+              -0.024,
+              0.064
+            ],
+            "rightWristCorrectionDegrees": [
+              3,
+              0,
+              -3
+            ]
           }
         },
+        "armScale": 0.84,
         "keys": [
-          {"time":0,"label":"Ready"},
-          {"time":0.15,"label":"Tilt weapon","weapon":{"position":[-0.073,0.093,0.012],"rotationDegrees":[4,-16,-20]}},
-          {"time":0.3,"label":"Grip curved lower lip","weapon":{"position":[-0.073,0.093,0.012],"rotationDegrees":[4,-16,-20]},"leftHandBlend":1},
-          {"time":0.46,"label":"Extract old magazine","weapon":{"position":[-0.073,0.093,0.012],"rotationDegrees":[4,-16,-20]},"part":{"position":[-0.034,-0.27,-0.043],"rotationDegrees":[4,-4,7]},"leftHandBlend":1},
-          {"time":0.51,"label":"Stow old magazine","weapon":{"position":[-0.073,0.093,0.012],"rotationDegrees":[4,-16,-20]},"part":{"position":[-0.28,-0.49,-0.045],"rotationDegrees":[8,-7,14]},"leftHandBlend":1,"partVisible":false},
-          {"time":0.64,"label":"Present replacement","weapon":{"position":[-0.073,0.093,0.012],"rotationDegrees":[4,-16,-20]},"part":{"position":[-0.17,-0.31,-0.034],"rotationDegrees":[7,-6,11]},"leftHandBlend":1},
-          {"time":0.8,"label":"Seat magazine","weapon":{"position":[-0.073,0.093,0.012],"rotationDegrees":[4,-16,-20]},"leftHandBlend":1},
-          {"time":0.92,"label":"Return support hand","weapon":{"position":[-0.048,0.062,0.01],"rotationDegrees":[3,-10,-13]}},
-          {"time":1,"label":"Ready"}
+          {
+            "label": "Ready",
+            "time": 0
+          },
+          {
+            "label": "Tilt weapon",
+            "time": 0.15,
+            "weapon": {
+              "position": [
+                -0.073,
+                0.093,
+                0.012
+              ],
+              "rotationDegrees": [
+                4,
+                -16,
+                -20
+              ]
+            }
+          },
+          {
+            "label": "Grip curved lower lip",
+            "leftHandBlend": 1,
+            "time": 0.3,
+            "weapon": {
+              "position": [
+                -0.073,
+                0.093,
+                0.012
+              ],
+              "rotationDegrees": [
+                4,
+                -16,
+                -20
+              ]
+            }
+          },
+          {
+            "label": "Extract old magazine",
+            "leftHandBlend": 1,
+            "part": {
+              "position": [
+                -0.034,
+                -0.27,
+                -0.043
+              ],
+              "rotationDegrees": [
+                4,
+                -4,
+                7
+              ]
+            },
+            "time": 0.46,
+            "weapon": {
+              "position": [
+                -0.073,
+                0.093,
+                0.012
+              ],
+              "rotationDegrees": [
+                4,
+                -16,
+                -20
+              ]
+            }
+          },
+          {
+            "label": "Stow old magazine",
+            "leftHandBlend": 1,
+            "part": {
+              "position": [
+                -0.28,
+                -0.49,
+                -0.045
+              ],
+              "rotationDegrees": [
+                8,
+                -7,
+                14
+              ]
+            },
+            "partVisible": false,
+            "time": 0.51,
+            "weapon": {
+              "position": [
+                -0.073,
+                0.093,
+                0.012
+              ],
+              "rotationDegrees": [
+                4,
+                -16,
+                -20
+              ]
+            }
+          },
+          {
+            "label": "Present replacement",
+            "leftHandBlend": 1,
+            "part": {
+              "position": [
+                -0.17,
+                -0.31,
+                -0.034
+              ],
+              "rotationDegrees": [
+                7,
+                -6,
+                11
+              ]
+            },
+            "time": 0.64,
+            "weapon": {
+              "position": [
+                -0.073,
+                0.093,
+                0.012
+              ],
+              "rotationDegrees": [
+                4,
+                -16,
+                -20
+              ]
+            }
+          },
+          {
+            "label": "Seat magazine",
+            "leftHandBlend": 1,
+            "time": 0.8,
+            "weapon": {
+              "position": [
+                -0.073,
+                0.093,
+                0.012
+              ],
+              "rotationDegrees": [
+                4,
+                -16,
+                -20
+              ]
+            }
+          },
+          {
+            "label": "Return support hand",
+            "time": 0.92,
+            "weapon": {
+              "position": [
+                -0.048,
+                0.062,
+                0.01
+              ],
+              "rotationDegrees": [
+                3,
+                -10,
+                -13
+              ]
+            }
+          },
+          {
+            "label": "Ready",
+            "time": 1
+          }
+        ],
+        "leftElbow": [
+          -0.82,
+          -1.5,
+          -0.16
+        ],
+        "leftReload": {
+          "position": [
+            -0.24,
+            -0.087,
+            -0.049
+          ],
+          "rotationDegrees": [
+            -16,
+            54,
+            -9
+          ]
+        },
+        "leftReloadFingerGrip": 0.8,
+        "leftShoulderOffset": [
+          0.04,
+          -0.052,
+          0.08
+        ],
+        "leftSupport": {
+          "position": [
+            -0.091,
+            -0.114,
+            0.132
+          ],
+          "rotationDegrees": [
+            -11,
+            -13,
+            114
+          ]
+        },
+        "leftSupportFingerGrip": 0.75,
+        "leftTransitionClearance": [
+          -0.032,
+          -0.049,
+          0.005
+        ],
+        "leftWristCorrectionDegrees": [
+          0,
+          0,
+          7
+        ],
+        "movingMeshPrefix": "Magazine_",
+        "partPivot": [
+          0,
+          -0.065,
+          -0.041
+        ],
+        "rightElbow": [
+          0.87,
+          -1.44,
+          0.12
+        ],
+        "rightFingerGrip": 0.86,
+        "rightGrip": {
+          "position": [
+            0.095,
+            -0.106,
+            -0.365
+          ],
+          "rotationDegrees": [
+            -24,
+            4,
+            17
+          ]
+        },
+        "rightShoulderOffset": [
+          0.027,
+          -0.036,
+          0.062
+        ],
+        "rightWristCorrectionDegrees": [
+          2,
+          0,
+          -3
         ]
       },
+      "reloadTime": 2.2,
       "reserveAmmo": 90,
       "shotEffects": {
         "casing": {
@@ -952,6 +2239,26 @@
       "reloadTime": 1.5,
       "reserveAmmo": 20,
       "slot": "Sub",
+      "tracer": {
+        "brightness": 1.2,
+        "coreColor": [
+          0.84,
+          0.98,
+          1
+        ],
+        "enabled": true,
+        "fadeOutTime": 0.105,
+        "glowColor": [
+          0.09,
+          0.62,
+          1
+        ],
+        "glowWidth": 0.02,
+        "lifetime": 1,
+        "speed": 96,
+        "trailLength": 1,
+        "width": 0.0038
+      },
       "type": "Shotgun",
       "weight": 1.0
     },
@@ -965,35 +2272,59 @@
       "bulletSpeed": 120.0,
       "burstCount": 3,
       "burstInterval": 0.07000000029802322,
-      "damage": 45.0,
-      "displayName": "Revolver",
       "crosshairKick": {
+        "accumulationMultiplier": 1.0,
         "gapPerShotPixels": 24.0,
         "maxExtraGapPixels": 48.0,
-        "recoveryHalfLifeSeconds": 0.23,
-        "accumulationMultiplier": 1.0
+        "recoveryHalfLifeSeconds": 0.23
+      },
+      "damage": 45.0,
+      "displayName": "Revolver",
+      "drop": {
+        "angularDamping": 8.5,
+        "friction": 7.5,
+        "gravityMultiplier": 0.93,
+        "initialAngularVelocity": [
+          35,
+          105,
+          220
+        ],
+        "initialVelocity": [
+          1.02,
+          0.75,
+          1.27
+        ],
+        "restitution": 0.27,
+        "sleepAngularSpeed": 8,
+        "sleepLinearSpeed": 0.07
       },
       "fireInterval": 0.25,
       "fireMode": "SemiAuto",
+      "groundModel": {
+        "collisionSize": [
+          0.165,
+          0.05,
+          0.37
+        ],
+        "contactOffset": 0.001,
+        "positionOffset": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          90
+        ],
+        "scale": [
+          0.6,
+          0.6,
+          0.6
+        ]
+      },
       "hipSpreadDegrees": 0.0,
       "id": "Revolver",
-      "groundModel": {
-        "positionOffset": [0, 0, 0],
-        "rotationDegrees": [0, 0, 90],
-        "scale": [0.6, 0.6, 0.6],
-        "contactOffset": 0.001,
-        "collisionSize": [0.165, 0.05, 0.37]
-      },
-      "drop": {
-        "initialVelocity": [1.02, 0.75, 1.27],
-        "initialAngularVelocity": [35, 105, 220],
-        "gravityMultiplier": 0.93,
-        "restitution": 0.27,
-        "friction": 7.5,
-        "angularDamping": 8.5,
-        "sleepLinearSpeed": 0.07,
-        "sleepAngularSpeed": 8
-      },
       "infiniteReserveAmmo": true,
       "magazineSize": 6,
       "maxReserveAmmo": 60,
@@ -1013,53 +2344,353 @@
       "reloadCanInterrupt": true,
       "reloadEndTime": 0.30000001192092896,
       "reloadMode": "PerRound",
+      "reloadMotion": {
+        "armProfiles": {
+          "white": {
+            "armScale": 0.74,
+            "leftElbow": [
+              -0.79,
+              -1.53,
+              -0.14
+            ],
+            "leftReload": {
+              "position": [
+                -0.086,
+                0.067,
+                -0.084
+              ],
+              "rotationDegrees": [
+                4,
+                16,
+                32
+              ]
+            },
+            "leftShoulderOffset": [
+              0.045,
+              -0.026,
+              0.068
+            ],
+            "leftSupport": {
+              "position": [
+                -0.042,
+                -0.119,
+                -0.25
+              ],
+              "rotationDegrees": [
+                8,
+                -6,
+                82
+              ]
+            },
+            "leftTransitionClearance": [
+              -0.049,
+              -0.027,
+              -0.021
+            ],
+            "leftWristCorrectionDegrees": [
+              0,
+              1,
+              5
+            ],
+            "rightElbow": [
+              0.82,
+              -1.47,
+              -0.03
+            ],
+            "rightGrip": {
+              "position": [
+                0.094,
+                -0.138,
+                -0.312
+              ],
+              "rotationDegrees": [
+                8,
+                4,
+                16
+              ]
+            },
+            "rightShoulderOffset": [
+              0.014,
+              -0.027,
+              0.038
+            ],
+            "rightWristCorrectionDegrees": [
+              3,
+              0,
+              -6
+            ]
+          }
+        },
+        "armScale": 0.81,
+        "gripReferenceScale": 0.6299999952316284,
+        "keys": [
+          {
+            "label": "Ready",
+            "time": 0
+          },
+          {
+            "label": "Tilt and reach for cylinder",
+            "leftHandBlend": 0.64,
+            "time": 0.065,
+            "weapon": {
+              "position": [
+                -0.045,
+                0.065,
+                0.016
+              ],
+              "rotationDegrees": [
+                5,
+                -17,
+                11
+              ]
+            }
+          },
+          {
+            "label": "Swing cylinder out",
+            "leftFingerCurlOffset": -0.29,
+            "leftHandBlend": 1,
+            "leftHandOffset": [
+              -0.021,
+              0,
+              -0.074
+            ],
+            "part": {
+              "position": [
+                -0.014,
+                0,
+                0
+              ],
+              "rotationDegrees": [
+                0,
+                0,
+                67
+              ]
+            },
+            "time": 0.16,
+            "weapon": {
+              "position": [
+                -0.051,
+                0.076,
+                0.027
+              ],
+              "rotationDegrees": [
+                7,
+                -23,
+                14
+              ]
+            }
+          },
+          {
+            "boundary": "LoopStart",
+            "label": "Seat first round",
+            "leftHandBlend": 1,
+            "part": {
+              "position": [
+                -0.014,
+                0,
+                0
+              ],
+              "rotationDegrees": [
+                0,
+                0,
+                67
+              ]
+            },
+            "time": 0.29,
+            "weapon": {
+              "position": [
+                -0.051,
+                0.076,
+                0.027
+              ],
+              "rotationDegrees": [
+                7,
+                -23,
+                14
+              ]
+            }
+          },
+          {
+            "label": "Reach back for next round",
+            "leftFingerCurlOffset": -0.32,
+            "leftHandBlend": 1,
+            "leftHandOffset": [
+              -0.098,
+              -0.04,
+              -0.172
+            ],
+            "part": {
+              "position": [
+                -0.014,
+                0,
+                0
+              ],
+              "rotationDegrees": [
+                0,
+                0,
+                67
+              ]
+            },
+            "time": 0.44,
+            "weapon": {
+              "position": [
+                -0.051,
+                0.076,
+                0.027
+              ],
+              "rotationDegrees": [
+                7,
+                -23,
+                14
+              ]
+            }
+          },
+          {
+            "label": "Guide round into cylinder",
+            "leftFingerCurlOffset": -0.21,
+            "leftHandBlend": 1,
+            "leftHandOffset": [
+              -0.038,
+              -0.012,
+              -0.075
+            ],
+            "part": {
+              "position": [
+                -0.014,
+                0,
+                0
+              ],
+              "rotationDegrees": [
+                0,
+                0,
+                67
+              ]
+            },
+            "time": 0.54,
+            "weapon": {
+              "position": [
+                -0.051,
+                0.076,
+                0.027
+              ],
+              "rotationDegrees": [
+                7,
+                -23,
+                14
+              ]
+            }
+          },
+          {
+            "boundary": "LoopEnd",
+            "label": "Seat next round",
+            "time": 0.64
+          },
+          {
+            "label": "Close cylinder",
+            "leftHandBlend": 1,
+            "time": 0.82,
+            "weapon": {
+              "position": [
+                -0.036,
+                0.05,
+                0.015
+              ],
+              "rotationDegrees": [
+                4,
+                -12,
+                7
+              ]
+            }
+          },
+          {
+            "label": "Ready",
+            "time": 1
+          }
+        ],
+        "leftElbow": [
+          -0.72,
+          -1.51,
+          -0.13
+        ],
+        "leftReload": {
+          "position": [
+            -0.066,
+            0.062,
+            -0.068
+          ],
+          "rotationDegrees": [
+            9,
+            10,
+            37
+          ]
+        },
+        "leftReloadFingerGrip": 0.61,
+        "leftShoulderOffset": [
+          0.047,
+          -0.054,
+          0.076
+        ],
+        "leftSupport": {
+          "position": [
+            -0.056,
+            -0.111,
+            -0.252
+          ],
+          "rotationDegrees": [
+            -19,
+            -7,
+            104
+          ]
+        },
+        "leftSupportFingerGrip": 0.74,
+        "leftTransitionClearance": [
+          -0.047,
+          -0.025,
+          -0.023
+        ],
+        "leftWristCorrectionDegrees": [
+          0,
+          0,
+          9
+        ],
+        "movingMeshPrefix": "Cylinder_",
+        "partPivot": [
+          -0.036,
+          0.018,
+          -0.094
+        ],
+        "rightElbow": [
+          0.76,
+          -1.54,
+          0
+        ],
+        "rightFingerGrip": 0.86,
+        "rightGrip": {
+          "position": [
+            0.048,
+            -0.086,
+            -0.309
+          ],
+          "rotationDegrees": [
+            -35,
+            3,
+            15
+          ]
+        },
+        "rightShoulderOffset": [
+          0.019,
+          -0.042,
+          0.041
+        ],
+        "rightWristCorrectionDegrees": [
+          3,
+          0,
+          -4
+        ]
+      },
       "reloadPerRoundTime": 0.550000011920929,
       "reloadStartTime": 0.25,
       "reloadTime": 1.5,
-      "reloadMotion": {
-        "rightGrip": {"position":[0.048,-0.086,-0.309],"rotationDegrees":[-35,3,15]},
-        "leftSupport": {"position":[-0.056,-0.111,-0.252],"rotationDegrees":[-19,-7,104]},
-        "leftReload": {"position":[-0.066,0.062,-0.068],"rotationDegrees":[9,10,37]},
-        "rightFingerGrip": 0.86,
-        "leftSupportFingerGrip": 0.74,
-        "leftReloadFingerGrip": 0.61,
-        "armScale": 0.81,
-        "rightShoulderOffset": [0.019,-0.042,0.041],
-        "leftShoulderOffset": [0.047,-0.054,0.076],
-        "rightElbow": [0.76,-1.54,0],
-        "leftElbow": [-0.72,-1.51,-0.13],
-        "rightWristCorrectionDegrees": [3,0,-4],
-        "leftWristCorrectionDegrees": [0,0,9],
-        "leftTransitionClearance": [-0.047,-0.025,-0.023],
-        "movingMeshPrefix": "Cylinder_",
-        "armProfiles": {
-          "white": {
-            "rightGrip": {"position":[0.094,-0.138,-0.312],"rotationDegrees":[8,4,16]},
-            "leftSupport": {"position":[-0.042,-0.119,-0.25],"rotationDegrees":[8,-6,82]},
-            "leftReload": {"position":[-0.086,0.067,-0.084],"rotationDegrees":[4,16,32]},
-            "armScale": 0.74,
-            "rightShoulderOffset": [0.014,-0.027,0.038],
-            "leftShoulderOffset": [0.045,-0.026,0.068],
-            "rightElbow": [0.82,-1.47,-0.03],
-            "leftElbow": [-0.79,-1.53,-0.14],
-            "rightWristCorrectionDegrees": [3,0,-6],
-            "leftWristCorrectionDegrees": [0,1,5],
-            "leftTransitionClearance": [-0.049,-0.027,-0.021]
-          }
-        },
-        "partPivot": [-0.036,0.018,-0.094],
-        "keys": [
-          {"time":0,"label":"Ready"},
-          {"time":0.065,"label":"Tilt and reach for cylinder","weapon":{"position":[-0.045,0.065,0.016],"rotationDegrees":[5,-17,11]},"leftHandBlend":0.64},
-          {"time":0.16,"label":"Swing cylinder out","weapon":{"position":[-0.051,0.076,0.027],"rotationDegrees":[7,-23,14]},"part":{"position":[-0.014,0,0],"rotationDegrees":[0,0,67]},"leftHandBlend":1,"leftHandOffset":[-0.021,0,-0.074],"leftFingerCurlOffset":-0.29},
-          {"time":0.29,"label":"Seat first round","boundary":"LoopStart","weapon":{"position":[-0.051,0.076,0.027],"rotationDegrees":[7,-23,14]},"part":{"position":[-0.014,0,0],"rotationDegrees":[0,0,67]},"leftHandBlend":1},
-          {"time":0.44,"label":"Reach back for next round","weapon":{"position":[-0.051,0.076,0.027],"rotationDegrees":[7,-23,14]},"part":{"position":[-0.014,0,0],"rotationDegrees":[0,0,67]},"leftHandBlend":1,"leftHandOffset":[-0.098,-0.04,-0.172],"leftFingerCurlOffset":-0.32},
-          {"time":0.54,"label":"Guide round into cylinder","weapon":{"position":[-0.051,0.076,0.027],"rotationDegrees":[7,-23,14]},"part":{"position":[-0.014,0,0],"rotationDegrees":[0,0,67]},"leftHandBlend":1,"leftHandOffset":[-0.038,-0.012,-0.075],"leftFingerCurlOffset":-0.21},
-          {"time":0.64,"label":"Seat next round","boundary":"LoopEnd"},
-          {"time":0.82,"label":"Close cylinder","weapon":{"position":[-0.036,0.05,0.015],"rotationDegrees":[4,-12,7]},"leftHandBlend":1},
-          {"time":1,"label":"Ready"}
-        ]
-      },
       "reserveAmmo": 60,
       "shotEffects": {
         "casing": {
@@ -1070,7 +2701,7 @@
           0,
           0
         ],
-        "modelScale": 0.63,
+        "modelScale": 0.7168999910354614,
         "muzzleFlash": {
           "direction": [
             0,
@@ -1097,8 +2728,8 @@
         },
         "viewOffset": [
           0.135,
-          -0.127,
-          0.451
+          -0.11500000208616257,
+          0.35690000653266907
         ]
       },
       "slot": "Sub",

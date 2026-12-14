@@ -1,3 +1,4 @@
+#include "Core/EditorLanguage.h"
 #include <cstdint>
 #include "GameScene.h"
 #include "GameApp.h"
@@ -576,47 +577,47 @@ yanEngine::localLighting::Parameters GameScene::BuildMuzzleLightParameters(float
 void GameScene::DrawMuzzleEffectSettings(const WeaponDefinition& weapon) {
     constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
     auto& light = muzzleLightSettings_;
-    ImGui::SeparatorText("Room Lighting");
-    ImGui::Checkbox("Direct Light Enable", &light.directEnabled);
-    ImGui::Checkbox("Indirect Light Enable", &light.indirectEnabled);
-    const bool normalSmokeChanged = ImGui::Checkbox("Normal Smoke Enable", &light.normalSmokeEnabled);
-    const bool verticalSmokeChanged = ImGui::Checkbox("Vertical Smoke Enable", &light.verticalSmokeEnabled);
+    ImGui::SeparatorText(EditorLang::TextRoomLighting());
+    ImGui::Checkbox(EditorLang::LabelDirectLightEnable(), &light.directEnabled);
+    ImGui::Checkbox(EditorLang::LabelIndirectLightEnable(), &light.indirectEnabled);
+    const bool normalSmokeChanged = ImGui::Checkbox(EditorLang::LabelNormalSmokeEnable(), &light.normalSmokeEnabled);
+    const bool verticalSmokeChanged = ImGui::Checkbox(EditorLang::LabelVerticalSmokeEnable(), &light.verticalSmokeEnabled);
     if (normalSmokeChanged || verticalSmokeChanged) ApplyMuzzleSmokeToggles();
 
     int mode = static_cast<int>(light.mode);
-    if (ImGui::Combo("Light Mode", &mode, "None\0Point Light\0Spot Light (Legacy)\0Area Light\0Forward Light\0"))
+    if (ImGui::Combo(EditorLang::LabelLightMode(), &mode, EditorLang::TextNone0pointLight0spotLightLegacy0areaLight0forwardLight0()))
         light.mode = static_cast<yanEngine::localLighting::Mode>(mode);
     if (light.mode == yanEngine::localLighting::Mode::kForward)
-        ImGui::SliderFloat("Forward Bias", &light.forwardBias, 0.0f, 0.9f, "%.2f", clamp);
-    ImGui::ColorEdit3("Light Color", &light.color.x);
-    ImGui::DragFloat("Intensity", &light.intensity, 0.05f, 0.0f, 24.0f, "%.2f", clamp);
-    ImGui::DragFloat("Range (m)", &light.range, 0.05f, 0.2f, 12.0f, "%.2f", clamp);
-    ImGui::DragFloat("Duration (s)", &light.duration, 0.001f, 0.005f, 0.15f, "%.3f", clamp);
-    ImGui::DragFloat("Decay", &light.decay, 0.05f, 0.5f, 6.0f, "%.2f", clamp);
-    ImGui::DragFloat("Specular Strength", &light.specularStrength, 0.01f, 0.0f, 1.0f, "%.2f", clamp);
-    ImGui::DragFloat("Area Width (m)", &light.areaWidth, 0.01f, 0.01f, 2.0f, "%.2f", clamp);
-    ImGui::DragFloat("Area Height (m)", &light.areaHeight, 0.01f, 0.01f, 2.0f, "%.2f", clamp);
-    ImGui::DragFloat3("Area Pitch / Yaw / Roll (deg)", &light.areaRotationDegrees.x, 1.0f, -180.0f, 180.0f, "%.0f", clamp);
-    ImGui::DragFloat("Indirect Intensity", &light.indirectIntensity, 0.01f, 0.0f, 4.0f, "%.2f", clamp);
-    ImGui::DragFloat("Indirect Range (m)", &light.indirectRange, 0.05f, 0.2f, 12.0f, "%.2f", clamp);
-    bool resample = ImGui::DragFloat3("Muzzle Local XYZ (m)", &light.offset.x, 0.005f, -2.0f, 2.0f, "%.3f", clamp);
+        ImGui::SliderFloat(EditorLang::LabelForwardBias(), &light.forwardBias, 0.0f, 0.9f, "%.2f", clamp);
+    ImGui::ColorEdit3(EditorLang::LabelLightColor(), &light.color.x);
+    ImGui::DragFloat(EditorLang::LabelIntensity(), &light.intensity, 0.05f, 0.0f, 24.0f, "%.2f", clamp);
+    ImGui::DragFloat(EditorLang::LabelRangeM(), &light.range, 0.05f, 0.2f, 12.0f, "%.2f", clamp);
+    ImGui::DragFloat(EditorLang::LabelDurationS(), &light.duration, 0.001f, 0.005f, 0.15f, "%.3f", clamp);
+    ImGui::DragFloat(EditorLang::LabelDecay(), &light.decay, 0.05f, 0.5f, 6.0f, "%.2f", clamp);
+    ImGui::DragFloat(EditorLang::LabelSpecularStrength(), &light.specularStrength, 0.01f, 0.0f, 1.0f, "%.2f", clamp);
+    ImGui::DragFloat(EditorLang::LabelAreaWidthM(), &light.areaWidth, 0.01f, 0.01f, 2.0f, "%.2f", clamp);
+    ImGui::DragFloat(EditorLang::LabelAreaHeightM(), &light.areaHeight, 0.01f, 0.01f, 2.0f, "%.2f", clamp);
+    ImGui::DragFloat3(EditorLang::LabelAreaPitchYawRollDeg(), &light.areaRotationDegrees.x, 1.0f, -180.0f, 180.0f, "%.0f", clamp);
+    ImGui::DragFloat(EditorLang::LabelIndirectIntensity(), &light.indirectIntensity, 0.01f, 0.0f, 4.0f, "%.2f", clamp);
+    ImGui::DragFloat(EditorLang::LabelIndirectRangeM(), &light.indirectRange, 0.05f, 0.2f, 12.0f, "%.2f", clamp);
+    bool resample = ImGui::DragFloat3(EditorLang::LabelMuzzleLocalXyzM(), &light.offset.x, 0.005f, -2.0f, 2.0f, "%.3f", clamp);
 
     const auto scaleIt = muzzleWeaponScales_.find(weapon.id);
     const float previewScale = scaleIt == muzzleWeaponScales_.end() ? 1.0f : scaleIt->second.light;
-    const bool testFlash = ImGui::Button("Test Flash");
+    const bool testFlash = ImGui::Button(EditorLang::LabelTestFlash());
     ImGui::SameLine();
     bool holdLight = heldMuzzleLightScale_.has_value();
-    if (ImGui::Checkbox("Hold Light", &holdLight)) {
+    if (ImGui::Checkbox(EditorLang::LabelHoldLight(), &holdLight)) {
         if (holdLight) heldMuzzleLightScale_ = previewScale;
         else heldMuzzleLightScale_.reset();
         heldMuzzleBounce_.reset();
     }
     ImGui::SameLine();
-    ImGui::Checkbox("Show Muzzle Anchor", &showMuzzleAnchor_);
-    ImGui::Checkbox("Show Bullet Tracer Debug", &showBulletTracerDebug_);
+    ImGui::Checkbox(EditorLang::LabelShowMuzzleAnchor(), &showMuzzleAnchor_);
+    ImGui::Checkbox(EditorLang::LabelShowBulletTracerDebug(), &showBulletTracerDebug_);
 
-    if (ImGui::TreeNode("Light Direction Debug")) {
-        if (ImGui::Checkbox("Show Light Directions", &showMuzzleDirections_) && !showMuzzleDirections_)
+    if (ImGui::TreeNode(EditorLang::LabelLightDirectionDebug())) {
+        if (ImGui::Checkbox(EditorLang::LabelShowLightDirections(), &showMuzzleDirections_) && !showMuzzleDirections_)
             muzzleShotPoseDebug_.reset();
         if (showMuzzleDirections_) {
             const auto& world = camera_.GetWorldMatrix();
@@ -641,25 +642,26 @@ void GameScene::DrawMuzzleEffectSettings(const WeaponDefinition& weapon) {
         ImGui::TreePop();
     }
 
-    if (ImGui::CollapsingHeader("Bounce Lighting", ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (ImGui::CollapsingHeader(EditorLang::LabelBounceLighting(), ImGuiTreeNodeFlags_DefaultOpen)) {
         auto& bounce = light.bounce;
-        resample |= ImGui::Checkbox("Bounce Light Enable", &bounce.enabled);
-        ImGui::DragFloat("Bounce Intensity", &bounce.intensity, 0.01f, 0.0f, 1.0f, "%.2f", clamp);
-        ImGui::DragFloat("Bounce Range (m)", &bounce.range, 0.05f, 0.2f, 12.0f, "%.2f", clamp);
-        resample |= ImGui::SliderInt("Ray Count", &bounce.rayCount, 6, kMaxBounceRays, "%d", clamp);
-        resample |= ImGui::DragFloat("Ray Distance (m)", &bounce.rayDistance, 0.05f, 0.2f, 12.0f, "%.2f", clamp);
-        resample |= ImGui::SliderInt("Max Bounce Lights", &bounce.maxLights, 1,
+        resample |= ImGui::Checkbox(EditorLang::LabelBounceLightEnable(), &bounce.enabled);
+        ImGui::DragFloat(EditorLang::LabelBounceIntensity(), &bounce.intensity, 0.01f, 0.0f, 1.0f, "%.2f", clamp);
+        ImGui::DragFloat(EditorLang::LabelBounceRangeM(), &bounce.range, 0.05f, 0.2f, 12.0f, "%.2f", clamp);
+        resample |= ImGui::SliderInt(EditorLang::LabelRayCount(), &bounce.rayCount, 6, kMaxBounceRays, "%d", clamp);
+        EditorLang::RayCountHint();
+        resample |= ImGui::DragFloat(EditorLang::LabelRayDistanceM(), &bounce.rayDistance, 0.05f, 0.2f, 12.0f, "%.2f", clamp);
+        resample |= ImGui::SliderInt(EditorLang::LabelMaxBounceLights(), &bounce.maxLights, 1,
             static_cast<int>(yanEngine::localLighting::kMaxBounceLights), "%d", clamp);
-        ImGui::DragFloat("Surface Offset (m)", &bounce.surfaceOffset, 0.001f, 0.005f, 0.10f, "%.3f", clamp);
-        ImGui::DragFloat("Bounce Decay", &bounce.decay, 0.05f, 0.5f, 6.0f, "%.2f", clamp);
-        ImGui::Checkbox("Occlusion Enable", &bounce.occlusionEnabled);
-        ImGui::Checkbox("Show Bounce Rays", &showBounceRays_);
-        ImGui::Checkbox("Show Bounce Points", &showBouncePoints_);
-        ImGui::Checkbox("Show Bounce Normals", &showBounceNormals_);
+        ImGui::DragFloat(EditorLang::LabelSurfaceOffsetM(), &bounce.surfaceOffset, 0.001f, 0.005f, 0.10f, "%.3f", clamp);
+        ImGui::DragFloat(EditorLang::LabelBounceDecay(), &bounce.decay, 0.05f, 0.5f, 6.0f, "%.2f", clamp);
+        ImGui::Checkbox(EditorLang::LabelOcclusionEnable(), &bounce.occlusionEnabled);
+        ImGui::Checkbox(EditorLang::LabelShowBounceRays(), &showBounceRays_);
+        ImGui::Checkbox(EditorLang::LabelShowBouncePoints(), &showBouncePoints_);
+        ImGui::Checkbox(EditorLang::LabelShowBounceNormals(), &showBounceNormals_);
         ImGui::Text("Active Bounce Lights: %u", activeMuzzleBounceLights_);
         ImGui::Text("Bounce Calculation Time: %.3f ms", muzzleBounceDebug_.calculationMs);
         ImGui::BeginDisabled(!holdLight || !bounce.enabled);
-        resample |= ImGui::Button("Recalculate Bounce Points");
+        resample |= ImGui::Button(EditorLang::LabelRecalculateBouncePoints());
         ImGui::EndDisabled();
     }
     if (resample) heldMuzzleBounce_.reset();
@@ -672,24 +674,25 @@ void GameScene::DrawMuzzleEffectSettings(const WeaponDefinition& weapon) {
     }
 
     if (!weapon.id.empty()) {
-        ImGui::SeparatorText("Weapon Scales");
+        ImGui::SeparatorText(EditorLang::TextWeaponScales());
         ImGui::TextUnformatted(weapon.displayName.c_str());
         bool customized = muzzleWeaponScales_.contains(weapon.id);
-        if (ImGui::Checkbox("Use weapon-specific scales", &customized)) {
+        if (ImGui::Checkbox(EditorLang::LabelUseWeaponSpecificScales(), &customized)) {
             if (customized) muzzleWeaponScales_.try_emplace(weapon.id);
             else muzzleWeaponScales_.erase(weapon.id);
         }
         float lightScale = 1.0f;
         if (auto entry = muzzleWeaponScales_.find(weapon.id); entry != muzzleWeaponScales_.end()) {
-            ImGui::DragFloat("Light Scale", &entry->second.light, 0.05f, 0.0f, 4.0f, "%.2f", clamp);
-            ImGui::DragFloat("Short Smoke Count Scale", &entry->second.smoke, 0.05f, 0.0f, 4.0f, "%.2f", clamp);
-            ImGui::DragFloat("Vertical Smoke Count Scale", &entry->second.verticalSmoke, 0.05f, 0.0f, 4.0f, "%.2f", clamp);
+            ImGui::DragFloat(EditorLang::LabelLightScale(), &entry->second.light, 0.05f, 0.0f, 4.0f, "%.2f", clamp);
+            ImGui::DragFloat(EditorLang::LabelShortSmokeCountScale(), &entry->second.smoke, 0.05f, 0.0f, 4.0f, "%.2f", clamp);
+            EditorLang::ShortSmokeCountScaleHint();
+            ImGui::DragFloat(EditorLang::LabelVerticalSmokeCountScale(), &entry->second.verticalSmoke, 0.05f, 0.0f, 4.0f, "%.2f", clamp);
             lightScale = entry->second.light;
         }
         ImGui::Text("Effective Light Intensity: %.2f", muzzleLightSettings_.intensity * lightScale);
     }
 
-    if (ImGui::Button("Save Light & Weapon Scales") && !muzzleLightEditor_.path.empty() && muzzleLightEditor_.document.is_object()) {
+    if (ImGui::Button(EditorLang::LabelSaveLightWeaponScales()) && !muzzleLightEditor_.path.empty() && muzzleLightEditor_.document.is_object()) {
         auto& document = muzzleLightEditor_.document;
         auto& lightDocument = document["light"];
         if (!lightDocument.is_object()) lightDocument = nlohmann::json::object();
@@ -720,19 +723,19 @@ void GameScene::DrawMuzzleEffectSettings(const WeaponDefinition& weapon) {
         muzzleLightEditor_.Save([](const std::string&) { return std::string{}; });
     }
     ImGui::SameLine();
-    if (ImGui::Button("Reload Light & Weapon Scales")) LoadMuzzleLightSettings();
+    if (ImGui::Button(EditorLang::LabelReloadLightWeaponScales())) LoadMuzzleLightSettings();
     if (heldMuzzleLightScale_) {
         const auto entry = muzzleWeaponScales_.find(weapon.id);
         heldMuzzleLightScale_ = entry == muzzleWeaponScales_.end() ? 1.0f : entry->second.light;
     }
     if (!muzzleLightEditor_.error.empty()) ImGui::TextWrapped("%s", muzzleLightEditor_.error.c_str());
 
-    ImGui::SeparatorText("Shared Smoke Presets");
-    if (ImGui::TreeNode("Smoke Particles")) {
+    ImGui::SeparatorText(EditorLang::TextSharedSmokePresets());
+    if (ImGui::TreeNode(EditorLang::LabelSmokeParticles())) {
         yanEngine::ParticleManager::GetInstance()->DrawImGuiContents(kMuzzleFlashFile);
         ImGui::TreePop();
     }
-    if (ImGui::TreeNode("Vertical Smoke Particles")) {
+    if (ImGui::TreeNode(EditorLang::LabelVerticalSmokeParticles())) {
         yanEngine::ParticleManager::GetInstance()->DrawImGuiContents(kMuzzleVerticalSmokeFile);
         ImGui::TreePop();
     }

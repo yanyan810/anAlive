@@ -24,14 +24,15 @@ namespace {
 
     void AdvanceTracer(BulletTracer& tracer, const yanEngine::Vector3& direction, float dt) {
         if (tracer.age == 0) {
-            // Reserve the first visible sample at the muzzle even when dt would
-            // otherwise advance the whole short trail past it in one update.
-            const auto offset = tracer.muzzle - tracer.origin;
-            const float along = StageDot(offset, direction);
-            const float sidewaysSquared = std::max(0.0f, StageDot(offset, offset) - along * along);
-            const float length = tracer.settings.trailLength * .9f;
-            const float launchDistance = std::max(0.0f, along + std::sqrt(std::max(0.0f, length * length - sidewaysSquared)));
-            tracer.launchDelay = std::max(0.0f, dt - launchDistance / tracer.settings.speed);
+            // Use the same gameplay-to-visible distance ratio as the segment builder.
+            // This keeps every pellet's first visible trail attached to the muzzle.
+            const auto target = tracer.visualTarget.value_or(tracer.origin + direction * 100.0f);
+            const float visualLength = StageLength(target - tracer.muzzle);
+            const float gameplayLength = StageLength(target - tracer.origin);
+            if (visualLength > .001f && gameplayLength > .001f) {
+                const float initialDistance = .9f * tracer.settings.trailLength * gameplayLength / visualLength;
+                tracer.launchDelay = std::max(0.0f, dt - initialDistance / tracer.settings.speed);
+            }
         }
         tracer.age += dt;
     }

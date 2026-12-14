@@ -1,3 +1,4 @@
+#include "Core/EditorLanguage.h"
 #include "ClothShowroomScene.h"
 #include <cstdint>
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
@@ -123,30 +124,31 @@ void ClothShowroomScene::DrawImGui(yanEngine::GameApp& app) {
 #ifdef USE_IMGUI
     const auto* viewport=ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(viewport->WorkPos); ImGui::SetNextWindowSize(viewport->WorkSize);
-    ImGui::Begin("Cloth Physics Showroom",nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoResize|ImGuiWindowFlags_NoDocking);
+    ImGui::Begin(EditorLang::LabelClothPhysicsShowroom(),nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoResize|ImGuiWindowFlags_NoDocking);
     if(ImGui::BeginTable("Workspace",2,ImGuiTableFlags_Resizable)) {
-        ImGui::TableSetupColumn("Settings",ImGuiTableColumnFlags_WidthFixed,370);
-        ImGui::TableSetupColumn("Preview",ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn(EditorLang::TextSettings(),ImGuiTableColumnFlags_WidthFixed,370);
+        ImGui::TableSetupColumn(EditorLang::TextPreview(),ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableNextRow(); ImGui::TableSetColumnIndex(1);
         ImGui::BeginChild("Preview"); app.ImGui()->DrawScenePreview(); ImGui::EndChild();
         ImGui::TableSetColumnIndex(0); ImGui::BeginChild("Settings");
+        EditorLang::Picker();
         ImGui::TextUnformatted("Secondary motion / Verlet + PBD");
         ImGui::Text("CPU update %.2f ms (cloth %.2f ms)",lastUpdateMilliseconds_,lastClothMilliseconds_);
-        if(ImGui::Button("Return to Showroom")) RequestChangeScene("Showroom");
-        ImGui::SameLine(); if(ImGui::Button("Game")) RequestChangeScene("Game");
-        int model=pendingSelected_>=0 ? pendingSelected_ : selected_; if(ImGui::Combo("Model",&model,"MyGtYUhe6t (Anby)\0ema\0")) SelectModel(model);
+        if(ImGui::Button(EditorLang::LabelReturnToShowroom())) RequestChangeScene("Showroom");
+        ImGui::SameLine(); if(ImGui::Button(EditorLang::LabelGame())) RequestChangeScene("Game");
+        int model=pendingSelected_>=0 ? pendingSelected_ : selected_; if(ImGui::Combo(EditorLang::LabelModel(),&model,"MyGtYUhe6t (Anby)\0ema\0")) SelectModel(model);
         if(pendingSelected_>=0) ImGui::TextUnformatted("Preparing model... the current preview remains interactive.");
-        if(ImGui::Button("Reload bone profile")) Cloth().Load(selected_==0 ? "resources/physics/anby.json" : "resources/physics/ema.json",Character().GetModel()->GetSkeleton());
-        ImGui::Combo("Procedural motion",&motion_,"Idle\0Walk\0Run\0");
-        ImGui::SliderFloat("Gait amplitude",&gaitAmplitude_,.5f,1.5f);
+        if(ImGui::Button(EditorLang::LabelReloadBoneProfile())) Cloth().Load(selected_==0 ? "resources/physics/anby.json" : "resources/physics/ema.json",Character().GetModel()->GetSkeleton());
+        ImGui::Combo(EditorLang::LabelProceduralMotion(),&motion_,EditorLang::TextIdle0walk0run0());
+        ImGui::SliderFloat(EditorLang::LabelGaitAmplitude(),&gaitAmplitude_,.5f,1.5f);
         ImGui::TextWrapped("Source models contain no animation clips. This preview drives FK legs, arms and head; PMX IK/grant transforms are not evaluated.");
-        ImGui::Checkbox("Move character (inertia)",&moving_); ImGui::Checkbox("Pause",&paused_);
-        ImGui::SliderAngle("Character direction",&yaw_,-180,180);
-        ImGui::SliderAngle("Orbit camera",&cameraYaw_,-180,180);
-        ImGui::SliderAngle("Camera pitch",&cameraPitch_,-40,60);
-        ImGui::SliderFloat("Camera distance",&cameraDistance_,1,8);
-        ImGui::SliderFloat("Camera target height",&cameraTargetHeight_,.2f,2.2f);
-        ImGui::Checkbox("Follow character camera",&cameraFollowsCharacter_);
+        ImGui::Checkbox(EditorLang::LabelMoveCharacterInertia(),&moving_); ImGui::Checkbox(EditorLang::LabelPause(),&paused_);
+        ImGui::SliderAngle(EditorLang::LabelCharacterDirection(),&yaw_,-180,180);
+        ImGui::SliderAngle(EditorLang::LabelOrbitCamera(),&cameraYaw_,-180,180);
+        ImGui::SliderAngle(EditorLang::LabelCameraPitch(),&cameraPitch_,-40,60);
+        ImGui::SliderFloat(EditorLang::LabelCameraDistance(),&cameraDistance_,1,8);
+        ImGui::SliderFloat(EditorLang::LabelCameraTargetHeight(),&cameraTargetHeight_,.2f,2.2f);
+        ImGui::Checkbox(EditorLang::LabelFollowCharacterCamera(),&cameraFollowsCharacter_);
         RECT rect{}; app.ImGui()->GetSceneImageRect(rect);
         Cloth().DrawImGui(camera_.GetViewProjectionMatrix(),{static_cast<float>(rect.left),static_cast<float>(rect.top)},{static_cast<float>(rect.right),static_cast<float>(rect.bottom)});
         ImGui::TextWrapped("Orange: bone colliders. Yellow: pinned roots. Green: free particles. Cyan: distance constraints. Edit resources/physics/*.json to select exact bones or add body colliders.");

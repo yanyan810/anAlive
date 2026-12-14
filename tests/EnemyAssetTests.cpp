@@ -114,6 +114,32 @@ int main() {
         fragment.Update(.1f); assert(fragment.Active() && fragment.position.z>initialZ);
     }
     assert(faces==712);
+    // Independently load Blender's export of the welded shipping Normal.
+    const auto connected=EnemyAsset::Load("normal-edit-roundtrip.enemy.json");
+    assert(connected->defaults.size()==normal->defaults.size());
+    auto weldedState=connected->Instantiate();
+    for (size_t i=0;i<weldedState.size();++i) {
+        const auto& original=normal->defaults[i];
+        const auto& edited=weldedState[i];
+        assert(original.name==edited.name && original.bulletCollision==edited.bulletCollision &&
+            original.role==edited.role && original.maxHp==edited.maxHp);
+        const auto& originalTriangles=original.geometry->triangles;
+        const auto& exportedTriangles=edited.geometry->triangles;
+        assert(originalTriangles.size()==exportedTriangles.size());
+        for (size_t f=0;f<originalTriangles.size();++f) for (size_t v=0;v<3;++v) {
+            const auto& a=originalTriangles[f][v];
+            const auto& b=exportedTriangles[f][v];
+            assert(StageLength(a.position-b.position)<.0001f && StageLength(a.normal-b.normal)<.0001f);
+            Near(a.uv.x,b.uv.x); Near(a.uv.y,b.uv.y);
+        }
+        const auto chunks=PartitionEnemyChunks(*edited.geometry,edited.bounds);
+        size_t count=0; for (const auto& chunk:chunks) count+=chunk.size();
+        assert(count==originalTriangles.size());
+    }
+    DamageEnemyPart(weldedState,size_t(2),10000);
+    assert(weldedState[2].Destroyed() && !weldedState[1].Destroyed() && !EnemyPartsDead(weldedState));
+    DamageEnemyPart(weldedState,size_t(0),10000);
+    assert(EnemyPartsDead(weldedState));
     auto boss=EnemyAsset::Load("../../resources/enemy/boss/shared-boss.enemy.json")->Instantiate();
     DamageEnemyPart(boss,size_t(0),50); DamageEnemyPart(boss,size_t(2),50);
     Near(boss.hpGroups[0].hp,4900); Near(boss[0].hp,250); Near(boss[2].hp,250);

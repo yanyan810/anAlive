@@ -46,6 +46,9 @@ inline void RunEnemyPoolTests(yanEngine::GameApp& app) {
         check(state.ai.searchElapsed==0 && state.ai.searchPointsVisited==0 && state.ai.SearchRemaining()==0 &&
             !state.ai.searchFinishing && !state.ai.lastSeenReached && !state.ai.investigateUnreachable && state.ai.investigateBlockedTime==0,"search reset");
         check(state.ai.memory.count==0 && !state.ai.memory.hasDirection && (alreadyUpdated || state.ai.memory.clock==0),"observation memory reset");
+        check(!state.ai.hasHeardSound && StageLength(state.ai.lastHeard)==0,"hearing retained after reset");
+        check(!enemy->IsKnockedDown() && !state.knockdown.Active(),"knockdown retained after reset");
+        check(enemy->MoveSpeedMultiplier()==1 && enemy->AttackDamageMultiplier()==1,"limb penalties retained after reset");
         check(state.attacks==0 && state.damage==0 && state.flash==0 && state.blastHitTime==0 && state.lastBlastDamage==0,"feedback reset");
         check(!state.exploded && state.explosionTime==0 && state.faces.empty() && state.detached.empty(),"death debris reset");
         check(!state.parts.deathProcessed && state.parts.size()==original.parts.size(),"part state reset");
@@ -184,6 +187,8 @@ inline void RunEnemyPoolTests(yanEngine::GameApp& app) {
             enemy->ApplyDamage(EnemyPartType::RightArm,10000,{0,0,1});
         } else if (id=="bomber") {
             check(enemy->ApplyBulletDamage(EnemyPartType::Body,1,{0,0,1}).explosion.has_value(),"Bomber detonation");
+        } else if (id=="phase2_shooter" || id=="phase2_tank" || id=="phase2_shooter_alarm") {
+            enemy->ApplyDamage(EnemyPartType::Body,10000,{0,0,1});
         } else {
             enemy->ApplyDamage(EnemyPartType::LeftArm,10000,{0,0,1});
             enemy->ApplyDamage(EnemyPartType::Head,10000,{0,0,1});
@@ -226,6 +231,61 @@ inline void RunEnemyPoolTests(yanEngine::GameApp& app) {
     check(!second->CanReturnToPool(),"first expiration cleared second burst");
     second->UpdateVisuals(10); check(pool.Release(second),"second burst did not expire");
     check(pool.Acquire("normal",next++,"reuse",{}, {})==first && pool.RuntimeAllocations()==1,"overflow slot not reused");
+    pool.ReleaseAll();
+
+    // Start an investigation and lose a limb before normal pool retirement.
+    auto* hearing=pool.Acquire("normal",next++,"hearing",{0,0,12},{});
+    const auto hearingOriginal=hearing->CaptureDebug();
+    const yanEngine::Vector3 noisePosition{4,0,11};
+    hearing->HearSound(noisePosition);
+    const auto heard=hearing->CaptureDebug();
+    check(heard.ai.hasHeardSound && StageLength(heard.ai.lastHeard-noisePosition)<.001f &&
+        !heard.ai.hasLastSeen && heard.ai.memory.count==0,"gunshot registered as visual memory or wrong source");
+    hearing->ApplyDamage(EnemyPartType::LeftArm,10000,{0,0,1});
+    check(!hearing->IsDead() && hearing->AttackDamageMultiplier()<1,"one arm did not affect attack");
+    hearing->ApplyDamage(EnemyPartType::LeftLeg,10000,{0,0,1});
+    check(!hearing->IsDead() && hearing->MoveSpeedMultiplier()<1,"one leg did not affect movement");
+    const float partialMove=hearing->MoveSpeedMultiplier(),partialAttack=hearing->AttackDamageMultiplier();
+    hearing->ApplyDamage(EnemyPartType::RightArm,10000,{0,0,1});
+    hearing->ApplyDamage(EnemyPartType::RightLeg,10000,{0,0,1});
+    check(!hearing->IsDead() && hearing->MoveSpeedMultiplier()<partialMove &&
+        hearing->AttackDamageMultiplier()<partialAttack,"losing both same-kind limbs should increase penalties");
+    hearing->Die();
+    hearing->UpdateVisuals(10);
+    check(pool.Release(hearing),"injured listening enemy did not return");
+    auto* refreshed=pool.Acquire("normal",next++,"new hearing",{3,0,10},{});
+    check(refreshed==hearing,"hearing scenario did not reuse the same enemy");
+    verifyReset(refreshed,hearingOriginal);
+    pool.ReleaseAll();
+
+    // Drive the same public knockdown calls as contact resolution. The first
+    // two contacts propagate, but sideways, repeated, and third-hop hits do not.
+    auto* falling=pool.Acquire("normal",next++,"falling",{0,0,0},{});
+    auto* neighbor=pool.Acquire("normal_test",next++,"neighbor",{0,0,1},{});
+    auto* nextNeighbor=pool.Acquire("pool_fixture",next++,"next neighbor",{0,0,2},{});
+    auto* isolated=pool.Acquire("normal",next++,"isolated",{1,0,2},{});
+    const auto uprightFall=falling->CaptureDebug();
+    check(!falling->TryKnockdown(.01f,{0,0,1}),"light touch knocked enemy down");
+    check(falling->TryKnockdown(8,{0,0,1}),"high impact did not knock down");
+    check(!falling->TryKnockdown(8,{0,0,1}),"repeated impact restarted knockdown");
+    check(!falling->TryChainKnockdown(*isolated,{1,0,0}),"sideways contact propagated");
+    check(falling->TryChainKnockdown(*neighbor,{0,0,1}),"first chain did not propagate");
+    check(!falling->TryChainKnockdown(*isolated,{0,0,1}),"source propagated twice");
+    check(neighbor->TryChainKnockdown(*nextNeighbor,{0,0,1}),"second chain did not propagate");
+    check(!nextNeighbor->TryChainKnockdown(*isolated,{0,0,1}),"third chain propagated");
+    check(falling->Update(.25f,{0,0,1})==0 && falling->PendingAttackCount()==0 &&
+        falling->GetPosition().z>0,"fall did not suppress AI attack or apply displacement");
+    const auto knocked=falling->CaptureDebug();
+    check(knocked.knockdown.Tilt()>1 && knocked.visualTransforms[0].rotate.x>.5f,
+        "knockdown did not rotate rendered mesh");
+    verifyRenderedCollision(falling);
+    falling->Update(knocked.knockdown.duration,{0,0,1});
+    check(!falling->IsKnockedDown(),"enemy did not recover");
+    falling->RestoreDebug(knocked);
+    check(falling->IsKnockedDown() && falling->CaptureDebug().knockdown.chainSpent,
+        "debug rewind did not restore knockdown");
+    falling->ResetForSpawn(next++,"fall reset",{},{});
+    verifyReset(falling,uprightFall);
     pool.ReleaseAll();
 
     // Chunk-mode nonfatal destruction must also leave the attached renderer reusable.
@@ -442,6 +502,13 @@ inline void RunEnemyPoolTests(yanEngine::GameApp& app) {
     const auto showroomPointers=showroom.enemies_;
     const auto originalFrame=showroom.CaptureDebug();
     check(!showroomPointers.empty(),"showroom failed to load");
+    auto* showroomListener=showroom.enemies_.front();
+    showroomListener->SetAIPaused(false);
+    auto hearingSenses=showroomListener->Senses();
+    hearingSenses.hearingRange=18; hearingSenses.hearingSensitivity=1;
+    check(showroomListener->ConfigureSenses(hearingSenses) &&
+        showroomListener->HearSound(showroomListener->GetPosition()+yanEngine::Vector3{2,0,0}),
+        "Showroom listener did not save a sound before reset");
     for (auto* enemy:showroom.enemies_) enemy->Die();
     const auto deadFrame=showroom.CaptureDebug();
     const auto gpuReset=yanEngine::Object3d::DebugInitializationCount();
@@ -948,6 +1015,110 @@ inline void RunEnemyPoolTests(yanEngine::GameApp& app) {
             "model switching leaked texture descriptors or pool capacity");
     }
 #endif
+    // Phase 2 integration: same GPU model/pool, real scene collision, player and HUD state.
+    showroom.ResetShowroomEnemies(app);
+    showroom.enemyPool_.ReleaseAll(); showroom.enemies_.clear();
+    showroom.freezeEnemies_=false;
+    auto& specialSpace=showroom.level_.EditCollision();
+    specialSpace.colliders.clear(); specialSpace.playerGravity=false;
+    showroom.player_.SetStage(&specialSpace,{0,0,0},{});
+    const auto spawnSpecial=[&](const char* id,const yanEngine::Vector3& p) {
+        auto* e=showroom.enemyPool_.Acquire(id,showroom.nextEnemyId_++,"phase2-test",p,{});
+        showroom.enemies_.push_back(e);
+        return e;
+    };
+    const auto localPartIndex=[&](const Enemy& e,std::string_view name) {
+        const auto state=e.CaptureDebug();
+        for (size_t i=0;i<state.parts.size();++i) if (state.parts[i].name==name) return i;
+        throw std::runtime_error("missing phase2 part: "+std::string(name));
+    };
+    auto* tank2=spawnSpecial("phase2_tank",{-6,0,0});
+    check(tank2->Definition().special.kind==EnemySpecial::Kind::Tank && !tank2->SpecialPartAlive("Head")
+        && tank2->SpecialPartAlive("eye_l") && tank2->HearingCapability()==1,"Tank model failed");
+    const auto eyeLeft=localPartIndex(*tank2,"eye_l");
+    const auto earLeft=localPartIndex(*tank2,"ear_l");
+    const auto earRight=localPartIndex(*tank2,"ear_r");
+    tank2->SpecialPresentation(true,0);
+    const auto guardDamage=tank2->ApplyBulletDamage(eyeLeft,5,{1,0,0}).damage;
+    const auto flankDamage=tank2->ApplyBulletDamage(eyeLeft,5,{-1,0,0}).damage;
+    check(guardDamage>0 && guardDamage<flankDamage,"Tank guard did not distinguish front and back");
+    tank2->ApplyDamage(eyeLeft,1000,{1,0,0});
+    tank2->ApplyDamage(earLeft,1000,{1,0,0});
+    check(tank2->SpecialVisionMultiplier()==.5f && tank2->HearingCapability()==.5f,"Tank partial sensor loss");
+    tank2->ApplyDamage(earRight,1000,{1,0,0});
+    check(!tank2->HearSound({-6,0,1}),"Tank heard through missing ears");
+    auto* crowd=spawnSpecial("normal",{-4,0,0});
+    auto& scriptedTank=showroom.specialWorld_.states[tank2->GetSpawnId()];
+    scriptedTank.heading={1,0,0};
+    showroom.ResolveSpecialContact(*tank2,{-6,0,0},{-3.7f,0,0},.2f);
+    check(crowd->IsKnockedDown(),"Tank swept charge did not knock down Normal");
+    tank2->ApplyDamage(localPartIndex(*tank2,"eye_r"),1000,{1,0,0});
+    check(tank2->SpecialVisionMultiplier()==0,"blind Tank retained vision");
+
+    auto* shooter=spawnSpecial("phase2_shooter",{-6,0,1});
+    auto alarmSettings=shooter->Definition().special;
+    alarmSettings.alarmThrowTime=.2f; alarmSettings.alarmInterval=.2f;
+    alarmSettings.alarmLife=1.f; alarmSettings.rules.shooterReinforcements=1;
+    showroom.LaunchShooterAlarm(*shooter,alarmSettings);
+    check(!shooter->IsDead() && !shooter->SpecialPartAlive("Head") && !shooter->SpecialPartAlive("eye_l") &&
+        shooter->SpecialPartAlive("eye_center"),"Shooter head removal incorrectly changed vital or auxiliary parts");
+    check(showroom.specialWorld_.alarms.size()==1,"Shooter alarm did not queue");
+    const auto alarmId=showroom.specialWorld_.alarms.front().id;
+    showroom.UpdateShooterAlarms(.1f);
+    auto* head=showroom.EnemyBySpawnId(alarmId);
+    check(head && !head->IsDead() && head->Definition().special.alarmObject &&
+        !showroom.specialWorld_.alarms.front().landed,"head did not fly");
+    showroom.UpdateShooterAlarms(.11f);
+    check(showroom.specialWorld_.alarms.front().landed,"head did not land");
+    showroom.player_.SetStage(&specialSpace,{50,0,50},{});
+    showroom.UpdateShooterAlarms(.25f);
+    check(showroom.specialWorld_.alarms.front().spawned==0,"alarm spawned while player was out of range");
+    showroom.player_.SetStage(&specialSpace,{0,0,0},{});
+    showroom.UpdateShooterAlarms(.22f);
+    check(showroom.specialWorld_.alarms.front().spawned==1 &&
+        showroom.enemies_.back()->Definition().id=="normal","alarm did not call Normal");
+    head->ApplyBulletDamage(localPartIndex(*head,"Body"),1000,{1,0,0});
+    showroom.UpdateShooterAlarms(.22f);
+    check(head->IsDead() && showroom.specialWorld_.alarms.empty() && !showroom.enemies_.back()->IsDead(),
+        "destroyed alarm did not stop/retain summoned units");
+    auto& scriptedShooter=showroom.specialWorld_.states[shooter->GetSpawnId()];
+    EnemySpecial::SetPhase(scriptedShooter.state,EnemySpecial::Phase::Regen,.03f);
+    float specialSpeed=1;
+    showroom.UpdateEnemySpecial(*shooter,.04f,specialSpeed);
+    check(shooter->SpecialPartAlive("Head") && shooter->SpecialPartAlive("eye_l"),"Shooter did not restore head and eyes");
+    // The next head survives a dead owner and then expires without rearming.
+    showroom.LaunchShooterAlarm(*shooter,alarmSettings);
+    shooter->Die();
+    showroom.UpdateShooterAlarms(.23f);
+    check(!showroom.specialWorld_.alarms.empty() && showroom.specialWorld_.alarms.front().landed,
+        "owner death cancelled in-flight alarm");
+    showroom.UpdateShooterAlarms(1.1f);
+    check(showroom.specialWorld_.alarms.empty(),"alarm never expired");
+
+    auto* fast2=spawnSpecial("phase2_fast",{-1,0,0});
+    auto& scriptFast=showroom.specialWorld_.states[fast2->GetSpawnId()];
+    EnemySpecial::SetPhase(scriptFast.state,EnemySpecial::Phase::Airborne,.6f);
+    scriptFast.contact=true; specialSpeed=1;
+    showroom.UpdateEnemySpecial(*fast2,.01f,specialSpeed);
+    check(showroom.player_.IsFastGrabbed() && showroom.specialWorld_.grabber==fast2->GetSpawnId(),"Fast contact did not grab player");
+    const auto grabbedFrame=showroom.CaptureDebug();
+    showroom.specialWorld_.escapePresses=showroom.specialWorld_.escapeTarget;
+    showroom.UpdateEnemySpecial(*fast2,.01f,specialSpeed);
+    check(!showroom.player_.IsFastGrabbed() && !fast2->IsDead() && fast2->IsKnockedDown() &&
+        showroom.player_.FastFluidObscure()==0,"Fast escape did not release, repel, or avoid fluid");
+    const auto fastId=fast2->GetSpawnId();
+    showroom.RestoreDebug(app,grabbedFrame);
+    fast2=showroom.EnemyBySpawnId(fastId);
+    check(fast2 && showroom.player_.IsFastGrabbed() && showroom.specialWorld_.grabber==fastId,
+        "rewind failed to restore Fast and grab ownership");
+    EnemySpecial::SetPhase(showroom.specialWorld_.states.at(fastId).state,EnemySpecial::Phase::Grab,.03f);
+    showroom.player_.AdvanceHitReaction(1.f);
+    showroom.UpdateEnemySpecial(*fast2,.04f,specialSpeed);
+    check(fast2->IsDead() && !showroom.player_.IsFastGrabbed() && showroom.player_.FastFluidObscure()>0,
+        "Fast timeout did not produce liquid and death");
+    showroom.ResetShowroomEnemies(app);
+    check(showroom.specialWorld_.states.empty() && showroom.specialWorld_.alarms.empty() &&
+        !showroom.player_.IsFastGrabbed() && showroom.player_.FastFluidObscure()==0,"Phase 2 reset leakage");
     showroom.OnExit(app);
-    std::ofstream("generated/enemy-pool-tests/result.txt")<<"PASS: real D3D pool reuse, all HP modes, full-body death, chunks, types, bullet/explosion, per-part and unassigned bullet filtering, group spawning/AI/rewind, Enemy Editor selection scopes, visibility, locks, bone candidates, bullet collision overlay, undo/redo and EMA JSON round trip, Showroom reset and PMX / glTF switching, runtime hit and break, shared HP, descriptor lifetime, animation and animated mesh surface raycasts.\n";
+    std::ofstream("generated/enemy-pool-tests/result.txt")<<"PASS: real D3D pool reuse, all HP modes, full-body death, chunks, types, bullet/explosion, per-part and unassigned bullet filtering, group spawning/AI/rewind, Enemy Editor selection scopes, visibility, locks, bone candidates, bullet collision overlay, undo/redo and EMA JSON round trip, Showroom reset and PMX / glTF switching, runtime hit and break, shared HP, descriptor lifetime, animation and animated mesh surface raycasts, Phase 2 charge/sensors, alarm throw/activation/expiry, Fast grab/escape/fluid, special rewind/reset.\n";
 }

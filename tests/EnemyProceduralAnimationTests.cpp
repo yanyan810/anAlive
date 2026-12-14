@@ -72,6 +72,16 @@ int main() {
         SameMatrix(Render(animation,animation.Sample(parts,scale,true),nullptr,scale,rotation,position),base);
         animation.Reset();
     }
+    animation.ReactToBreak(EnemyPartType::LeftArm,.24f,.16f);
+    assert(animation.IsReactingToBreak() && animation.Sample(parts,{1,1,1},true).root.m[1][2]>.1f);
+    const auto checkpoint=animation;
+    animation.Advance(.24f,false,parts);
+    assert(!animation.IsReactingToBreak());
+    SameMatrix(animation.Sample(parts,{1,1,1},true).root,idle.root);
+    animation=checkpoint;
+    assert(animation.IsReactingToBreak()); // Rewind copies reaction time and angle.
+    animation.Reset();
+    assert(!animation.IsReactingToBreak());
     DamageEnemyPart(parts,EnemyPartType::LeftArm,1000);
     assert(animation.Classify(parts)==Mode::Normal);
     DamageEnemyPart(parts,EnemyPartType::LeftLeg,1000);

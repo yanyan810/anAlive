@@ -1,4 +1,4 @@
-﻿#include "Player.h"
+#include "Player.h"
 #include "Input.h"
 #include "GameSettings.h"
 
@@ -8,6 +8,7 @@ void Player::Initialize(yanEngine::Object3dCommon* common, yanEngine::DirectXCom
     hp_ = 100.0f;
     lastImpactDirection_={};
     hitReaction_={};
+    fastStatus_={};
     movementEnabled_ = true;
     motion_ = {};
     camera_ = camera;
@@ -44,9 +45,10 @@ void Player::Update(const yanEngine::Input& input, float dt, bool stancePrepared
 
         const float forward = static_cast<float>(input.IsKeyPressed(DIK_W)) - static_cast<float>(input.IsKeyPressed(DIK_S));
         const float right = static_cast<float>(input.IsKeyPressed(DIK_D)) - static_cast<float>(input.IsKeyPressed(DIK_A));
-        if (movementEnabled_) {
+        if (movementEnabled_ && !IsFastGrabbed()) {
             auto moveSettings=settings_;
             moveSettings.moveSpeed*=1.0f+(settings_.crouchSpeedMultiplier-1.0f)*motion_.crouchBlend;
+            moveSettings.moveSpeed*=fastStatus_.MovementMultiplier();
             fpsMotion::Move(transform_,right,forward,dt,moveSettings);
             if (stageWorld_ && motion_.grounded && input.IsKeyTrigger(DIK_SPACE)) {
                 motion_.verticalSpeed=std::sqrt(2.0f*20.0f*settings_.jumpHeight);

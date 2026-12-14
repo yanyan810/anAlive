@@ -1,4 +1,5 @@
 #pragma once
+#include <unordered_map>
 #include <cstdint>
 #include "IScene.h"
 #include "Camera.h"
@@ -157,6 +158,44 @@ private:
     friend void RunTitleSceneTests(yanEngine::GameApp& app);
 #endif
     void UpdateCombat(yanEngine::GameApp& app, float dt, bool wasCaptured);
+    struct SpecialMotion {
+        EnemySpecial::State state;
+        yanEngine::Vector3 heading{};
+        float health=0, fluidSlowTime=0, crumbleTime=0;
+        bool blocked=false, contact=false, primed=false, organIntact=true;
+    };
+    struct ShooterAlarm {
+        uint64_t id=0, owner=0;
+        yanEngine::Vector3 origin{}, target{};
+        EnemySpecialSettings settings{};
+        float elapsed=0, remaining=0, nextWave=0, pulse=0;
+        int spawned=0;
+        bool landed=false;
+        std::vector<uint64_t> summoned;
+    };
+    struct EnemySpecialWorld {
+        std::unordered_map<uint64_t,SpecialMotion> states;
+        std::vector<ShooterAlarm> alarms;
+        struct FluidDrop { yanEngine::Vector3 position{}, velocity{}; float time=0; };
+        std::vector<FluidDrop> drops;
+        std::optional<uint64_t> grabber;
+        int escapePresses=0, escapeTarget=0;
+    };
+    EnemySpecialWorld specialWorld_;
+    std::unique_ptr<yanEngine::AudioSystem> specialAudio_;
+    yanEngine::AudioSystem::SoundHandle alarmSound_{};
+    Enemy* EnemyBySpawnId(uint64_t) const;
+    void ClearEnemySpecial();
+    void UpdateShooterAlarms(float dt);
+    void AdvanceSpecialCombat(yanEngine::Input&,float dt,bool controls);
+    bool UpdateEnemySpecial(Enemy&,float dt,float& speedMultiplier);
+    void ResolveSpecialContact(Enemy&,const yanEngine::Vector3& from,const yanEngine::Vector3& to,float dt);
+    void ApplyFastFluid(Enemy&,const EnemySpecialSettings&,bool hitGrabbedPlayer);
+    void LaunchShooterAlarm(Enemy&,const EnemySpecialSettings&);
+    void DrawEnemySpecialDebug();
+    std::vector<std::unique_ptr<yanEngine::Object3d>> fluidVisuals_;
+    size_t activeFluidVisuals_=0;
+
     float CrosshairTargetGap() const;
     void UpdateCrosshairGap(float dt);
     float CrosshairShotGap() const;
@@ -238,6 +277,7 @@ private:
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
     struct DebugFrame {
         Player::DebugState player;
+        EnemySpecialWorld special;
         std::vector<Enemy::DebugState> enemies;
         EnemyProjectileSystem projectiles;
         BulletSimulation bullets;

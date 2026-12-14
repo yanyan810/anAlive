@@ -13,6 +13,46 @@ static StageCollider Box(const yanEngine::Vector3& p,const yanEngine::Vector3& h
 int main() try {
     const yanEngine::Vector3 forward{0,1.57079632679f,0};
     {
+        EnemyAI listener;
+        yanEngine::Vector3 p{},r=forward;
+        const yanEngine::Vector3 event{0,0,4};
+        Check(!listener.HearSound(p,event),"default-disabled hearing accepted sound");
+        listener.settings.senses.hearingRange=5;
+        listener.settings.senses.viewDistance=0;
+        Check(!listener.HearSound(p,{0,0,6}) && !listener.HearSound(p,event,.5f),
+            "hearing exceeded effective range");
+        listener.paused=true;
+        Check(!listener.HearSound(p,event),"paused AI accepted sound");
+        listener.paused=false;
+        Check(listener.HearSound(p,event),"in-range sound missed");
+        Check(listener.state==EnemyState::Investigate && listener.investigatingSound && listener.hasHeardSound &&
+            !listener.hasLastSeen && !listener.pursuitOrdered && listener.memory.count==0,"sound reported visual recognition");
+        for (int32_t frame=0;frame<60 && listener.state==EnemyState::Investigate;++frame) {
+            const yanEngine::Vector3 unseen{frame%2 ? -4.f : 4.f,0,-10};
+            Check(listener.Update(p,r,unseen,.1f,false)==0 && listener.attacksThisUpdate==0,"sound-only attack");
+            Check(StageLength(listener.lastHeard-event)==0 && !listener.pursuitOrdered && !listener.hasLastSeen &&
+                listener.memory.count==0,"sound-only investigation tracked a moving player");
+        }
+        Check(listener.state==EnemyState::Search && StageLength(listener.searchCenter-event)==0,
+            "sound investigation did not search its source");
+        listener.Update(p,r,{5,0,-10},.1f,false);
+        const float searchTime=listener.searchElapsed;
+        Check(listener.HearSound(p,event) && listener.state==EnemyState::Search && listener.searchElapsed==searchTime,
+            "same-location burst reset search");
+        listener.settings.senses.viewDistance=20;
+        const auto seen=p+yanEngine::Vector3{std::sin(r.y-1.57079632679f)*3,0,std::cos(r.y-1.57079632679f)*3};
+        listener.Update(p,r,seen,.1f,false);
+        Check(listener.visible && !listener.pursuitOrdered,"hearing bypassed sight recognition time");
+        listener.Update(p,r,seen,.3f,false);
+        Check(listener.pursuitOrdered && listener.hasLastSeen && !listener.investigatingSound,
+            "visual recognition did not supersede sound");
+        Check(listener.HearSound(p,event) && listener.pursuitOrdered && !listener.investigatingSound,
+            "new sound overrode visual pursuit");
+        listener={};
+        Check(!listener.hasHeardSound && !listener.investigatingSound && StageLength(listener.lastHeard)==0,
+            "default AI retained hearing state");
+    }
+    {
         EnemyAI observer; observer.settings.senses.viewDistance=6;
         StageWorld world;
         Check(observer.CanShareAlert({},1.8f,{3,0,0},1.8f,&world),"near unobstructed ally missed alert");

@@ -136,3 +136,11 @@ Showroomの配置が7件のため、`ShowroomTests.cpp:35`の件数一致で失�
 | 資産 | `resources/Data/enemies.json`、`resources/enemy/boss/normal.enemy.json`、`shared-boss.enemy.json`、`normal-parts.blend`（3サンプル追加） |
 | テスト | `tests/EnemyPartsTests.cpp`、`tests/EnemyAssetTests.cpp`（追加）、`Tools/test-enemy-spawn.ps1`、`Tools/test-enemy-assets.ps1`、`Tools/test-blender-enemy-parts.ps1`（2 runner追加） |
 | プロジェクト・説明 | `CG2_Setup.vcxproj`、`CG2_Setup.vcxproj.filters`、`README.md`、`docs/enemy-face-parts.md`（追加） |
+
+## Normal から別の敵を作る
+
+- `resources/enemy/boss/normal-connected-edit.blend` は、ゲームの `normal.enemy.json` から作成した編集用ファイルです。従来の `normal-parts.blend` やゲームのデータは上書きしません。
+- Blender で開いたら、まず「名前を付けて保存」で別の .blend を作ってください。1 メッシュに 362 頂点・712 三角形があり、面選択モードで部位の境界をまたいで編集できます。頭部の一部（192 面）は元の形状どおり別の島です。
+- Blender の Enemy Parts アドオンを有効にし、面を追加したら部位を確認・割り当ててください。Export Enemy Asset（スナップショット）で新しい .enemy.json を書き出し、Enemy Editor の Preview で描画・命中・Face／Fragment を確認できます。面を事前に分離する必要はありません。
+- スナップショットは面ごとのコーナー座標・UV・法線を出力します。Normal と同様にテクスチャは 1 枚です。複数マテリアルを使う別モデルは既存のモデル参照方式を参照してください。
+- 元の編集用ファイルを再生成する場合は Blender を `--background --factory-startup --python tools/blender/create_normal_connected_edit.py -- --overwrite` で起動します。上書き指定は自分の編集が入っていない場合にだけ使ってください。

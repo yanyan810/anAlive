@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include "EnemyParts.h"
+#include "EnemyMeleeMotion.h"
 #include "EnemySenses.h"
 #include "EnemyNavigation.h"
 #include "EnemyObservationMemory.h"
@@ -41,6 +42,7 @@ struct EnemyAISettings {
     float minRange = 7, maxRange = 16;
     EnemySenses senses{};
     float preferredRange = 12;
+    bool telegraphMelee=false; // Enabled by ordinary game enemies, not scripted special attacks.
 };
 struct EnemyAI {
     EnemyState state = EnemyState::Idle;
@@ -48,6 +50,7 @@ struct EnemyAI {
     float distance = 0;
     float cooldown = 0;
     uint32_t attacksThisUpdate = 0;
+    EnemyMeleeMotion melee{};
     bool pursuitOrdered=false; // Latched by recognition or an alert; cleared only on AI reset/respawn.
     bool rangedRetreating=false;
     bool hasHeardSound=false, investigatingSound=false;
@@ -233,13 +236,22 @@ struct EnemyAI {
             }
         }
         state=EnemyState::Attack;
-        const float first=std::max(reachTime,cooldown);
-        if (dt<=0 || first>dt) { cooldown=std::max(0.0f,cooldown-dt); return 0; }
         const float interval=std::max(.05f,settings.attackInterval);
+        // The first strike needs an in-range tell. Later tells fit *inside*
+        // the existing cooldown, so the configured hit-to-hit cadence is unchanged.
+        const float lead=settings.telegraphMelee ? EnemyMeleeMotion::Lead(interval) : 0.0f;
+        const float first=std::max(reachTime+lead*(1.0f-melee.windup),cooldown);
+        if (dt<=0) return 0;
+        if (first>dt+1e-6f) {
+            if (settings.telegraphMelee) melee.Advance(dt,interval,first-dt,0);
+            cooldown=std::max(0.0f,cooldown-dt);
+            return 0;
+        }
         const float remaining=dt-first;
         const float attacks=1+std::floor((remaining+1e-6f)/interval);
         cooldown=std::max(0.0f,first+attacks*interval-dt);
         attacksThisUpdate = static_cast<uint32_t>(attacks);
+        if (settings.telegraphMelee) melee.Advance(dt,interval,cooldown,attacksThisUpdate);
         return attacks*std::max(0.0f,settings.attackDamage);
     }
 

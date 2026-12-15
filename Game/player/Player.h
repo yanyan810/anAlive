@@ -46,25 +46,38 @@ public:
         return true;
     }
     const WeaponRuntime& CurrentWeapon() const { return currentWeapon_; }
+    // CurrentWeapon remains the last gun while a throwable is in hand. Only one
+    // runtime exists per gun slot; switching never reconstructs a definition.
+    const WeaponRuntime* GunInSlot(WeaponSlot slot) const {
+        for (const auto* gun:{&currentWeapon_,&holsteredWeapon_})
+            if (!gun->Definition().id.empty() && gun->Definition().slot==slot) return gun;
+        return nullptr;
+    }
+    bool IsThrowableSelected() const { return throwableSelected_; }
+    void SelectThrowable();
+    void ReturnToGun();
+    bool CycleEquipment(int steps,bool hasThrowable);
     uint64_t WeaponEquipRevision() const { return weaponEquipRevision_; }
     bool EquipWeapon(const WeaponDefinition& definition) {
         if (!currentWeapon_.Equip(definition)) return false;
+        holsteredWeapon_={};
+        throwableSelected_=false;
         ++weaponEquipRevision_;
         return true;
     }
     void UnequipWeapon() { RestoreWeaponForDebug(WeaponRuntime{}); }
     void CancelWeaponBurst() { currentWeapon_.CancelBurst(); }
     void CancelWeaponReload() { currentWeapon_.CancelReload(); }
-    void ApplyWeaponReloadSettings(const WeaponDefinition& saved) { currentWeapon_.ApplyReloadSettings(saved); }
-    void SetInfiniteAmmo(bool enabled) { currentWeapon_.SetInfiniteAmmo(enabled); }
-    bool TryPickupWeapon(WeaponSystem& weapons, size_t index) {
-        if (!weapons.TryPickupAt(index, transform_.translate, currentWeapon_, stageWorld_, transform_.rotate.y,
-            CurrentEyeHeight() * .73f, motion_.legacyFloorY)) return false;
-        ++weaponEquipRevision_;
-        return true;
+    void ApplyWeaponReloadSettings(const WeaponDefinition& saved) {
+        currentWeapon_.ApplyReloadSettings(saved);
+        holsteredWeapon_.ApplyReloadSettings(saved);
     }
-    // Editor/test snapshots are copies of an already valid runtime, including its timers.
-    void RestoreWeaponForDebug(const WeaponRuntime& weapon) { currentWeapon_ = weapon; ++weaponEquipRevision_; }
+    void SetInfiniteAmmo(bool enabled) { currentWeapon_.SetInfiniteAmmo(enabled); }
+    bool TryPickupWeapon(WeaponSystem& weapons,size_t index,bool reusableDisplay=false);
+    // A standalone editor fixture replaces the loadout. Rewind restores both slots below.
+    void RestoreWeaponForDebug(const WeaponRuntime& weapon) {
+        currentWeapon_=weapon; holsteredWeapon_={}; throwableSelected_=false; ++weaponEquipRevision_;
+    }
     void ApplyDamage(float damage,const yanEngine::Vector3& direction={}) {
         if (hp_>0 && std::isfinite(damage) && damage>0) {
             hp_=std::max(0.0f,hp_-damage); lastImpactDirection_=direction; if (IsDead()) fastStatus_={};
@@ -95,11 +108,14 @@ public:
         yanEngine::Vector3 impactDirection{};
         PlayerHitReaction hitReaction;
         PlayerFastStatus fastStatus;
+        WeaponRuntime holstered;
+        bool throwableSelected=false;
     };
     void RefreshDebug() { RefreshVisuals(); }
-    DebugState CaptureDebug() const { return {transform_,settings_,currentWeapon_,hp_,lookSensitivityMultiplier_,motion_,lastImpactDirection_,hitReaction_,fastStatus_}; }
+    DebugState CaptureDebug() const { return {transform_,settings_,currentWeapon_,hp_,lookSensitivityMultiplier_,motion_,lastImpactDirection_,hitReaction_,fastStatus_,holsteredWeapon_,throwableSelected_}; }
     void RestoreDebug(const DebugState& state) {
         transform_=state.transform; settings_=state.settings; RestoreWeaponForDebug(state.weapon);
+        holsteredWeapon_=state.holstered; throwableSelected_=state.throwableSelected;
         hp_=state.hp; lookSensitivityMultiplier_=state.sensitivity;
         motion_=state.motion;
         lastImpactDirection_=state.impactDirection; hitReaction_=state.hitReaction; fastStatus_=state.fastStatus; SyncVisuals(0);
@@ -107,6 +123,7 @@ public:
 #if defined(_DEBUG) && defined(_M_X64) && defined(USE_IMGUI)
     void RestoreLiveCheckpoint(DebugState&& state) noexcept {
         transform_=state.transform; settings_=state.settings; currentWeapon_=std::move(state.weapon); ++weaponEquipRevision_;
+        holsteredWeapon_=std::move(state.holstered); throwableSelected_=state.throwableSelected;
         hp_=state.hp; lookSensitivityMultiplier_=state.sensitivity; motion_=state.motion;
         lastImpactDirection_=state.impactDirection; hitReaction_=state.hitReaction; fastStatus_=state.fastStatus;
     }
@@ -129,7 +146,8 @@ public:
 
 private:
     void SyncVisuals(float dt);
-    WeaponRuntime currentWeapon_;
+    WeaponRuntime currentWeapon_, holsteredWeapon_;
+    bool throwableSelected_=false;
     uint64_t weaponEquipRevision_ = 0;
     uint64_t mouseButtonResetCount_ = 0;
     const StageWorld* stageWorld_ = nullptr;

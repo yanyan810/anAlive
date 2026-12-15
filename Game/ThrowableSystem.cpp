@@ -180,6 +180,16 @@ static yanEngine::Vector3 ThrowableMarkerScale(const ThrowableDefinition& defini
     return {size, definition.type==ThrowableType::Dart ? size*1.8f : size, size};
 }
 
+void ThrowableSystem::GroundPickups(const StageWorld& world) {
+    // Match the aim box and art to nearby support without changing the original spawn.
+    for (auto& p:pickups_) {
+        StageHit floor;
+        p.modelCenter=p.position;
+        if (world.Raycast(p.position,{0,-1,0},.75f,floor) && floor.normal.y>=kGroundNormal)
+            p.modelCenter.y+=ThrowableMarkerScale(definitions_[p.item]).y-floor.distance;
+    }
+}
+
 const ThrowableDefinition* ThrowableSystem::AvailablePickup(size_t index) const {
     if (index>=pickups_.size() || state_.consumed[index]) return nullptr;
     const auto item=pickups_[index].item;
@@ -191,7 +201,7 @@ void ThrowableSystem::AddPickupTargets(PickupAim& aim) const {
     for (size_t i=0;i<pickups_.size();++i) {
         if (const auto* definition=AvailablePickup(i)) {
             const auto halfSize=ThrowableMarkerScale(*definition);
-            aim.Consider({PickupKind::Throwable,i},{halfSize*-1,halfSize},yanEngine::Matrix4x4::Translation(pickups_[i].position));
+            aim.Consider({PickupKind::Throwable,i},{halfSize*-1,halfSize},yanEngine::Matrix4x4::Translation(pickups_[i].modelCenter));
         }
     }
 }
@@ -335,15 +345,49 @@ ThrowableSystem::EnemyEffect ThrowableSystem::EffectFor(const Enemy& enemy) cons
     return result;
 }
 
-void ThrowableSystem::CollectVisuals(std::vector<Visual>& visuals) const {
+static const char* ThrowableModelPath(ThrowableType type) {
+    switch (type) {
+    case ThrowableType::Corrosive: return "resources/throwables/corrosive_bottle.gltf";
+    case ThrowableType::LureGrenade: return "resources/throwables/lure_grenade.gltf";
+    case ThrowableType::Dart: return "resources/throwables/burst_dart.gltf";
+    }
+    return nullptr;
+}
+
+void ThrowableSystem::CollectVisuals(std::vector<Visual>& visuals,bool held) const {
+    using yanEngine::Vector3;
     visuals.clear();
-    const auto marker=[&](size_t item,const yanEngine::Vector3& point,float brightness=1) {
+    const auto model=[&](size_t item,const Vector3& point,Vector3 rotation={},float brightness=1) {
         const auto& d=definitions_[item];
-        visuals.push_back({point,ThrowableMarkerScale(d),d.color*brightness});
+        const float s=d.visualSize; // Dart length is authored into its mesh.
+        visuals.push_back({point,{s,s,s},{brightness,brightness,brightness},1,ThrowableModelPath(d.type),rotation});
     };
     for (size_t i=0;i<pickups_.size();++i)
-        if (!state_.consumed[i]) marker(pickups_[i].item,pickups_[i].position);
-    for (const auto& f:state_.flights) marker(f.item,f.position);
+        if (!state_.consumed[i]) model(pickups_[i].item,pickups_[i].modelCenter);
+    for (const auto& f:state_.flights) {
+        const auto& d=definitions_[f.item];
+        const auto& v=f.velocity;
+        const float elapsed=d.flightLifetime-f.remaining;
+        // The physics origin is the eye. Avoid drawing a mesh over the entire screen at release.
+        if (elapsed*d.speed < .45f) continue;
+        const auto rotation=d.type==ThrowableType::Dart
+            ? Vector3{std::atan2(std::hypot(v.x,v.z),v.y),std::atan2(v.x,v.z),0}
+            : Vector3{elapsed*7.5f,elapsed*2.0f,.25f};
+        model(f.item,f.position,rotation);
+    }
+    if (held && state_.count>0 && Equipped()) {
+        const auto type=Equipped()->type;
+        const bool dart=type==ThrowableType::Dart;
+        const bool beacon=type==ThrowableType::LureGrenade;
+        const float s=dart ? .081f : beacon ? .091f : .114f;
+        const Vector3 position{.28f,-.195f,.63f};
+        const Vector3 rotation{dart ? .47f : .08f,.32f,.24f};
+        visuals.push_back({position,{s,s,s},{1,1,1},1,ThrowableModelPath(type),rotation,true});
+        // Separate, simplified white hand. It never appears on dropped or moving items.
+        const Vector3 palm=position+(beacon ? Vector3{.021f,-.015f,-.031f}
+            : dart ? Vector3{-.011f,.004f,.028f} : Vector3{});
+        visuals.push_back({palm,{.11f,.11f,.11f},{1,1,1},1,"resources/throwables/grip.gltf",rotation,true});
+    }
     for (const auto& effect:state_.effects) {
         const auto& d=definitions_[effect.item];
         if (d.type==ThrowableType::Corrosive) {
@@ -351,7 +395,7 @@ void ThrowableSystem::CollectVisuals(std::vector<Visual>& visuals) const {
             visuals.push_back({effect.position+yanEngine::Vector3{0,.035f,0},{r,.025f,r},d.color,.55f});
         } else {
             const auto phase=std::fmod((d.fuseSeconds-effect.remaining)*d.flashHz,1.0f);
-            marker(effect.item,effect.position+yanEngine::Vector3{0,d.visualSize,0},phase<.5f ? 1.0f : .25f);
+            model(effect.item,effect.position+yanEngine::Vector3{0,d.visualSize,0},{},phase<.5f ? 1.0f : .25f);
         }
     }
     for (const auto& flash:state_.flashes) {

@@ -147,6 +147,11 @@ void Input::Update(bool allowCameraToggle) {
     prevRightMouseDown_ = rightMouseDown_;
 
     const bool focused = HasFocus();
+    const int wheel=winApp_->ConsumeWheelDelta();
+    // High-resolution wheels can report a single notch over several frames.
+    wheelRemainder_=focused && cameraControlEnabled_ ? wheelRemainder_+wheel : 0;
+    wheelSteps_=wheelRemainder_/WHEEL_DELTA;
+    wheelRemainder_%=WHEEL_DELTA;
 
     const bool leftHeld = (GetAsyncKeyState(VK_LBUTTON) & kAsyncKeyDownMask) != 0;
     const bool rightHeld = (GetAsyncKeyState(VK_RBUTTON) & kAsyncKeyDownMask) != 0;
@@ -185,6 +190,7 @@ void Input::SetCameraControlEnabled(bool enabled) {
     RECT rect{};
     if (enabled && (!GetCaptureRect(rect) || !ClipCursor(&rect))) return;
     cameraControlEnabled_ = enabled;
+    wheelSteps_=wheelRemainder_=0;
     firstMouseUpdate_ = true;
     mouseDelta_ = {};
     if (enabled) {

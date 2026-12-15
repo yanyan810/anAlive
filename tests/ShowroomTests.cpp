@@ -51,6 +51,7 @@ int main() {
         const auto* d=weapons.Find(pickup.weaponId); assert(d);
         WeaponRuntime weapon;
         for (int32_t repeat=0;repeat<3;++repeat) {
+            weapon={};
             assert(weapons.TryPickup(pickup.position,weapon));
             assert(weapon.Definition().id==pickup.weaponId && weapon.Magazine()==d->magazineSize);
             weapons.ResetPickups();
@@ -60,11 +61,12 @@ int main() {
         assert(weapon.Magazine()<d->magazineSize);
     }
     for (const auto& p : weapons.Points()) assert(!p.weaponPool.empty() && ids.contains(p.weaponPool.front().id));
-    // Stage-authored pickups stay available after acquiring the weapon in either level.
+    // Campaign sources are consumed once. Showroom displays are handled separately by GameScene.
     WeaponSystem main; assert(main.Load("../../resources/Data/weapons.json","../../resources/levels/stage01/stage01.json"));
     WeaponRuntime gun; const auto position=main.Pickups().front().position;
     assert(main.TryPickup(position,gun));
-    assert(!main.Pickups().front().pickedUp && main.Pickups().front().visible);
+    assert(main.Pickups().front().pickedUp && !main.Pickups().front().visible);
+    assert(!main.TryPickupAt(0,position,gun));
     assert(gun.Definition().id==main.Pickups().front().weaponId);
     // Floor permits level walking; room wall blocks travel and bullet rays.
     const auto moved=level.EditCollision().Move({0,0,0},{1,0,1});

@@ -72,6 +72,33 @@ int main() {
         SameMatrix(Render(animation,animation.Sample(parts,scale,true),nullptr,scale,rotation,position),base);
         animation.Reset();
     }
+    {
+        auto limbs=original;
+        const yanEngine::Vector3 unit{1,1,1};
+        const EnemyMeleeMotion tell{.65f,0,true};
+        const EnemyMeleeMotion impact{0,1,false};
+        auto draw=[&](const EnemyMeleeMotion& motion) { return animation.Sample(limbs,unit,true,motion); };
+        const auto prep=draw(tell),hit=draw(impact);
+        assert(prep.drawBack>.99f && hit.strike>.99f && hit.strikingArm==EnemyPartType::LeftArm);
+        const auto before=Render(animation,prep,&limbs[2],unit,{},{});
+        const auto after=Render(animation,hit,&limbs[2],unit,{},{});
+        assert(EnemyPartTransformPoint(leftCenter,after).x<EnemyPartTransformPoint(leftCenter,before).x-.2f);
+        SameMatrix(Render(animation,hit,&limbs[4],unit,{},{}),Render(animation,idle,&limbs[4],unit,{},{}));
+        auto shoulder=leftCenter;
+        shoulder.z=limbs[2].bounds.min.z;
+        const auto gap=EnemyPartTransformPoint(shoulder,after)-
+            EnemyPartTransformPoint(shoulder,Render(animation,hit,nullptr,unit,{},{}));
+        assert(std::hypot(gap.x,gap.y,gap.z)<.001f);
+        DamageEnemyPart(limbs,EnemyPartType::LeftArm,1000);
+        assert(draw(impact).strikingArm==EnemyPartType::RightArm);
+        DamageEnemyPart(limbs,EnemyPartType::LeftLeg,1000);
+        DamageEnemyPart(limbs,EnemyPartType::RightLeg,1000);
+        const auto prone=draw(impact);
+        assert(prone.mode==Mode::Crawl && prone.strikingArm==EnemyPartType::RightArm);
+        DamageEnemyPart(limbs,EnemyPartType::RightArm,1000);
+        assert(draw(impact).strikingArm==EnemyPartType::None && draw(impact).strike>.99f);
+        assert(!animation.Sample(original,unit,false,impact).enabled);
+    }
     animation.ReactToBreak(EnemyPartType::LeftArm,.24f,.16f);
     assert(animation.IsReactingToBreak() && animation.Sample(parts,{1,1,1},true).root.m[1][2]>.1f);
     const auto checkpoint=animation;

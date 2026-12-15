@@ -9,12 +9,44 @@
     "directional": {
         "enabled": true,
         "color": [1, 0.97, 0.92],
-        "intensity": 0.78,
+        "intensity": 0.49,
         "direction": [0.3, -1, 0.5]
     },
     "material": {
         "diffuseMode": "lambert",
         "specularStrength": 0.15
+    },
+    "corridor": {
+        "enabled": true,
+        "color": [1, 0.79, 0.56],
+        "intensity": 1.85,
+        "lamps": [
+            {"mount":[35.25, 15, 15.5], "floor":12, "alongZ":true},
+            {"mount":[35.25, 15, 11.5], "floor":12},
+            {"mount":[30.0, 15, 11.5], "floor":12},
+            {"mount":[24.75, 15, 11.5], "floor":12},
+            {"mount":[19.5, 15, 11.5], "floor":12},
+            {"mount":[14.25, 15, 11.5], "floor":12},
+            {"mount":[9.0, 15, 11.5], "floor":12},
+            {"mount":[4.4, 15, 10.8], "floor":12},
+            {"mount":[9, 11.65, 10.8], "floor":6, "alongZ":true},
+            {"mount":[9, 11.65, 16], "floor":6, "alongZ":true},
+            {"mount":[9, 11.65, 21], "floor":6, "alongZ":true},
+            {"mount":[9, 11.65, 26], "floor":6},
+            {"mount":[15.5, 11.65, 26], "floor":6},
+            {"mount":[22, 11.65, 26], "floor":6},
+            {"mount":[28.5, 11.65, 26], "floor":6},
+            {"mount":[35, 11.65, 26], "floor":6, "alongZ":true},
+            {"mount":[35, 11.65, 19.5], "floor":6, "alongZ":true},
+            {"mount":[35, 11.65, 13.5], "floor":6, "alongZ":true},
+            {"mount":[34, 5.65, 13.5], "floor":0, "alongZ":true},
+            {"mount":[35, 5.65, 18], "floor":0},
+            {"mount":[28.5, 5.65, 18], "floor":0},
+            {"mount":[22, 5.65, 18], "floor":0},
+            {"mount":[15.5, 5.65, 18], "floor":0},
+            {"mount":[9, 5.65, 18], "floor":0},
+            {"mount":[3, 5.65, 18], "floor":0}
+        ]
     },
     "shadow": {
         "enabled": false

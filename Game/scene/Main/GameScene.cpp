@@ -8,6 +8,7 @@
 #include "WinApp.h"
 #include "EnemySpawnDebug.h"
 #include "GeometryGenerator.h"
+#include "ModelManager.h"
 #include "EnemyModelSource.h"
 #include "ParticleManager.h"
 #include "Utility/StoragePanel.h"
@@ -413,6 +414,7 @@ void GameScene::OnEnter(yanEngine::GameApp& app) {
     throwables_={};
     if (stageLoaded_ && !IsGameOverDemo() && !throwables_.Load("resources/Data/throwables.json",levelPath,stageDraft))
         OutputDebugStringA(("Throwable configuration error: "+throwables_.Error()+"\n").c_str());
+    throwables_.GroundPickups(level_.EditCollision());
     if (placementTest_) spawnSystem_.SetPlacements(*placementTest_);
     InitializeShutters(app);
     InitializeDoors(app);
@@ -667,6 +669,9 @@ void GameScene::Update(yanEngine::GameApp& app, float dt) {
         throwables_.Reset();
         const auto equipped=player_.CurrentWeapon().Definition();
         player_.EquipWeapon(equipped);
+#if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
+        if (weaponEditor_.mode==WeaponEditorMode::TestThrowables && throwables_.Count()>0) player_.SelectThrowable();
+#endif
         shotCount_=0; hitCount_=0; lastDamage_=0;
         suppressFireUntilRelease_=true;
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
@@ -712,7 +717,10 @@ void GameScene::Update(yanEngine::GameApp& app, float dt) {
         }
         if (weaponEditor_.mode!=WeaponEditorMode::Edit && input.IsKeyTrigger(DIK_ESCAPE)) {
             ClearWeaponEffects();
-            if (weaponEditor_.mode==WeaponEditorMode::TestThrowables) throwables_.Reset();
+            if (weaponEditor_.mode==WeaponEditorMode::TestThrowables) {
+                throwables_.Reset();
+                player_.ReturnToGun();
+            }
             weaponEditor_.mode=WeaponEditorMode::Edit;
             showTestAssetPanel_=false;
             if (std::exchange(enemyEditorTest_,false)) showEnemyEditor_=true;
@@ -1117,15 +1125,11 @@ bool GameScene::HandleInteraction(bool pressed,bool allowThrowables) {
     const auto target=FindAimedPickup(allowThrowables);
     // The view may have changed since the previous draw. Never substitute another item for its prompt.
     if (!target || (shownPickup_ && shownPickup_!=target)) return false;
-    if (target->kind==PickupKind::Weapon) {
-        if (showroom_) {
-            // Equip reusable displays without dropping the temporary test weapon.
-            return player_.EquipWeapon(*weapons_.PickupDefinition(weapons_.Pickups()[target->index]));
-        }
-        return player_.TryPickupWeapon(weapons_,target->index);
-    }
-    throwables_.TryPickupAt(target->index);
-    return false;
+    if (target->kind==PickupKind::Weapon)
+        return player_.TryPickupWeapon(weapons_,target->index,showroom_);
+    if (!throwables_.TryPickupAt(target->index)) return false;
+    player_.SelectThrowable();
+    return true;
 }
 
 yanEngine::Matrix4x4 GameScene::WeaponPickupWorld(size_t index, const WeaponDefinition& definition) const {
@@ -1214,30 +1218,47 @@ float GameScene::ApplyPlayerCombatHit(float damage, const yanEngine::Vector3& di
 
 #include "GameScene.EnemySpecial.inl"
 
+void GameScene::HandleThrow(bool pressed,const yanEngine::Matrix4x4& aimWorld) {
+    if (!pressed || !player_.IsThrowableSelected() || !throwables_.Throw(aimWorld)) return;
+    if (throwables_.Count()==0) {
+        player_.ReturnToGun();
+        // Do not fire an automatic gun with the click that consumed the last item.
+        suppressFireUntilRelease_=true;
+        SyncWeaponEffects();
+    }
+}
+
 void GameScene::UpdateCombat(yanEngine::GameApp& app, float dt, bool wasCaptured) {
     yanEngine::Input& input = *app.GetInput();
     weapons_.UpdateDrops(dt, &level_.EditCollision());
     const auto& weapon = player_.CurrentWeapon();
     const bool controls = !IsGameOverDemo() && wasCaptured && input.IsCameraControlEnabled() && input.HasFocus();
     const bool allowThrowables=AllowThrowableInteraction();
-    // Consume E once: switch, door, then aimed pickup.
-    // Shooting remains on its independent mouse path, including this same frame.
+    // E takes precedence over cycling. Only captured gameplay consumes wheel
+    // steps; editing, menus, transitions and focus loss cannot switch equipment.
     const bool interact=controls && input.IsKeyTrigger(DIK_E);
-    const bool pickedUp=HandleInteraction(interact,allowThrowables);
+    bool switched=HandleInteraction(interact,allowThrowables);
+    if (controls && !interact) {
+        const int direction=int(input.IsKeyTrigger(DIK_DOWN))-int(input.IsKeyTrigger(DIK_UP));
+        switched=player_.CycleEquipment(direction ? direction : -input.MouseWheelSteps(),
+            allowThrowables && throwables_.Count()>0);
+    }
+    if (switched && input.IsLeftMousePressed()) suppressFireUntilRelease_=true;
     SyncWeaponEffects();
-    const bool allowFire = controls && !pickedUp && !suppressFireUntilRelease_;
+    const bool allowFire=controls && !switched && !suppressFireUntilRelease_;
 #if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
     const bool cancelBurst = !debugPaused_;
 #else
     const bool cancelBurst = true;
 #endif
-    const bool hasShotEffects = weapon.Definition().shotEffects.has_value();
+    const bool throwing=allowThrowables && player_.IsThrowableSelected();
+    const bool hasShotEffects=!throwing && weapon.Definition().shotEffects.has_value();
     const auto aimWorld = hasShotEffects ?
         yanEngine::Matrix4x4::MakeAffineMatrix({1, 1, 1}, player_.GetTransform().rotate, camera_.GetTranslate()) :
         camera_.GetWorldMatrix();
     WeaponShotTimes shotTimes;
-    const int32_t weaponShots = player_.UpdateShooting(input, pickedUp ? 0.0f : dt,
-        allowFire, controls, cancelBurst && !pickedUp, &shotTimes);
+    const int32_t weaponShots = player_.UpdateShooting(input, switched ? 0.0f : dt,
+        allowFire, controls && !switched, cancelBurst && !switched, &shotTimes);
     UpdateCrosshairKick(dt, shotTimes);
     std::array<yanEngine::Vector3, std::tuple_size_v<decltype(shotTimes.elapsed)>> muzzlePositions;
     const auto& tracer = weapon.Definition().tracer;
@@ -1253,7 +1274,7 @@ void GameScene::UpdateCombat(yanEngine::GameApp& app, float dt, bool wasCaptured
     }
     AdvanceSpecialCombat(input,dt,controls);
     throwables_.Update(dt,level_.EditCollision(),enemies_);
-    if (controls && allowThrowables && input.IsKeyTrigger(DIK_G)) throwables_.Throw(aimWorld);
+    HandleThrow(throwing && allowFire && input.IsLeftMouseTrigger(),aimWorld);
     player_.AdvanceHitReaction(dt);
     // Apply the reaction before world objects cache their view matrices, but after
     // capturing the unshaken aim. Hits received this tick shake from the next tick.
@@ -1455,6 +1476,7 @@ void GameScene::DrawRender(yanEngine::GameApp& app) {
     }
 #endif
     ground_.Draw();
+    if (stageLoaded_) DrawCeilingLamps(app);
     if (EscapePlaying()) for (auto& road:escapeRoad_) road->Draw();
     if (escapeCar_) escapeCar_->Draw();
     for (const auto& wheel:escapeCarWheels_) wheel.visual->Draw();
@@ -1477,7 +1499,7 @@ void GameScene::DrawRender(yanEngine::GameApp& app) {
     for(auto& visual : projectileVisuals_) visual->Draw();
     for (size_t i=0;i<activeFluidVisuals_;++i) fluidVisuals_[i]->Draw();
     if (!gameOver_.Active() && !player_.IsDead() && stage_.IsPlaying() && !sequenceOwnsCamera_) {
-        if (player_.CurrentWeapon().Definition().shotEffects) DrawWeaponEffects(app);
+        if (!player_.IsThrowableSelected() && player_.CurrentWeapon().Definition().shotEffects) DrawWeaponEffects(app);
 #if (defined(_DEBUG) || defined(DEVELOPMENT_BUILD)) && defined(USE_IMGUI)
         else if (showroom_ && weaponEditor_.mode==WeaponEditorMode::Test) DrawWeaponTestModel();
 #endif
@@ -1529,7 +1551,9 @@ yanEngine::Matrix4x4 GameScene::DrawHeldWeapon(yanEngine::GameApp& app, const ya
 }
 
 void GameScene::SyncThrowableVisuals(yanEngine::GameApp& app) {
-    throwables_.CollectVisuals(throwableDrawList_);
+    const bool held=player_.IsThrowableSelected() && !player_.IsDead() && stage_.IsPlaying() &&
+        !sequenceOwnsCamera_ && AllowThrowableInteraction();
+    throwables_.CollectVisuals(throwableDrawList_,held);
     if (throwableDrawList_.empty()) return;
     if (!throwableModel_) {
         yanEngine::Model::ModelData geometry;
@@ -1548,13 +1572,22 @@ void GameScene::SyncThrowableVisuals(yanEngine::GameApp& app) {
     while (throwableVisuals_.size()<throwableDrawList_.size()) {
         auto visual=std::make_unique<yanEngine::Object3d>();
         visual->Initialize(app.ObjCom(),app.Dx()); visual->SetCamera(&camera_);
-        visual->SetModel(throwableModel_.get()); visual->SetEnableLighting(0);
         throwableVisuals_.push_back(std::move(visual));
     }
     for (size_t i=0;i<throwableDrawList_.size();++i) {
         const auto& entry=throwableDrawList_[i];
         auto& visual=*throwableVisuals_[i];
-        visual.SetTranslate(entry.position); visual.SetScale(entry.scale);
+        // Pooled slots can switch between pickup, flight, hand and translucent FX.
+        if (entry.modelPath) {
+            auto* model=yanEngine::ModelManager::GetInstance()->FindModel(entry.modelPath);
+            if (!model) visual.SetModel(entry.modelPath);
+            else if (visual.GetModel()!=model) visual.SetModel(model);
+        } else visual.SetModel(throwableModel_.get());
+        visual.SetEnableLighting(entry.modelPath ? 1 : 0);
+        visual.SetShininess(28);
+        auto world=yanEngine::Matrix4x4::MakeAffineMatrix(entry.scale,entry.rotation,entry.position);
+        if (entry.cameraLocal) world=yanEngine::Matrix4x4::Multiply(world,camera_.GetWorldMatrix());
+        visual.SetWorldMatrixOverride(world);
         visual.SetMaterialColor({entry.color.x,entry.color.y,entry.color.z,entry.opacity});
         visual.SetBlendMode(entry.opacity<1 ? yanEngine::Object3dCommon::BlendMode::Normal
             : yanEngine::Object3dCommon::BlendMode::None);
@@ -1931,7 +1964,7 @@ void GameScene::DrawImGui(yanEngine::GameApp& app) {
 
 float GameScene::CrosshairTargetGap() const {
     const auto& weapon = player_.CurrentWeapon().Definition();
-    if (weapon.id.empty()) {
+    if (player_.IsThrowableSelected() || weapon.id.empty()) {
         const float crouch = player_.CrouchBlend();
         const float easedCrouch = crouch * crouch * (3.0f - 2.0f * crouch);
         return std::lerp(crosshairSettings_.unarmedGapPixels, 0.0f, easedCrouch);
@@ -1986,7 +2019,7 @@ void GameScene::DrawOverlay2D(yanEngine::GameApp&) {
         return;
     }
     yanEngine::Vector2 crosshair{yanEngine::WinApp::kClientWidth * .5f, yanEngine::WinApp::kClientHeight * .5f};
-    if (player_.CurrentWeapon().Definition().shotEffects) {
+    if (!player_.IsThrowableSelected() && player_.CurrentWeapon().Definition().shotEffects) {
         const auto& aim = player_.GetTransform().rotate;
         const auto aimRotation = yanEngine::Matrix4x4::RotateXYZ(aim.x, aim.y, aim.z);
         const auto aimPoint = StagePoint({0, 0, 1}, aimRotation) + camera_.GetTranslate();
@@ -2010,18 +2043,13 @@ void GameScene::DrawOverlay2D(yanEngine::GameApp&) {
     const auto closed=level_.EditShutters().Nearest(player_.GetTransform().translate);
     const auto door=closed ? std::nullopt : level_.EditDoors().Nearest(level_.EditCollision(),player_.GetTransform().translate);
     std::string interactionPrompt;
-    std::string throwableLabel;
     const bool allowThrowables=AllowThrowableInteraction();
     if (door) interactionPrompt=level_.EditDoors().doors[*door].targetOpen ? "E CLOSE" : "E OPEN";
     else if (!closed) interactionPrompt=RefreshPickupPrompt(allowThrowables);
-    if (throwables_.Enabled() && allowThrowables) {
-        const auto* item=throwables_.Equipped();
-        throwableLabel=item ? "G THROW  "+item->displayName+"  "+std::to_string(throwables_.Count())+
-            " / "+std::to_string(item->maxCount) : "THROWABLE EMPTY";
-    }
+    const auto* item=allowThrowables && throwables_.Count()>0 ? throwables_.Equipped() : nullptr;
     gameHUD_.SetFastStatus(player_.FastFluidObscure(),specialWorld_.escapePresses,specialWorld_.escapeTarget);
     gameHUD_.Update(player_,static_cast<float>(yanEngine::WinApp::kClientWidth),
-        static_cast<float>(yanEngine::WinApp::kClientHeight),interactionPrompt,throwableLabel);
+        static_cast<float>(yanEngine::WinApp::kClientHeight),interactionPrompt,item ? item->displayName : std::string_view{},item ? throwables_.Count() : 0);
     gameHUD_.Draw(view, projection);
     const auto nearby=closed ? closed : level_.EditShutters().Nearest(player_.GetTransform().translate,false);
     if (nearby) {
@@ -2563,7 +2591,7 @@ void GameScene::DrawWeaponWorkspace(yanEngine::GameApp& app) {
             ImGuiWindowFlags_NoResize|ImGuiWindowFlags_NoDocking|ImGuiWindowFlags_NoBringToFrontOnFocus);
         DrawLightingEditorButton();
         if (weaponEditor_.mode==WeaponEditorMode::TestThrowables) {
-            ImGui::TextWrapped("Click the view to aim | G: Throw | E: Pick up / refill | F5: Reset | Esc: Editor");
+            ImGui::TextWrapped("Wheel / Up / Down: Equip | LMB: Throw / Fire | E: Pick up | F5: Reset | Esc: Editor");
             ImGui::BeginDisabled(app.GetInput()->IsCameraControlEnabled());
             ImGui::Checkbox(EditorLang::LabelFreezeEnemies(),&freezeEnemies_);
             ImGui::SameLine();
@@ -2615,6 +2643,8 @@ void GameScene::DrawWeaponWorkspace(yanEngine::GameApp& app) {
                 player_.SetStage(&level_.EditCollision(),{p.x,level_.EditPlayerPosition().y,p.z-1.5f},{});
                 player_.RefreshDebug();
                 throwables_.Reset();
+                if (throwables_.Count()>0) player_.SelectThrowable();
+                suppressFireUntilRelease_=true;
                 weaponEditor_.mode=WeaponEditorMode::TestThrowables;
                 initialCapturePending_=false;
                 debugPaused_=false; debugHistory_.Clear();

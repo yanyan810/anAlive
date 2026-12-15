@@ -30,7 +30,11 @@ struct ThrowableDefinition {
 
 class ThrowableSystem {
 public:
-    struct Pickup { size_t item; yanEngine::Vector3 position; };
+    struct Pickup {
+        size_t item;
+        yanEngine::Vector3 position; // Authored spawn, also used by the showroom teleport.
+        yanEngine::Vector3 modelCenter = position;
+    };
     struct Flight { size_t item; yanEngine::Vector3 position, velocity; float remaining; int bounces=0; };
     struct Effect { size_t item; yanEngine::Vector3 position; float remaining; };
     struct State {
@@ -41,7 +45,13 @@ public:
         std::vector<Effect> effects, flashes;
     };
     struct EnemyEffect { float speedMultiplier=1; std::optional<yanEngine::Vector3> attraction; };
-    struct Visual { yanEngine::Vector3 position, scale, color; float opacity=1; };
+    struct Visual {
+        yanEngine::Vector3 position, scale, color;
+        float opacity=1;
+        const char* modelPath=nullptr; // Only area effects and blast flashes use the volume mesh.
+        yanEngine::Vector3 rotation{};
+        bool cameraLocal=false;
+    };
 
     bool Load(const std::string& definitionsPath,const std::string& stagePath,
         const nlohmann::json* draft=nullptr);
@@ -59,7 +69,8 @@ public:
     bool Throw(const yanEngine::Matrix4x4& cameraWorld);
     void Update(float dt,const StageWorld& world,const std::span<Enemy* const>& enemies);
     EnemyEffect EffectFor(const Enemy& enemy) const;
-    void CollectVisuals(std::vector<Visual>& visuals) const;
+    void GroundPickups(const StageWorld& world);
+    void CollectVisuals(std::vector<Visual>& visuals,bool held=false) const;
     const State& GetState() const { return state_; }
     void Restore(const State& state) { state_=state; }
 

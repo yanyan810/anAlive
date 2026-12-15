@@ -127,6 +127,8 @@ inline void RunStageLightingRuntimeTests(yanEngine::GameApp& app) {
         auto* game = dynamic_cast<GameScene*>(app.Scenes().Current());
         check(game && game->stageLoaded_ && game->stageLightingError_.empty(), "Stage lighting failed to load");
         check(game->stageLighting_.preset == view.preset, "A previous preset leaked or the stage preset failed to load");
+        // Showroom starts in the asset inspector, whose preview bypasses the room entirely.
+        if (stage == "showroom") game->weaponEditor_.mode = WeaponEditorMode::Test;
         const auto refresh = [&] {
             game->player_.SetStage(&game->level_.EditCollision(), view.feet, view.rotation);
             game->player_.RefreshVisuals();
@@ -139,6 +141,44 @@ inline void RunStageLightingRuntimeTests(yanEngine::GameApp& app) {
         refresh();
         timings << stage << ",saved," << time(*game) << '\n';
         auto saved = capture(stage + "-saved");
+        const auto authoredStage = game->stageLighting_;
+        if (stage == "stage03") {
+            check(game->lampBatches_[0] && game->lampBatches_[1] && !authoredStage.corridor.lamps.empty(),
+                "Missing hotel lamp geometry");
+            const auto json = authoredStage.ToJson();
+            check(StageLighting::FromJson(json).ToJson() == json, "Ceiling lamp layout lost on round trip");
+            for (const auto& lamp : authoredStage.corridor.lamps) {
+                const yanEngine::Vector3 foot{lamp.mount.x, lamp.floor, lamp.mount.z};
+                StageHit hit;
+                check(game->level_.EditCollision().Raycast(foot + yanEngine::Vector3{0, 1, 0}, {0, 1, 0}, 12, hit) &&
+                    std::abs(hit.distance + 1.0f + foot.y - lamp.mount.y) < .005f,
+                    "Ceiling fixture lost its support in the hotel");
+                const auto spots = authoredStage.CorridorLights(foot + yanEngine::Vector3{0, 1.6f, 0});
+                const auto& source = spots.front();
+                check(source.intensity > 0 && source.position.x == lamp.mount.x && source.position.z == lamp.mount.z &&
+                    source.position.y < lamp.mount.y && source.position.y - foot.y < source.distance &&
+                    source.direction.y == -1, "Ceiling fixture and floor spotlight disagree");
+            }
+            auto bad = json;
+            bad["corridor"]["lamps"][0]["floor"] = 100;
+            bool rejected = false;
+            try { (void)StageLighting::FromJson(bad); } catch (const std::exception&) { rejected = true; }
+            check(rejected, "Inverted lamp mount accepted");
+
+            game->player_.SetStage(&game->level_.EditCollision(), {35.25f, 12, 11.5f}, {0, -1.5707963f, 0});
+            game->player_.RefreshVisuals();
+            game->ground_.Update(0);
+            frame(*game);
+            auto corridorOn = capture("stage03-corridor-on");
+            game->stageLighting_.corridor.enabled = false;
+            frame(*game);
+            check(differences(corridorOn, capture("stage03-corridor-off")) > 1000,
+                "Corridor lighting has no visible effect");
+            game->stageLighting_ = authoredStage;
+            refresh();
+        } else {
+            check(authoredStage.corridor.lamps.empty() && !game->lampBatches_[0], "Hotel lamps leaked into another level");
+        }
 
         game->stageLighting_ = StageLighting{};
         frame(*game, [&] { probe.Draw(); });
@@ -220,7 +260,7 @@ inline void RunStageLightingRuntimeTests(yanEngine::GameApp& app) {
                 "Invalid reload discarded the last good settings");
         }
         if (stage == "stage03") {
-            game->stageLighting_ = StageLighting::FromPreset(Preset::Hotel);
+            game->stageLighting_ = authoredStage;
             game->stageLighting_.shadow.enabled = true;
             game->stageLighting_.shadow.strength = 1.0f;
             timings << stage << ",shadow-on," << time(*game) << '\n';
@@ -243,5 +283,5 @@ inline void RunStageLightingRuntimeTests(yanEngine::GameApp& app) {
         "Restart did not use the saved Stage04 preset");
     app.Scenes().Change(app, "Title");
     check(common->GetLightingEnvironment() == nullptr, "Gameplay lighting leaked into Title");
-    std::ofstream(dir / "result.txt") << "PASS: gameplay presets, identical fixture pixels, showroom lighting modes, save/reload, invalid JSON, shadow enable/disable, game over, restart and title isolation\n";
+    std::ofstream(dir / "result.txt") << "PASS: gameplay presets, hotel ceiling lamps and pools, identical fixture pixels, showroom lighting modes, save/reload, invalid JSON, shadow enable/disable, game over, restart and title isolation\n";
 }

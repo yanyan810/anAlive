@@ -47,6 +47,11 @@ public:
 	// メッセージ処理
 	bool ProcessMessage();
     bool ConsumeSettingsToggle();
+    int ConsumeWheelDelta() {
+        const int value=wheelDelta_;
+        wheelDelta_=0;
+        return value;
+    }
 
 	//終了
 	void Finalize();
@@ -54,6 +59,7 @@ public:
 private:
     inline static std::function<bool()> sCloseGuard_;
     bool settingsTogglePending_ = false;
+    int wheelDelta_ = 0;
 	HWND hwnd_ = nullptr; //ウィンドウハンドル
 	//ウィンドウクラスの設定
 	WNDCLASS wc_{};

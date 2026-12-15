@@ -13,6 +13,9 @@ bool WinApp::ProcessMessage() {
 	MSG msg{};
 
 	while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE)) {
+        // Observe, but still dispatch the event so editor scrolling keeps working.
+        if (msg.hwnd==hwnd_ && msg.message==WM_MOUSEWHEEL)
+            wheelDelta_+=GET_WHEEL_DELTA_WPARAM(msg.wParam);
         // Tab belongs to the settings menu, including when an editor has keyboard focus.
         if (msg.hwnd == hwnd_ && msg.wParam == VK_TAB &&
             (msg.message == WM_KEYDOWN || msg.message == WM_KEYUP)) {

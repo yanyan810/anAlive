@@ -9,7 +9,7 @@ class UIFont {
 public:
     void Initialize(yanEngine::SpriteCommon* common, yanEngine::DirectXCommon* dx, size_t capacity = 160);
     void Reset() { used_ = 0; }
-    void DrawText(const std::string_view& text, float x, float y, float size, const yanEngine::Vector4& color);
+    void DrawText(const std::string_view& text, float x, float y, float size, const yanEngine::Vector4& color, float spacing=1.0f);
     void Draw(const yanEngine::Matrix4x4& view, const yanEngine::Matrix4x4& projection);
 private:
     // Each visible character needs its own GPU buffers until the frame completes.

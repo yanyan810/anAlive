@@ -621,43 +621,36 @@ bool WeaponSystem::TryPickupAt(size_t index, const yanEngine::Vector3& player, W
     if (!selected.visible || selected.pickedUp) return false;
     const auto* definition=PickupDefinition(selected);
     if (!definition) return false;
-    const bool sameWeapon=weapon.Definition().id==definition->id;
+    // A pickup represents a physical item, including when two copies share a definition.
     WeaponRuntime incoming;
-    if (!sameWeapon) {
-        if (selected.savedWeapon) incoming=*selected.savedWeapon;
-        else if (!incoming.Equip(*definition)) return false;
-    }
-    if (!sameWeapon && !weapon.Definition().id.empty()) {
-        const auto motion = WeaponDropMotion::Start(weapon.Definition(), player, yaw, releaseHeight, world, legacyFloor);
-        if (!motion) return false; // An obstructed release must leave both weapons intact.
-        auto outgoing=weapon; outgoing.PrepareForDrop();
-        const auto firstDrop=pickups_.begin()+points_.size();
-        auto destination=std::find_if(firstDrop,pickups_.end(),[&](const auto& p) {
-            return p.visible && !p.pickedUp && p.weaponId==outgoing.Definition().id;
-        });
-        const bool relocating=destination!=pickups_.end();
-        if (!relocating) {
-            destination=selected.savedWeapon ? pickups_.begin()+index :
-                std::find_if(firstDrop,pickups_.end(),[](const auto& p) { return p.pickedUp; });
-        }
+    if (selected.savedWeapon) incoming=*selected.savedWeapon;
+    else if (!incoming.Equip(*definition)) return false;
+
+    if (weapon.Definition().id.empty()) {
+        selected.visible=false;
+        selected.pickedUp=true;
+    } else {
+        const auto motion=WeaponDropMotion::Start(weapon.Definition(),player,yaw,releaseHeight,world,legacyFloor);
+        if (!motion) return false; // No safe drop: keep both inventory and source unchanged.
         WeaponPickup dropped;
-        dropped.spawnPointId=relocating ? destination->spawnPointId : "dropped-"+std::to_string(nextDropId_++);
-        dropped.weaponId=outgoing.Definition().id;
-        dropped.position = motion->position;
-        dropped.rotation = motion->rotation;
-        dropped.dropMotion = motion;
-        dropped.savedWeapon = std::move(outgoing);
-        if (relocating && selected.savedWeapon) {
-            selected.visible=false;
-            selected.pickedUp=true;
-        }
-        if (destination!=pickups_.end()) *destination=std::move(dropped);
+        dropped.spawnPointId="dropped-"+std::to_string(nextDropId_++);
+        dropped.weaponId=weapon.Definition().id;
+        dropped.position=motion->position;
+        dropped.rotation=motion->rotation;
+        dropped.dropMotion=motion;
+        dropped.savedWeapon=weapon;
+        dropped.savedWeapon->PrepareForDrop();
+
+        // Keep authored entries for restart and rewind. Recycle consumed loose slots only,
+        // never an unrelated live item with the same ID. Do not touch selected after growth.
+        selected.visible=false;
+        selected.pickedUp=true;
+        const auto firstDrop=pickups_.begin()+points_.size();
+        const auto freeDrop=std::find_if(firstDrop,pickups_.end(),[](const auto& p) { return p.pickedUp; });
+        if (freeDrop!=pickups_.end()) *freeDrop=std::move(dropped);
         else pickups_.push_back(std::move(dropped));
-    } else if (selected.savedWeapon) {
-        selected.visible=false; selected.pickedUp=true;
     }
-    if (sameWeapon) weapon.ResetAmmo();
-    else weapon=std::move(incoming);
+    weapon=std::move(incoming);
     return true;
 }
 

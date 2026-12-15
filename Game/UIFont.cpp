@@ -12,7 +12,7 @@ void UIFont::Initialize(yanEngine::SpriteCommon* common, yanEngine::DirectXCommo
     Reset();
 }
 
-void UIFont::DrawText(const std::string_view& text, float x, float y, float size, const yanEngine::Vector4& color) {
+void UIFont::DrawText(const std::string_view& text, float x, float y, float size, const yanEngine::Vector4& color, float spacing) {
     if (size <= 0) return;
     for (unsigned char character : text) {
         if (used_ == glyphs_.size()) break;
@@ -24,7 +24,7 @@ void UIFont::DrawText(const std::string_view& text, float x, float y, float size
         // Sprite size is the full atlas, independent of the UV crop.
         glyph.SetScale({size / atlasSize_.x, (size * 64.0f / 48.0f) / atlasSize_.y, 1});
         glyph.SetColor(color);
-        x += size;
+        x += size*spacing;
     }
 }
 

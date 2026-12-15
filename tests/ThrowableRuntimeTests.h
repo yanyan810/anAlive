@@ -68,18 +68,61 @@ inline void RunThrowableRuntimeTests(yanEngine::GameApp& app) {
         AimPickupTestCamera(game->player_,game->camera_,items.Pickups()[i].position);
         const auto* definition=items.AvailablePickup(i);
         check(definition && game->RefreshPickupPrompt(true)=="E PICK UP - "+definition->displayName,"Throwable pickup prompt");
-        check(!game->HandleInteraction(true,true),"throwable pickup reported a gun swap");
+        check(game->HandleInteraction(true,true) && game->player_.IsThrowableSelected(),
+            "throwable pickup must switch selection and consume the input");
     };
     const auto camera=aim({0,1.5f,0},{0,0,1});
     check(items.Count()==1 && items.Equipped()->type==ThrowableType::Corrosive,"showroom initial loadout");
     check(items.Throw(camera) && !items.Throw(camera) && items.Count()==0,"zero count");
     pickup(0);
     check(items.Count()==1,"same-type refill");
+    {
+        const auto snapshot=items.GetState();
+        auto& player=game->player_;
+        check(player.EquipWeapon(*game->weapons_.Find("smg")),"throw input fixture");
+        const auto mag=player.CurrentWeapon().Magazine();
+        game->HandleThrow(true,camera);
+        check(items.Count()==1,"gun click spent a throwable");
+        check(player.CycleEquipment(1,true) && player.IsThrowableSelected(),"missing Sub must be skipped");
+        game->HandleThrow(false,camera);
+        check(items.Count()==1 && !player.CurrentWeapon().Reloading(),"idle item consumed");
+        game->HandleThrow(true,camera);
+        check(items.Count()==0 && !player.IsThrowableSelected() && game->suppressFireUntilRelease_ &&
+            player.CurrentWeapon().Magazine()==mag && !player.CycleEquipment(-1,false),"empty item did not return safely to gun");
+        player.UnequipWeapon();
+        items.Restore(snapshot);
+    }
     pickup(2);
     check(items.Equipped()->type==ThrowableType::Dart && items.Count()==5,"one-slot replacement using E handler");
     check(items.Throw(camera) && items.Count()==4,"dart consumption");
     pickup(2);
     check(items.Count()==5,"reusable showroom pickup");
+
+    {
+        const auto saved=items.GetState();
+        StageWorld empty;
+        for (size_t i=0;i<items.Pickups().size();++i) {
+            items.Restore(saved);
+            if (items.AvailablePickup(i)) check(items.TryPickupAt(i),"visual test item selection");
+            game->SyncThrowableVisuals(app);
+            const auto& entries=game->throwableDrawList_;
+            const auto* ground=game->throwableVisuals_[i]->GetModel();
+            check(ground && ground->GetModelData().meshes.size()>=3,"pickup did not import a multi-material model");
+            check(close(entries[i].position.y,entries[i].scale.y*(i==2 ? 1.8f : 1.f)),"showroom model not grounded");
+            const auto held=std::find_if(entries.begin(),entries.end(),[](const auto& e) {return e.cameraLocal;});
+            check(held!=entries.end() && game->throwableVisuals_[static_cast<size_t>(held-entries.begin())]->GetModel()==ground,
+                "hand and pickup geometry differ");
+            check(items.Throw(camera),"visual test launch");
+            items.Update(.10f,empty,{});
+            game->SyncThrowableVisuals(app);
+            check(!items.GetState().flights.empty() &&
+                game->throwableVisuals_[items.Pickups().size()+items.GetState().flights.size()-1]->GetModel()==ground,
+                "flight did not reuse pickup geometry");
+            if (!items.Count()) check(std::none_of(entries.begin(),entries.end(),[](const auto& e) {return e.cameraLocal;}),
+                "empty hand left a visible model");
+        }
+        items.Restore(saved);
+    }
 
     StageWorld world;
     addBox(world,{0,-.5f,0},{40,.5f,40});

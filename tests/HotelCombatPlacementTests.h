@@ -179,6 +179,37 @@ inline void RunHotelCombatPlacementTests(yanEngine::GameApp& app) {
         check(pistolGap<game->crosshairGap_ && game->crosshairGap_<standing,"SMG exchange snapped the crosshair");
         game->crosshairGap_=originalGap;
         game->SyncWeaponVisuals(app);
+        check(game->weapons_.Pickups().size()==ids.size() && !game->weapons_.Pickups()[4].visible &&
+            !game->weapons_.Pickups()[5].visible,"Different slots dropped or duplicated an item");
+        check(game->player_.GunInSlot(WeaponSlot::kMain) &&
+            game->player_.GunInSlot(WeaponSlot::kMain)->Magazine()==smg.Magazine(),"Sub pickup discarded main ammo");
+        check(game->player_.CycleEquipment(-1,true) && game->player_.CurrentWeapon().Definition().id=="smg",
+            "Sub to main failed");
+        check(game->player_.CycleEquipment(-1,true) && game->player_.IsThrowableSelected(),"Main to throwable failed");
+        capture(L"generated/hotel-combat-tests/09-throwable-selected.png");
+#if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
+        const auto loadout=game->player_.CaptureDebug();
+#endif
+        check(game->player_.CycleEquipment(-1,true) && !game->player_.IsThrowableSelected() &&
+            game->player_.CurrentWeapon().Definition().id=="pistol","Throwable to sub failed");
+#if defined(_DEBUG) || defined(DEVELOPMENT_BUILD)
+        game->player_.RestoreDebug(loadout);
+        check(game->player_.IsThrowableSelected() && game->player_.GunInSlot(WeaponSlot::kSub),"Rewind lost loadout");
+#else
+        check(game->player_.CycleEquipment(1,true) && game->player_.IsThrowableSelected(),"Return to throwable failed");
+#endif
+        game->player_.ReturnToGun();
+        check(game->player_.CurrentWeapon().Definition().id=="smg" &&
+            game->player_.CycleEquipment(1,false) && game->player_.CurrentWeapon().Definition().id=="pistol" &&
+            game->player_.CycleEquipment(1,false) && game->player_.CurrentWeapon().Definition().id=="smg",
+            "Empty throwable slot was not skipped");
+        check(game->player_.CycleEquipment(1,true) && game->player_.CurrentWeapon().Definition().id=="pistol",
+            "Sub switch failed");
+        // Picking up a second Main while holding the Sub must exchange only the Main.
+        check(game->player_.TryPickupWeapon(game->weapons_,1) && game->player_.CurrentWeapon().Definition().id=="rifle" &&
+            game->player_.GunInSlot(WeaponSlot::kSub) && game->player_.GunInSlot(WeaponSlot::kSub)->Definition().id=="pistol",
+            "Wrong-slot replacement");
+        game->SyncWeaponVisuals(app);
         const auto& dropped=game->weapons_.Pickups().back();
         check(dropped.savedWeapon && dropped.savedWeapon->Magazine()==smg.Magazine() && dropped.savedWeapon->Reserve()==smg.Reserve() &&
             dropped.dropMotion && dropped.dropMotion->active && game->weaponVisuals_.back().object->GetModel()==smgModel,
@@ -215,10 +246,11 @@ inline void RunHotelCombatPlacementTests(yanEngine::GameApp& app) {
     auto firedSub=game->player_.CurrentWeapon();
     check(firedSub.TryFire(),"Starting Sub fixture shot failed");
     game->player_.RestoreWeaponForDebug(firedSub);
-    check(game->HandleInteraction(true,true),"Same weapon pickup failed");
-    const auto& refilledSub=game->player_.CurrentWeapon();
-    check(refilledSub.Definition().id==firedSub.Definition().id && refilledSub.Magazine()==firedSub.Definition().magazineSize &&
-        refilledSub.Cooldown()==firedSub.Cooldown() && game->weapons_.Pickups().size()==5,"Same weapon pickup changed weapon or created a drop");
+    check(!game->HandleInteraction(true,true) && !game->weapons_.Pickups()[starterIndex].visible &&
+        game->weapons_.Pickups()[starterIndex].pickedUp,"Starting weapon respawned after pickup");
+    check(game->player_.CurrentWeapon().Magazine()==firedSub.Magazine() &&
+        game->player_.CurrentWeapon().Cooldown()==firedSub.Cooldown() && game->weapons_.Pickups().size()==5,
+        "Repeated E refilled ammo or duplicated a weapon");
     capture(L"generated/hotel-combat-tests/01-respawn-sub.png");
     game->player_.SetStage(&game->level_.EditCollision(),{9,6,10},{0,1.5707963f,0});
     capture(L"generated/hotel-combat-tests/01-sealed-stair-lobby.png");
@@ -228,7 +260,7 @@ inline void RunHotelCombatPlacementTests(yanEngine::GameApp& app) {
     game->initialCapturePending_=false; app.GetInput()->SetCameraControlEnabled(false);
     game->Update(app,1.f/60); check(game->enemies_.size()==15,"Unexpected foyer spawn");
     capture(L"generated/hotel-combat-tests/02-foyer-weapons.png");
-    // Production interaction: a reusable source exchanges a worn weapon onto
+    // Production interaction: a one-use placement exchanges a worn weapon onto
     // the actual foyer floor, renders it, and restores its exact ammunition.
     WeaponRuntime worn; check(worn.Equip(*game->weapons_.Find("rifle")),"Missing rifle");
     for (int32_t i=0;i<5;++i) { check(worn.TryFire(),"Fixture shot failed"); worn.Update(1); }
@@ -256,8 +288,8 @@ inline void RunHotelCombatPlacementTests(yanEngine::GameApp& app) {
     check(game->player_.CurrentWeapon().Definition().id=="rifle" && game->player_.CurrentWeapon().Magazine()==magazine && game->player_.CurrentWeapon().Reserve()==reserve,"Production pickup refilled worn rifle");
     check(game->weapons_.Pickups().size()==6,"Ground exchange duplicated a dropped item");
     game->player_.SetStage(&game->level_.EditCollision(),{9,6,18},{});
-    check(!aimAtWeapon(foyerIndex).empty() && game->shownPickup_==AimedPickup{PickupKind::Weapon,foyerIndex} &&
-        game->HandleInteraction(true,true),"Foyer source cannot be reused");
+    check(game->weapons_.Pickups()[foyerIndex].pickedUp && !game->weapons_.Pickups()[foyerIndex].visible &&
+        !game->player_.TryPickupWeapon(game->weapons_,foyerIndex),"Foyer source could be reused");
     for (int32_t frame=0; frame<180; ++frame) game->weapons_.UpdateDrops(1.f/60, &game->level_.EditCollision());
     game->SyncWeaponVisuals(app);
     game->player_.SetStage(&game->level_.EditCollision(),{10,6,21},{.65f,3.14159265f,0});
@@ -378,5 +410,5 @@ inline void RunHotelCombatPlacementTests(yanEngine::GameApp& app) {
     check(game->level_.EditShutters().TryInteract(game->player_.GetTransform().translate),"Restart switch failed");
     tick(60); check(game->enemies_.size()==57 && game->level_.EditShutters().shutters[0].state==ShutterState::Open,"Large-dt wave catch-up lost a batch");
 
-    std::ofstream("generated/hotel-combat-tests/result.txt")<<"PASS: 3F doorway facing and room-sized Tank, local radius/LOS alert with blocked/out-of-range allies excluded and persistent pursuit, immediate reinforcement pursuit, 7 hall enemies on stage start, unarmed start/retry and first Sub pickup, five source weapons with one on 2F, reusable pickup and rendered exchange with exact ammunition, all initial geometry/weapon filters, 60-second shutter, no pre-switch waves, 6x7 first-floor reinforcements at 10-60s (6 Normal + 1 random non-Normal), pause/stop/restart and large-dt catch-up, real GameScene/EnemyPool/GPU captures.\n";
+    std::ofstream("generated/hotel-combat-tests/result.txt")<<"PASS: 3F doorway facing and room-sized Tank, local radius/LOS alert with blocked/out-of-range allies excluded and persistent pursuit, immediate reinforcement pursuit, 7 hall enemies on stage start, unarmed start/retry and first Sub pickup, five source weapons with one on 2F, finite placements, separate gun slots, throwable cycling and rendered exchange with exact ammunition, all initial geometry/weapon filters, 60-second shutter, no pre-switch waves, 6x7 first-floor reinforcements at 10-60s (6 Normal + 1 random non-Normal), pause/stop/restart and large-dt catch-up, real GameScene/EnemyPool/GPU captures.\n";
 }

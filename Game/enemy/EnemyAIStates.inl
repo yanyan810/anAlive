@@ -288,5 +288,13 @@ inline float EnemyAI::Update(yanEngine::Vector3& position,yanEngine::Vector3& ro
     const Frame frame{position,rotation,target,position,world,dt,radius,height,navigationBudget,
         speedMultiplier,settings.moveSpeed*speedMultiplier,dead};
     const bool recognized=!dead && Observe(frame,playerEyeHeight);
-    return BehaviorFor(dead ? EnemyState::Dead : state).Tick(*this,frame,recognized);
+    const float damage=BehaviorFor(dead ? EnemyState::Dead : state).Tick(*this,frame,recognized);
+    if (dead || settings.ranged || !settings.telegraphMelee) melee={};
+    else if (state!=EnemyState::Attack && dt>0) {
+        // Stepping away or hiding behind a wall cancels the pending strike.
+        // An already landed strike can still settle while pursuit resumes.
+        const float interval=std::max(.05f,settings.attackInterval);
+        melee.Advance(dt,interval,interval,0);
+    }
+    return damage;
 }

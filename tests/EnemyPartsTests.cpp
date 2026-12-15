@@ -162,6 +162,41 @@ int main() {
         for(int32_t i=0;i<fps*5;++i)dealt+=chase.Update(pos,rot,{},1.0f/static_cast<float>(fps),false);
         assert(std::abs(pos.z-1.5f)<.0001f && dealt==20);
     }
+    // Timed contact is opt-in for the normal game actor, not special scripts.
+    for (int32_t fps : {30,60,144}) {
+        EnemyAI timed;
+        timed.settings.telegraphMelee=true;
+        timed.OrderPursuit({});
+        yanEngine::Vector3 p{0,0,1},r{};
+        int hits=0;
+        for(int32_t tick=1;tick<=3*fps;++tick) {
+            const float dt=1.0f/static_cast<float>(fps);
+            const float damageNow=timed.Update(p,r,{},dt,false);
+            if (damageNow==0) continue;
+            const float contact=static_cast<float>(hits)+EnemyMeleeMotion::Lead(1);
+            assert(tick*dt>=contact-.0001f && tick*dt<contact+dt+.0001f);
+            assert(timed.attacksThisUpdate==1 && damageNow==10 && timed.melee.recovery>.9f);
+            ++hits;
+        }
+        assert(hits==3);
+    }
+    {
+        EnemyAI timed;
+        timed.settings.telegraphMelee=true;
+        timed.OrderPursuit({});
+        yanEngine::Vector3 p{0,0,1},r{};
+        assert(timed.Update(p,r,{},.2f,false)==0 && timed.melee.windup>.5f);
+        const float ready=timed.melee.windup;
+        timed.paused=true;
+        assert(timed.Update(p,r,{},.4f,false)==0 && ready==timed.melee.windup);
+        timed.paused=false;
+        assert(timed.Update(p,r,{0,0,10},.05f,false)==0 && timed.melee.windup==0);
+        assert(timed.Update(p,r,{},.2f,false)==0);
+        assert(timed.Update(p,r,{},.14f,false)==10 && timed.melee.recovery>.99f);
+        assert(timed.Update(p,r,{},2.1f,false)==20 && timed.attacksThisUpdate==2);
+        assert(timed.Update(p,r,{},.1f,true)==0 && timed.melee.recovery==0);
+    }
+    std::puts("Melee: telegraph, contact, recovery, pause, dodge, re-entry, death and 30/60/144Hz passed.");
     EnemyAI far; yanEngine::Vector3 zero{}, rotate{};
     far.settings.senses.detectionTime=0; far.settings.senses.fieldOfView=360;
     assert(far.Update(zero,rotate,{},.01f,false)==10);

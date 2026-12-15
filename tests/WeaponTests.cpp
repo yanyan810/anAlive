@@ -117,7 +117,7 @@ static void TestCrosshairKick(const json& definitions, const json& level) {
     std::cout << "Crosshair kick tests passed: presets, dry fire, per-trigger pellets, automatic accumulation and frame-independent burst timing.\n";
 }
 
-static void TestReusableDrops(const json& definitions) {
+static void TestFiniteDrops(const json& definitions) {
     const json level={{"weaponSpawnPoints",json::array({
         {{"id","source"},{"position",{0,.25f,0}},{"weaponPool",{"smg"}}}})}};
     Save(definitions,level); WeaponSystem system;
@@ -138,16 +138,11 @@ static void TestReusableDrops(const json& definitions) {
     assert(held.TryFire() && held.StartReload());
     held.Update(100);
     assert(held.Reserve()<held.Definition().reserveAmmo);
+    const auto reduced=held.Reserve();
     for (int32_t i=0;i<12;++i) {
-        assert(held.TryFire() && held.StartReload());
-        const auto reload=held.ReloadRemaining(),cooldown=held.Cooldown();
-        assert(system.Nearest({})==0 && system.TryPickup({},held,&world));
-        assert(system.Pickups().size()==2);
-        assert(system.Pickups()[0].visible && !system.Pickups()[0].pickedUp && !system.Pickups()[0].savedWeapon);
-        assert(system.Pickups()[0].weaponId=="smg" && held.Magazine()==held.Definition().magazineSize);
-        assert(held.Reserve()==held.Definition().reserveAmmo && held.Reloading());
-        assert(held.ReloadRemaining()==reload && held.Cooldown()==cooldown);
-        held.Update(100);
+        assert(!system.TryPickupAt(0,{},held,&world));
+        assert(system.Pickups().size()==2 && !system.Pickups()[0].visible && system.Pickups()[0].pickedUp);
+        assert(held.Reserve()==reduced);
     }
     const auto count=system.Pickups().size();
     assert(dropped.dropMotion && dropped.dropMotion->active && dropped.position.y>.8f);
@@ -159,10 +154,13 @@ static void TestReusableDrops(const json& definitions) {
     auto customRifle=*system.Find("rifle");
     customRifle.damage+=1;
     WeaponRuntime same; assert(same.Equip(customRifle) && same.TryFire());
-    assert(duplicate.Nearest(feet)==1 && duplicate.TryPickup(feet,same,&voidWorld));
-    assert(duplicate.Pickups().size()==count && !duplicate.Pickups()[1].visible && duplicate.Pickups()[1].pickedUp);
-    assert(same.Definition().damage==customRifle.damage && same.Magazine()==customRifle.magazineSize);
-    assert(same.Reserve()==customRifle.reserveAmmo && same.Cooldown()==customRifle.fireInterval);
+    assert(duplicate.Nearest(feet)==1 && !duplicate.TryPickup(feet,same,&voidWorld));
+    assert(duplicate.TryPickup(feet,same,&world));
+    assert(duplicate.Pickups().size()==count && duplicate.Pickups()[1].visible);
+    assert(same.Magazine()==magazine && same.Reserve()==reserve);
+    const auto& exchanged=*duplicate.Pickups()[1].savedWeapon;
+    assert(exchanged.Definition().damage==customRifle.damage && exchanged.Magazine()==customRifle.magazineSize-1);
+    assert(exchanged.Reserve()==customRifle.reserveAmmo && exchanged.Cooldown()==customRifle.fireInterval);
     assert(system.Nearest(feet)==1 && system.TryPickup(feet,held,&world));
     assert(held.Definition().id=="rifle" && held.Magazine()==magazine && held.Reserve()==reserve);
     assert(system.Pickups().size()==count && system.Pickups()[1].savedWeapon->Definition().id=="smg");
@@ -176,7 +174,7 @@ static void TestReusableDrops(const json& definitions) {
     assert(!system.Pickups()[1].visible && system.Pickups()[1].pickedUp && snapshot.Pickups()[1].visible);
     const auto size=system.Pickups().size();
     assert(held.Equip(*system.Find("rifle")));
-    assert(system.TryPickup({},held,&world) && system.Pickups().size()==size && system.Pickups()[1].visible);
+    assert(!system.TryPickup({},held,&world) && system.Pickups().size()==size && !system.Pickups()[1].visible);
     system.ResetPickups(); assert(system.Pickups().size()==1 && system.Pickups()[0].visible && system.ActualSeed()==42);
     for (const char* id:{"burst_rifle","pump_shotgun","pistol"}) {
         system.ResetPickups(); assert(held.Equip(*system.Find(id)) && held.TryFire());
@@ -206,7 +204,7 @@ static void TestReusableDrops(const json& definitions) {
     system.ResetPickups(); assert(held.Equip(*system.Find("rifle")) && held.TryFire());
     const auto before=held; assert(!system.TryPickup({},held,&voidWorld));
     assert(system.Pickups().size()==1 && held.Definition().id==before.Definition().id && held.Magazine()==before.Magazine());
-    std::cout<<"Reusable pickup/drop tests passed: unlimited sources, same-ID ammo reset without drops, exact magazine/reserve, empty weapon, infinite reserve, reload/burst on exchange, slot reuse, reset/editor/snapshot, floor/wall safety and atomic failure.\n";
+    std::cout<<"Finite pickup/drop tests passed: consumed sources, same-ID physical swaps, exact magazine/reserve, empty weapon, infinite reserve, reload/burst on exchange, slot reuse, reset/editor/snapshot, floor/wall safety and atomic failure.\n";
 }
 static void TestDropRelocation(const json& definitions) {
     const json level={{"weaponSpawnPoints",json::array({
@@ -228,49 +226,40 @@ static void TestDropRelocation(const json& definitions) {
     const auto firstSmg=system.Pickups()[3];
     assert(firstRevolver.weaponId=="Revolver" && firstSmg.weaponId=="smg");
 
-    assert(system.TryPickup({-.5f,0,0},held,&world) && held.Definition().id=="smg");
-    assert(system.Pickups().size()==4 && system.Pickups()[2].spawnPointId==firstRevolver.spawnPointId);
-    assert(StageLength(system.Pickups()[2].position-firstRevolver.position)>.4f);
-    assert(system.Pickups()[2].dropMotion->active);
-    assert(held.TryFire() && held.StartReload());
-    held.Update(100);
+    // The original source has vanished, even with a different gun equipped.
+    assert(!system.TryPickupAt(0,{},held,&world) && !system.TryPickupAt(1,{8,0,0},held,&world));
     assert(held.TryFire());
     const int magazine=held.Magazine(),reserve=held.Reserve();
-    const yanEngine::Vector3 nextDrop{7.5f,0,0};
     StageWorld voidWorld; voidWorld.playerGravity=true;
-    assert(!system.TryPickup(nextDrop,held,&voidWorld));
+    assert(!system.TryPickupAt(3,{8,0,0},held,&voidWorld));
     assert(system.Pickups().size()==4 && StageLength(system.Pickups()[3].position-firstSmg.position)==0);
-    assert(held.Definition().id=="smg" && held.Magazine()==magazine && held.Reserve()==reserve);
-    assert(system.TryPickup(nextDrop,held,&world,.5f) && held.Definition().id=="Revolver");
-    assert(system.Pickups().size()==4);
-    const auto relocatedSmg=system.Pickups()[3];
-    assert(relocatedSmg.spawnPointId==firstSmg.spawnPointId && relocatedSmg.rotation.y==.5f);
-    assert(StageLength(relocatedSmg.position-firstSmg.position)>.3f);
-    assert(relocatedSmg.dropMotion->active);
-    assert(relocatedSmg.savedWeapon && relocatedSmg.savedWeapon->Magazine()==magazine && relocatedSmg.savedWeapon->Reserve()==reserve);
+    assert(held.Definition().id=="Revolver" && held.Magazine()==magazine && held.Reserve()==reserve);
+    assert(system.TryPickupAt(3,{7.5f,0,0},held,&world,.5f));
+    assert(held.Definition().id=="smg");
+    const auto& secondRevolver=system.Pickups()[3];
+    assert(secondRevolver.weaponId=="Revolver" && secondRevolver.rotation.y==.5f && secondRevolver.dropMotion->active);
+    assert(secondRevolver.savedWeapon && secondRevolver.savedWeapon->Magazine()==magazine && secondRevolver.savedWeapon->Reserve()==reserve);
+    // A second instance of an ID must not teleport or replace the first.
+    assert(system.Pickups()[2].spawnPointId==firstRevolver.spawnPointId &&
+        StageLength(system.Pickups()[2].position-firstRevolver.position)==0);
     auto airborneSystem=system;
     auto airborneHeld=held;
-    assert(airborneSystem.Nearest(relocatedSmg.position)==3);
-    assert(airborneSystem.TryPickup(relocatedSmg.position,airborneHeld,&world));
-    assert(airborneHeld.Definition().id=="smg" && airborneHeld.Magazine()==magazine && airborneHeld.Reserve()==reserve);
-
-    // Exchanging with an existing drop must consume that pickup even if the
-    // outgoing weapon can reuse a different drop's slot.
+    assert(airborneSystem.Nearest(secondRevolver.position)==3);
+    assert(airborneSystem.TryPickup(secondRevolver.position,airborneHeld,&world));
+    assert(airborneHeld.Definition().id=="Revolver" && airborneHeld.Magazine()==magazine && airborneHeld.Reserve()==reserve);
     for (int32_t frame=0; frame<180; ++frame) system.UpdateDrops(1.0f/60, &world);
     assert(!system.Pickups()[3].dropMotion->active);
-    const auto smgPosition=system.Pickups()[3].position;
-    const yanEngine::Vector3 smgFeet{smgPosition.x,0,smgPosition.z};
-    assert(system.Nearest(smgFeet)==3 && system.TryPickup(smgFeet,held,&world));
-    assert(held.Definition().id=="smg" && held.Magazine()==magazine && held.Reserve()==reserve);
-    assert(!system.Pickups()[3].visible && system.Pickups()[3].pickedUp);
-    assert(system.Pickups()[2].spawnPointId==firstRevolver.spawnPointId && system.Pickups()[2].position.x>smgFeet.x);
+    const auto resting=system.Pickups()[3].position;
+    const yanEngine::Vector3 feet{resting.x,0,resting.z};
+    assert(system.Nearest(feet)==3 && system.TryPickup(feet,held,&world));
+    assert(held.Definition().id=="Revolver" && held.Magazine()==magazine && held.Reserve()==reserve);
     for (int32_t i=0;i<12;++i) {
-        assert(system.TryPickup({8,0,0},held,&world) && system.TryPickup({},held,&world));
+        assert(system.TryPickupAt(3,feet,held,&world) && system.TryPickupAt(3,feet,held,&world));
         assert(system.Pickups().size()==4 && system.Pickups()[2].visible && system.Pickups()[3].visible);
+        assert(held.Magazine()==magazine && held.Reserve()==reserve);
     }
-    assert(system.Pickups()[0].visible && !system.Pickups()[0].savedWeapon && system.Pickups()[0].position.x==0);
-    assert(system.Pickups()[1].visible && !system.Pickups()[1].savedWeapon && system.Pickups()[1].position.x==8);
-    std::cout<<"Drop relocation tests passed: Revolver/SMG swaps, current ammo and transform, unsafe drop, ground exchange and unchanged stage sources.\n";
+    assert(!system.Pickups()[0].visible && !system.Pickups()[1].visible);
+    std::cout<<"Physical drop tests passed: independent instances, count conservation, exact ammo, unsafe drop and ground exchange.\n";
 }
 static void TestDropMotion(const WeaponSystem& system) {
     const auto addBox=[](StageWorld& world, const yanEngine::AABB& box) {
@@ -415,7 +404,8 @@ static void TestInfiniteAmmo(const WeaponSystem& system) {
 static void TestExtendedModes(const WeaponSystem& system) {
     const auto pistol=*system.Find("pistol");
     const auto smg=*system.Find("smg");
-    const auto burst=*system.Find("burst_rifle");
+    auto burst=*system.Find("burst_rifle");
+    burst.fireInterval=.45f; // Fixed cadence fixture; do not depend on tuned shipping value.
     const auto pump=*system.Find("pump_shotgun");
     const auto automatic=*system.Find("auto_shotgun");
     assert(pump.reloadMode==WeaponReloadMode::kPerRound && pump.pelletCount==8);
@@ -827,7 +817,7 @@ int main() {
     TestInfiniteReserve(system);
     TestExtendedModes(system);
     TestInfiniteAmmo(system);
-    TestReusableDrops(definitions);
+    TestFiniteDrops(definitions);
     TestDropRelocation(definitions);
     TestDropMotion(system);
     // Filter assertions use a fixed seven-weapon catalog; editor-created weapons
@@ -946,8 +936,8 @@ int main() {
             assert(system.Nearest(selection[i].position)==i);
             assert(system.TryPickup(selection[i].position,weapon));
             assert(weapon.Definition().id==selection[i].weaponId);
-            assert(system.Pickups()[i].visible && !system.Pickups()[i].pickedUp);
-            assert(system.TryPickup(selection[i].position,weapon));
+            assert(!system.Pickups()[i].visible && system.Pickups()[i].pickedUp);
+            assert(!system.TryPickupAt(i,selection[i].position,weapon));
         }
         assert(system.Load("../../resources/Data/weapons.json","../../resources/levels/fps_spawns.json",WeaponRandomSettings{true,12345}));
         for (size_t i=0;i<selection.size();++i) {
@@ -968,7 +958,7 @@ int main() {
         assert(system.Pickups()[0].weaponId=="smg");
         assert(system.Nearest({0,0,0})==1); // nearest, stable tie resolution
         WeaponRuntime weapon; assert(system.TryPickup({0,0,0},weapon));
-        assert(system.Nearest({0,0,0})==1); // The reusable source remains available.
+        assert(system.Nearest({0,0,0})==2); // Only the other item remains at the same location.
         map.erase("weaponSpawnPoints"); Save(definitions,map);
         assert(system.Load("weapon-test.json","weapon-level-test.json") && system.Pickups().empty());
     }
@@ -1070,5 +1060,5 @@ int main() {
         map=level; map["weaponSpawnPoints"][1]["id"]="WeaponSpawn_01"; reject(definitions,map);
         map=level; map["weaponRandom"]["seed"]=-1; reject(definitions,map);
     }
-    std::cout << "Weapon tests passed: ammo, dry fire, cooldown, reload/partial/empty reserve, equip cancellation, independent state, nearest/ties, reusable sources and saved-ammo drops, fixed-seed restart, weighted pools, legacy level, pellets/cone, fire modes, ADS config, weapon damage/range through part raycasts, cleared-stage freeze, invalid data.\n";
+    std::cout << "Weapon tests passed: ammo, dry fire, cooldown, reload/partial/empty reserve, equip cancellation, independent state, nearest/ties, finite sources and saved-ammo drops, fixed-seed restart, weighted pools, legacy level, pellets/cone, fire modes, ADS config, weapon damage/range through part raycasts, cleared-stage freeze, invalid data.\n";
 }

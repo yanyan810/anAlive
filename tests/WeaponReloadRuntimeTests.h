@@ -95,6 +95,8 @@ inline void RunWeaponReloadRuntimeTests(yanEngine::GameApp& app) {
     verifyRig(*showroom);
     auto& editedView=*rifleEntry->value.shotEffects;
     const auto savedView=editedView;
+    // Editor-persisted hand fitting may predate a change in display scale.
+    const float referenceScale=rifleEntry->value.reloadMotion->gripReferenceScale;
     const auto checkDraft=[&](const char* file) {
         showroom->UpdateWeaponPreview(0);
         capture(file);
@@ -102,7 +104,7 @@ inline void RunWeaponReloadRuntimeTests(yanEngine::GameApp& app) {
         const auto& rig=showroom->reloadRig_;
         for (size_t side=0;side<2;++side) {
             const auto& contact=rig.contacts_[side];
-            const float expected=StageLength(contact.wrist-contact.surface)*savedView.modelScale;
+            const float expected=StageLength(contact.wrist-contact.surface)*referenceScale;
             check(expected>.0001f && std::abs(StageLength(rig.poses_[side].wrist-rig.grips_[side])-expected)<.0003f,
                 "Edited grip lost wrist contact");
         }

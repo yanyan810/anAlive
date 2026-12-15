@@ -60,7 +60,81 @@ void Player::Update(const yanEngine::Input& input, float dt, bool stancePrepared
     if (movementEnabled_ && stageWorld_) transform_.translate=stageWorld_->MovePlayer(previous,transform_.translate,dt,motion_,.4f,ColliderHeight(),true);
     SyncVisuals(dt);
 }
+bool Player::TryPickupWeapon(WeaponSystem& weapons,size_t index,bool reusableDisplay) {
+    if (index>=weapons.Pickups().size()) return false;
+    const auto& pickup=weapons.Pickups()[index];
+    const auto* incoming=weapons.PickupDefinition(pickup);
+    if (!incoming || !pickup.visible || pickup.pickedUp) return false;
+    const bool changeSlot=!currentWeapon_.Definition().id.empty() &&
+        currentWeapon_.Definition().slot!=incoming->slot;
+    auto& slot=changeSlot ? holsteredWeapon_ : currentWeapon_;
+    // Exchange only the item occupying the incoming slot. A failed drop must
+    // not interrupt the other gun's reload, change selection or hide a pickup.
+    if (reusableDisplay) {
+        if (!slot.Equip(*incoming)) return false;
+    } else if (!weapons.TryPickupAt(index,transform_.translate,slot,stageWorld_,transform_.rotate.y,
+        CurrentEyeHeight()*.73f,motion_.legacyFloorY)) return false;
+    if (changeSlot) {
+        currentWeapon_.PrepareForDrop();
+        std::swap(currentWeapon_,holsteredWeapon_);
+    }
+    throwableSelected_=false;
+    ++weaponEquipRevision_;
+    return true;
+}
+
+void Player::SelectThrowable() {
+    if (throwableSelected_) return;
+    currentWeapon_.PrepareForDrop();
+    throwableSelected_=true;
+    ++weaponEquipRevision_;
+}
+
+void Player::ReturnToGun() {
+    if (!throwableSelected_) return;
+    if (GunInSlot(WeaponSlot::kMain)==&holsteredWeapon_) std::swap(currentWeapon_,holsteredWeapon_);
+    throwableSelected_=false;
+    ++weaponEquipRevision_;
+}
+
+bool Player::CycleEquipment(int steps,bool hasThrowable) {
+    if (!steps) return false;
+    // Fixed ring: main, sub, throwable. Compress it to owned slots before applying
+    // multi-notch wheel input. An unarmed player can still select an initial item.
+    std::array<int,3> slots{};
+    int count=0, selected=-1;
+    const WeaponRuntime* guns[]={GunInSlot(WeaponSlot::kMain),GunInSlot(WeaponSlot::kSub)};
+    for (int i=0;i<2;++i) if (guns[i]) {
+        if (!throwableSelected_ && guns[i]==&currentWeapon_) selected=count;
+        slots[count++]=i;
+    }
+    if (hasThrowable) {
+        if (throwableSelected_) selected=count;
+        slots[count++]=2;
+    }
+    if (!count) return false;
+    if (selected<0) selected=steps>0 ? -1 : 0;
+    const int next=slots[(selected+steps%count+count)%count];
+    if (next==2) {
+        if (throwableSelected_) return false;
+        SelectThrowable();
+    } else {
+        if (!throwableSelected_ && guns[next]==&currentWeapon_) return false;
+        if (guns[next]==&holsteredWeapon_) {
+            currentWeapon_.PrepareForDrop();
+            std::swap(currentWeapon_,holsteredWeapon_);
+        }
+        throwableSelected_=false;
+        ++weaponEquipRevision_;
+    }
+    return true;
+}
+
 int32_t Player::UpdateShooting(const yanEngine::Input& input, float dt, bool allowFire, bool allowReload, bool cancelBurst, WeaponShotTimes* times) {
+    // Holstered guns retain their ammo and cadence, but cannot complete a
+    // cancelled burst or reload. Never route a throwable click to a gun.
+    holsteredWeapon_.Update(dt);
+    if (throwableSelected_) allowFire=allowReload=false;
     // A burst started before opening the settings menu must not fire on resume.
     const auto mouseButtonResetCount = input.MouseButtonResetCount();
     if (mouseButtonResetCount_ != mouseButtonResetCount || (!allowFire && cancelBurst)) {

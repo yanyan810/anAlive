@@ -1,5 +1,6 @@
 #pragma once
 #include "EnemyParts.h"
+#include "EnemyMeleeMotion.h"
 #include <cstdint>
 
 enum class EnemyLocomotionPose { Normal, MissingLeftLeg, MissingRightLeg, Crawl };
@@ -24,7 +25,10 @@ public:
     struct RenderTransform { yanEngine::Vector3 rotate{}, translate{}; };
     struct Pose {
         yanEngine::Matrix4x4 root = yanEngine::Matrix4x4::MakeIdentity4x4(); // After model scale, before world placement.
+        yanEngine::Matrix4x4 upperBody = yanEngine::Matrix4x4::MakeIdentity4x4();
         float swing = 0;
+        float drawBack=0, strike=0;
+        EnemyPartType strikingArm=EnemyPartType::None;
         bool enabled = false, guard=false;
         EnemyLocomotionPose mode = EnemyLocomotionPose::Normal;
     };
@@ -65,17 +69,25 @@ public:
         constexpr double kRadiansPerTurn = 6.283185307179586;
         phase_ = std::fmod(phase_ + static_cast<double>(dt) * std::max(0.0f, hz) * kRadiansPerTurn, kRadiansPerTurn);
     }
-    Pose Sample(const EnemyParts& parts, const yanEngine::Vector3& scale, bool alive) const {
+    Pose Sample(const EnemyParts& parts, const yanEngine::Vector3& scale, bool alive,
+                const EnemyMeleeMotion& melee={}) const {
         Pose pose;
         if (!settings.enabled || !alive || parts.empty()) return pose;
         pose.enabled = true;
         pose.mode = settings.bridgeGait ? EnemyLocomotionPose::Normal : Classify(parts);
         yanEngine::AABB bounds = parts.front().bounds;
         const EnemyPart* body = nullptr;
+        const bool attacking=!settings.bridgeGait && (melee.windup>0 || melee.recovery>0);
+        const bool leadLeft=melee.recovery>0 ? !melee.nextLeft : melee.nextLeft;
+        const auto leadArm=leadLeft ? EnemyPartType::LeftArm : EnemyPartType::RightArm;
         for (const auto& part : parts) {
             bounds.min.y = std::min(bounds.min.y, part.bounds.min.y);
             bounds.max.y = std::max(bounds.max.y, part.bounds.max.y);
             if (!body && part.role == EnemyPartRole::Body) body = &part;
+            if (attacking && !part.Destroyed() && pose.strikingArm!=leadArm) {
+                const auto type=AnimationPart(part);
+                if (type==EnemyPartType::LeftArm || type==EnemyPartType::RightArm) pose.strikingArm=type;
+            }
         }
         const float height = std::max(0.0f, bounds.max.y - bounds.min.y) * std::abs(scale.y);
         const yanEngine::Vector3 pivot = body ? yanEngine::Vector3{(body->bounds.min.x + body->bounds.max.x) * .5f,
@@ -94,6 +106,28 @@ public:
         if (IsReactingToBreak()) {
             const float rate=breakRemaining_/breakDuration_;
             tilt.x+=breakTilt_*rate*rate;
+        }
+        if (attacking) {
+            // Pull back for the first two thirds, then sweep forward. Keep the
+            // extended pose for the first few recovery frames, including impact.
+            const auto smooth=[](float t) {
+                t=std::clamp(t,0.0f,1.0f);
+                return t*t*(3.0f-2.0f*t);
+            };
+            const float swing=smooth((melee.windup-.65f)/.35f);
+            pose.drawBack=smooth(melee.windup/.65f)*(1.0f-swing);
+            pose.strike=std::max(swing,smooth(melee.recovery*1.25f));
+            const bool noArms=pose.strikingArm==EnemyPartType::None;
+            const float side=noArms ? 0.f : (pose.strikingArm==EnemyPartType::LeftArm ? 1.f : -1.f);
+            const float twist=side*(.32f*pose.drawBack-.28f*pose.strike);
+            // A torso lunge remains readable with no arms. Rotate only above
+            // the hips, keeping planted legs and the movement cylinder fixed.
+            const float lean=(noArms ? .43f : .25f)*pose.strike-.13f*pose.drawBack;
+            const auto hip=Scaled(pivot,scale);
+            if (pose.mode==EnemyLocomotionPose::Crawl) {
+                pose.upperBody=AroundPivot(hip,{twist*.45f,0,-lean*.55f});
+                pose.upperBody.m[3][1]+=height*(.085f*pose.strike-.03f*pose.drawBack);
+            } else pose.upperBody=AroundPivot(hip,{0,twist,lean});
         }
         pose.root = AroundPivot(Scaled(pivot, scale), tilt);
         if (pose.mode == EnemyLocomotionPose::Crawl) {
@@ -118,7 +152,7 @@ public:
     }
     RenderTransform TransformFor(const Pose& pose, const EnemyPart* part, const yanEngine::Vector3& scale,
                                  const yanEngine::Vector3& rotation, const yanEngine::Vector3& position) const {
-        const auto local = part ? LocalFor(pose, *part, scale) : yanEngine::Matrix4x4::MakeIdentity4x4();
+        const auto local = part ? LocalFor(pose, *part, scale) : pose.upperBody;
         // Rotate scaled vertices about their shoulder/hip, then the body pivot.
         // Keeping scale outside the rigid correction also supports nonuniform scale.
         const auto world = yanEngine::Matrix4x4::Multiply(yanEngine::Matrix4x4::Multiply(local, pose.root),
@@ -157,14 +191,22 @@ private:
                     // down. Reach towards the head, then alternate each arm's
                     // reach/pull and support/lift while keeping its shoulder fixed.
                     const float stroke = side * pose.swing;
-                    local = AroundPivot(shoulder, {-side * (settings.crawlArmReach + settings.crawlArmStroke * stroke),
-                        -side * (settings.crawlArmPlant - settings.crawlArmStroke * .25f * stroke), 0});
+                    const bool striking=type==pose.strikingArm;
+                    const float reach=striking ? .42f*pose.strike-.55f*pose.drawBack : 0;
+                    const float lift=striking ? .36f*pose.strike+.18f*pose.drawBack : 0;
+                    local = AroundPivot(shoulder, {-side * (settings.crawlArmReach + settings.crawlArmStroke * stroke + reach),
+                        -side * (settings.crawlArmPlant - settings.crawlArmStroke * .25f * stroke - lift), 0});
                 } else {
-                    local = AroundPivot(shoulder, {side * settings.armLowerAngle, 0, 0});
-                    local = yanEngine::Matrix4x4::Multiply(local,
-                        AroundPivot(shoulder, {0, 0, -side * pose.swing * settings.armSwing}));
+                    const bool striking=type==pose.strikingArm;
+                    const float lower=striking ? settings.armLowerAngle*(1-pose.drawBack-pose.strike)
+                        +.38f*pose.drawBack+1.82f*pose.strike : settings.armLowerAngle;
+                    const float sweep=striking ? .48f*pose.drawBack-1.78f*pose.strike : -.30f*pose.drawBack+.26f*pose.strike;
+                    const float walk=-side*pose.swing*settings.armSwing*(1-pose.drawBack-pose.strike);
+                    local=AroundPivot(shoulder,{side*lower,0,walk+sweep});
                 }
             }
+            if ((pose.drawBack>0 || pose.strike>0) && part.role!=EnemyPartRole::Leg)
+                local=yanEngine::Matrix4x4::Multiply(local,pose.upperBody);
         }
         return local;
     }

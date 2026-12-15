@@ -2,6 +2,7 @@
 #include "GameScene.h"
 #include "GameApp.h"
 #include "Object3dCommon.h"
+#include "GeometryGenerator.h"
 #include "SrvManager.h"
 #include <algorithm>
 #include <cmath>
@@ -103,6 +104,26 @@ StageLighting StageLighting::FromJson(const Json& data) {
         light.diffuseMode = static_cast<yanEngine::Object3dLight::DiffuseMode>(1 + ReadChoice(material.at("diffuseMode"), kDiffuseIds, "diffuse mode"));
     light.specularStrength = Number(material, "specularStrength", light.specularStrength, 0, 1);
 
+    if (data.contains("corridor")) {
+        const auto& block = data.at("corridor");
+        const auto& lamps = block.at("lamps");
+        if (!lamps.is_array() || lamps.size() > 128) throw std::runtime_error("Expected up to 128 ceiling lamps");
+        auto& corridor = result.corridor;
+        corridor.enabled = block.value("enabled", true);
+        corridor.color = Vector(block, "color", corridor.color, 0, 1);
+        corridor.intensity = Number(block, "intensity", corridor.intensity, 0, 5);
+        for (const auto& item : lamps) {
+            CeilingLamp lamp;
+            lamp.mount = Vector(item, "mount", {}, -1e6f, 1e6f);
+            lamp.floor = ReadNumber(item.at("floor"), -1e6f, 1e6f);
+            const float height = lamp.mount.y - lamp.floor;
+            if (!item.contains("mount") || height < 2.2f || height > 12)
+                throw std::runtime_error("Ceiling lamp must be between 2.2 and 12 metres above its floor");
+            lamp.alongZ = item.value("alongZ", false);
+            corridor.lamps.push_back(lamp);
+        }
+    }
+
     const auto shadow = Block(data, "shadow");
     auto& map = result.shadow;
     map.enabled = shadow.value("enabled", map.enabled);
@@ -128,7 +149,7 @@ StageLighting StageLighting::Load(const std::filesystem::path& path) {
 
 Json StageLighting::ToJson() const {
     const auto vector = [](const yanEngine::Vector3& value) { return Json::array({value.x, value.y, value.z}); };
-    return {{"version", 1}, {"preset", kPresetIds[static_cast<size_t>(preset)]},
+    Json data = {{"version", 1}, {"preset", kPresetIds[static_cast<size_t>(preset)]},
         {"ambient", {{"enabled", ambientEnabled}, {"color", vector(environment.ambientColor)}, {"intensity", environment.ambientIntensity}}},
         {"directional", {{"enabled", directionalEnabled}, {"color", vector(environment.directionalColor)},
             {"intensity", environment.directionalIntensity}, {"direction", vector(environment.direction)}}},
@@ -138,6 +159,13 @@ Json StageLighting::ToJson() const {
             {"followCamera", shadow.followCamera}, {"center", vector(shadow.center)}, {"viewSize", shadow.viewSize},
             {"lightDistance", shadow.lightDistance}, {"nearClip", shadow.nearClip}, {"farClip", shadow.farClip},
             {"roomCastsShadows", shadow.roomCastsShadows}}}};
+    if (!corridor.lamps.empty()) {
+        auto& block = data["corridor"];
+        block = {{"enabled", corridor.enabled}, {"intensity", corridor.intensity}, {"color", vector(corridor.color)}};
+        for (const auto& lamp : corridor.lamps)
+            block["lamps"].push_back({{"mount", vector(lamp.mount)}, {"floor", lamp.floor}, {"alongZ", lamp.alongZ}});
+    }
+    return data;
 }
 
 void StageLighting::Apply(yanEngine::Object3dLight& light) const {
@@ -145,6 +173,87 @@ void StageLighting::Apply(yanEngine::Object3dLight& light) const {
     if (!ambientEnabled) active.ambientIntensity = 0.0f;
     if (!directionalEnabled) active.directionalIntensity = 0.0f;
     light.SetEnvironment(active);
+}
+
+yanEngine::Object3dLight::SpotLights StageLighting::CorridorLights(const yanEngine::Vector3& eye) const {
+    yanEngine::Object3dLight::SpotLights gpu{};
+    if (!corridor.enabled || corridor.intensity <= 0 || corridor.lamps.empty()) return gpu;
+
+    // Keep the existing three-light budget. Rank by lit floor, not by distance to the
+    // ceiling below us. Fade against the fourth lamp so changes in the set are continuous.
+    struct Candidate { const CeilingLamp* lamp = nullptr; float distance = 18.0f; };
+    std::array<Candidate, yanEngine::Object3dLight::kMaxSpotLights + 1> nearest{};
+    for (const auto& lamp : corridor.lamps) {
+        const yanEngine::Vector3 offset{eye.x - lamp.mount.x, (eye.y - lamp.floor - 1.5f) * 3.0f, eye.z - lamp.mount.z};
+        Candidate current{&lamp, StageLength(offset)};
+        for (auto& slot : nearest) if (current.distance < slot.distance) std::swap(current, slot);
+    }
+    const auto& tint = corridor.color;
+    for (size_t i = 0; i < gpu.size() && nearest[i].lamp; ++i) {
+        const auto& lamp = *nearest[i].lamp;
+        const auto source = lamp.mount - yanEngine::Vector3{0, .16f, 0};
+        const float height = source.y - lamp.floor;
+        const float blend = std::clamp((nearest.back().distance - nearest[i].distance) / 2.25f, 0.0f, 1.0f);
+        const float gain = corridor.intensity * blend * blend * (3.0f - 2.0f * blend);
+        // A narrower cone on high ceilings keeps the warm pools along the path.
+        const bool high = height > 4;
+        gpu[i] = {{tint.x, tint.y, tint.z, 1}, source, gain, {0, -1, 0},
+            height * 1.65f, 1.5f, high ? .76f : .50f, high ? .93f : .86f, .12f};
+    }
+    return gpu;
+}
+
+void GameScene::DrawCeilingLamps(yanEngine::GameApp& app) {
+    const auto& corridor = stageLighting_.corridor;
+    if (corridor.lamps.empty()) return;
+    if (rebuildLamps_) {
+        // Two meshes per layout, not two objects per lamp. No collision or pickup proxies.
+        std::array<yanEngine::Model::ModelData, 2> batches;
+        for (auto& batch : batches) {
+            batch.materials.push_back({"resources/white1x1.png"});
+            batch.meshes.emplace_back();
+            batch.rootNode.meshIndices.push_back(0);
+        }
+        for (const auto& lamp : corridor.lamps) {
+            const auto box = [&](size_t layer, float length, float width, float thick, float below, float lateral) {
+                auto& batch = batches[layer];
+                const bool z = lamp.alongZ;
+                auto vertices = yanEngine::geometryGenerator::GenerateBoxTriList(z ? width : length, thick, z ? length : width);
+                for (auto& vertex : vertices) {
+                    vertex.position.x += lamp.mount.x + (z ? lateral : 0);
+                    vertex.position.y += lamp.mount.y - below;
+                    vertex.position.z += lamp.mount.z + (z ? 0 : lateral);
+                    batch.indices.push_back(static_cast<uint32_t>(batch.indices.size()));
+                    batch.meshes.front().vertices.push_back(vertex);
+                }
+            };
+            box(0, 1.44f, .40f, .09f, .045f, 0);
+            box(0, 1.37f, .34f, .025f, .1025f, 0);
+            for (const float side : {-.078f, .078f}) box(1, 1.26f, .128f, .032f, .131f, side);
+        }
+        yanEngine::ModelCommon common;
+        common.Initialize(app.Dx());
+        for (size_t i = 0; i < batches.size(); ++i) {
+            auto& batch = batches[i];
+            batch.meshes.front().indexCount = static_cast<uint32_t>(batch.indices.size());
+            auto part = std::make_unique<LampBatch>();
+            part->model.InitializeFromModelData(&common, batch);
+            part->object.Initialize(app.ObjCom(), app.Dx());
+            part->object.SetCamera(&camera_);
+            part->object.SetModel(&part->model);
+            part->object.SetEnableLighting(0);
+            lampBatches_[i] = std::move(part);
+        }
+        rebuildLamps_ = false;
+    }
+    const float glow = corridor.enabled ? std::clamp(corridor.intensity, 0.0f, 1.0f) : 0;
+    const auto tint = corridor.color * glow + yanEngine::Vector3{.11f, .12f, .13f} * (1 - glow);
+    lampBatches_[0]->object.SetMaterialColor({.055f, .063f, .078f, 1});
+    lampBatches_[1]->object.SetMaterialColor({tint.x, tint.y, tint.z, 1});
+    for (auto& batch : lampBatches_) {
+        batch->object.Update(0);
+        batch->object.Draw();
+    }
 }
 
 void GameScene::LoadStageLighting() {
@@ -159,6 +268,7 @@ void GameScene::LoadStageLighting() {
 #else
         stageLighting_ = StageLighting::Load(stageLightingPath_);
 #endif
+        rebuildLamps_ = true;
         stageLightingError_.clear();
     } catch (const std::exception& error) {
         stageLightingError_ = error.what();
@@ -204,6 +314,9 @@ void GameScene::DrawShadow(yanEngine::GameApp& app) {
 
 void GameScene::PrepareStageLighting() {
     stageLighting_.Apply(stageLight_);
+    // Clear stale slots on a failed stage load or a switch to a layout without fixtures.
+    stageLight_.SetSpotLights(stageLoaded_ ? stageLighting_.CorridorLights(camera_.GetTranslate())
+                                          : yanEngine::Object3dLight::SpotLights{});
     if (std::exchange(stageShadowReady_, false)) {
         const auto& shadow = *stageShadowMap_;
         stageLight_.SetDirectionalShadow(shadow.ViewProjection(), {
@@ -250,7 +363,11 @@ void GameScene::DrawLightingEditor() {
         if (ImGui::Combo(EditorLang::LabelPreset(), &preset, "Standard\0Hotel\0Outdoor\0Dark Room\0Custom\0")) {
             const auto selected = static_cast<StageLighting::Preset>(preset);
             if (selected == StageLighting::Preset::Custom) settings.preset = selected;
-            else settings = StageLighting::FromPreset(selected);
+            else {
+                auto saved = std::move(settings.corridor);
+                settings = StageLighting::FromPreset(selected);
+                settings.corridor = std::move(saved);
+            }
             stageLightingEditor_.dirty = true;
         }
 
@@ -277,6 +394,15 @@ void GameScene::DrawLightingEditor() {
                 changed = true;
             }
             changed |= ImGui::DragFloat(EditorLang::LabelSpecularStrength(), &light.specularStrength, 0.01f, 0.0f, 1.0f, "%.2f", clamp);
+        }
+        if (!settings.corridor.lamps.empty() && ImGui::CollapsingHeader(
+            EditorLang::japanese ? "通路の天井灯###corridor" : "Corridor lights###corridor")) {
+            ImGui::PushID("corridor");
+            changed |= ImGui::Checkbox(EditorLang::japanese ? "点灯###enabled" : "Enabled###enabled", &settings.corridor.enabled);
+            changed |= ImGui::ColorEdit3(EditorLang::japanese ? "色###tint" : "Tint###tint", &settings.corridor.color.x);
+            changed |= ImGui::DragFloat(EditorLang::japanese ? "強度###power" : "Intensity###power",
+                &settings.corridor.intensity, .01f, 0, 5, "%.2f", clamp);
+            ImGui::PopID();
         }
         if (ImGui::CollapsingHeader(EditorLang::LabelShadow())) {
             changed |= ImGui::Checkbox(EditorLang::LabelEnableShadow(), &shadow.enabled);
@@ -305,7 +431,9 @@ void GameScene::DrawLightingEditor() {
         if (ImGui::Button(EditorLang::LabelReadAgain())) LoadStageLighting();
         ImGui::SameLine();
         if (ImGui::Button(EditorLang::LabelReset())) {
+            auto lamps = std::move(settings.corridor.lamps);
             settings = StageLighting{};
+            settings.corridor.lamps = std::move(lamps);
             stageLightingEditor_.dirty = true;
         }
         ImGui::TextWrapped("%s%s", stageLightingPath_.string().c_str(), stageLightingEditor_.dirty ? " (unsaved)" : "");

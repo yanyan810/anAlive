@@ -48,6 +48,7 @@ public:
     float GetLeftStickY() const;
     bool IsLeftStickUpTrigger(float threshold = 0.25f) const;
 
+    int MouseWheelSteps() const { return wheelSteps_; } // Positive = up. One frame only.
     POINT GetMouseDelta() const { return mouseDelta_; }
     void SetCameraControlEnabled(bool enabled);
     bool IsCameraControlEnabled() const { return cameraControlEnabled_; }
@@ -66,6 +67,7 @@ public:
     bool IsKeyReleased(BYTE keyCode) const;*/
 
 private:
+    int wheelSteps_=0, wheelRemainder_=0;
     POINT prevMousePos_{};
     POINT mouseDelta_{};
     void UpdateMouseDelta();

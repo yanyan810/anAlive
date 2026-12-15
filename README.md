@@ -20,6 +20,7 @@ v143 C++ツールセットとWindows SDKが必要です。
 
 PowerShellでは `./tools/build.ps1 -Configuration Debug` も利用できます。
 実行ファイルは一階層上の `generated/outputs/Debug/CG2_Setup.exe` に出力されます。
+試遊用のホテル（Stage 1／内部名 Stage03）を直接起動する場合は、Release x64のビルド後、`CG2_Setup.sln` のあるフォルダーで PowerShell から `..\generated\outputs\Release\CG2_Setup.exe --hotel` を実行してください。
 以前の作業で残ったログは、更新後に Storage Manager で確認して整理できます。[旧ログの整理手順](docs/storage-manager.md#別の-pc-に残っている旧ログの整理)
 
 ## 整理内容
@@ -32,7 +33,12 @@ Resourcesは削除していません。
 
 TAB で共通設定を開閉し、マウス感度を調整できます。設定中はゲームが一時停止し、感度は次回起動時にも引き継がれます。
 
-WASDで移動、マウスで視点操作、左クリックで射撃、ESCで操作を解除します。
+WASDで移動、マウスで視点操作、ESCで操作を解除します。
+
+- 近くのアイテムに照準を合わせて **E** で拾います。ステージの配置品は一度だけ取得でき、同じ枠の銃を交換したときだけ古い銃が床に落ちます。
+- **ホイールまたはキーボードの↑／↓** で MAIN（メイン）・SUB（サブ）・ITEM（投擲物）を切り替えます。空き枠は飛ばし、右下の色付き行が現在の装備です。
+- **左クリック** で選択中の銃を撃つか、投擲物を1個投げます。Gでの投擲は廃止しました。投げ切ると所持中の銃に戻ります。**R** は銃のリロードです。
+
 Scene画像（Releaseはゲーム画面）をクリックすると復帰します。この復帰クリックでは発射しません。
 Shot Count / Hit CountはウィンドウタイトルとDebugのFPS Controlsに表示します。
 現在の部位判定と制約は docs/FPS_ENEMY_PARTS.md、射撃の基礎は docs/FPS_SHOOTING.md を参照してください。

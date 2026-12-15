@@ -532,7 +532,7 @@ struct WeaponPickup {
     yanEngine::Vector3 rotation{};
     bool visible = true;
     bool pickedUp = false;
-    std::optional<WeaponRuntime> savedWeapon; // Empty: reusable stage source. Value: individual dropped weapon.
+    std::optional<WeaponRuntime> savedWeapon; // Empty: one-time stage placement. Value: individual dropped weapon.
     std::optional<WeaponDropMotion> dropMotion;
 };
 struct WeaponRandomSettings { bool useFixedSeed = false; uint32_t seed = 12345; };

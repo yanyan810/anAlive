@@ -301,6 +301,8 @@ void Enemy::ApplyDefinition(const EnemyDefinition& definition,const std::shared_
         definition.attackDamage,definition.attackInterval,definition.IsRanged(),definition.minRange,definition.maxRange};
     ai_.settings.senses=definition.senses;
     ai_.settings.preferredRange=definition.preferredRange;
+    ai_.settings.telegraphMelee=!definition.IsRanged() && definition.special.kind==EnemySpecial::Kind::None &&
+        !definition.special.alarmObject;
     animation_.settings.bridgeGait=definition.special.kind==EnemySpecial::Kind::Fast;
     if (animation_.settings.bridgeGait) {
         animation_.settings.armLowerAngle=0;
@@ -626,6 +628,7 @@ void Enemy::BreakForImpact(const yanEngine::Vector3& direction,float launchPower
 void Enemy::Die(const yanEngine::Vector3& direction) {
     if (!BeginEnemyDeath(parts_)) return;
     ai_.state=EnemyState::Dead;
+    ai_.melee={};
     ai_.attacksThisUpdate=0;
     attractionNavigation_.reset();
     const auto world=yanEngine::Matrix4x4::MakeAffineMatrix(definition_.VisualScale(scale_),rotation_,position_);
@@ -786,6 +789,7 @@ bool Enemy::TryKnockdown(float impact,const yanEngine::Vector3& direction,uint32
     if (IsDead() || ai_.paused || !knockdown_.Begin(definition_.knockdown,impact,direction,MoveSpeedMultiplier(),chainDepth))
         return false;
     ai_.attacksThisUpdate=0;
+    ai_.melee={};
     ai_.currentSpeed=0;
     ai_.navigation={};
     attractionNavigation_.reset();
@@ -822,6 +826,7 @@ float Enemy::Update(float dt, const yanEngine::Vector3& playerPosition,const Sta
     }
     if (attraction && !dead && !ai_.paused && ai_.settings.moveSpeed>0 && speedMultiplier>0) {
         if (!attractionNavigation_) attractionNavigation_.emplace();
+        ai_.melee={};
         ai_.attacksThisUpdate=0;
         ai_.cooldown=std::max(0.0f,ai_.cooldown-dt);
         attractionNavigation_->Move(position_,rotation_,*attraction,ai_.settings.moveSpeed*speedMultiplier,dt,world,
@@ -874,7 +879,7 @@ void Enemy::UpdateVisuals(float dt) {
     }
     // The base object retains the gameplay transform. Part raycasts and debug
     // boxes use the same animated matrices as the following render objects.
-    auto pose = animation_.Sample(parts_, visualScale, !IsDead());
+    auto pose = animation_.Sample(parts_, visualScale, !IsDead(), ai_.melee);
     pose.guard=specialGuard_;
     pose.root.m[3][1]+=specialLift_;
     if (specialMotion_!=0 && !definition_.special.alarmObject) pose.root.m[3][1]+=specialMotion_;

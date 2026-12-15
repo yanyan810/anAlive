@@ -243,6 +243,7 @@ private:
     std::optional<AimedPickup> FindAimedPickup(bool allowThrowables) const;
     std::string RefreshPickupPrompt(bool allowThrowables);
     bool HandleInteraction(bool pressed,bool allowThrowables);
+    void HandleThrow(bool pressed,const yanEngine::Matrix4x4& aimWorld);
     void OnBulletImpact(const BulletEnemyImpact& impact);
     void OnStageClear(yanEngine::GameApp& app);
     void UpdateClearMenu(yanEngine::GameApp& app);
@@ -433,6 +434,13 @@ private:
     yanEngine::Object3d ground_;
     void LoadStageLighting();
     void PrepareStageLighting();
+    void DrawCeilingLamps(yanEngine::GameApp& app);
+    struct LampBatch {
+        yanEngine::Model model;
+        yanEngine::Object3d object;
+    };
+    std::array<std::unique_ptr<LampBatch>, 2> lampBatches_; // bezels, luminous diffusers
+    bool rebuildLamps_ = true;
     StageLighting stageLighting_;
     yanEngine::Object3dLight stageLight_;
     std::unique_ptr<yanEngine::DirectionalShadowMap> stageShadowMap_;

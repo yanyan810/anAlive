@@ -48,6 +48,7 @@ inline void RunEnemyPoolTests(yanEngine::GameApp& app) {
         check(state.ai.memory.count==0 && !state.ai.memory.hasDirection && (alreadyUpdated || state.ai.memory.clock==0),"observation memory reset");
         check(!state.ai.hasHeardSound && StageLength(state.ai.lastHeard)==0,"hearing retained after reset");
         check(!enemy->IsKnockedDown() && !state.knockdown.Active(),"knockdown retained after reset");
+        check(state.ai.melee.windup==0 && state.ai.melee.recovery==0,"attack pose retained after reset");
         check(enemy->MoveSpeedMultiplier()==1 && enemy->AttackDamageMultiplier()==1,"limb penalties retained after reset");
         check(state.attacks==0 && state.damage==0 && state.flash==0 && state.blastHitTime==0 && state.lastBlastDamage==0,"feedback reset");
         check(!state.exploded && state.explosionTime==0 && state.faces.empty() && state.detached.empty(),"death debris reset");
@@ -169,6 +170,24 @@ inline void RunEnemyPoolTests(yanEngine::GameApp& app) {
             enemy->ResetForSpawn(enemy->GetSpawnId(),"first",original.position,original.rotation);
             verifyReset(enemy,original);
             const auto reset=enemy->CaptureDebug();
+            const auto victim=original.position+yanEngine::Vector3{-1,0,0};
+            const auto lead=EnemyMeleeMotion::Lead(original.definition.attackInterval);
+            enemy->PursuePlayer(victim);
+            check(enemy->Update(lead*.6f,victim)==0 && enemy->AI().melee.windup>.5f &&
+                enemy->PendingAttackCount()==0,"normal dealt damage before the swing");
+            const auto tell=enemy->CaptureDebug();
+            const auto armBack=enemy->SpecialPartCenter("LeftArm");
+            verifyCollision();
+            check(closeEnough(enemy->Update(lead*.4f,victim),original.definition.attackDamage) &&
+                enemy->PendingAttackCount()==1 && enemy->AI().melee.recovery>.99f,"contact frame missing");
+            check(enemy->SpecialPartCenter("LeftArm").x<armBack.x-.2f,"normal arm did not swing forward");
+            verifyCollision();
+            check(enemy->Update(.1f,victim)==0 && enemy->PendingAttackCount()==0,"recovery dealt damage");
+            enemy->RestoreDebug(tell); enemy->UpdateVisuals(0);
+            check(StageLength(enemy->SpecialPartCenter("LeftArm")-armBack)<.001f,"rewind lost attack pose");
+            check(enemy->TryKnockdown(8,{0,0,1}) && enemy->AI().melee.windup==0,"knockdown retained strike");
+            enemy->ResetForSpawn(enemy->GetSpawnId(),"first",original.position,original.rotation);
+            verifyReset(enemy,original);
             check(closeEnough(reset.visualTransforms[1].translate.y,reset.position.y),"pool retained animation offset");
         }
         check(yanEngine::Object3d::DebugInitializationCount()==gpuBefore,"Acquire initialized Object3d");
